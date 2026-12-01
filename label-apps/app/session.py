@@ -114,24 +114,40 @@ def sidik_disk(src) -> tuple[int, int, int]:
     dari papan, "Hapus batch" menjawab 0 terhapus selamanya, dan menyalakan
     ulang server pun tak menolong karena cachenya ada di disk.
     """
+    # os.scandir langsung, BUKAN os.walk + os.stat(path lengkap).
+    #
+    # os.walk sendiri sudah memanggil scandir, lalu entri hasilnya dibuang dan
+    # tiap berkas di-stat ulang memakai jalur lengkap. Itu dua kali kerja untuk
+    # jawaban yang sama: stat lewat jalur lengkap menelusuri ulang setiap
+    # komponen direktori, sedangkan DirEntry.stat() bertanya relatif terhadap
+    # direktori yang sudah terbuka.
+    #
+    # Lingkup dan hasilnya HARUS tetap sama persis: folder berawalan titik dan
+    # FOLDER_INTERNAL dilewati, berkas berawalan titik dilewati, symlink
+    # direktori tidak ditelusuri (seperti os.walk dengan followlinks=False).
     n = t = s = 0
-    for dirpath, dirnames, filenames in os.walk(src):
-        # Folder bertitik memang tidak pernah ikut dipindai; menyertakannya di
-        # sini membuat penulisan sidecar (.tugas.json, .versi/) terbaca sebagai
-        # perubahan dari luar dan memicu pemindaian penuh tiap kali.
-        dirnames[:] = [d for d in dirnames
-                       if not d.startswith(".") and d not in FOLDER_INTERNAL]
-        for f in filenames:
-            if f.startswith("."):
-                continue
-            try:
-                st = os.stat(os.path.join(dirpath, f))
-            except OSError:
-                continue
-            n += 1
-            s += st.st_size
-            if st.st_mtime_ns > t:
-                t = st.st_mtime_ns
+    tumpukan = [os.fspath(src)]
+    while tumpukan:
+        d = tumpukan.pop()
+        try:
+            with os.scandir(d) as isi:
+                for e in isi:
+                    if e.name.startswith("."):
+                        continue
+                    try:
+                        if e.is_dir():
+                            if e.name not in FOLDER_INTERNAL and not e.is_symlink():
+                                tumpukan.append(e.path)
+                            continue
+                        st = e.stat()
+                    except OSError:
+                        continue
+                    n += 1
+                    s += st.st_size
+                    if st.st_mtime_ns > t:
+                        t = st.st_mtime_ns
+        except OSError:
+            continue
     return n, t, s
 
 
