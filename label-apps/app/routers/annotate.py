@@ -563,12 +563,12 @@ async def api_sam(request: Request, sess: Session = Depends(current_session_api)
     try:
         if body.get("box"):
             x1, y1, x2, y2 = (float(v) for v in body["box"])
-            u = await asyncio.to_thread(autolabel.dari_kotak, it["img"],
-                                        x1, y1, x2, y2, model, eps)
+            u = await autolabel.di_kolam(autolabel.dari_kotak, it["img"],
+                                         x1, y1, x2, y2, model, eps)
         elif body.get("points"):
-            u = await asyncio.to_thread(autolabel.dari_titik, it["img"],
-                                        body["points"], body.get("point_labels"),
-                                        model, eps)
+            u = await autolabel.di_kolam(autolabel.dari_titik, it["img"],
+                                         body["points"], body.get("point_labels"),
+                                         model, eps)
         else:
             return {"ok": False, "error": "tidak ada prompt"}
     except TidakAdaObjek as e:
@@ -594,6 +594,10 @@ async def api_sam_panaskan(request: Request,
     Sengaja tak pernah menjawab galat yang perlu ditindaklanjuti: ini
     kenyamanan, bukan pekerjaan. Kalau gagal, klik pertama cuma kembali
     selambat sebelumnya.
+
+    Dijalankan di kolam utas SAM (autolabel.di_kolam), bukan kolam bawaan yang
+    dipakai seluruh aplikasi: pindah gambar tidak boleh ikut menunggu antrean
+    SAM. Dan kalau mesinnya sedang dipakai, pemanasan MENGALAH, tidak antre.
     """
     body = await bodi_json(request)
     it = sess.find(body.get("path", ""))
@@ -601,7 +605,7 @@ async def api_sam_panaskan(request: Request,
         return {"ok": False, "siap": False}
     model = body.get("model") or autolabel.MODEL_DEFAULT
     try:
-        siap = await asyncio.to_thread(autolabel.panaskan, it["img"], model)
+        siap = await autolabel.di_kolam(autolabel.panaskan, it["img"], model)
     except Exception:                                  # noqa: BLE001
         return {"ok": False, "siap": False}
     return {"ok": True, "siap": bool(siap)}
@@ -634,8 +638,8 @@ async def api_deteksi(request: Request, sess: Session = Depends(current_session_
     maks = min(max(int(body.get("maks", 100)), 1), 500)
     eps = min(max(float(body.get("eps", autolabel.EPSILON_ANYLABELING)), 0.0005), 0.05)
     try:
-        temuan = await asyncio.to_thread(autolabel.dari_teks, it["img"], teks,
-                                         model, ambang, maks, eps)
+        temuan = await autolabel.di_kolam(autolabel.dari_teks, it["img"], teks,
+                                          model, ambang, maks, eps)
     except TidakAdaObjek as e:
         return {"ok": False, "error": str(e)}
     except Exception as e:                       # unduhan gagal, model rusak, dst.
