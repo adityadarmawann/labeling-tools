@@ -24,10 +24,14 @@ Dua hal yang membuatnya terasa cepat:
 """
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import functools
 import os
 import threading
 import time
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -146,6 +150,72 @@ EPSILON_ANYLABELING = 0.001
 CACHE_MAKS = 8
 
 _KUNCI = threading.Lock()
+
+# Berapa banyak pekerjaan SUNGGUHAN yang sedang menunggu atau berjalan, yaitu
+# klik orang di kanvas yang ditunggu di depan layar. Pemanasan membacanya untuk
+# tahu kapan ia harus diam. Tanpa pencacah ini, pemanasan yang kebetulan
+# mendapat kunci lebih dulu menahan klik orang lain selama satu encode penuh,
+# padahal pemanasan itu belum tentu akan terpakai.
+_NYATA = 0
+_CACAH = threading.Lock()         # penjaga pencacah, bukan mesinnya
+
+
+@contextlib.contextmanager
+def _giliran(tunggu: bool):
+    """Giliran memakai mesin SAM, dengan satu aturan dahulu-mendahului.
+
+    Klik sungguhan SELALU mendapat giliran, dan selama menunggu ia tercatat
+    supaya pemanasan tahu ada orang yang sedang menatap layar. Pemanasan
+    hanya jalan kalau tidak ada yang menunggu DAN mesinnya memang bebas saat
+    itu juga; selain itu ia menyerah tanpa menambah antrean.
+
+    Akibatnya lama tunggu klik terbatas pada satu encode yang sedang berjalan,
+    bukan pada panjang antrean pemanasan yang bisa sepanjang jumlah gambar
+    yang baru saja dilewati panah.
+    """
+    global _NYATA
+    if tunggu:
+        with _CACAH:
+            _NYATA += 1
+        try:
+            with _KUNCI:
+                yield
+        finally:
+            with _CACAH:
+                _NYATA -= 1
+        return
+    with _CACAH:
+        ada_yang_ditunggu = _NYATA > 0
+    if ada_yang_ditunggu or not _KUNCI.acquire(blocking=False):
+        raise Sibuk
+    try:
+        yield
+    finally:
+        _KUNCI.release()
+
+# Kolam utas SENDIRI untuk pekerjaan SAM, terpisah dari kolam bawaan.
+#
+# asyncio.to_thread memakai SATU kolam bawaan (16 utas di mesin ini) yang
+# dipakai SELURUH aplikasi: pindah gambar, unggah, pembuatan versi, video.
+# Pekerjaan SAM panjang -- satu encode 1,29 dtk pada sam3 -- dan seluruhnya
+# diserialkan oleh _KUNCI di atas, sehingga utas yang menunggu gilirannya
+# DUDUK di kolam bersama tanpa mengerjakan apa pun. Beberapa orang yang
+# menyusuri gambar dengan panah sudah cukup untuk menghabiskan kolamnya, dan
+# pindah gambar -- yang tidak ada hubungannya dengan SAM -- ikut menunggu
+# utas kosong. Itu membuat dua hal yang semestinya terpisah terasa seperti
+# satu antrean.
+#
+# Dipisahkan di sini: berapa pun panjang antrean SAM, ia tidak pernah
+# menyentuh utas yang dipakai halaman lain. Dua pekerja sudah cukup, sebab
+# _KUNCI memang hanya mengizinkan satu jalan pada satu waktu; yang kedua ada
+# supaya bagian yang tidak terkunci (membaca berkas gambar) tidak menganggur.
+_KOLAM = ThreadPoolExecutor(max_workers=2, thread_name_prefix="sam")
+
+
+async def di_kolam(fn, *a, **kw):
+    """Jalankan pekerjaan SAM di kolam SAM, bukan di kolam bersama."""
+    loop = asyncio.get_running_loop()
+    return await loop.run_in_executor(_KOLAM, functools.partial(fn, *a, **kw))
 _cache: OrderedDict[tuple, tuple] = OrderedDict()
 # Jalur osam 0.12 tidak menyimpan embedding di sini (osam yang menyimpannya),
 # hanya CATATAN gambar mana yang sudah pernah di-encode, supaya `panaskan`
@@ -173,6 +243,14 @@ def dir_model() -> Path:
 
 class TidakAdaObjek(Exception):
     """SAM tidak menemukan apa pun pada prompt itu, atau prompt tidak sah."""
+
+
+class Sibuk(Exception):
+    """Mesin SAM sedang dipakai orang lain, dan pemanggilnya memilih mengalah.
+
+    Hanya dilempar ke pekerjaan KENYAMANAN (pemanasan). Segmentasi sungguhan,
+    yang ditunggu orang di depan kanvasnya, tetap antre sampai dapat giliran.
+    """
 
 
 @dataclass
@@ -526,17 +604,26 @@ def _boleh_gpu_osam(model) -> bool:
         if not torch.cuda.is_available():
             log.warning("SAM %s ke CPU: CUDA tak tersedia di proses ini", model)
             return False
-        if OSAM_GPU:
-            # Saklar paksa. Namanya menjanjikan "semua model osam ke GPU", dan
-            # dulu ia hanya melewati penjaga ukuran sehingga ambang VRAM tetap
-            # menjatuhkannya ke CPU: saklar yang tidak benar-benar memaksa.
-            # Penjaga training DI ATAS tetap berlaku, dan itu disengaja.
-            # Merebut 2,8 GB dari training yang sudah berjalan berjam-jam
-            # adalah kerugian yang jauh lebih mahal daripada klik yang lambat.
-            return True
+        # Saklar paksa TIDAK lagi melompat keluar di sini.
+        #
+        # Dulu ia `return True` seketika, sehingga seluruh langkah pembebasan
+        # VRAM di bawah ikut terlewat: ia memaksa naik GPU justru tanpa
+        # menyiapkan ruangnya. Kalau ruangnya memang habis, pembuatan sesi
+        # gagal dan osam sendiri yang membuangnya ke CPU, jadi saklar itu
+        # tidak benar-benar memaksa apa pun.
+        #
+        # Sekarang jalurnya sama persis: bongkar model lain, kalau perlu tutup
+        # servernya, baru putuskan. Bedanya di ujung, yaitu saat ruangnya
+        # tetap kurang: tanpa saklar jalurnya ke CPU, dengan saklar ia tetap
+        # GPU. Penjaga training DI ATAS tetap berlaku dan disengaja: merebut
+        # VRAM dari training yang sudah berjalan berjam-jam jauh lebih mahal
+        # daripada klik yang lambat.
         bebas, _ = torch.cuda.mem_get_info()
         if osam_api.baru():
-            if model in osam_api.termuat_di_gpu():
+            # Ditanyakan SEKALI lalu dipakai ulang: tiap panggilan ini satu
+            # perjalanan ke proses server model.
+            di_gpu = osam_api.termuat_di_gpu()
+            if model in di_gpu:
                 # Sudah termuat di GPU: ia tidak butuh ruang BARU sepeser pun.
                 #
                 # Ditanyakan ke osam, bukan ke catatan "model terakhir
@@ -549,13 +636,30 @@ def _boleh_gpu_osam(model) -> bool:
                 # sebagai SAM 3 yang lambat lima detik.
                 return True
             butuh = OSAM_GPU_BEBAS_OSAM_BARU.get(model, OSAM_GPU_MIN_BEBAS_BARU)
-            log.debug("gpu? %s bebas=%.2fGB butuh=%.2fGB residen=%s",
-                      model, bebas / 1e9, butuh / 1e9, osam_api.residen())
-            lepas_dari = osam_api.residen()
-            if bebas < butuh and lepas_dari not in (None, model):
+            log.debug("gpu? %s bebas=%.2fGB butuh=%.2fGB di_gpu=%s",
+                      model, bebas / 1e9, butuh / 1e9, sorted(di_gpu))
+            # Siapa yang menahan VRAM ditanyakan ke osam, BUKAN ke catatan
+            # `residen()` di modul ini.
+            #
+            # Terukur di prod 1 Desember 2026: 12.454 dari 35.680 klik (35%)
+            # jatuh ke CPU, seluruhnya dengan alasan yang sama, "VRAM bebas
+            # 2,29 GB, butuh 2,60 GB, yang menggenggam: sam2:small" -- padahal
+            # yang diminta sam2:small juga. Catatan residen() basi: yang
+            # benar-benar di GPU saat itu model LAIN (sam3:latest, dipakai
+            # orang kedua). Karena catatannya kebetulan menyebut nama yang
+            # sama dengan yang diminta, syarat lama `lepas_dari not in (None,
+            # model)` bernilai salah, pembongkaran DILEWATI, dan jalurnya
+            # langsung ke CPU -- persis pada keadaan yang paling bisa
+            # ditolong, yaitu ada model lain yang tinggal dibongkar.
+            #
+            # Sekarang syaratnya cuma satu: ruangnya kurang. Apa yang bisa
+            # dibongkar diputuskan dari daftar sungguhan di bawah.
+            lain = sorted(di_gpu - {model})
+            lepas_dari = ", ".join(lain)
+            if bebas < butuh:
                 sebelum = bebas
-                # Yang menahan VRAM adalah model LAIN yang masih dipegang.
-                # Melepasnya jauh lebih baik daripada diam-diam pindah ke CPU:
+                # Ruangnya kurang. Membebaskannya jauh lebih baik daripada
+                # diam-diam pindah ke CPU:
                 # memuat ulang dibayar SEKALI beberapa detik, sedangkan CPU
                 # dibayar puluhan detik SETIAP gambar. Terukur di dev:
                 # sam3:latest 28 detik per gambar di CPU, 1,3 detik di GPU.
@@ -596,7 +700,7 @@ def _boleh_gpu_osam(model) -> bool:
                     log.info("membongkar %s untuk %s: bebas %.2f -> %.2f GB",
                              ", ".join(dilepas) or lepas_dari, model,
                              sebelum / 1e9, bebas / 1e9)
-            boleh = bebas >= butuh
+            boleh = bebas >= butuh or OSAM_GPU
             if not boleh:
                 # Dicatat sebagai PERINGATAN, bukan debug: jatuh ke CPU berarti
                 # puluhan detik per gambar, dan tanpa baris ini satu-satunya
@@ -605,7 +709,7 @@ def _boleh_gpu_osam(model) -> bool:
                             "yang menggenggam: %s", model, bebas / 1e9,
                             butuh / 1e9, lepas_dari or "tak ada")
             return boleh
-        return bebas >= OSAM_GPU_BEBAS.get(model, OSAM_GPU_MIN_BEBAS)
+        return bebas >= OSAM_GPU_BEBAS.get(model, OSAM_GPU_MIN_BEBAS) or OSAM_GPU
     except Exception as e:                  # noqa: BLE001
         log.warning("SAM %s ke CPU: pemeriksaan GPU gagal (%s: %s)",
                     model, type(e).__name__, e)
@@ -805,7 +909,8 @@ def panaskan(img: Path, model: str = MODEL_DEFAULT) -> bool:
     mengklik. Itulah gunanya fungsi ini.
 
     Mengembalikan True kalau embeddingnya sudah siap sesudah pemanggilan ini
-    (entah baru dihitung atau memang sudah ada).
+    (entah baru dihitung atau memang sudah ada), False kalau dilewati karena
+    mesinnya sedang dipakai pekerjaan yang sungguhan ditunggu orang.
     """
     if model not in model_klik():
         raise TidakAdaObjek(f"model '{model}' tidak dikenal")
@@ -819,16 +924,30 @@ def panaskan(img: Path, model: str = MODEL_DEFAULT) -> bool:
     # berbeda akan menghasilkan dua entri cache untuk satu gambar, dan
     # pemanasannya jadi sia-sia tanpa ada yang tahu.
     try:
-        _segment(img, [[1.0, 1.0]], [1], model, EPSILON_ANYLABELING)
+        # tunggu=False: pemanasan MENGALAH kalau mesinnya sedang dipakai.
+        # Mengantre di sini merugikan dua kali. Pertama, klik sungguhan orang
+        # lain -- yang ditunggu di depan kanvas -- jadi menunggu di belakang
+        # pemanasan yang belum tentu terpakai. Kedua, orang yang menyusuri
+        # gambar dengan panah menitipkan satu encode per gambar yang dilewati,
+        # dan dengan sam3 satu encode 1,29 dtk (sam2:small 0,17 dtk), sehingga
+        # antreannya tumbuh lebih cepat daripada habisnya. Dilewati, klik
+        # pertama cuma kembali selambat sebelum ada pemanasan.
+        _segment(img, [[1.0, 1.0]], [1], model, EPSILON_ANYLABELING, tunggu=False)
     except TidakAdaObjek:
         pass                     # tak menemukan objek di titik umpan: wajar
+    except Sibuk:
+        return False
     return _kunci_cache(img, model) in (_panas if osam_api.baru() else _cache)
 
 
-def _segment(img: Path, points, labels, model: str, eps: float) -> Usulan:
+def _segment(img: Path, points, labels, model: str, eps: float,
+             *, tunggu: bool = True) -> Usulan:
     if model not in model_klik():
         raise TidakAdaObjek(f"model '{model}' tidak diizinkan")
-    with _KUNCI:            # kedua mesin memakai sesi global, harus diserialkan
+    # Kedua mesin memakai sesi global, jadi seluruh pekerjaan SAM di mesin ini
+    # diserialkan satu kunci. `tunggu=False` dipakai pemanasan: kalau sedang
+    # ada yang memakai, ia MENGALAH dan tidak menambah antrean.
+    with _giliran(tunggu):
         if model == "mobilesam":
             return _segment_mobilesam(img, points, labels, eps)
         return _segment_osam(img, points, labels, model, eps)

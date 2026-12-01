@@ -271,8 +271,16 @@ def test_model_lain_dilepas_sebelum_menyerah_ke_cpu(monkeypatch):
 
 
 def test_model_yang_sama_tak_dilepas_percuma(monkeypatch):
-    """Kalau yang residen justru model yang diminta, melepasnya hanya membuat
-    ia dimuat ulang tanpa alasan."""
+    """Kalau yang di GPU justru model yang diminta, melepasnya hanya membuat
+    ia dimuat ulang tanpa alasan -- dan ia memang tak butuh ruang baru.
+
+    "Yang di GPU" ditanyakan ke osam lewat termuat_di_gpu(), BUKAN ke catatan
+    residen() di modul ini. Uji ini dulu memakai residen(), dan dengan begitu
+    ia justru mengunci bug yang terukur di prod 1 Desember 2026: catatan itu
+    basi, menyebut nama yang kebetulan sama dengan yang diminta, sehingga
+    pembongkaran dilewati dan 12.454 klik jatuh ke CPU. Lihat
+    test_gerbang_gpu_sam.py.
+    """
     import sys
 
     from app.services import autolabel
@@ -281,18 +289,22 @@ def test_model_yang_sama_tak_dilepas_percuma(monkeypatch):
     monkeypatch.setattr(autolabel.gpu_sinyal, "latih_aktif", lambda: False)
     monkeypatch.setattr(autolabel, "OSAM_GPU", False)
     monkeypatch.setattr(autolabel.osam_api, "baru", lambda: True)
-    monkeypatch.setattr(autolabel.osam_api, "residen", lambda: "sam3:latest")
+    monkeypatch.setattr(autolabel.osam_api, "termuat_di_gpu",
+                        lambda: {"sam3:latest"})
 
     dilepas = []
     monkeypatch.setattr(autolabel.osam_api, "tutup",
                         lambda: dilepas.append(True))
+    monkeypatch.setattr(autolabel.osam_api, "lepas_selain",
+                        lambda m, gpu=True: dilepas.append(m) or [])
     kelas = type("T", (), {})
     t = kelas(); t.cuda = kelas()
     t.cuda.is_available = staticmethod(lambda: True)
     t.cuda.mem_get_info = staticmethod(lambda: (1_000_000_000, 8_200_000_000))
     monkeypatch.setitem(sys.modules, "torch", t)
 
-    assert autolabel._boleh_gpu_osam("sam3:latest") is False
+    # Sudah di GPU: dipakai di sana, dan tak ada yang dilepas.
+    assert autolabel._boleh_gpu_osam("sam3:latest") is True
     assert dilepas == [], "jangan melepas model yang justru sedang diminta"
 
 

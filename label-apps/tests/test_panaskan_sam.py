@@ -54,8 +54,13 @@ def _bersih():
 
 
 def _palsukan(monkeypatch, catat: list):
-    """_segment palsu yang mencatat persis seperti jalur sungguhan."""
-    def fake(img, points, labels, model, eps):
+    """_segment palsu yang mencatat persis seperti jalur sungguhan.
+
+    `tunggu` ikut diterima karena jalur sungguhan memang mengirimnya: pemanasan
+    memakai tunggu=False supaya mengalah kalau mesinnya sedang dipakai. Tiruan
+    yang tidak menerimanya akan melempar TypeError dan menguji hal yang salah.
+    """
+    def fake(img, points, labels, model, eps, *, tunggu=True):
         catat.append((str(img), model))
         _catatan()[autolabel._kunci_cache(img, model)] = "emb"
         raise autolabel.TidakAdaObjek("palsu")
@@ -163,7 +168,9 @@ def test_pemanasan_hanya_untuk_alat_ai():
     tak akan ia pakai, dan GPU itu dipakai bersama training."""
     js = pathlib.Path("app/static/label.js").read_text()
     assert "const MODE_AI = ['p+', 'p-', 'rect']" in js
-    i = js.index("async function panaskanSam(")
+    # Penjaganya ada di _panaskanSekarang; panaskanSam di depannya cuma
+    # menunda, supaya gambar yang sekadar dilewati panah tak ikut dipanaskan.
+    i = js.index("async function _panaskanSekarang(")
     blok = js[i:js.index("/* Ambil-dulu", i)]
     assert "MODE_AI.includes(S.mode)" in blok
     assert "_panasUntuk === D.path" in blok      # sekali per gambar

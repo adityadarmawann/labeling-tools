@@ -3008,7 +3008,38 @@ function perbaruiJejak(pelabel, epoch) {
   n.hidden = !(pelabel || epoch);
 }
 
+// Satu simpanan pada satu waktu. Dua permintaan yang terbang BERSAMAAN
+// membawa `dasar` yang sama -- cap waktu anotasi yang dipegang kanvas saat
+// keduanya berangkat. Yang pertama tiba menulis cap baru di disk; yang kedua
+// lalu dinilai server sebagai hendak menimpa tulisan orang lain, padahal itu
+// tulisan sendiri yang baru saja lewat. Dari situlah peringatan "anotasi
+// gambar ini sudah berubah di disk (terakhir disimpan <diri sendiri>)" muncul
+// pada satu tab tanpa seorang pun menyentuh berkasnya.
+//
+// Terjadinya mudah: autosave menyala 600 ms sesudah coretan terakhir, lalu
+// panah ditekan dan `pindah()` menyimpan lagi karena kanvas masih kotor,
+// padahal simpanan autosave belum dijawab. Makin lambat server menjawab,
+// makin lebar jendelanya. Diserialkan di sini, yang kedua berangkat SESUDAH
+// yang pertama memperbarui `S.dasarDisunting`, jadi dasarnya sudah benar.
+let _simpanJalan = null;
+
 async function simpan(diam = false) {
+  const sebelumnya = _simpanJalan;
+  const jalan = (async () => {
+    // Kegagalan yang sebelumnya tidak boleh membatalkan yang ini; ia cuma
+    // ditunggu selesai, bukan dijadikan syarat.
+    if (sebelumnya) { try { await sebelumnya; } catch (e) { /* diabaikan */ } }
+    return _simpanSekali(diam);
+  })();
+  _simpanJalan = jalan;
+  try {
+    return await jalan;
+  } finally {
+    if (_simpanJalan === jalan) _simpanJalan = null;
+  }
+}
+
+async function _simpanSekali(diam = false) {
   clearTimeout(waktuAutosave);
   // Satu pintu untuk seluruh jalur penulisan: tombol Simpan, Ctrl+S, dan
   // simpan otomatis semuanya lewat sini. Menjaganya di sini saja berarti tidak
@@ -3020,6 +3051,12 @@ async function simpan(diam = false) {
   const tanpaKelas = S.shapes.filter(s => !s.label).length;
   if (tanpaKelas) { toast(`${tanpaKelas} bentuk belum punya kelas`); return; }
   status('Menyimpan…');
+  // Gambar yang SEDANG disimpan. Jawabannya bisa tiba sesudah orangnya pindah
+  // gambar -- tombol kembali peramban memanggil muatGambar tanpa menunggu
+  // simpanan selesai. Keadaan kanvas sesudah itu milik gambar LAIN, dan
+  // menimpanya dengan jawaban milik gambar tadi menaruh cap waktu gambar
+  // sebelumnya pada gambar sekarang.
+  const jalur = D.path;
   try {
     const r = await fetch('/api/simpan', {
       method: 'POST',
@@ -3046,9 +3083,13 @@ async function simpan(diam = false) {
       }),
     });
     const j = await r.json();
+    const masihDisini = (D.path === jalur);
     if (j && j.konflik) {
       // BUKAN sekadar toast yang lewat: autosave akan mencobanya lagi dan
       // orang tak pernah membaca pesan yang berkedip. Ditahan sampai dijawab.
+      // Sudah pindah gambar: konfliknya milik gambar tadi. Memuat ulang
+      // halaman di sini justru membuang pekerjaan di gambar yang sekarang.
+      if (!masihDisini) { toast(j.error || 'Anotasi berubah di disk'); return; }
       S.kotor = true;
       status('Tidak disimpan: berubah di disk');
       if (window.confirm((j.error || 'Anotasi berubah di disk.')
@@ -3059,6 +3100,9 @@ async function simpan(diam = false) {
       return;
     }
     if (!j.ok) { toast('Gagal simpan: ' + (j.error || j.detail)); status('Gagal simpan'); return; }
+    // Berhasil, tetapi orangnya sudah di gambar lain: berkasnya tersimpan,
+    // dan itu saja yang perlu. Keadaan kanvas sekarang milik gambar lain.
+    if (!masihDisini) return;
     if (j.disunting) S.dasarDisunting = j.disunting;
     S.kotor = false;
     el('btn-simpan').removeAttribute('data-kotor');
@@ -3473,8 +3517,22 @@ img.onerror = () => { pesan('Gambar gagal dimuat'); toast('Gambar gagal dimuat')
    klik pertama cuma kembali selambat sebelumnya. */
 const MODE_AI = ['p+', 'p-', 'rect'];
 let _panasUntuk = '';
+let _panasWaktu = null;
+/* Pemanasan DITUNDA sebentar, bukan dikirim begitu gambar tampil. Orang yang
+   menyusuri dengan panah melewati belasan gambar dalam beberapa detik, dan
+   tiap gambar yang cuma lewat menitipkan satu encode penuh yang tak pernah
+   dipakai. Pada sam3 satu encode 1,29 detik dan seluruh pekerjaan SAM di
+   server berbagi satu mesin, jadi titipan itu menumpuk di depan klik orang
+   lain yang sungguhan ditunggu. Ditunda, yang dipanaskan hanya gambar yang
+   benar-benar ditatap. */
+const JEDA_PANAS = 350;
 
-async function panaskanSam() {
+function panaskanSam() {
+  clearTimeout(_panasWaktu);
+  _panasWaktu = setTimeout(_panaskanSekarang, JEDA_PANAS);
+}
+
+async function _panaskanSekarang() {
   if (!D.path || _panasUntuk === D.path) return;
   if (!MODE_AI.includes(S.mode)) return;
   _panasUntuk = D.path;
