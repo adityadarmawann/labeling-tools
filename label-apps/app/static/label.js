@@ -1602,8 +1602,24 @@ function pasangMenu(x, y, isi, batal) {
  * Sebabnya: di Linux, Chrome memunculkan contextmenu pada saat tombol DITEKAN,
  * sehingga menu akan terbuka sebelum sempat diketahui apakah orangnya sedang
  * menyeret. Padahal seret klik kanan itulah yang memicu duplikat-dan-pindah.
+ *
+ * Ditahan di tingkat DOKUMEN, bukan di kanvas saja. Urutan peristiwanya beda
+ * antar sistem: di Linux contextmenu datang saat tombol DITEKAN, di Windows
+ * sesudah DILEPAS. Pada urutan Windows, mouseup lebih dulu membuka menu
+ * aplikasi TEPAT DI BAWAH KURSOR, sehingga ketika contextmenu menyusul,
+ * elemen di bawah kursor sudah #ctx -- yang berada di luar kanvas. Penahan
+ * yang hanya menempel di kanvas tak pernah terpanggil, dan menu peramban
+ * terbuka menutupi menu aplikasi, termasuk "Ubah kelas" di dalamnya.
+ * Terlihat di prod pada Edge 158 di Windows.
+ *
+ * Kolom isian dikecualikan: di sana menu bawaan memang berguna (salin,
+ * tempel, periksa ejaan), dan tak ada gerakan kanvas yang dimulai dari sana.
  */
-c.addEventListener('contextmenu', ev => ev.preventDefault());
+document.addEventListener('contextmenu', ev => {
+  const t = ev.target;
+  if (t && t.closest && t.closest('input, textarea, select, [contenteditable]')) return;
+  ev.preventDefault();
+});
 
 /** Padanan undo_last_point (canvas.py:1153-1163): cabut titik terakhir dari
     bentuk yang sedang digambar; kalau habis, draftnya sekalian dibuang. */
