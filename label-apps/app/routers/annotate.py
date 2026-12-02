@@ -700,6 +700,18 @@ async def api_simpan(request: Request, sess: Session = Depends(current_session_a
             sekarang = dasar_i = 0
         if sekarang and dasar_i and sekarang > dasar_i:
             siapa = str(scanner.meta_simpan(it).get("pelabel") or "").strip()
+            # DICATAT. Konflik yang sah (dua orang, satu gambar) dan konflik
+            # palsu (dua simpanan dari tab yang SAMA saling mendahului)
+            # terlihat sama persis bagi orang yang memakainya, dan keduanya
+            # muncul sebagai kotak "anotasi gambar ini sudah berubah di disk".
+            # Tanpa baris ini tak ada cara menghitung mana yang terjadi, dan
+            # pada 1 Desember 2026 pertanyaan itu tidak bisa dijawab sama
+            # sekali. Yang membedakan: `siapa` sama dengan peminta berarti
+            # tulisannya sendiri, yaitu pertanda konflik palsu.
+            log.warning("konflik simpan %s: dasar %d < disk %d, terakhir oleh "
+                        "%r, yang menyimpan sekarang %r%s",
+                        it["img"].name, dasar_i, sekarang, siapa, sess.user,
+                        " (DIRI SENDIRI)" if siapa == sess.user else "")
             return {"ok": False, "konflik": True, "disunting": sekarang,
                     "error": ("anotasi gambar ini sudah berubah di disk"
                               + (f" (terakhir disimpan {siapa})" if siapa else "")
