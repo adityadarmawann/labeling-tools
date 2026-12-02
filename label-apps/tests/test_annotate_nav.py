@@ -121,3 +121,61 @@ def test_gambar_404_kalau_berkas_hilang_di_tengah_jalan(klien, lingkungan):
     # Frame KEDUA yang masih ada tetap terlayani -> satu frame hilang tak
     # mematikan navigasi.
     assert klien.get("/gambar", params={"path": str(g[1])}).status_code == 200
+
+
+def test_daftar_tak_dibangun_kalau_tak_dipakai(monkeypatch):
+    """Panel Files dikirim SEKALI oleh /label; /api/label-data membuangnya.
+
+    Membangunnya tetap mahal: tiap path di snapshot diselesaikan lewat
+    sess.find, dan find memanggil Path.resolve yang satu syscall. Diukur pada
+    projek prod darma/coca-cola (24.827 gambar): 23 mikrodetik per berkas,
+    572 ms hanya untuk resolve, 1.166 ms untuk seluruh pembangunan daftarnya.
+    Median /api/label-data yang tercatat lambat 1 Desember 2026 adalah 1,93
+    detik, dan sebagian besar isinya pekerjaan ini -- yang hasilnya dibuang
+    di baris pemanggilnya juga.
+
+    Yang wajib TIDAK berubah: prev, next, dan posisi.
+    """
+    from pathlib import Path
+    from app.services import tugas
+
+    mk = lambda n: {"img": Path(n), "shapes": []}
+    a, b, cc = mk("a.jpg"), mk("b.jpg"), mk("c.jpg")
+    semua = [a, b, cc]
+    byp = {str(x["img"].resolve()): x for x in semua}
+    dicari: list[str] = []
+
+    def _find(p):
+        dicari.append(p)
+        return byp.get(p)
+
+    sess = SimpleNamespace(lock=threading.Lock(), items=semua, src=Path("/proj"),
+                           nav_beku=None, find=_find)
+    monkeypatch.setattr(tugas, "baca_projek", lambda *a, **k: {})
+    monkeypatch.setattr(tugas, "gambar_konteks_job", lambda *a, **k: list(semua))
+
+    prev, nxt, pos, daftar = annotate._nav(
+        sess, b, job="J", saring="belum", uploads_root=None, bekukan=True,
+        perlu_daftar=False)
+
+    assert pos == (2, 3)
+    assert prev is a and nxt is cc, "tetangga wajib tetap benar"
+    assert daftar == []
+    # find masih dipakai untuk prev/next saja, bukan untuk SELURUH snapshot.
+    assert len(dicari) <= 2, f"masih menyapu seluruh snapshot: {len(dicari)}"
+
+
+def test_label_data_tak_meminta_daftar():
+    """Penjaga regresi: satu `perlu_daftar` yang hilang mengembalikan 1,2 detik
+    per perpindahan gambar, dan tak ada yang akan melihatnya di layar."""
+    import inspect
+    src = inspect.getsource(annotate.label_data)
+    assert "perlu_daftar=False" in src
+
+
+def test_halaman_label_tetap_meminta_daftar():
+    """/label mengisi panel Files, jadi di sana daftarnya memang dipakai."""
+    import inspect
+    src = inspect.getsource(annotate.halaman)
+    assert "perlu_daftar" not in src        # memakai bawaan True
+    assert "posisi, daftar = _nav(" in src

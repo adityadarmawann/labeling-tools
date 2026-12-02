@@ -227,7 +227,7 @@ def _subset_kisi(sess: Session, kisi: dict, uploads_root):
 def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
          dsf: str = "semua", kelas=(), latar: bool = False, uploads_root=None,
          bekukan: bool = False, kisi: dict | None = None,
-         cari: str = "", urut: str = "nama"):
+         cari: str = "", urut: str = "nama", perlu_daftar: bool = True):
     """(prev_it, next_it, posisi, daftar) untuk panah kiri/kanan kanvas.
 
     Kalau `job` diberi, navigasi dibatasi ke subset penugasan itu yang cocok
@@ -238,6 +238,16 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
     nomor "1/600" menyusut dan posisi hilang -- daftar tetap 600 sampai keluar
     ke papan lalu buka lagi (bekukan ulang). Tanpa `job`, seluruh isi projek
     (kanvas dibuka dari grid Dataset / /view). `daftar` juga mengisi panel Files.
+
+    `perlu_daftar=False` melewati pembangunan `daftar` itu. Yang membutuhkannya
+    hanya /label, yang memang mengirim panel Files sekali saat halaman dibuka.
+    /api/label-data MEMBUANGNYA, dan membangunnya tetap mahal: tiap path di
+    snapshot diselesaikan lewat sess.find, dan find memanggil Path.resolve
+    yang satu syscall. Diukur pada projek prod darma/coca-cola (24.827
+    gambar): 23 mikrodetik per berkas, 572 ms hanya untuk resolve, 1.166 ms
+    untuk seluruh pembangunan daftarnya. Pada 1 Desember 2026 median
+    /api/label-data yang tercatat lambat adalah 1,93 detik, dan inilah
+    sebagian besar isinya -- pekerjaan yang hasilnya langsung dibuang.
     """
     if job and sess.src is not None:
         kunci = _kunci_nav(job, saring, dsf, kelas, latar, cari, urut)
@@ -262,7 +272,8 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
                 beku = None
         if beku is not None:
             nama, paths = beku["nama"], beku["paths"]
-            daftar = [x for x in (sess.find(p) for p in paths) if x is not None]
+            daftar = ([x for x in (sess.find(p) for p in paths) if x is not None]
+                      if perlu_daftar else [])
             # Posisi lewat PETA path, bukan pencarian biner atas nama. Kisi job
             # kini punya delapan urutan dan hanya satu di antaranya urut nama;
             # pencarian biner atas daftar yang tak terurut nama memberi
@@ -308,7 +319,8 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
                 sess.nav_beku = beku = None
         if beku is not None:
             paths = beku["paths"]
-            daftar = [x for x in (sess.find(q) for q in paths) if x is not None]
+            daftar = ([x for x in (sess.find(q) for q in paths) if x is not None]
+                      if perlu_daftar else [])
             # Posisi dicari lewat PATH, bukan bisect atas nama: kisi punya
             # delapan urutan (terbaru dilabeli, objek terbanyak, ...) dan hanya
             # satu di antaranya urut nama. Pencarian biner atas daftar yang tak
@@ -486,10 +498,13 @@ async def label_data(request: Request, path: str = "", job: str = "",
     if it is None:
         return {"ok": False, "error": "gambar tidak ada di dataset ini"}
     mentah = baca_mentah(it["img"].with_suffix(".json"))
+    # perlu_daftar=False: panel Files dikirim sekali oleh /label dan sudah ada
+    # di peramban. Membangunnya lagi tiap pindah gambar memakan 1,166 dtk pada
+    # projek 24.827 gambar, dan hasilnya dibuang di baris ini juga.
     prev_it, next_it, posisi, _ = _nav(
         sess, it, job=job, saring=saring, dsf=dsf, kelas=c, latar=bool(bg),
         uploads_root=settings.uploads_root, cari=q, urut=s,
-        kisi=konteks_kisi.baca(request.query_params))
+        kisi=konteks_kisi.baca(request.query_params), perlu_daftar=False)
     tolak = tugas.tolak_tulis(sess.src, sess.user, it["img"]) if sess.src else ""
     return {
         "ok": True,
