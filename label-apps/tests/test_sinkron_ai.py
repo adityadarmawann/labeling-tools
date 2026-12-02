@@ -46,10 +46,14 @@ def test_sidik_diambil_sebelum_memproses():
     teks = (pathlib.Path(__file__).resolve().parents[1]
             / "app" / "session.py").read_text()
     blok = teks.split("def segarkan", 1)[1].split("def ", 1)[0]
-    i_ambil = blok.index("sidik_awal = sidik_disk(")
+    # sidik_disk_segar boleh menjawab dengan hasil yang LEBIH TUA, tak pernah
+    # lebih baru, jadi sifat "diambil sebelum memproses" justru dikuatkan,
+    # bukan dilonggarkan. Lihat test_sidik_bersama.py.
+    i_ambil = blok.index("sidik_awal = sidik_disk_segar(")
     i_pakai = blok.index("self._sidik = sidik_awal")
     assert i_ambil < i_pakai
     assert "self._sidik = sidik_disk(" not in blok
+    assert "self._sidik = sidik_disk_segar(" not in blok
 
 
 def test_kunci_thumbnail_menyertakan_label_yolo(tmp_path):

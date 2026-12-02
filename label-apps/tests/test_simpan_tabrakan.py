@@ -95,3 +95,37 @@ def test_kanvas_mengirim_dan_memperbarui_dasar():
     assert "j.konflik" in js
     # Gambar PERTAMA dirender server sebagai HTML dan tak lewat label-data.
     assert "lab-jejak" in js
+
+
+def test_konflik_dicatat_dengan_siapa_penulisnya(klien, lingkungan, caplog):
+    """Konflik SAH dan konflik PALSU terlihat sama bagi yang memakainya.
+
+    Yang sah: dua orang, satu gambar. Yang palsu: dua simpanan dari tab yang
+    SAMA saling mendahului, sehingga yang kedua membawa `dasar` dari sebelum
+    yang pertama menulis. Keduanya muncul sebagai kotak "anotasi gambar ini
+    sudah berubah di disk", dan pada 1 Desember 2026 tak ada cara menghitung
+    mana yang sebenarnya terjadi di prod. Yang membedakan ada di berkasnya:
+    kalau penulis terakhir adalah peminta sendiri, itu tulisannya sendiri.
+    """
+    import logging
+
+    d, ip = _siap(klien, lingkungan, "tbr-log")
+    pertama = klien.post("/api/simpan",
+                         json={"path": str(ip), "shapes": BENTUK,
+                               "dasar": 0}).json()
+    cap = pertama["disunting"]
+    time.sleep(1.1)
+    klien.post("/api/simpan", json={"path": str(ip), "shapes": BENTUK,
+                                    "dasar": cap})
+
+    with caplog.at_level(logging.WARNING, logger="labelapp.anotasi"):
+        j = klien.post("/api/simpan",
+                       json={"path": str(ip), "shapes": [],
+                             "dasar": cap}).json()
+    assert j.get("konflik") is True
+    baris = [r.getMessage() for r in caplog.records
+             if "konflik simpan" in r.getMessage()]
+    assert baris, "konflik tidak dicatat sama sekali"
+    assert ip.name in baris[0]
+    # Penulis terakhir memang 'paul', dan peminta juga 'paul'.
+    assert "DIRI SENDIRI" in baris[0], baris[0]

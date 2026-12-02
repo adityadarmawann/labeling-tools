@@ -18,6 +18,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
+from .log import catat
 from .deps import NeedsLogin, current_session, login_redirect
 from .session import Session
 from .routers import (admin, annotate, autolabel, auth, datasets, latih,
@@ -25,6 +26,29 @@ from .routers import (admin, annotate, autolabel, auth, datasets, latih,
                       video)
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+# Permintaan yang lebih lama dari ini dicatat beserta jalurnya. 1,5 detik
+# dipilih karena di bawah itu orang tidak menyebutnya lambat, dan di atasnya
+# selalu disebut. Ubah lewat LABELAPP_AMBANG_LAMBAT (detik); 0 mematikannya.
+try:
+    AMBANG_LAMBAT = float(os.environ.get("LABELAPP_AMBANG_LAMBAT") or 1.5)
+except ValueError:
+    AMBANG_LAMBAT = 1.5
+if AMBANG_LAMBAT <= 0:
+    AMBANG_LAMBAT = float("inf")
+
+# Jalur yang lamanya MEMANG pekerjaannya, bukan gejala: mengunggah berkas
+# besar, membongkar arsip, mengekstrak video, melatih, membuat versi, dan
+# mengunduh. Mencatatnya hanya membuat log penuh tanpa menambah apa pun.
+_LATAR = ("/upload", "/tambah", "/unzip", "/gabung-zip", "/ekstrak", "/impor",
+          "/latih", "/versi", "/unduh", "/zip", "/api/kaggle", "/api/aksi")
+
+
+def _latar(jalur: str) -> bool:
+    return any(jalur.startswith(x) for x in _LATAR)
+
+
+_log_lambat = catat("labelapp.lambat")
 
 
 @asynccontextmanager
@@ -133,6 +157,31 @@ def create_app() -> FastAPI:
     # terbayar.
     from starlette.middleware.gzip import GZipMiddleware
     app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+    @app.middleware("http")
+    async def _catat_lambat(request: Request, panggil):
+        """Permintaan yang lama DICATAT, lengkap dengan jalurnya.
+
+        Dilaporkan 1 Desember 2026: "perpindahan dari image ke kiri atau ke
+        kanan cenderung lama", lalu "sekitar 11 detik per request". Tak satu
+        pun dari itu bisa dibuktikan atau dibantah saat itu, sebab nginx di
+        depan tidak mencatat waktu dan aplikasi tidak mencatat apa pun.
+        Diagnosisnya jadi menebak di antara beberapa kemungkinan, dan menebak
+        bukan diagnosis.
+
+        Ambangnya longgar supaya log tidak penuh: yang dicatat hanya yang
+        memang terasa oleh orangnya. Pekerjaan latar yang panjang (training,
+        pembuatan versi, ekstraksi) dikecualikan, sebab lamanya memang
+        pekerjaannya, bukan gejala.
+        """
+        import time as _t
+        t0 = _t.perf_counter()
+        r = await panggil(request)
+        lama = _t.perf_counter() - t0
+        if lama >= AMBANG_LAMBAT and not _latar(request.url.path):
+            _log_lambat.warning("%s %s: %.2f dtk", request.method,
+                                request.url.path, lama)
+        return r
 
     @app.middleware("http")
     async def _halaman_jangan_dicache(request: Request, panggil):
