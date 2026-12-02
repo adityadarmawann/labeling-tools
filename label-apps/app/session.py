@@ -151,6 +151,47 @@ def sidik_disk(src) -> tuple[int, int, int]:
     return n, t, s
 
 
+# Tanda tangan yang dipakai BERSAMA sebentar, khusus untuk segarkan().
+#
+# Terukur di prod 1 Desember 2026, projek darma/coca-cola (24.827 gambar,
+# 44.679 berkas): satu penelusuran 110 ms, dan /api/label-data datang 2.058
+# kali dalam 10 menit. Sebagian besar bukan dari orang yang menekan panah,
+# melainkan dari extension yang melabeli satu batch lewat API: alurnya
+# memuat label-data tiap gambar, menyimpannya, lalu memuat gambar berikutnya.
+# Simpanannya sendiri yang menaikkan penanda perubahan, sehingga pemuatan
+# berikutnya SELALU menelusuri ulang seluruh folder. 3,4 x 110 ms = ~37% satu
+# inti, dihabiskan menjawab pertanyaan yang jawabannya belum berubah -- dan
+# ongkos itu ikut ditanggung orang yang melabeli manual di projek yang sama.
+#
+# Yang boleh dibagikan HANYA tanda tangan untuk segarkan(), dan alasannya ada
+# di segarkan() sendiri: nilai itu sengaja diambil SEBELUM perubahan diproses,
+# supaya kesalahannya berpihak pada satu pemindaian berlebih, bukan pada data
+# basi. Nilai dari sedetik lalu tetap memenuhi syarat itu, sebab ia lebih tua,
+# tak pernah lebih baru.
+#
+# periksa_disk() TIDAK memakai ini. Ia justru satu-satunya yang menangkap
+# berkas yang ditulis di luar aplikasi (AnyLabeling desktop, rsync, frame
+# hasil ekstraksi), dan untuk itu tanda tangannya harus menggambarkan disk
+# pada detik itu juga.
+_sidik_memo: dict[str, tuple[float, tuple[int, int, int]]] = {}
+_kunci_sidik = threading.Lock()
+UMUR_SIDIK = 1.0                       # detik
+
+
+def sidik_disk_segar(src, umur: float = UMUR_SIDIK) -> tuple[int, int, int]:
+    """sidik_disk yang boleh menjawab dengan hasil berumur <= `umur` detik."""
+    k = str(Path(src).resolve())
+    sekarang = time.monotonic()
+    with _kunci_sidik:
+        ada = _sidik_memo.get(k)
+        if ada is not None and sekarang - ada[0] <= umur:
+            return ada[1]
+    nilai = sidik_disk(src)
+    with _kunci_sidik:
+        _sidik_memo[k] = (sekarang, nilai)
+    return nilai
+
+
 def berubah_sejak(src, cap: int):
     """
     Gambar yang berubah sesudah `cap`, atau None kalau riwayatnya tidak cukup.
@@ -542,7 +583,7 @@ class Session:
         # foldernya tak berubah sehingga pemindaian penuh dilewati dan berkas
         # itu basi di sesi ini selamanya. Diambil lebih dulu, kesalahannya
         # berpihak pada sekali pindai berlebih, bukan pada data yang hilang.
-        sidik_awal = sidik_disk(self.src)
+        sidik_awal = sidik_disk_segar(self.src)
         with self.lock:
             if berubah is None:
                 self.load(self.src)
