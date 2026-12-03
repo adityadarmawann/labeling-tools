@@ -2564,8 +2564,11 @@ window.pilihRentang = function (wadah, sel, saatUbah) {
     try {
       j = await fetch('/api/tugas/dataset', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
+        // lepas_tugas:true DINYATAKAN, bukan diwariskan dari bawaan: di sini
+        // melepas penugasan memang yang diminta, dan konfirmasi di atas
+        // menyebutnya. Halaman job sebaliknya, dan ia mengirim false.
         body: JSON.stringify({ gambar: pilih.map((k) => k.dataset.path),
-                               keluarkan: true }),
+                               keluarkan: true, lepas_tugas: true }),
       }).then((r) => r.json());
     } catch (e) {
       pr.gagal('Gagal menghubungi server');

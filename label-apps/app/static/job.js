@@ -140,14 +140,21 @@
     try {
       j = await send('/api/tugas/dataset', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
+        // lepas_tugas:false -- gambarnya TINGGAL di job ini. Yang dilepas
+        // cuma keanggotaan dataset, jadi ia kembali terhitung "siap ke
+        // dataset" di kartu batch yang sama. Dulu penugasannya ikut lepas,
+        // dan gambarnya keluar dari kartu batch induknya lalu jatuh ke
+        // "Belum ditugaskan" seolah tak pernah ada yang mengerjakannya.
+        // Yang memang bermaksud melepas keduanya adalah tombol "Kembalikan
+        // ke Anotasi" di grid Dataset, dan ia mengatakannya di konfirmasi.
         body: JSON.stringify({ gambar: kirim.map(u => u.dataset.path),
-                               keluarkan: !!keluarkan }),
+                               keluarkan: !!keluarkan, lepas_tugas: false }),
       });
     } catch (e) { pr.gagal('Gagal menghubungi server'); tombol.disabled = false; return; }
     if (!j.ok) { pr.gagal(j.error); tombol.disabled = false; return; }
 
     pr.selesai(keluarkan
-      ? `${j.diunassign} gambar keluar dari dataset dan kembali ke belum ditugaskan`
+      ? `${j.dikeluarkan} gambar keluar dari dataset, kembali siap ke dataset`
       : `${j.ditambah} gambar masuk dataset`);
     setTimeout(() => location.reload(), 800);
   }

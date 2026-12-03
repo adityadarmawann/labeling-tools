@@ -1560,16 +1560,25 @@ async def ke_dataset(request: Request,
     keluarkan = bool(body.get("keluarkan"))
 
     if keluarkan:
-        # MENGELUARKAN dari dataset ikut membubarkan penugasannya (gambar balik
-        # ke "belum ditugaskan"). Itu kurasi + penugasan ulang, bukan pelabelan,
-        # jadi hanya pemilik atau Editor — bukan setiap pelabel yang kebetulan
-        # berhak menyunting gambarnya. Tanpa batas ini, labeler menyeluruh bisa
+        # MENGELUARKAN dari dataset itu kurasi, bukan pelabelan, jadi hanya
+        # pemilik atau Editor — bukan setiap pelabel yang kebetulan berhak
+        # menyunting gambarnya. Tanpa batas ini, labeler menyeluruh bisa
         # menarik gambar keluar dari job orang lain se-projek.
         if not svc.boleh_unggah(data, sess.user):
             return {"ok": False, "error": "hanya pemilik atau Editor yang bisa "
                                           "mengeluarkan gambar dari dataset"}
+        # Apakah penugasannya ikut dilepas DIPILIH pemanggil, sebab itu
+        # keputusan yang berbeda. Grid Dataset ("Kembalikan ke Anotasi")
+        # memang bermaksud melepas keduanya dan mengatakannya di konfirmasi.
+        # Halaman job tidak: di sana orang menarik gambar keluar dari dataset
+        # supaya diperiksa lagi oleh pelabel yang SAMA, dan melepas
+        # penugasannya membuat gambar itu keluar dari kartu batch induknya
+        # lalu jatuh ke "Belum ditugaskan" seolah tak pernah dikerjakan.
+        # Bawaannya True supaya pemanggil lama tak berubah perilakunya.
+        lepas_tugas = bool(body.get("lepas_tugas", True))
         ditolak = 0
-        r = await asyncio.to_thread(svc.keluarkan, sess.src, kunci, pemilik)
+        r = await asyncio.to_thread(svc.keluarkan, sess.src, kunci, pemilik,
+                                    lepas_tugas)
     else:
         # MEMASUKKAN gambar yang sudah dilabeli adalah bagian dari pelabelan,
         # jadi pelabel boleh memasukkan gambar yang BERHAK ia sunting — dicek
