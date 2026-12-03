@@ -49,6 +49,8 @@ from .services import annotations, scanner
 # masih diingat, ia memindai ulang seluruhnya — jarang, dan lebih baik
 # daripada menebak apa yang terlewat.
 _MAKS_RIWAYAT = 4000
+# Berapa konteks navigasi labeler yang diingat satu sesi sekaligus.
+MAKS_NAV_BEKU = 4
 _cap_ubah: dict[str, int] = {}
 _riwayat: dict[str, list] = {}
 _kunci_cap = threading.Lock()
@@ -388,7 +390,17 @@ class Session:
         # dan posisi tak hilang di tengah kerja. Disegarkan saat masuk ulang
         # (keluar ke papan lalu buka lagi). {kunci, nama[], paths[]}. Lihat
         # routers/annotate._nav.
-        self.nav_beku: dict | None = None
+        #
+        # BEBERAPA snapshot sekaligus, berkunci konteksnya, bukan satu slot.
+        # Dulu satu. Terukur di prod 2 Desember 2026: extension auto-label
+        # mengerjakan DUA job bergantian, dan 346 dari 500 permintaan
+        # /api/label-data (69%) berganti job dari permintaan sebelumnya.
+        # Dengan satu slot, tiap pergantian membuang snapshot yang BARU SAJA
+        # dipakai lalu membangunnya ulang atas 24.827 gambar -- terbaca
+        # sebagai /api/label-data 2,2 detik, 4.072 kali tercatat lambat.
+        # Empat cukup: satu orang jarang memegang lebih dari beberapa
+        # konteks, dan tiap entri cuma dua daftar string.
+        self._nav_beku: OrderedDict[str, dict] = OrderedDict()
         # Nilai penanda perubahan saat isi ini dipindai. Lihat _cap_ubah.
         self.cap = 0
         # Tanda tangan folder saat isi ini terakhir dibaca. Lihat sidik_disk:
@@ -527,7 +539,7 @@ class Session:
         # penambahan berikutnya membagi berdasarkan keadaan yang sudah lewat.
         self._penempat = None
         # Projek baru -> konteks navigasi labeler lama tak berlaku.
-        self.nav_beku = None
+        self.nav_lupakan()
         # Rencana lama menyebut nama berkas yang mungkin sudah tidak ada.
         # Membiarkannya berarti ekspor berikutnya membelah memakai keadaan
         # yang sudah lewat.
@@ -705,6 +717,27 @@ class Session:
             except (OSError, ValueError):
                 continue
         self._by_path = peta
+
+    def nav_ambil(self, kunci: str) -> dict | None:
+        """Snapshot navigasi untuk konteks `kunci`, atau None kalau belum ada."""
+        b = self._nav_beku.get(kunci)
+        if b is not None:
+            self._nav_beku.move_to_end(kunci)
+        return b
+
+    def nav_simpan(self, kunci: str, beku: dict | None) -> None:
+        """Simpan snapshot; `None` membuang yang tersimpan untuk kunci itu."""
+        if beku is None:
+            self._nav_beku.pop(kunci, None)
+            return
+        self._nav_beku[kunci] = beku
+        self._nav_beku.move_to_end(kunci)
+        while len(self._nav_beku) > MAKS_NAV_BEKU:
+            self._nav_beku.popitem(last=False)
+
+    def nav_lupakan(self) -> None:
+        """Buang semua snapshot (projek berganti)."""
+        self._nav_beku.clear()
 
     def find(self, path: str) -> dict | None:
         """
