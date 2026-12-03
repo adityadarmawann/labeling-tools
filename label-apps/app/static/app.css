@@ -926,10 +926,20 @@ fieldset.vh-fgrup>legend{padding:0;float:none}
 .titik.t-kosong{background:transparent;box-shadow:inset 0 0 0 1px var(--line2)}
 
 /* ------------------------------------------------------------- paginasi
-   Lengket di bawah: pada 1000 per halaman, bar ini berada puluhan layar dari
-   puncak, dan satu-satunya jalan ke halaman berikutnya adalah menggulir
-   sampai habis. */
-.hal{position:sticky;bottom:0;z-index:15;
+   Dulu dibuat lengket di bawah dengan alasan yang masuk akal: pada 1000 per
+   halaman, bar ini berada puluhan layar dari puncak. Obatnya ternyata lebih
+   buruk daripada penyakitnya, dan yang menyelesaikannya adalah kolom yang
+   menggulir sendiri (body.grid-tetap), bukan bilah yang menempel. */
+/* TIDAK lengket. position:sticky dengan bottom:0 menempelkan bilah ini ke
+   dasar JENDELA selama wadahnya lebih tinggi daripada layar, jadi di halaman
+   yang daftarnya panjang ia melayang di tengah kartu, dengan baris gambar di
+   atas DAN di bawahnya. Terlihat di halaman job (690 gambar).
+
+   Halaman grid sudah membereskannya sendiri lewat body.grid-tetap, tetapi
+   halaman job tak memakai kelas itu sehingga aturan dasar inilah yang
+   berlaku. Dijadikan static di sini, bukan ditambal lagi per halaman: tak
+   ada satu pun halaman yang menginginkan perilaku lengketnya. */
+.hal{position:static;
   display:flex;align-items:center;gap:14px;flex-wrap:wrap;
   margin:18px -8px 0;padding:11px 8px;
   background:var(--ground);border-top:1px solid var(--line)}
@@ -2264,14 +2274,18 @@ body.grid-tetap .grid-atas{flex:0 0 auto}
 body.grid-tetap .grid-gulung{flex:1 1 auto;min-height:0;overflow-y:auto;
   overscroll-behavior:contain;
   /* Ruang napas di bawah kartu terakhir, menggantikan padding .sisi-isi yang
-     dilepas supaya bilah pager menempel di dasar kolom. */
-  padding-bottom:18px}
+     dilepas supaya bilah pager menempel di dasar kolom.
+
+     padding-top ada untuk alasan lain: cincin "terpilih" digambar box-shadow
+     2px DI LUAR kotak thumbnail, dan wadah bergulir memotong apa pun yang
+     melewati tepinya. Tanpa ruang ini, sisi ATAS cincin kartu di baris
+     pertama hilang terpotong, sementara kiri, kanan, dan bawahnya utuh. */
+  padding-top:4px;padding-bottom:18px}
 body.grid-tetap .grid-gulung:focus-visible{outline:2px solid var(--ok);
   outline-offset:-2px}
-/* Pager tidak perlu lengket lagi: ia sudah jadi dasar kolom yang tidak
-   bergerak. position:sticky di dalam wadah bergulir justru membuatnya
-   melayang di tengah daftar. */
-body.grid-tetap .hal{position:static;flex:0 0 auto}
+/* Pager jadi dasar kolom yang tidak bergerak. Tidak lengketnya kini diatur
+   aturan dasar .hal, jadi di sini tinggal mencegahnya ikut memanjang. */
+body.grid-tetap .hal{flex:0 0 auto}
 
 /* Di layar sempit sidebar jadi baris mendatar di atas isinya. Menyembunyikannya
    sama sekali akan memutus satu-satunya jalan berpindah bagian. */

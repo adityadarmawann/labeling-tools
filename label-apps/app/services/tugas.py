@@ -1750,15 +1750,24 @@ def jenis_berlaku(data: dict, items: list | None = None) -> str:
     return "kotak" if n_kotak > n_lain else "poligon"
 
 
-def keluarkan(ds: Path, kunci_daftar: list[str], pemilik: str = "") -> dict:
-    """Keluarkan gambar dari dataset DAN kembalikan ke belum ditugaskan.
+def keluarkan(ds: Path, kunci_daftar: list[str], pemilik: str = "",
+              lepas_tugas: bool = True) -> dict:
+    """Keluarkan gambar dari dataset; `lepas_tugas` menentukan nasib job-nya.
 
-    Dua langkah dalam satu, sesuai yang dipilih: gambar lepas dari dataset
-    (tidak lagi ikut ekspor/versi) dan sekaligus lepas dari job-nya, jadi ia
-    kembali ke kolam "belum ditugaskan" di halaman Bagi dan bisa dibagi ulang.
-    Dulu ia hanya lepas dari dataset tetapi tetap tugas pelabelnya, dan tidak
-    ada satu pun jalan mengembalikan satu gambar ke belum-ditugaskan tanpa
-    membubarkan seluruh job.
+    DUA KEPUTUSAN YANG BERBEDA, dan karena itu bisa dipilih terpisah.
+
+    Yang pertama kurasi isi ekspor: gambar ini belum pantas ikut versi. Yang
+    kedua penugasan: gambar ini bukan lagi jatah siapa pun. Keduanya dulu
+    disatukan di satu jalur, dan itu benar untuk grid Dataset ("Kembalikan ke
+    Anotasi", yang memang bermaksud melepaskan keduanya) tetapi salah untuk
+    halaman job. Di sana orang menarik beberapa gambar keluar dari dataset
+    supaya diperiksa lagi oleh pelabel yang SAMA; begitu penugasannya ikut
+    lepas, gambarnya keluar dari kartu batch induknya dan jatuh ke "Belum
+    ditugaskan", seolah tak pernah ada yang mengerjakannya.
+
+    `lepas_tugas=True` mempertahankan perilaku lama dan tetap dipakai grid
+    Dataset. `False` hanya melepas keanggotaan dataset, sehingga gambarnya
+    tinggal di job-nya dan kembali terhitung "siap ke dataset".
     """
     with _kunci:
         data = baca(ds, pemilik)
@@ -1779,8 +1788,10 @@ def keluarkan(ds: Path, kunci_daftar: list[str], pemilik: str = "") -> dict:
         #    kosong dibiarkan apa adanya; membubarkannya diam-diam menghapus
         #    catatan siapa yang pernah mengerjakannya, dan itu keputusan yang
         #    pantas dilihat pemiliknya, bukan efek samping.
+        #
+        #    Dilewati kalau yang diminta cuma mengeluarkan dari dataset.
         n_unassign = 0
-        for job in data["tugas"].values():
+        for job in (data["tugas"].values() if lepas_tugas else ()):
             g = job.get("gambar") or []
             baru = [k for k in g if k not in buang]
             if len(baru) != len(g):

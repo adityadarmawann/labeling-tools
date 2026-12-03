@@ -245,12 +245,27 @@ def _latih_maskrcnn_asli(coco_dir: Path, dl: Path, model: str, par: dict,
     from torchmetrics.detection import MeanAveragePrecision
     warm = max(1, int(float(par.get("warmup_epochs") or 1.0) * len(dltr)))
     base_lr = float(par.get("lr") or 0.005)
+    # Peluruhan LR. Dulu TIDAK ADA sama sekali: sesudah warmup, lajunya tetap
+    # di base_lr sampai epoch terakhir. Itu menyimpang dari resep baku Mask
+    # R-CNN, yang justru menurunkan laju sepuluh kali lipat menjelang akhir
+    # supaya bobotnya mengendap. Jadwal 1x Detectron memakai 12 epoch dengan
+    # penurunan di epoch 8 dan 11, yaitu 2/3 dan 11/12 perjalanan; tutorial
+    # torchvision yang diikuti setelan lain di sini (SGD lr 0,005, momentum
+    # 0,9, weight_decay 5e-4) juga menyertakan StepLR, dan hanya bagian itu
+    # yang terlewat. Diterapkan proporsional supaya berlaku untuk berapa pun
+    # epoch yang dipilih orangnya, bukan hanya 12.
+    batas_turun = [int(total_ep * 2 / 3), int(total_ep * 8 / 9)]
     t0 = time.time()
     rows: list[tuple] = []
     it_glob = mulai_ep * len(dltr)
 
     lapor(pesan=f"melatih Mask R-CNN {model} @ {res}px, {len(dltr.dataset)} gbr…")
     for ep in range(mulai_ep, total_ep):
+        # Laju epoch ini sesudah peluruhan; warmup di bawah menimpanya selama
+        # iterasi-iterasi pertama, persis seperti resep bakunya.
+        lr_ep = base_lr * (0.1 ** sum(1 for b in batas_turun if ep >= b))
+        for g in opt.param_groups:
+            g["lr"] = lr_ep
         net.train()
         for img, tgt in dltr:
             it_glob += 1
@@ -265,21 +280,44 @@ def _latih_maskrcnn_asli(coco_dir: Path, dl: Path, model: str, par: dict,
             rugi.backward()
             opt.step()
         # ---- validasi mAP (kotak) ----
-        mp = None
+        mp = ms = None
         try:
             if len(dlva) > 0:
                 net.eval()
-                metrik = MeanAveragePrecision(box_format="xyxy", iou_type="bbox")
+                # Kotak DAN mask. Dulu hanya kotak, dan itu lubang yang
+                # serius untuk model yang justru dipakai karena masknya:
+                # mutu mask tak pernah diukur sekali pun sepanjang training,
+                # sehingga tak ada yang tahu kalau ia memburuk selagi mAP
+                # kotak membaik.
+                metrik = MeanAveragePrecision(box_format="xyxy",
+                                              iou_type=("bbox", "segm"))
                 with torch.no_grad():
                     for img, tgt in dlva:
                         pred = net([x.to(dev) for x in img])
-                        metrik.update(
-                            [{k: v.cpu() for k, v in p.items()} for p in pred],
-                            [{k: v.cpu() for k, v in t.items()
-                              if k in ("boxes", "labels")} for t in tgt])
-                mp = float(metrik.compute()["map"])
+                        pr = []
+                        for q in pred:
+                            d = {k: v.cpu() for k, v in q.items() if k != "masks"}
+                            m = q.get("masks")
+                            # Keluaran mask Mask R-CNN itu peluang [N,1,H,W];
+                            # metriknya meminta boolean [N,H,W].
+                            d["masks"] = ((m.squeeze(1) > 0.5).cpu()
+                                          if m is not None and m.numel()
+                                          else torch.zeros((0, 1, 1), dtype=torch.bool))
+                            pr.append(d)
+                        tg = []
+                        for t in tgt:
+                            d = {k: v.cpu() for k, v in t.items()
+                                 if k in ("boxes", "labels")}
+                            d["masks"] = t["masks"].cpu().bool()
+                            tg.append(d)
+                        metrik.update(pr, tg)
+                hasil = metrik.compute()
+                mp = float(hasil["bbox_map"])
+                ms = float(hasil["segm_map"])
                 if mp < 0:
                     mp = 0.0
+                if ms < 0:
+                    ms = 0.0
         except Exception as e:                       # noqa: BLE001
             print("validasi mAP gagal:", str(e)[:120], flush=True)
         # ---- simpan checkpoint (mid-stop aman) ----
@@ -287,7 +325,8 @@ def _latih_maskrcnn_asli(coco_dir: Path, dl: Path, model: str, par: dict,
         _tulis_progres(dl, rows)
         ckpt = {"model": net.state_dict(), "optimizer": opt.state_dict(),
                 "epoch": ep + 1, "n_kelas": n_kelas, "kelas": nama,
-                "best_map": best_map, "arsitektur": "maskrcnn", "ukuran": model}
+                "best_map": best_map, "map_mask": ms, "lr": lr_ep,
+                "arsitektur": "maskrcnn", "ukuran": model}
         torch.save(net.state_dict(), dl / "weights" / "last.pt")
         torch.save(ckpt, dl / "maskrcnn" / "last.ckpt")
         if mp is not None and mp >= best_map:
@@ -296,7 +335,9 @@ def _latih_maskrcnn_asli(coco_dir: Path, dl: Path, model: str, par: dict,
         elif not (dl / "weights" / "best.pt").exists():
             torch.save(net.state_dict(), dl / "weights" / "best.pt")
         lapor(pesan=f"epoch {ep + 1}/{total_ep}"
-                    + (f", mAP {mp:.3f}" if mp is not None else ""))
+                    + (f", mAP kotak {mp:.3f}" if mp is not None else "")
+                    + (f", mask {ms:.3f}" if ms is not None else "")
+                    + f", lr {lr_ep:.5f}")
     return {"epoch": total_ep, "map": (None if best_map < 0 else best_map)}
 
 
