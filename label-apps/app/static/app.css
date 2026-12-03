@@ -2544,6 +2544,33 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
   color:var(--ink-dim);cursor:pointer}
 .jb-baca{margin:0 0 11px}
 
+/* ----------------------------------- halaman job: hanya kisinya yang menggulir
+   Halaman ini punya DUA penggulir bersarang: .sisi-isi menggulir halamannya,
+   dan .jb-kisi menggulir kisinya sendiri (max-height 62vh di bawah). Bilah
+   paginasi duduk DI BAWAH kisi, jadi tinggi totalnya melebihi layar dan
+   pagernya hanya bisa dicapai dengan menggulir halaman LUAR -- padahal
+   kisinya sendiri sudah punya penggulir. Dua penggulir untuk satu daftar.
+
+   Dikunci setinggi layar, sepola dengan body.grid-tetap di halaman grid dan
+   body.an-tetap di papan Anotasi: yang menggulir cuma kisinya, dan pagernya
+   jadi dasar kolom yang selalu terlihat tanpa menggulir apa pun.
+
+   Di layar sempit tata letaknya menumpuk dan tinggi tetap justru menyempitkan
+   ruang baca, jadi dibatasi lebar >=1001px seperti kedua pola itu. */
+@media (min-width:1001px){
+  body.jb-tetap .sisi-isi{overflow:hidden;display:flex;flex-direction:column;
+    padding-bottom:0}
+  body.jb-tetap .jb-tata{flex:1 1 auto;min-height:0}
+  /* position:sticky tak berarti apa-apa di wadah yang tidak menggulir; dan
+     sidebar yang lebih tinggi daripada layar butuh penggulirnya sendiri. */
+  body.jb-tetap .jb-samping{position:static;max-height:100%;overflow-y:auto}
+  body.jb-tetap .jb-utama{display:flex;flex-direction:column;min-height:0}
+  /* Kisi mengambil sisa tinggi; batas 62vh tak lagi berlaku karena tingginya
+     kini ditentukan kolomnya, bukan ditebak dari tinggi layar. */
+  body.jb-tetap .jb-kisi{flex:1 1 auto;min-height:0;max-height:none}
+  body.jb-tetap .hal{flex:0 0 auto}
+}
+
 .jb-kisi{display:grid;gap:10px;
   /* 9 gambar per baris (ubin lebih besar). minmax(0,1fr) supaya kolom tetap
      muat & mengecil di layar sempit, bukan meluber. */
