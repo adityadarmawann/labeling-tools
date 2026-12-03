@@ -47,7 +47,14 @@
     <a class="lab-nav" id="prev" title="Gambar sebelumnya (A)"
        href="{% if prev_path %}/label?path={{ prev_path | urlquote }}{% else %}#{% endif %}"
        {% if not prev_path %}data-off{% endif %}>{{ ikon('kiri', 18) }}</a>
-    <span class="lab-urut-n mono" id="lab-urut-n">{{ posisi[0] }} / {{ posisi[1] }}</span>
+    {#- Nomornya BISA DIKLIK lalu diketik. Pada job 690 gambar, berpindah dari
+        gambar ke-1 ke gambar ke-500 lewat panah berarti 499 kali tekan, dan
+        tak ada jalan lain di halaman ini. Diklik, ia berubah jadi kolom isian
+        yang menerima nomor urut lalu melompat ke sana. -#}
+    <span class="lab-urut-n mono" id="lab-urut-n" role="button" tabindex="0"
+          title="Klik lalu ketik nomornya untuk lompat ke gambar itu">{{ posisi[0] }} / {{ posisi[1] }}</span>
+    <input class="lab-urut-ke mono" id="lab-urut-ke" type="text" hidden
+           inputmode="numeric" autocomplete="off" aria-label="Lompat ke gambar nomor">
     <a class="lab-nav" id="next" title="Gambar berikutnya (D)"
        href="{% if next_path %}/label?path={{ next_path | urlquote }}{% else %}#{% endif %}"
        {% if not next_path %}data-off{% endif %}>{{ ikon('kanan', 18) }}</a>

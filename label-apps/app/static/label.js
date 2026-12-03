@@ -3222,6 +3222,10 @@ async function muatGambar(path, dorongRiwayat) {
   perbaruiJejak(d.pelabel_terakhir || '', d.disunting || 0);
   keadaanVerif(d.perlu_dicek ? 'belum' : 'tak-usah');
   el('lab-urut-n').textContent = d.posisi[0] + ' / ' + d.posisi[1];
+  // Kolom lompat ditutup begitu gambarnya berganti: kalau dibiarkan terbuka,
+  // penunjuk posisinya tetap tersembunyi di belakangnya dan nomor barunya
+  // tak pernah terlihat.
+  lompatTutup();
   if (el('lab-files-ct')) el('lab-files-ct').textContent = d.posisi[0] + '/' + d.posisi[1];
   perbaruiNav('prev', d.prev);
   perbaruiNav('next', d.next);
@@ -3255,6 +3259,76 @@ function perbaruiNav(id, path) {
     a.setAttribute('data-off', '');
   }
 }
+
+/*
+ * Lompat ke nomor urut.
+ *
+ * Pada job 690 gambar, berpindah dari gambar ke-1 ke gambar ke-500 lewat
+ * panah berarti 499 kali tekan, dan di halaman ini tak ada jalan lain sama
+ * sekali. Nomor di bilah atas kini bisa diklik lalu diketik.
+ *
+ * Urutannya memakai D.berkas, daftar yang SAMA dengan yang dipakai panah
+ * kiri/kanan dan pra-ambil tetangga. Jadi "gambar ke-500" di sini berarti
+ * gambar ke-500 yang sama dengan yang dicapai menekan panah 499 kali, bukan
+ * urutan lain yang kebetulan juga ada di halaman ini.
+ */
+function lompatBuka() {
+  const n = el('lab-urut-n'), k = el('lab-urut-ke');
+  if (!n || !k || !D.berkas.length) return;
+  const i = D.berkas.findIndex(f => f.path === D.path);
+  k.value = i >= 0 ? String(i + 1) : '';
+  k.placeholder = `1-${D.berkas.length}`;
+  n.hidden = true;
+  k.hidden = false;
+  k.focus();
+  k.select();
+}
+
+function lompatTutup() {
+  const n = el('lab-urut-n'), k = el('lab-urut-ke');
+  if (!n || !k) return;
+  k.hidden = true;
+  n.hidden = false;
+}
+
+/** Pindah ke gambar ke-`teks`. -> true kalau nomornya sah. */
+function lompatKe(teks) {
+  const total = D.berkas.length;
+  // Angka saja: menempel nomor dari tempat lain sering membawa spasi,
+  // titik ribuan, atau "/ 690" sekalian.
+  const v = parseInt(String(teks).replace(/[^0-9]/g, ''), 10);
+  if (!Number.isFinite(v) || v < 1 || v > total) {
+    toast(`Isi nomor 1 sampai ${total.toLocaleString('id-ID')}`);
+    return false;
+  }
+  const f = D.berkas[v - 1];
+  if (!f) return false;
+  if (f.path !== D.path) pindah(f.path);
+  return true;
+}
+
+(() => {
+  const n = el('lab-urut-n'), k = el('lab-urut-ke');
+  if (!n || !k) return;
+  n.addEventListener('click', lompatBuka);
+  // Papan ketik juga: elemennya role=button dan bisa difokus, jadi ia harus
+  // bisa dibuka tanpa tetikus.
+  n.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); lompatBuka(); }
+  });
+  k.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      if (lompatKe(k.value)) lompatTutup();
+    } else if (ev.key === 'Escape') {
+      ev.preventDefault();
+      lompatTutup();
+    }
+  });
+  // Mengklik ke luar membatalkan, bukan melompat: nomor yang separuh diketik
+  // tidak pernah berarti "bawa saya ke sana".
+  k.addEventListener('blur', lompatTutup);
+})();
 
 // Tombol Back/Forward peramban: pindah tanpa reload juga. Perubahan yang belum
 // tersimpan diamankan dulu kalau simpan-otomatis menyala — URL sudah terlanjur
