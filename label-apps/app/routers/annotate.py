@@ -232,7 +232,7 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
 
     Kalau `job` diberi, navigasi dibatasi ke subset penugasan itu yang cocok
     filter (mis. "belum dianotasi") -- subset yang SAMA dengan grid job. Subset
-    itu DIBEKUKAN di sesi (sess.nav_beku) saat masuk labeler (bekukan=True di
+    itu DIBEKUKAN di sesi (sess.nav_ambil/nav_simpan) saat masuk labeler (bekukan=True di
     /label), lalu panah kiri/kanan (/api/label-data) memakai snapshot yang sama.
     Dengan begitu melabeli SATU gambar tidak membuatnya keluar dari daftar lalu
     nomor "1/600" menyusut dan posisi hilang -- daftar tetap 600 sampai keluar
@@ -251,8 +251,8 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
     """
     if job and sess.src is not None:
         kunci = _kunci_nav(job, saring, dsf, kelas, latar, cari, urut)
-        beku = sess.nav_beku
-        if bekukan or not beku or beku.get("kunci") != kunci:
+        beku = sess.nav_ambil(kunci)
+        if bekukan or beku is None:
             with sess.lock:
                 items = list(sess.items)
             try:
@@ -266,9 +266,9 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
                 beku = {"kunci": kunci,
                         "nama": [x["img"].name for x in daftar0],
                         "paths": [str(x["img"].resolve()) for x in daftar0]}
-                sess.nav_beku = beku
+                sess.nav_simpan(kunci, beku)
             else:
-                sess.nav_beku = None
+                sess.nav_simpan(kunci, None)
                 beku = None
         if beku is not None:
             nama, paths = beku["nama"], beku["paths"]
@@ -307,16 +307,17 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
     # melompat dari 00 ke 01 -- gambar yang bahkan tidak ada di saringannya.
     if kisi and sess.src is not None and konteks_kisi.ada_lingkup(kisi):
         kunci = _kunci_kisi(kisi)
-        beku = sess.nav_beku
-        if bekukan or not beku or beku.get("kunci") != kunci:
+        beku = sess.nav_ambil(kunci)
+        if bekukan or beku is None:
             daftar0 = _subset_kisi(sess, kisi, uploads_root)
             if daftar0 is not None:
-                sess.nav_beku = beku = {
-                    "kunci": kunci,
-                    "nama": [x["img"].name for x in daftar0],
-                    "paths": [str(x["img"].resolve()) for x in daftar0]}
+                beku = {"kunci": kunci,
+                        "nama": [x["img"].name for x in daftar0],
+                        "paths": [str(x["img"].resolve()) for x in daftar0]}
+                sess.nav_simpan(kunci, beku)
             else:
-                sess.nav_beku = beku = None
+                sess.nav_simpan(kunci, None)
+                beku = None
         if beku is not None:
             paths = beku["paths"]
             daftar = ([x for x in (sess.find(q) for q in paths) if x is not None]
