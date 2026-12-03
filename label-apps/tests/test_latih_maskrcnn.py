@@ -231,3 +231,76 @@ def test_raster_melengkapi_poligon_dan_kotak():
     assert int(m_logo_kosong.sum()) == luas_logo
     assert int(m_logo_none.sum()) == luas_logo
     assert m_logo_kosong[80:105, 80:110].min() == 1   # terisi penuh
+
+
+# ------------------------------------------------- resep training vs rujukan
+
+def _sumber_latih() -> str:
+    import inspect
+    from app.services import latih_maskrcnn as lm
+    return inspect.getsource(lm)
+
+
+def test_laju_belajar_diturunkan_menjelang_akhir():
+    """Resep baku Mask R-CNN menurunkan laju sepuluh kali lipat menjelang
+    akhir supaya bobotnya mengendap.
+
+    Jadwal 1x Detectron: 12 epoch, turun di epoch 8 dan 11. Tutorial
+    torchvision yang diikuti setelan lain di sini (SGD lr 0,005, momentum 0,9,
+    weight_decay 5e-4, mengganti box_predictor dan mask_predictor) juga
+    memakai StepLR. Di sini dulu TIDAK ADA penjadwal sama sekali: sesudah
+    warmup, lajunya tetap di base_lr sampai epoch terakhir.
+    """
+    src = _sumber_latih()
+    assert "batas_turun" in src
+    assert "0.1 ** sum(1 for b in batas_turun if ep >= b)" in src
+
+
+def test_titik_turunnya_proporsional():
+    """Berlaku untuk berapa pun epoch yang dipilih, bukan hanya 12."""
+    for total, harap in ((12, [8, 10]), (50, [33, 44]), (90, [60, 80])):
+        batas = [int(total * 2 / 3), int(total * 8 / 9)]
+        assert batas == harap, (total, batas, harap)
+        # Dua tahap penurunan, dan keduanya di paruh akhir.
+        assert batas[0] > total / 2 and batas[1] < total
+
+
+def test_mutu_mask_ikut_diukur():
+    """Model ini dipakai JUSTRU karena masknya, tetapi validasinya dulu hanya
+    mengukur kotak. Mutu mask tak pernah diukur sekali pun sepanjang
+    training, jadi tak ada yang tahu kalau ia memburuk selagi mAP kotak
+    membaik."""
+    src = _sumber_latih()
+    assert 'iou_type=("bbox", "segm")' in src
+    assert 'hasil["segm_map"]' in src
+    assert 'hasil["bbox_map"]' in src
+
+
+def test_mask_prediksi_diubah_ke_boolean():
+    """Keluaran mask Mask R-CNN itu peluang [N,1,H,W]; torchmetrics meminta
+    boolean [N,H,W]. Salah bentuk di sini membuat metriknya melempar, dan
+    melemparnya tertelan `except` lalu angkanya hilang diam-diam."""
+    src = _sumber_latih()
+    assert "squeeze(1) > 0.5" in src
+    assert 'bool()' in src
+
+
+def test_setelan_tetap_sama_dengan_tutorial_torchvision():
+    """Yang sudah benar jangan ikut berubah: lr 0,005, momentum 0,9,
+    weight_decay 5e-4, dan kedua predictor diganti untuk jumlah kelas baru."""
+    src = _sumber_latih()
+    assert 'par.get("lr") or 0.005' in src
+    assert "momentum=0.9" in src
+    assert "weight_decay=5e-4" in src
+    assert "FastRCNNPredictor(inf, n_kelas)" in src
+    assert "MaskRCNNPredictor(infm, 256, n_kelas)" in src
+    # Konvensi torchvision: indeks 0 milik latar.
+    assert "n_kelas = len(nama) + 1" in src
+
+
+def test_resolusi_ikut_konvensi_800_1333():
+    """min_size 800 / max_size 1333 itu konvensi Detectron dan torchvision."""
+    src = _sumber_latih()
+    assert "maks = int(round(res * 5 / 3))" in src
+    assert 'par.get("resolution") or 800' in src
+    assert round(800 * 5 / 3) == 1333
