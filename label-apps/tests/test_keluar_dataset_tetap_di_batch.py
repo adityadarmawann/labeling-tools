@@ -98,11 +98,20 @@ def test_halaman_job_mengirim_lepas_tugas_false():
     assert "lepas_tugas: false" in JOBJS
 
 
-def test_grid_dataset_tetap_melepas_penugasan():
-    """Niatnya berbeda, dan di sana memang itu yang diminta."""
-    assert "lepas_tugas: true" in APPJS
+def test_grid_dataset_ikut_tak_melepas_penugasan():
+    """Halaman ini mula-mula dibiarkan apa adanya, dan pemakaian di dev
+    menunjukkan itu keliru: dua gejala yang dilaporkan keduanya datang dari
+    sini, bukan dari halaman job. Lihat
+    test_nama_job_hilang_kalau_penugasannya_dilepas."""
+    assert "lepas_tugas: false" in APPJS
+    assert "lepas_tugas: true" not in APPJS
     i = APPJS.index("pb-kembalikan")
-    assert "Belum ditugaskan" in APPJS[i:i + 1200], "konfirmasinya harus menyebutkan"
+    # Komentar dibuang: yang diuji teks yang DILIHAT orang, bukan catatan
+    # kenapa perilakunya berubah (yang memang menyebut kolom itu).
+    blok = "\n".join(b for b in APPJS[i:i + 1600].splitlines()
+                     if not b.strip().startswith("//"))
+    assert "Belum ditugaskan" not in blok, \
+        "konfirmasinya tak boleh lagi menjanjikan Belum ditugaskan"
 
 
 def test_tooltip_tak_lagi_menjanjikan_belum_ditugaskan():
@@ -160,3 +169,53 @@ def test_dengan_lepas_tugas_kartunya_justru_menyusut(tmp_path):
 
     p = tugas.papan(tugas.baca(d, "darma"), berlabel=berlabel, semua=semua)
     assert p["belum_ditugaskan"] == belum_awal + 1
+
+
+def test_nama_job_hilang_kalau_penugasannya_dilepas(tmp_path):
+    """Akibat KEDUA yang baru terlihat saat dipakai, dan alasan jalur grid
+    ikut diubah.
+
+    Judul kartu job diturunkan dari nama batch gambar yang SEDANG
+    dimilikinya, dan hanya dipakai kalau job itu tak menyimpan judul sendiri.
+    Melepas seluruh gambarnya mengosongkan job, sehingga tak ada lagi yang
+    bisa diturunkan dan judulnya jatuh ke tanggal.
+
+    Terukur pada data dev (projek paragon, job tanpa judul tersimpan):
+    'Folder sesi-pagi' dengan 40 gambar menjadi 'Dibagi 2026-08-31' dengan 0,
+    dan kolom Belum ditugaskan naik dari 111 ke 151.
+    """
+    d = _ds(tmp_path)
+    semua = {"a.jpg", "b.jpg", "c.jpg"}
+    berlabel = {"a.jpg", "b.jpg"}
+    bd = {"a.jpg": "Folder sesi-pagi", "b.jpg": "Folder sesi-pagi"}
+    tugas.tugaskan(d, "darma", "auliafir", ["a.jpg", "b.jpg"])   # tanpa judul
+    tugas.masukkan(d, ["a.jpg", "b.jpg"], "darma")
+
+    def judul():
+        p = tugas.papan(tugas.baca(d, "darma"), berlabel=berlabel,
+                        semua=semua, batch_dari=bd)
+        return p["kartu"][0]["judul"], p["kartu"][0]["jumlah"]
+
+    assert judul() == ("Folder sesi-pagi", 2)
+
+    tugas.keluarkan(d, ["a.jpg", "b.jpg"], "darma", lepas_tugas=False)
+    assert judul() == ("Folder sesi-pagi", 2), "nama dan isinya harus utuh"
+
+
+def test_nama_job_memang_hilang_pada_perilaku_lama(tmp_path):
+    """Sisi sebaliknya, supaya sebabnya tercatat: dengan lepas_tugas=True
+    namanya memang hilang. Bukan kebetulan, dan bukan salah tulis."""
+    d = _ds(tmp_path)
+    semua = {"a.jpg", "b.jpg", "c.jpg"}
+    berlabel = {"a.jpg", "b.jpg"}
+    bd = {"a.jpg": "Folder sesi-pagi", "b.jpg": "Folder sesi-pagi"}
+    tugas.tugaskan(d, "darma", "auliafir", ["a.jpg", "b.jpg"])
+    tugas.masukkan(d, ["a.jpg", "b.jpg"], "darma")
+
+    tugas.keluarkan(d, ["a.jpg", "b.jpg"], "darma", lepas_tugas=True)
+
+    p = tugas.papan(tugas.baca(d, "darma"), berlabel=berlabel,
+                    semua=semua, batch_dari=bd)
+    k = p["kartu"][0]
+    assert k["jumlah"] == 0
+    assert k["judul"].startswith("Dibagi "), k["judul"]

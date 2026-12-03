@@ -2552,10 +2552,10 @@ window.pilihRentang = function (wadah, sel, saatUbah) {
     if (!pilih.length) return;
     const tombol = ev.currentTarget;
     if (!confirm(
-        `${pilih.length} gambar dikeluarkan dari dataset dan kembali ke kolom `
-        + '"Belum ditugaskan" di halaman Anotasi.\n\n'
-        + 'Anotasinya TIDAK dihapus. Yang berubah hanya keanggotaan dataset, '
-        + 'dan gambarnya bisa dimasukkan lagi kapan saja.')) return;
+        `${pilih.length} gambar dikeluarkan dari dataset.\n\n`
+        + 'Anotasinya TIDAK dihapus dan penugasannya TIDAK dilepas: gambarnya '
+        + 'tetap di batch dan pelabelnya, kembali terhitung "siap ke dataset", '
+        + 'dan bisa dimasukkan lagi kapan saja.')) return;
     tombol.disabled = true;
     const pr = Progres.mulai(
       `Mengembalikan ${pilih.length} gambar ke Anotasi`, { di: grid })
@@ -2564,11 +2564,18 @@ window.pilihRentang = function (wadah, sel, saatUbah) {
     try {
       j = await fetch('/api/tugas/dataset', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        // lepas_tugas:true DINYATAKAN, bukan diwariskan dari bawaan: di sini
-        // melepas penugasan memang yang diminta, dan konfirmasi di atas
-        // menyebutnya. Halaman job sebaliknya, dan ia mengirim false.
+        // lepas_tugas:false, sama dengan halaman job.
+        //
+        // Dulu halaman ini melepas penugasannya juga, dan itu punya dua akibat
+        // yang baru terlihat saat dipakai. Gambarnya jatuh ke "Belum
+        // ditugaskan" sehingga tak ada kartu yang menampungnya di "Dikerjakan";
+        // dan job yang jadi KOSONG kehilangan namanya, sebab judul kartu
+        // diturunkan dari nama batch gambar yang sedang dimilikinya. Terukur
+        // pada data dev, job tanpa judul tersimpan: 'Folder sesi-pagi' dengan
+        // 40 gambar berubah jadi 'Dibagi 2026-08-31' dengan 0 gambar, dan
+        // kolom Belum ditugaskan naik dari 111 ke 151.
         body: JSON.stringify({ gambar: pilih.map((k) => k.dataset.path),
-                               keluarkan: true, lepas_tugas: true }),
+                               keluarkan: true, lepas_tugas: false }),
       }).then((r) => r.json());
     } catch (e) {
       pr.gagal('Gagal menghubungi server');
@@ -2580,7 +2587,7 @@ window.pilihRentang = function (wadah, sel, saatUbah) {
       tombol.disabled = false;
       return;
     }
-    pr.selesai(`${j.dikeluarkan} gambar kembali ke Anotasi`
+    pr.selesai(`${j.dikeluarkan} gambar keluar dari dataset, kembali siap ke dataset`
                + (j.ditolak ? ` · ${j.ditolak} bukan jatah sendiri` : ''));
     setTimeout(() => location.reload(), 900);
   };
