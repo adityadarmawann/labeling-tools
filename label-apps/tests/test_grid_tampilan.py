@@ -81,3 +81,54 @@ def test_wadah_bergulir_punya_ruang_di_atas_dan_bawah():
     assert atas and bawah, blok
     assert int(atas.group(1)) >= 2, "cincin 2px butuh ruang minimal selebar itu"
     assert int(bawah.group(1)) >= 2
+
+
+# ------------------------------------- halaman job: dua penggulir bersarang
+
+def test_job_dikunci_setinggi_layar():
+    """Lanjutan gejala pertama. Pagernya memang tak lagi mengambang, tetapi
+    lalu terdorong ke LUAR layar: harus menggulir halaman dulu untuk
+    mencapainya.
+
+    Sebabnya dua penggulir bersarang untuk satu daftar. .sisi-isi menggulir
+    halamannya (overflow-y:auto) DAN .jb-kisi menggulir kisinya sendiri
+    (max-height 62vh). Pager duduk di bawah kisi, jadi tinggi totalnya
+    melebihi layar.
+    """
+    job = (TPL / "job.html").read_text()
+    b = re.search(r"block bodyclass %}(.*?){%\s*endblock", job, re.S).group(1)
+    assert "jb-tetap" in b
+
+    for pemilih, harus in (
+        ("body.jb-tetap .sisi-isi", ["overflow:hidden", "flex-direction:column"]),
+        ("body.jb-tetap .jb-tata", ["flex:1 1 auto", "min-height:0"]),
+        ("body.jb-tetap .jb-utama", ["flex-direction:column", "min-height:0"]),
+        ("body.jb-tetap .jb-kisi", ["flex:1 1 auto", "max-height:none"]),
+        ("body.jb-tetap .hal", ["flex:0 0 auto"]),
+    ):
+        blok = _aturan(pemilih)
+        for x in harus:
+            assert x in blok, f"{pemilih} kehilangan {x}"
+
+
+def test_kisi_job_tak_lagi_menebak_tingginya_dari_layar():
+    """62vh itu tebakan; tingginya kini ditentukan kolomnya."""
+    assert "max-height:min(62vh,640px)" in CSS, "batas lamanya masih dipakai di <=1000px"
+    assert "max-height:none" in _aturan("body.jb-tetap .jb-kisi")
+
+
+def test_sidebar_job_tak_lagi_sticky_saat_dikunci():
+    """position:sticky tak berarti apa-apa di wadah yang tidak menggulir, dan
+    sidebar yang lebih tinggi daripada layar butuh penggulirnya sendiri."""
+    blok = _aturan("body.jb-tetap .jb-samping")
+    assert "position:static" in blok
+    assert "overflow-y:auto" in blok
+
+
+def test_layar_sempit_dikecualikan():
+    """Sepola dengan grid-tetap dan an-tetap: di layar sempit tata letaknya
+    menumpuk dan tinggi tetap justru menyempitkan ruang baca."""
+    i = CSS.index("body.jb-tetap .sisi-isi")
+    sebelum = CSS[:i]
+    j = sebelum.rindex("@media")
+    assert "min-width:1001px" in sebelum[j:j + 60], sebelum[j:j + 60]
