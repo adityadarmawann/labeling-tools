@@ -152,3 +152,58 @@ def test_tak_ada_tinggi_tetap_dalam_piksel():
     # Akarnya memakai dvh, bukan vh: 100vh di peramban ponsel lebih tinggi
     # daripada layar yang benar-benar terlihat.
     assert "body.berprojek{height:100dvh" in CSS
+
+
+def test_rantai_tinggi_job_utuh():
+    """Rantai regangannya harus UTUH; satu mata rantai hilang dan halamannya
+    rusak dengan dua cara yang berlawanan.
+
+    Tinggi mengalir dari body.berprojek (100dvh) turun ke .jb-kisi. Tiap
+    tingkat harus (a) diberi tinggi oleh induknya dan (b) meneruskannya ke
+    bawah dengan min-height:0, sebab bawaan min-height:auto pada item flex
+    menolak menyusut lebih kecil daripada isinya.
+
+    Dua kegagalannya:
+
+      regangan hilang  -> .jb-utama setinggi ISINYA, kisi memanjang penuh,
+                          melewati .sisi-isi yang overflow:hidden, dan TAK
+                          ADA yang bisa digulir sama sekali. Terjadi sungguhan
+                          saat .jb-tata dibiarkan dengan align-items:flex-start
+                          bawaannya.
+      min-height:0     -> hilang, kisi menolak menyusut dan pagernya kembali
+                          terdorong ke luar layar.
+    """
+    rantai = [
+        # (pemilih, yang wajib ada, kenapa)
+        ("body.jb-tetap .sisi-isi",
+         ["overflow:hidden", "display:flex", "flex-direction:column"],
+         "kolom paling luar"),
+        ("body.jb-tetap .jb-tata",
+         ["flex:1 1 auto", "min-height:0", "align-items:stretch"],
+         "mengambil sisa tinggi DAN meregangkan anaknya"),
+        ("body.jb-tetap .jb-utama",
+         ["display:flex", "flex-direction:column", "min-height:0"],
+         "meneruskan tinggi ke kisi"),
+        ("body.jb-tetap .jb-kisi",
+         ["flex:1 1 auto", "min-height:0", "max-height:none"],
+         "yang akhirnya menggulir"),
+        ("body.jb-tetap .hal",
+         ["flex:0 0 auto"],
+         "pager tak ikut memanjang"),
+    ]
+    for pemilih, wajib, kenapa in rantai:
+        blok = _aturan(pemilih)
+        for x in wajib:
+            assert x in blok, f"{pemilih} kehilangan {x} ({kenapa})"
+
+
+def test_sidebar_job_menolak_regangan():
+    """Isinya pendek; diregangkan setinggi layar ia jadi kotak kosong panjang."""
+    assert "align-self:flex-start" in _aturan("body.jb-tetap .jb-samping")
+
+
+def test_bawaan_jb_tata_memang_flex_start():
+    """Dasar kenapa regangannya harus dinyatakan: bawaannya justru kebalikan.
+    Kalau suatu saat bawaannya berubah jadi stretch, aturan di jb-tetap boleh
+    disederhanakan -- dan uji ini yang memberitahu."""
+    assert "align-items:flex-start" in _aturan(".jb-tata")
