@@ -2555,9 +2555,16 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
    body.an-tetap di papan Anotasi: yang menggulir cuma kisinya, dan pagernya
    jadi dasar kolom yang selalu terlihat tanpa menggulir apa pun.
 
-   Di layar sempit tata letaknya menumpuk dan tinggi tetap justru menyempitkan
-   ruang baca, jadi dibatasi lebar >=1001px seperti kedua pola itu. */
-@media (min-width:1001px){
+   Dibatasi lebar >=1001px seperti kedua pola itu: di layar sempit tata
+   letaknya menumpuk dan tinggi tetap justru menyempitkan ruang baca.
+
+   TINGGI juga dijaga, dan di sini berbeda dari kedua pola itu. Kuncian ini
+   membuat halaman luar berhenti menggulir, jadi kalau layarnya terlalu
+   pendek kisinya menyusut nyaris nol dan tak ada jalan menggulir untuk
+   melihatnya. Di atas kisi ada bilah atas, tab, urut, dan bilah aksi yang
+   totalnya sekitar 310px; 620px menyisakan ruang yang masih bisa dipakai.
+   Di bawah itu halaman kembali mengalir seperti biasa. */
+@media (min-width:1001px) and (min-height:620px){
   body.jb-tetap .sisi-isi{overflow:hidden;display:flex;flex-direction:column;
     padding-bottom:0}
   body.jb-tetap .jb-tata{flex:1 1 auto;min-height:0}

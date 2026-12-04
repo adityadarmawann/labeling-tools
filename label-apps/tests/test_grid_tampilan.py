@@ -125,10 +125,30 @@ def test_sidebar_job_tak_lagi_sticky_saat_dikunci():
     assert "overflow-y:auto" in blok
 
 
-def test_layar_sempit_dikecualikan():
-    """Sepola dengan grid-tetap dan an-tetap: di layar sempit tata letaknya
-    menumpuk dan tinggi tetap justru menyempitkan ruang baca."""
+def test_layar_kecil_dan_pendek_dikecualikan():
+    """Lebar: sepola dengan grid-tetap dan an-tetap, di layar sempit tata
+    letaknya menumpuk.
+
+    Tinggi: kuncian ini membuat halaman luar berhenti menggulir, jadi di
+    layar yang terlalu pendek kisinya menyusut nyaris nol dan tak ada jalan
+    menggulir untuk melihatnya. Penjaga tinggi tidak ada di kedua pola
+    sebelumnya; di sini perlu justru karena pagernya ikut dikunci.
+    """
     i = CSS.index("body.jb-tetap .sisi-isi")
-    sebelum = CSS[:i]
-    j = sebelum.rindex("@media")
-    assert "min-width:1001px" in sebelum[j:j + 60], sebelum[j:j + 60]
+    j = CSS[:i].rindex("@media")
+    kueri = CSS[j:CSS.index("{", j)]
+    assert "min-width:1001px" in kueri, kueri
+    assert "min-height:620px" in kueri, kueri
+
+
+def test_tak_ada_tinggi_tetap_dalam_piksel():
+    """Tingginya harus mengikuti layar perangkat, bukan angka yang ditebak.
+    Aplikasi ini pernah memakai calc(100vh - 52px) padahal kepalanya terukur
+    61px, dan itu yang digantikan flexbox."""
+    blok = CSS[CSS.index("body.jb-tetap .sisi-isi"):]
+    blok = blok[:blok.index("\n}\n")]
+    assert "calc(" not in blok
+    assert not re.search(r"height:\s*\d+px", blok), blok
+    # Akarnya memakai dvh, bukan vh: 100vh di peramban ponsel lebih tinggi
+    # daripada layar yang benar-benar terlihat.
+    assert "body.berprojek{height:100dvh" in CSS
