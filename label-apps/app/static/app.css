@@ -2567,10 +2567,20 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
 @media (min-width:1001px) and (min-height:620px){
   body.jb-tetap .sisi-isi{overflow:hidden;display:flex;flex-direction:column;
     padding-bottom:0}
-  body.jb-tetap .jb-tata{flex:1 1 auto;min-height:0}
+  /* align-items:stretch WAJIB. Bawaan .jb-tata adalah flex-start, yang
+     membuat .jb-utama setinggi ISINYA, bukan setinggi kolom. Dengan begitu
+     flex:1 1 auto pada .jb-kisi tak punya sisa tinggi untuk diambil: kisinya
+     memanjang penuh, melewati .sisi-isi yang overflow:hidden, dan TAK ADA
+     yang bisa digulir sama sekali. Jebakan yang sama sudah dicatat di
+     body.an-tetap .an-papan. */
+  body.jb-tetap .jb-tata{flex:1 1 auto;min-height:0;align-items:stretch}
   /* position:sticky tak berarti apa-apa di wadah yang tidak menggulir; dan
      sidebar yang lebih tinggi daripada layar butuh penggulirnya sendiri. */
-  body.jb-tetap .jb-samping{position:static;max-height:100%;overflow-y:auto}
+  /* Sidebar MENOLAK regangan itu: isinya pendek, dan panel yang diregangkan
+     setinggi layar jadi kotak kosong yang panjang. Ia memakai tingginya
+     sendiri, dengan penggulir kalau kebetulan lebih tinggi daripada layar. */
+  body.jb-tetap .jb-samping{position:static;align-self:flex-start;
+    max-height:100%;overflow-y:auto}
   body.jb-tetap .jb-utama{display:flex;flex-direction:column;min-height:0}
   /* Kisi mengambil sisa tinggi; batas 62vh tak lagi berlaku karena tingginya
      kini ditentukan kolomnya, bukan ditebak dari tinggi layar. */
