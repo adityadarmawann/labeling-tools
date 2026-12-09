@@ -242,3 +242,72 @@ def test_kunci_muat_terpisah_dari_kunci_isi(tmp_path, settings):
     # isi harus selesai, bukan menggantung.
     with s.lock:
         assert len(s.load(d)) == 3
+
+
+# ------------------------------------------------- peta kunci gambar
+
+def test_peta_kunci_dihitung_sekali_dan_dipakai_ulang(tmp_path, settings):
+    """Kunci gambar itu jalur relatif akar projek, dan untuk satu hasil
+    pindai ia tidak pernah berubah. Dulu dihitung ulang atas SELURUH isi
+    projek di tiap render halaman Anotasi: terukur pada coca-cola (29.907
+    gambar) 501,9 ms dari 612,2 ms persiapan halaman itu, dibayar setiap
+    orang setiap kali.
+    """
+    _bersih()
+    d = _projek(tmp_path, "p")
+    s = Session("darma", settings)
+    s.load(d, True)
+    a = s.kunci_peta()
+    b = s.kunci_peta()
+    assert a is b, "render kedua tak boleh membangunnya lagi"
+    assert len(a) == len(s.items)
+
+
+def test_peta_kunci_isinya_benar(tmp_path, settings):
+    """Cepat tidak ada gunanya kalau kuncinya salah."""
+    from app.services import tag as svc_tag
+    _bersih()
+    d = _projek(tmp_path, "p")
+    s = Session("darma", settings)
+    s.load(d, True)
+    peta = s.kunci_peta()
+    for it in s.items:
+        assert peta[id(it)] == svc_tag.kunci_gambar(d, it["img"])
+
+
+def test_peta_kunci_ikut_dipakai_sesi_lain(tmp_path, settings):
+    _bersih()
+    d = _projek(tmp_path, "p")
+    a = Session("darma", settings)
+    b = Session("auliafir", settings)
+    a.load(d, True)
+    a.kunci_peta()
+    b.load(d, True)
+    assert b.kunci_peta() is a.kunci_peta()
+
+
+def test_peta_kunci_dibuang_saat_daftarnya_diganti(tmp_path, settings):
+    """Bagian paling berbahaya, dan alasan pembatalannya tidak boleh
+    bersandar pada jumlah item saja.
+
+    Kuncinya id(item). Objek yang sudah dibuang melepaskan id-nya, dan id itu
+    bisa dipakai ulang objek baru. Peta lama yang dibiarkan hidup lalu
+    menjawab kunci gambar LAIN untuk gambar yang sekarang, dan tak satu pun
+    halaman akan terlihat salah sampai seseorang menyadari labelnya tertukar.
+    """
+    _bersih()
+    d = _projek(tmp_path, "p", 3)
+    s = Session("darma", settings)
+    s.load(d, True)
+    s.kunci_peta()
+    assert s._p.kunci
+
+    s.items = []                       # jalur yang dipakai deps & routers/projek
+    assert s._p.kunci == {}, "peta lama harus dibuang bersama daftarnya"
+
+    # Dan sesudah dipindai ulang, isinya dibangun dari daftar yang BARU.
+    _tambah(d, "baru")
+    s.reload()
+    peta = s.kunci_peta()
+    assert len(peta) == len(s.items) == 4
+    assert all(id(it) in peta for it in s.items)

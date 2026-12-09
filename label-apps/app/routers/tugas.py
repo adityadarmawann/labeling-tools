@@ -182,10 +182,12 @@ async def halaman_papan(request: Request, ds: str = "", urut: str = "terbaru",
 
     with sess.lock:
         items = list(sess.items)
-    # Kunci tiap gambar dihitung SEKALI, lalu dipakai ulang. Dulu tiga blok di
-    # bawah masing-masing memanggil kunci_gambar atas SELURUH isi projek — pada
-    # 11.000 gambar itu tiga kali 0,5 detik hanya untuk kunci yang sama.
-    kunci_dari = {id(it): svc_tag.kunci_gambar(d, it["img"]) for it in items}
+    # Kunci tiap gambar dihitung SEKALI PER PINDAI, bukan sekali per render.
+    # Dulu dihitung ulang di tiap muat halaman; terukur pada coca-cola
+    # (29.907 gambar) 501,9 ms dari 612,2 ms persiapan halaman ini, dibayar
+    # setiap orang setiap kali, untuk peta yang isinya tidak pernah berbeda
+    # selama daftar itemnya sama. Kini disimpan di hasil pindai bersama.
+    kunci_dari = sess.kunci_peta()
     semua = set(kunci_dari.values())
     # Bersihkan catatan tag milik gambar yang sudah TAK ADA (mis. sesudah hapus
     # batch): kalau tidak, nama batch-nya menetap sebagai "scope" hantu di
@@ -1505,7 +1507,8 @@ async def kirim_ke_projek(request: Request,
     # Kunci job -> berkas nyata lewat peta sesi sumber.
     with sess.lock:
         items = list(sess.items)
-    peta = {svc_tag.kunci_gambar(sess.src, it["img"]): it["img"] for it in items}
+    kd = sess.kunci_peta()
+    peta = {kd[id(it)]: it["img"] for it in items}
     gambar = [peta[k] for k in (job.get("gambar") or []) if k in peta]
     if not gambar:
         return {"ok": False,
@@ -1626,7 +1629,8 @@ async def ke_dataset(request: Request,
     # isi ZIP-nya membuat orang mengira ekspornya kehilangan sesuatu.
     with sess.lock:
         items = list(sess.items)
-    ada = {svc_tag.kunci_gambar(sess.src, it["img"]) for it in items}
+    kd = sess.kunci_peta()
+    ada = {kd[id(it)] for it in items}
     data = await asyncio.to_thread(svc.baca, sess.src, sess.user)
     r["total"] = sum(1 for k in data["dataset"] if k in ada)
     return {"ok": True, **r}

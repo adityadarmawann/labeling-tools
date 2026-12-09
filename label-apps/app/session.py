@@ -384,7 +384,7 @@ class PindaiProjek:
 
     __slots__ = ("src", "items", "_by_path", "cap", "_sidik", "names",
                  "skeleton", "labelfile", "lock", "disentuh",
-                 "kunci_muat", "dimuat_pada")
+                 "kunci_muat", "dimuat_pada", "kunci")
 
     def __init__(self, src: Path | None = None):
         self.src = src
@@ -426,6 +426,13 @@ class PindaiProjek:
         # dari antrean kunci untuk tahu apakah orang di depannya sudah
         # mengerjakan pekerjaan yang ia datang untuk kerjakan.
         self.dimuat_pada = 0.0
+        # {id(item): kunci gambar}. Kunci gambar itu jalur relatif akar
+        # projek, dan untuk satu hasil pindai ia TIDAK PERNAH berubah --
+        # tetapi dulu dihitung ulang atas seluruh isi projek di tiap render
+        # halaman Anotasi. Terukur pada coca-cola (29.907 gambar): 501,9 ms
+        # dari 612,2 ms persiapan halaman itu, dibayar oleh setiap orang,
+        # setiap kali. Dikosongkan tiap kali daftar itemnya diganti.
+        self.kunci: dict[int, str] = {}
 
 
 # Hasil pindai yang DIPAKAI BERSAMA, berkunci path projek yang diselesaikan.
@@ -612,6 +619,10 @@ class Session:
     @items.setter
     def items(self, v) -> None:
         self._p.items = v
+        # Peta kunci milik DAFTAR yang lama. Membiarkannya berbahaya, bukan
+        # sekadar basi: kuncinya id(item), dan id objek yang sudah dibuang
+        # bisa dipakai ulang objek baru.
+        self._p.kunci = {}
 
     @property
     def names(self) -> dict:
@@ -869,6 +880,22 @@ class Session:
             # saja diproses dengan cara murah.
             self._sidik = sidik_awal
         return True
+
+    def kunci_peta(self) -> dict[int, str]:
+        """{id(item): kunci gambar} untuk seluruh isi projek.
+
+        Dihitung SEKALI per hasil pindai lalu dipakai ulang. Halaman Anotasi,
+        papan, dan pembagian tugas masing-masing membangun peta ini sendiri
+        di tiap render; pada coca-cola itu 501,9 ms sekali render, dan ia
+        tidak pernah berbeda selama daftar itemnya sama.
+        """
+        p = self._p
+        if not p.kunci and p.items:
+            from .services import tag as _tag
+            akar = p.src or self.src
+            p.kunci = {id(it): _tag.kunci_gambar(akar, it["img"])
+                       for it in p.items}
+        return p.kunci
 
     def kpt_sesi(self) -> dict | None:
         """kpt {K,titik} untuk read_yolo dari template skeleton sesi; None kalau
