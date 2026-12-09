@@ -347,6 +347,70 @@ class Bersama:
         self.projek_batal = False
 
 
+class PindaiProjek:
+    """Hasil pindai SATU projek: daftar gambarnya beserta indeks dan capnya.
+
+    Dipisahkan dari Session dengan satu alasan yang terukur. Daftar ini milik
+    PROJEK, bukan milik orang yang kebetulan membukanya: isinya diturunkan
+    dari disk, dan disk sama untuk semua orang. Tetapi dulu ia disimpan di
+    Session, dan Session itu satu per login per projek, sehingga tiga orang
+    yang membuka projek yang sama menyimpan tiga salinan identik.
+
+    Diukur di prod 9 Desember 2026, projek darma/coca-cola (29.907 gambar):
+
+        satu salinan             866 MB
+        buka pertama kali       12,8 dtk  (tanda tangan folder tak cocok)
+        buka dengan cache segar  5,4 dtk
+
+    Dengan enam akun, rumus memorinya jadi perkalian tiga faktor: jumlah akun
+    kali projek terbuka tiap akun kali ukuran projek. Proses prod menumpuk
+    sampai 10,6 GB dalam lima hari lalu menghabiskan swap, dan halaman yang
+    biasanya 12 detik jadi 47 sampai 73 detik.
+
+    LANGKAH INI BELUM MEMBAGIKANNYA. Ia hanya memindahkan keadaannya keluar
+    dari Session supaya pembagiannya bisa dipasang terpisah dan diuji
+    sendiri; tiap Session masih memegang satu objek ini sendiri, jadi
+    perilakunya persis sama seperti sebelumnya.
+
+    Kuncinya tetap threading.Lock, BUKAN RLock, walau objek ini akan dipakai
+    bersama. Dua alasan. Pertama, tak ada jalan yang mengambil kunci ini dua
+    kali dalam satu utas; yang ditambahkan pembagian hanyalah perebutan
+    ANTAR utas, dan Lock biasa menanganinya. Kedua, RLock di Python 3.13
+    belum punya locked(), dan locked() itu yang dipakai menjaga kejadian
+    termahal di repo ini: kunci sesi yang ditahan melewati `await` pernah
+    membekukan seluruh server di 0% CPU sampai direstart. Menukar penjaga itu
+    demi reentrancy yang tak dibutuhkan bukan pertukaran yang sepadan.
+    """
+
+    __slots__ = ("src", "items", "_by_path", "cap", "_sidik", "names",
+                 "skeleton", "labelfile", "lock", "disentuh")
+
+    def __init__(self, src: Path | None = None):
+        self.src = src
+        self.items: list[dict] = []
+        # Indeks path->item, dibangun sekali per pemindaian. find() dipanggil
+        # sekali PER thumbnail, dan halaman job memuat 11.409 thumbnail dalam
+        # satu kali buka; find() yang menyapu seluruh daftar (masing-masing
+        # dengan .resolve() = syscall) berarti O(n) per gambar, O(n^2) per
+        # halaman, di event loop. Terukur: 90 find() 4,7 dtk, 11.409 find()
+        # sekitar 10 menit, dan itulah "loading setengah jam" yang dilaporkan.
+        self._by_path: dict[str, dict] = {}
+        # Nilai penanda perubahan saat isi ini dipindai. Lihat _cap_ubah.
+        self.cap = 0
+        # Tanda tangan folder saat isi ini terakhir dibaca. Lihat sidik_disk:
+        # ini yang menangkap perubahan dari LUAR aplikasi, yang tidak pernah
+        # menaikkan `cap`.
+        self._sidik: tuple[int, int, int] | None = None
+        self.names: dict[int, str] = {}
+        # Template skeleton projek, dibaca sekali per load(). muat_ulang_item
+        # memakainya (lewat kpt_sesi) untuk membaca ulang SATU berkas pose:
+        # read_yolo butuh K + nama slot untuk mengelompokkan titiknya.
+        self.skeleton: dict = {}
+        self.labelfile: Path | None = None
+        self.lock = threading.Lock()
+        self.disentuh = time.monotonic()
+
+
 class Session:
     """Keadaan satu PROJEK yang sedang dibuka oleh satu akun.
 
@@ -376,14 +440,11 @@ class Session:
         # Akun pemilik tampilan ini, diisi Akun._baru. Dipakai load() untuk
         # memindahkan tampilan ini ke kunci projek yang baru dibukanya.
         self._akun = None
-        self.items: list[dict] = []
-        # Indeks path->item, dibangun sekali per pemindaian. find() dipanggil
-        # sekali PER thumbnail, dan halaman job memuat 11.409 thumbnail dalam
-        # satu kali buka; find() yang menyapu seluruh daftar (masing-masing
-        # dengan .resolve() = syscall) berarti O(n) per gambar, O(n^2) per
-        # halaman, di event loop. Terukur: 90 find() 4,7 detik, 11.409 find()
-        # ~10 menit -- itulah "loading setengah jam" yang dilaporkan.
-        self._by_path: dict[str, dict] = {}
+        # Keadaan yang milik PROJEK, bukan milik pemakainya. Lihat
+        # PindaiProjek: items, indeks path, cap, tanda tangan folder, daftar
+        # kelas, skeleton, berkas label, dan kuncinya semua di sana, dan medan
+        # dengan nama yang sama di Session hanyalah jendela ke objek itu.
+        self._p = PindaiProjek(None)
         # Snapshot navigasi labeler yang DIBEKUKAN saat masuk dari papan/job.
         # Panah kiri/kanan menyusuri daftar ini, tetap walau gambar dilabeli dan
         # keluar dari filter (mis. "belum dianotasi") -- jadi jumlah tak menyusut
@@ -401,21 +462,8 @@ class Session:
         # Empat cukup: satu orang jarang memegang lebih dari beberapa
         # konteks, dan tiap entri cuma dua daftar string.
         self._nav_beku: OrderedDict[str, dict] = OrderedDict()
-        # Nilai penanda perubahan saat isi ini dipindai. Lihat _cap_ubah.
-        self.cap = 0
-        # Tanda tangan folder saat isi ini terakhir dibaca. Lihat sidik_disk:
-        # ini yang menangkap perubahan dari LUAR aplikasi, yang tidak pernah
-        # menaikkan `cap`.
-        self._sidik: tuple[int, int, int] | None = None
-        self.names: dict[int, str] = {}
-        # Template skeleton projek, dibaca sekali per load(). muat_ulang_item
-        # memakainya (lewat kpt_sesi) untuk membaca ulang SATU berkas pose —
-        # read_yolo butuh K + nama slot untuk mengelompokkan titiknya.
-        self.skeleton: dict = {}
-        self.labelfile: Path | None = None
         self.thumbdir = settings.thumb_root / safe_slug(user)
         self.thumbdir.mkdir(parents=True, exist_ok=True)
-        self.lock = threading.Lock()
         self._penempat = None
         # Rencana pembelahan train/valid/test terakhir, beserta diagnosanya.
         # Disimpan supaya lima format ekspor memakai pembelahan yang sama
@@ -479,6 +527,77 @@ class Session:
         self._bersama.projek_batal = bool(v)
 
     # -- dataset --
+
+    # ---------------------------------------------------------- jendela
+    # Nama-nama ini dipertahankan apa adanya supaya 107 pemanggil `sess.items`,
+    # `sess.names`, `sess.lock`, dan seterusnya tidak perlu diubah satu pun.
+    # Yang berubah cuma tempat keadaannya disimpan.
+
+    @property
+    def items(self) -> list[dict]:
+        return self._p.items
+
+    @items.setter
+    def items(self, v) -> None:
+        self._p.items = v
+
+    @property
+    def names(self) -> dict:
+        return self._p.names
+
+    @names.setter
+    def names(self, v) -> None:
+        self._p.names = v
+
+    @property
+    def cap(self) -> int:
+        return self._p.cap
+
+    @cap.setter
+    def cap(self, v) -> None:
+        self._p.cap = v
+
+    @property
+    def _sidik(self):
+        return self._p._sidik
+
+    @_sidik.setter
+    def _sidik(self, v) -> None:
+        self._p._sidik = v
+
+    @property
+    def _by_path(self) -> dict:
+        return self._p._by_path
+
+    @_by_path.setter
+    def _by_path(self, v) -> None:
+        self._p._by_path = v
+
+    @property
+    def skeleton(self) -> dict:
+        return self._p.skeleton
+
+    @skeleton.setter
+    def skeleton(self, v) -> None:
+        self._p.skeleton = v
+
+    @property
+    def labelfile(self):
+        return self._p.labelfile
+
+    @labelfile.setter
+    def labelfile(self, v) -> None:
+        self._p.labelfile = v
+
+    @property
+    def lock(self):
+        """Kunci isi projek, bukan kunci sesi.
+
+        Begitu PindaiProjek dipakai bersama, kunci inilah yang membuat dua
+        orang tak membaca daftar yang sedang ditulis separuh. Sebelum itu pun
+        tidak ada ruginya: satu sesi tetap punya satu kunci.
+        """
+        return self._p.lock
 
     def load(self, src: Path) -> list[dict]:
         """Pindai folder baru dan buang cache thumbnail folder sebelumnya."""
