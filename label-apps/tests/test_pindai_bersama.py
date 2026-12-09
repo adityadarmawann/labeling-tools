@@ -153,3 +153,92 @@ def test_yang_masih_dipegang_tak_dibuang(tmp_path, settings):
     kunci = str(d.resolve())
     assert sesi.buang_pindai_menganggur(umur=0.01, dipakai={kunci}) == []
     assert len(sesi._pindai) == 1
+
+
+# ------------------------------------------------- satu yang memindai saja
+
+def test_buka_bersamaan_hanya_memindai_sekali(tmp_path, settings, monkeypatch):
+    """Tiga orang membuka projek DINGIN yang sama pada saat yang sama.
+
+    Tanpa ini ketiganya memindai sendiri-sendiri: tiga kali 13 detik untuk
+    pekerjaan yang identik, dan ketiganya membebani disk bersamaan. Yang
+    paling terasa justru saat banyak orang mulai bekerja berbarengan di pagi
+    hari, yaitu keadaan yang paling tidak boleh lambat.
+    """
+    import threading
+    _bersih()
+    d = _projek(tmp_path, "p")
+
+    from app.services import scanner
+    n = []
+    asli = scanner.scan
+    mulai = threading.Barrier(3)
+
+    def pelan(*a, **k):
+        n.append(1)
+        time.sleep(0.25)                 # pemindaian yang lama
+        return asli(*a, **k)
+
+    monkeypatch.setattr(scanner, "scan", pelan)
+
+    hasil = []
+
+    def buka(nama):
+        mulai.wait()                     # ketiganya berangkat BERSAMAAN
+        s = Session(nama, settings)
+        hasil.append(len(s.load(d, True)))
+
+    t = [threading.Thread(target=buka, args=(f"u{i}",)) for i in range(3)]
+    for x in t:
+        x.start()
+    for x in t:
+        x.join()
+
+    assert hasil == [3, 3, 3], hasil
+    assert len(n) == 1, f"dipindai {len(n)} kali, mestinya sekali"
+
+
+def test_pindai_ulang_bersamaan_juga_sekali(tmp_path, settings, monkeypatch):
+    """Berlaku juga untuk /rescan: yang menunggu di belakang rescan lain tak
+    perlu menelusuri disk dua kali, sebab hasil yang baru selesai itu sama
+    segarnya dengan hasil yang akan ia buat sendiri."""
+    import threading
+    _bersih()
+    d = _projek(tmp_path, "p")
+    s1, s2 = Session("a", settings), Session("b", settings)
+    s1.load(d, True)
+    s2.load(d, True)
+
+    from app.services import scanner
+    n = []
+    asli = scanner.scan
+    mulai = threading.Barrier(2)
+    monkeypatch.setattr(scanner, "scan",
+                        lambda *a, **k: (n.append(1), time.sleep(0.25),
+                                         asli(*a, **k))[-1])
+
+    def ulang(s):
+        mulai.wait()
+        s.reload()
+
+    t = [threading.Thread(target=ulang, args=(x,)) for x in (s1, s2)]
+    for x in t:
+        x.start()
+    for x in t:
+        x.join()
+    assert len(n) == 1, f"dipindai {len(n)} kali, mestinya sekali"
+
+
+def test_kunci_muat_terpisah_dari_kunci_isi(tmp_path, settings):
+    """segarkan() dan periksa_disk() memanggil load() SAMBIL memegang kunci
+    isi. Kalau load() mengambil kunci yang sama, utasnya menggantung tanpa
+    pesan apa pun, dan servernya diam di 0% CPU."""
+    _bersih()
+    d = _projek(tmp_path, "p")
+    s = Session("darma", settings)
+    s.load(d, True)
+    assert s._p.kunci_muat is not s._p.lock
+    # Dibuktikan, bukan cuma dibaca: memanggil load() sambil memegang kunci
+    # isi harus selesai, bukan menggantung.
+    with s.lock:
+        assert len(s.load(d)) == 3

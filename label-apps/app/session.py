@@ -383,7 +383,8 @@ class PindaiProjek:
     """
 
     __slots__ = ("src", "items", "_by_path", "cap", "_sidik", "names",
-                 "skeleton", "labelfile", "lock", "disentuh")
+                 "skeleton", "labelfile", "lock", "disentuh",
+                 "kunci_muat", "dimuat_pada")
 
     def __init__(self, src: Path | None = None):
         self.src = src
@@ -409,6 +410,22 @@ class PindaiProjek:
         self.labelfile: Path | None = None
         self.lock = threading.Lock()
         self.disentuh = time.monotonic()
+        # Kunci PEMINDAIAN, terpisah dari kunci isi di atas. Gunanya satu:
+        # kalau beberapa orang membuka projek dingin yang sama pada saat yang
+        # sama, cukup SATU yang memindai dan sisanya memakai hasilnya. Tanpa
+        # ini tiga orang membayar 13 detik masing-masing untuk pekerjaan yang
+        # identik, dan ketiganya membebani disk bersamaan.
+        #
+        # Harus kunci yang BERBEDA dari self.lock. segarkan() dan
+        # periksa_disk() memanggil load() sambil memegang self.lock; kalau
+        # load() mengambil kunci yang sama, utasnya menggantung tanpa pesan.
+        # Tidak ada siklus: load() tak pernah mengambil self.lock, jadi
+        # urutannya selalu isi -> muat, tak pernah sebaliknya.
+        self.kunci_muat = threading.Lock()
+        # Kapan pemindaian terakhir SELESAI. Dipakai utas yang baru keluar
+        # dari antrean kunci untuk tahu apakah orang di depannya sudah
+        # mengerjakan pekerjaan yang ia datang untuk kerjakan.
+        self.dimuat_pada = 0.0
 
 
 # Hasil pindai yang DIPAKAI BERSAMA, berkunci path projek yang diselesaikan.
@@ -687,6 +704,24 @@ class Session:
         if pakai_yang_ada and self._p.items and self._p.src == self.src:
             self._lanjutkan_setelah_muat(_src_lama)
             return self.items
+        # SATU yang memindai, sisanya memakai hasilnya.
+        #
+        # `tiba` dicatat SEBELUM mengantre. Kalau saat giliran kita tiba
+        # ternyata ada pemindaian yang SELESAI sesudah kita datang, orang di
+        # depan sudah mengerjakan persis pekerjaan yang kita antre untuk
+        # kerjakan -- hasilnya sama segarnya dengan kalau kita mengulanginya.
+        # Ini berlaku juga untuk pindai ULANG: /rescan yang menunggu di
+        # belakang /rescan lain tak perlu menelusuri disk dua kali.
+        tiba = time.monotonic()
+        with self._p.kunci_muat:
+            if self._p.dimuat_pada > tiba and self._p.src == self.src:
+                self._lanjutkan_setelah_muat(_src_lama)
+                return self.items
+            return self._muat_sungguhan(_src_lama)
+
+    def _muat_sungguhan(self, _src_lama: str) -> list[dict]:
+        """Pemindaian yang sebenarnya. Dipanggil dari load() di bawah
+        kunci_muat, jadi hanya satu utas yang menjalankannya per projek."""
         # Dicatat SEBELUM memindai: perubahan yang datang di tengah pemindaian
         # lebih baik memicu satu pemindaian berlebih daripada terlewat.
         self.cap = cap_sekarang(self.src)
@@ -737,6 +772,9 @@ class Session:
         # Tanda tangan yang SAMA dengan kunci cache di atas: "isi folder saat
         # items terakhir dibaca". Tak dihitung ulang -- sig di atas sudah itu.
         self._sidik = sig
+        # Ditandai SESUDAH daftarnya lengkap: utas yang menunggu di antrean
+        # hanya boleh memakai hasil yang sudah jadi.
+        self._p.dimuat_pada = time.monotonic()
         self._lanjutkan_setelah_muat(_src_lama)
         return self.items
 

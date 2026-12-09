@@ -81,11 +81,18 @@ def test_periksa_disk_tak_ikut_berbagi():
 
 
 def test_pemindaian_penuh_memakai_tanda_tangan_tepat():
-    """load() memakainya sebagai KUNCI cache pindai, jadi ia harus
-    menggambarkan folder saat dipindai, bukan sedetik sebelumnya."""
-    src = inspect.getsource(sesi.Session.load)
+    """Pemindaian memakainya sebagai KUNCI cache pindai, jadi ia harus
+    menggambarkan folder saat dipindai, bukan sedetik sebelumnya.
+
+    Badannya pindah dari load() ke _muat_sungguhan() saat pemindaian
+    dijadikan satu-utas (lihat test_pindai_bersama); yang diuji tetap jalur
+    yang benar-benar memindai.
+    """
+    src = inspect.getsource(sesi.Session._muat_sungguhan)
     assert "sidik_disk(self.src)" in src
     assert "sidik_disk_segar" not in src
+    # Dan load() sendiri tak boleh menyelinap memakai yang dipakai bersama.
+    assert "sidik_disk_segar" not in inspect.getsource(sesi.Session.load)
 
 
 def test_segarkan_yang_berbagi():
