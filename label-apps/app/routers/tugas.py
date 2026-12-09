@@ -115,7 +115,7 @@ def _belum_ditugaskan(sess: Session, d, data: dict, batch: str = "") -> list[str
     berbeda pendapat tentang apa yang sedang dibagikan.
     """
     ditugaskan = {k for x in data["tugas"].values() for k in (x.get("gambar") or [])}
-    tdata_tag = svc_tag.baca(d)
+    tdata_tag = svc_tag.baca_cepat(d)
     out = []
     for it in sess.items:
         k = svc_tag.kunci_gambar(d, it["img"])
@@ -207,7 +207,7 @@ async def halaman_papan(request: Request, ds: str = "", urut: str = "terbaru",
              if scanner.severity(it) != "stop" and it.get("perlu_dicek")}
 
     # Nama unggahan tiap gambar, dipakai mengelompokkan kolom pertama.
-    tdata_tag = svc_tag.baca(d)
+    tdata_tag = svc_tag.baca_cepat(d)
     batch_dari = {}
     if tdata_tag["gambar"]:
         for it in items:
@@ -1300,7 +1300,7 @@ async def dataset_siap(request: Request,
     with sess.lock:
         items = list(sess.items)
     semua, berlabel, batch_dari = set(), set(), {}
-    tdata_tag = svc_tag.baca(sess.src)
+    tdata_tag = svc_tag.baca_cepat(sess.src)
     for it in items:
         k = svc_tag.kunci_gambar(sess.src, it["img"])
         semua.add(k)
@@ -1408,7 +1408,7 @@ async def hapus_batch(request: Request,
     with sess.lock:
         items = list(sess.items)
     semua, batch_dari, peta = set(), {}, {}
-    tdata_tag = svc_tag.baca(sess.src)
+    tdata_tag = svc_tag.baca_cepat(sess.src)
     for it in items:
         k = svc_tag.kunci_gambar(sess.src, it["img"])
         semua.add(k)

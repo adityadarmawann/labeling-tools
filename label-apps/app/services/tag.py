@@ -80,8 +80,62 @@ def baca(ds: Path) -> dict:
     return {"versi": d.get("versi", VERSI), "gambar": d["gambar"]}
 
 
+# Simpanan isi berkas tag, berkunci (jalur, mtime, ukuran).
+#
+# baca() mem-parse JSON penuh tiap dipanggil, dan pada projek prod
+# darma/coca-cola berkas itu 3,45 MB. Terukur 55,1 ms sekali baca, dan
+# halaman Anotasi memanggilnya di tiap render, dibayar setiap orang.
+#
+# DUA lapis pembatalan, dan keduanya perlu.
+#
+# Lapis pertama kunci (mtime, ukuran) berkas: perubahan dari LUAR aplikasi
+# tertangkap sendiri tanpa ada yang perlu mengingat membatalkannya.
+#
+# Lapis kedua pembatalan eksplisit di _tulis. Itu bukan pengaman berlebih:
+# granularitas mtime sistem berkas bisa lebih kasar daripada jarak dua
+# penulisan, sehingga dua tulis beruntun yang ukurannya kebetulan sama
+# menghasilkan (mtime, ukuran) yang IDENTIK -- dan pembacanya menyajikan
+# nama batch yang sudah diganti. Terbukti di uji: pasang "pagi" lalu
+# "sore" dibaca kembali sebagai "pagi".
+_cache: dict[str, tuple[int, int, dict]] = {}
+_kunci_cache = threading.Lock()
+# Beberapa projek sekaligus cukup; tiap entri sebesar berkas tagnya.
+MAKS_CACHE = 8
+
+
+def baca_cepat(ds: Path) -> dict:
+    """baca() yang boleh menjawab dari simpanan. HANYA UNTUK MEMBACA.
+
+    Yang dikembalikan objek yang DIPAKAI BERSAMA. Mengubahnya berarti
+    mengubah apa yang dilihat pemanggil lain, dan kalau penulisannya lalu
+    gagal, simpanannya memegang keadaan yang tidak pernah ada di disk.
+    Jalur yang menulis (pasang, rapikan) memakai baca() biasa.
+    """
+    p = _p(ds)
+    try:
+        st = p.stat()
+        k = str(p)
+        tanda = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return baca(ds)
+    with _kunci_cache:
+        ada = _cache.get(k)
+        if ada is not None and (ada[0], ada[1]) == tanda:
+            return ada[2]
+    d = baca(ds)
+    with _kunci_cache:
+        if len(_cache) >= MAKS_CACHE:
+            _cache.clear()
+        _cache[k] = (tanda[0], tanda[1], d)
+    return d
+
+
 def _tulis(ds: Path, data: dict) -> None:
     p = _p(ds)
+    # Lapis kedua pembatalan: tulisan KITA SENDIRI tak boleh bersandar pada
+    # mtime, yang granularitasnya bisa lebih kasar daripada jarak dua tulis.
+    with _kunci_cache:
+        _cache.pop(str(p), None)
     tmp = p.with_suffix(".json.tmp")
     try:
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1),
