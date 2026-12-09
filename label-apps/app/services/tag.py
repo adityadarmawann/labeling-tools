@@ -99,6 +99,20 @@ def baca(ds: Path) -> dict:
 # "sore" dibaca kembali sebagai "pagi".
 _cache: dict[str, tuple[int, int, dict]] = {}
 _kunci_cache = threading.Lock()
+# Pencacah tulis per projek, dinaikkan tiap _tulis.
+#
+# (mtime, ukuran) TIDAK cukup sebagai tanda perubahan untuk tulisan kita
+# sendiri: mengganti nama batch "pagi" jadi "sore" tak mengubah ukuran, dan
+# granularitas mtime bisa lebih kasar daripada jarak dua penulisan. Pemakai
+# yang menyimpan petanya sendiri (session.batch_peta) butuh tanda yang PASTI
+# berubah, dan ini dia. Terbukti perlu: tanpa ini papan Anotasi menampilkan
+# nama batch lama sesudah diganti.
+_versi: dict[str, int] = {}
+
+
+def versi_tulis(ds: Path) -> int:
+    """Berapa kali berkas tag projek ini ditulis sejak proses hidup."""
+    return _versi.get(str(_p(ds)), 0)
 # Beberapa projek sekaligus cukup; tiap entri sebesar berkas tagnya.
 MAKS_CACHE = 8
 
@@ -136,6 +150,7 @@ def _tulis(ds: Path, data: dict) -> None:
     # mtime, yang granularitasnya bisa lebih kasar daripada jarak dua tulis.
     with _kunci_cache:
         _cache.pop(str(p), None)
+        _versi[str(p)] = _versi.get(str(p), 0) + 1
     tmp = p.with_suffix(".json.tmp")
     try:
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1),

@@ -116,3 +116,27 @@ def test_ganti_batch_beruntun_terbaca_benar(tmp_path):
     for b in ("pagi", "sore", "pagi", "malam"):
         tag.pasang(d, ["a.jpg"], batch=b)
         assert tag.baca_cepat(d)["gambar"]["a.jpg"]["batch"] == b
+
+
+def test_pencacah_tulis_selalu_naik(tmp_path):
+    """Tanda yang PASTI berubah, untuk pemakai yang menyimpan petanya sendiri.
+
+    (mtime, ukuran) tidak cukup: mengganti nama batch "pagi" jadi "sore" tak
+    mengubah ukuran, dan granularitas mtime bisa lebih kasar daripada jarak
+    dua penulisan. Tanpa pencacah ini, papan Anotasi menampilkan nama batch
+    LAMA sesudah diganti -- ditangkap uji saat dikerjakan, bukan ditebak.
+    """
+    d = _ds(tmp_path)
+    assert tag.versi_tulis(d) == 0
+    tag.pasang(d, ["a.jpg"], batch="pagi")
+    v1 = tag.versi_tulis(d)
+    assert v1 > 0
+    tag.pasang(d, ["a.jpg"], batch="sore")       # ukuran SAMA
+    assert tag.versi_tulis(d) > v1
+
+
+def test_pencacah_terpisah_per_projek(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir(); b.mkdir()
+    tag.pasang(a, ["x.jpg"], batch="A")
+    assert tag.versi_tulis(b) == 0

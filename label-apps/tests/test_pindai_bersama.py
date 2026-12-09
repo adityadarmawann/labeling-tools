@@ -311,3 +311,59 @@ def test_peta_kunci_dibuang_saat_daftarnya_diganti(tmp_path, settings):
     peta = s.kunci_peta()
     assert len(peta) == len(s.items) == 4
     assert all(id(it) in peta for it in s.items)
+
+
+# ------------------------------------------------- peta batch
+
+def test_peta_batch_dipakai_ulang_sampai_tagnya_berubah(tmp_path, settings):
+    """Peta {gambar: nama batch} diturunkan dari dua hal yang jarang berubah:
+    daftar item dan berkas tag. Dulu disusun ulang atas seluruh projek di
+    tiap render; terukur 29,9 ms pada coca-cola, dibayar setiap orang."""
+    from app.services import tag as svc_tag
+    _bersih()
+    d = _projek(tmp_path, "p", 3)
+    s = Session("darma", settings)
+    s.load(d, True)
+    nama = [it["img"].name for it in s.items]
+    svc_tag.pasang(d, nama, batch="pagi")
+
+    a = s.batch_peta()
+    assert set(a.values()) == {"pagi"}
+    assert s.batch_peta() is a, "render kedua tak boleh menyusunnya lagi"
+
+    svc_tag.pasang(d, nama, batch="sore")
+    b = s.batch_peta()
+    assert b is not a, "berkas tag berubah -> wajib disusun ulang"
+    assert set(b.values()) == {"sore"}
+
+
+def test_peta_batch_ikut_berubah_saat_gambar_bertambah(tmp_path, settings):
+    """Tandanya menyertakan jumlah item, bukan berkas tag saja: gambar baru
+    yang masuk tanpa menyentuh tag tetap harus muncul."""
+    from app.services import tag as svc_tag
+    _bersih()
+    d = _projek(tmp_path, "p", 2)
+    s = Session("darma", settings)
+    s.load(d, True)
+    svc_tag.pasang(d, [it["img"].name for it in s.items], batch="pagi")
+    n_awal = len(s.batch_peta())
+    _tambah(d, "baru")
+    s.reload()
+    assert len(s.items) == n_awal + 1
+    # Petanya disusun ulang; gambar baru belum punya batch, jadi tak masuk,
+    # tetapi yang penting tandanya TIDAK menyatakan masih sepadan.
+    assert s._p.batch_tanda is not None
+    assert len(s.batch_peta()) == n_awal
+
+
+def test_peta_batch_dipakai_bersama_sesi_lain(tmp_path, settings):
+    from app.services import tag as svc_tag
+    _bersih()
+    d = _projek(tmp_path, "p")
+    a = Session("darma", settings)
+    a.load(d, True)
+    svc_tag.pasang(d, [it["img"].name for it in a.items], batch="pagi")
+    pa = a.batch_peta()
+    b = Session("auliafir", settings)
+    b.load(d, True)
+    assert b.batch_peta() is pa

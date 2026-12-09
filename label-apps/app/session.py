@@ -384,7 +384,7 @@ class PindaiProjek:
 
     __slots__ = ("src", "items", "_by_path", "cap", "_sidik", "names",
                  "skeleton", "labelfile", "lock", "disentuh",
-                 "kunci_muat", "dimuat_pada", "kunci")
+                 "kunci_muat", "dimuat_pada", "kunci", "batch", "batch_tanda")
 
     def __init__(self, src: Path | None = None):
         self.src = src
@@ -433,6 +433,12 @@ class PindaiProjek:
         # dari 612,2 ms persiapan halaman itu, dibayar oleh setiap orang,
         # setiap kali. Dikosongkan tiap kali daftar itemnya diganti.
         self.kunci: dict[int, str] = {}
+        # {kunci gambar: nama batch}, dan tanda berkas tag saat ia dibangun.
+        # Petanya diturunkan dari DUA hal yang jarang berubah: daftar item
+        # dan berkas tag. Dulu disusun ulang atas seluruh projek di tiap
+        # render; terukur 29,9 ms pada coca-cola, dibayar setiap orang.
+        self.batch: dict[str, str] = {}
+        self.batch_tanda: tuple | None = None
 
 
 # Hasil pindai yang DIPAKAI BERSAMA, berkunci path projek yang diselesaikan.
@@ -896,6 +902,41 @@ class Session:
             p.kunci = {id(it): _tag.kunci_gambar(akar, it["img"])
                        for it in p.items}
         return p.kunci
+
+    def batch_peta(self) -> dict[str, str]:
+        """{kunci gambar: nama batch} untuk seluruh isi projek.
+
+        Dibangun ulang hanya kalau daftar itemnya atau berkas tagnya berubah.
+        Tandanya memakai (mtime, ukuran) berkas tag, jumlah item, DAN
+        pencacah tulis tag. Tiga yang pertama menangkap perubahan dari luar
+        aplikasi; yang keempat menangkap tulisan kita sendiri, dan itu bukan
+        pengaman berlebih. Mengganti nama batch "pagi" jadi "sore" tidak
+        mengubah ukuran berkas, dan granularitas mtime bisa lebih kasar
+        daripada jarak dua penulisan -- tanpa pencacah itu, papan Anotasi
+        menampilkan nama batch LAMA sesudah diganti. Terbukti di uji.
+        """
+        from .services import tag as _tag
+        p = self._p
+        akar = p.src or self.src
+        try:
+            st = (_tag._p(akar)).stat()
+            tanda = (st.st_mtime_ns, st.st_size, len(p.items),
+                     _tag.versi_tulis(akar))
+        except OSError:
+            tanda = (0, 0, len(p.items), _tag.versi_tulis(akar))
+        if p.batch_tanda == tanda:
+            return p.batch
+        tg = _tag.baca_cepat(akar)
+        kd = self.kunci_peta()
+        peta: dict[str, str] = {}
+        if tg["gambar"]:
+            for it in p.items:
+                k = kd[id(it)]
+                b = _tag.untuk(tg, k)["batch"]
+                if b:
+                    peta[k] = b
+        p.batch, p.batch_tanda = peta, tanda
+        return peta
 
     def kpt_sesi(self) -> dict | None:
         """kpt {K,titik} untuk read_yolo dari template skeleton sesi; None kalau

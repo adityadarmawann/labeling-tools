@@ -207,14 +207,10 @@ async def halaman_papan(request: Request, ds: str = "", urut: str = "terbaru",
              if scanner.severity(it) != "stop" and it.get("perlu_dicek")}
 
     # Nama unggahan tiap gambar, dipakai mengelompokkan kolom pertama.
-    tdata_tag = svc_tag.baca_cepat(d)
-    batch_dari = {}
-    if tdata_tag["gambar"]:
-        for it in items:
-            k = kunci_dari[id(it)]
-            b = svc_tag.untuk(tdata_tag, k)["batch"]
-            if b:
-                batch_dari[k] = b
+    # Disusun sekali lalu dipakai ulang sampai daftar item atau berkas tagnya
+    # berubah; dulu disusun ulang atas seluruh projek di tiap render, 29,9 ms
+    # pada coca-cola, dibayar setiap orang setiap kali.
+    batch_dari = sess.batch_peta()
 
     # Nama sumber dataset (data.yaml ekspor Roboflow) buat menamai kartu kolom
     # Dataset — unggahan dataset jadi yang auto-masuk tampil sebagai kartu.
