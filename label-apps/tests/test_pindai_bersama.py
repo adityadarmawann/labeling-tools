@@ -1,0 +1,155 @@
+"""Satu hasil pindai dipakai bersama semua sesi yang membuka projek yang sama.
+
+Dilaporkan 9 Desember 2026: HIGOLAB sangat lambat berpindah tab, membuka
+projek lain, dan membuka batch Anotasi, sementara RAM dan GPU masih longgar.
+
+Yang terukur di prod saat itu:
+
+    buka projek darma/coca-cola (29.907 gambar)   12,8 dtk
+    satu salinan daftarnya di memori               866 MB
+    proses prod sesudah lima hari                 10,6 GB, swap 2 GB habis
+    akibatnya GET / dan GET /anotasi          47 sampai 73 dtk
+
+Sebabnya daftar itu disimpan di Session, dan Session itu satu per login per
+projek. Rumus memorinya jadi perkalian tiga faktor: jumlah akun kali projek
+terbuka tiap akun kali ukuran projek. Tiga orang yang membuka projek yang
+sama memindai 55 ribu berkas tiga kali lalu menyimpan tiga salinan identik.
+
+Aman dibagikan karena daftar itu diturunkan dari DISK, dan disk sama untuk
+semua orang. Malah ada bug yang hilang sendiri: dulu kalau satu orang
+menandai gambar jadi latar, salinan sesi lain tetap basi.
+"""
+from __future__ import annotations
+
+import time
+
+import pytest
+
+from app import session as sesi
+from app.session import Session
+
+
+@pytest.fixture
+def settings(lingkungan):
+    """Setelan yang seluruhnya menunjuk ke tmp_path, lewat fixture bersama."""
+    from app.config import get_settings
+    return get_settings()
+
+
+def _projek(tmp_path, nama, n=3):
+    """Projek berisi gambar SUNGGUHAN. Berkas .jpg berisi sampah dilewatkan
+    pemindai, dan ujinya lalu lulus/gagal karena alasan yang salah."""
+    from conftest import buat_dataset
+    d = tmp_path / nama
+    buat_dataset(d, n, max(0, n - 1))
+    return d
+
+
+def _tambah(d, nama):
+    """Satu gambar baru di projek yang sudah ada."""
+    import numpy as np, cv2
+    cv2.imwrite(str(d / f"{nama}.jpg"),
+                np.zeros((8, 8, 3), np.uint8))
+
+
+def _bersih():
+    with sesi._kunci_pindai:
+        sesi._pindai.clear()
+
+
+def test_dua_sesi_memakai_daftar_yang_sama(tmp_path, settings):
+    _bersih()
+    d = _projek(tmp_path, "p")
+    a = Session("darma", settings)
+    b = Session("auliafir", settings)
+    a.load(d, True)
+    b.load(d, True)
+    assert a.items is b.items, "daftarnya harus objek yang SAMA, bukan salinan"
+    assert a.names is b.names
+    assert a.lock is b.lock, "kuncinya ikut dibagi supaya tulis/baca tak berselisih"
+
+
+def test_sesi_kedua_tak_memindai_ulang(tmp_path, settings, monkeypatch):
+    """Yang membuat buka projek jadi 0,02 dtk, bukan 12,8 dtk."""
+    _bersih()
+    d = _projek(tmp_path, "p")
+    a = Session("darma", settings)
+    a.load(d, True)
+
+    from app.services import scanner
+    n = []
+    asli = scanner.scan
+    monkeypatch.setattr(scanner, "scan", lambda *x, **k: n.append(1) or asli(*x, **k))
+
+    b = Session("auliafir", settings)
+    b.load(d, True)
+    assert n == [], "sesi kedua tak boleh memindai apa pun"
+    assert len(b.items) == 3
+
+
+def test_projek_berbeda_tak_tercampur(tmp_path, settings):
+    _bersih()
+    d1 = _projek(tmp_path, "satu", 2)
+    d2 = _projek(tmp_path, "dua", 5)
+    a = Session("darma", settings)
+    b = Session("auliafir", settings)
+    a.load(d1, True)
+    b.load(d2, True)
+    assert a.items is not b.items
+    assert len(a.items) == 2 and len(b.items) == 5
+
+
+def test_pindai_ulang_tetap_melihat_berkas_baru(tmp_path, settings):
+    """Penjaga regresi, dan ini SUDAH pernah rusak saat dikerjakan.
+
+    load() bukan cuma "buka projek", ia juga "pindai ULANG": /rescan
+    memanggilnya lewat reload(), dan segarkan()/periksa_disk() memanggilnya
+    saat menyimpulkan daftar lama tak bisa diselamatkan. Memakai daftar yang
+    sudah ada di jalur itu membuat /rescan berhenti melihat berkas baru.
+    """
+    _bersih()
+    d = _projek(tmp_path, "p", 2)
+    a = Session("darma", settings)
+    assert len(a.load(d, True)) == 2
+    _tambah(d, "baru")
+    assert len(a.reload()) == 3, "reload() wajib memindai, bukan memakai yang ada"
+
+
+def test_bawaan_load_memindai(tmp_path, settings):
+    """pakai_yang_ada harus OPT-IN. Bawaan yang salah di sini merusak
+    /rescan, segarkan, dan periksa_disk sekaligus."""
+    _bersih()
+    d = _projek(tmp_path, "p", 2)
+    Session("darma", settings).load(d, True)
+    _tambah(d, "baru")
+    b = Session("auliafir", settings)
+    assert len(b.load(d)) == 3, "tanpa argumen, load() wajib memindai"
+
+
+# ------------------------------------------------- pembuangan yang menganggur
+
+def test_pindai_menganggur_dibuang(tmp_path, settings):
+    """Tanpa batas waktu, satu orang yang membuka projek lalu pergi menahan
+    866 MB sampai server dimulai ulang. Di prod itu menumpuk jadi 10,6 GB
+    dalam lima hari lalu menghabiskan swap."""
+    _bersih()
+    d = _projek(tmp_path, "p")
+    Session("darma", settings).load(d, True)
+    assert len(sesi._pindai) == 1
+    assert sesi.buang_pindai_menganggur(umur=9999) == [], "yang baru jangan dibuang"
+    time.sleep(0.02)
+    assert len(sesi.buang_pindai_menganggur(umur=0.01)) == 1
+    assert sesi._pindai == {}
+
+
+def test_yang_masih_dipegang_tak_dibuang(tmp_path, settings):
+    """Membuangnya berarti sesi yang masih memakainya memindai ulang 12 detik
+    pada permintaan berikutnya."""
+    _bersih()
+    d = _projek(tmp_path, "p")
+    s = Session("darma", settings)
+    s.load(d, True)
+    time.sleep(0.02)
+    kunci = str(d.resolve())
+    assert sesi.buang_pindai_menganggur(umur=0.01, dipakai={kunci}) == []
+    assert len(sesi._pindai) == 1

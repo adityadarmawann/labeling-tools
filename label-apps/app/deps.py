@@ -127,7 +127,9 @@ def _lupakan_kalau_dicabut(sess: Session) -> Session:
         sess._src_simpan = None
         try:
             if p.is_dir():
-                sess.load(p)
+                # Pemulihan sesudah restart: sama seperti /setsrc, kalau
+                # sesi lain sudah memuat projek ini pakai saja daftarnya.
+                sess.load(p, True)
         except Exception:                               # noqa: BLE001
             pass
     if sess.src is None:

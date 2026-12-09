@@ -411,6 +411,61 @@ class PindaiProjek:
         self.disentuh = time.monotonic()
 
 
+# Hasil pindai yang DIPAKAI BERSAMA, berkunci path projek yang diselesaikan.
+#
+# Inilah yang mengubah rumus memorinya. Sebelum ini: jumlah akun kali projek
+# terbuka tiap akun kali ukuran projek. Sesudah: jumlah projek terbuka kali
+# ukuran projek, ditambah keadaan per-sesi yang cuma hitungan KB (filter,
+# posisi, snapshot navigasi). Orang kedua sampai keenam yang membuka projek
+# yang sama tidak menambah memori dan tidak memindai apa pun.
+#
+# Aman karena daftar itu diturunkan dari DISK, dan disk sama untuk semua
+# orang. Seluruh titik yang mengubah isinya (it["shapes"], it["issues"] di
+# session, scanner, dan annotations) menuliskan keadaan disk, bukan pendapat
+# satu pemakai. Malah ada bug yang hilang sendiri: dulu kalau satu orang
+# menandai gambar jadi latar, salinan sesi lain tetap basi sampai mereka
+# menyegarkan sendiri.
+_pindai: dict[str, PindaiProjek] = {}
+_kunci_pindai = threading.Lock()
+# Berapa lama hasil pindai boleh menganggur sebelum dibuang. Satu projek
+# 29.907 gambar itu 866 MB; tanpa batas waktu, satu orang yang membukanya
+# lalu pergi menahannya sampai server dimulai ulang. Di prod itu menumpuk
+# jadi 10,6 GB dalam lima hari lalu menghabiskan swap.
+UMUR_PINDAI = 900.0                     # 15 menit
+
+
+def pindai_bersama(src: Path) -> PindaiProjek:
+    """Hasil pindai projek `src`, dibuat kalau belum ada."""
+    k = str(Path(src).resolve())
+    with _kunci_pindai:
+        p = _pindai.get(k)
+        if p is None:
+            p = _pindai[k] = PindaiProjek(Path(k))
+        p.disentuh = time.monotonic()
+        return p
+
+
+def buang_pindai_menganggur(umur: float = UMUR_PINDAI,
+                            dipakai: set[str] | None = None) -> list[str]:
+    """Buang hasil pindai yang tak disentuh selama `umur` detik.
+
+    `dipakai` adalah path yang MASIH dipegang sesi hidup; yang ada di sana
+    tak pernah dibuang betapapun lama menganggurnya, sebab membuangnya
+    berarti sesi itu memindai ulang 12 detik pada permintaan berikutnya.
+    """
+    batas = time.monotonic() - umur
+    hilang = []
+    with _kunci_pindai:
+        for k, p in list(_pindai.items()):
+            if p.disentuh >= batas:
+                continue
+            if dipakai is not None and k in dipakai:
+                continue
+            _pindai.pop(k, None)
+            hilang.append(k)
+    return hilang
+
+
 class Session:
     """Keadaan satu PROJEK yang sedang dibuka oleh satu akun.
 
@@ -599,10 +654,39 @@ class Session:
         """
         return self._p.lock
 
-    def load(self, src: Path) -> list[dict]:
-        """Pindai folder baru dan buang cache thumbnail folder sebelumnya."""
+    def load(self, src: Path, pakai_yang_ada: bool = False) -> list[dict]:
+        """Pindai folder baru dan buang cache thumbnail folder sebelumnya.
+
+        `pakai_yang_ada` hanya untuk jalur MEMBUKA projek (/setsrc dan
+        pemulihan sesudah restart). Di sana, kalau sesi lain sudah memuat
+        projek itu, daftarnya dipakai apa adanya tanpa memindai: isinya sama
+        karena sama-sama diturunkan dari disk, dan halaman yang merendernya
+        memanggil segarkan()/periksa_disk() yang menyusulkan perubahan.
+
+        Bawaannya False, dan itu penting. load() juga berarti "pindai ULANG":
+        ia dipanggil /rescan lewat reload(), dan oleh segarkan()/periksa_disk()
+        ketika mereka menyimpulkan daftar lamanya tak bisa diselamatkan.
+        Memakai daftar yang ada di jalur itu membuat /rescan berhenti melihat
+        berkas baru, dan itu persis yang ditangkap
+        test_pindai_ulang_menangkap_berkas_baru.
+        """
         _src_lama = str(self.src) if self.src else ""
         self.src = Path(src).resolve()
+        # Sandarkan ke hasil pindai BERSAMA projek ini. Kalau sesi lain sudah
+        # memuatnya, tak ada yang perlu dipindai: daftarnya sudah ada, dan ia
+        # sama untuk semua orang karena diturunkan dari disk. Yang tetap
+        # dikerjakan di bawah hanyalah bagian per-sesi.
+        #
+        # TIDAK mengambil kunci di sini, dan itu disengaja. segarkan() dan
+        # periksa_disk() memanggil load() SAMBIL memegang kunci yang sama;
+        # mengambilnya lagi di sini membuat utasnya menggantung tanpa pesan
+        # apa pun. Akibat terburuk tanpa kunci cuma dua orang yang kebetulan
+        # membuka projek yang sama pada detik yang persis sama memindai dua
+        # kali, dan hasil keduanya identik.
+        self._p = pindai_bersama(self.src)
+        if pakai_yang_ada and self._p.items and self._p.src == self.src:
+            self._lanjutkan_setelah_muat(_src_lama)
+            return self.items
         # Dicatat SEBELUM memindai: perubahan yang datang di tengah pemindaian
         # lebih baik memicu satu pemindaian berlebih daripada terlewat.
         self.cap = cap_sekarang(self.src)
@@ -653,6 +737,18 @@ class Session:
         # Tanda tangan yang SAMA dengan kunci cache di atas: "isi folder saat
         # items terakhir dibaca". Tak dihitung ulang -- sig di atas sudah itu.
         self._sidik = sig
+        self._lanjutkan_setelah_muat(_src_lama)
+        return self.items
+
+    def _lanjutkan_setelah_muat(self, _src_lama: str) -> None:
+        """Bagian load() yang milik SESI INI, bukan milik projeknya.
+
+        Dipanggil kedua jalur: sesudah memindai, dan sesudah menyandar ke
+        hasil pindai yang sudah dimuat sesi lain. Isinya harus tetap
+        dikerjakan di jalur kedua -- menyandar ke daftar orang lain tidak
+        berarti mewarisi penempat, snapshot navigasi, atau rencana split
+        mereka.
+        """
         # Penempat memegang jumlah gambar per split saat ia dibuat. Setelah
         # pemindaian ulang angka itu sudah usang, jadi dibuang — kalau tidak,
         # penambahan berikutnya membagi berdasarkan keadaan yang sudah lewat.
@@ -684,7 +780,6 @@ class Session:
                     self._store.catat()
                 except Exception:                          # noqa: BLE001
                     pass
-        return self.items
 
     def segarkan(self) -> bool:
         """

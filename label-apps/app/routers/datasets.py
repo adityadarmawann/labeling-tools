@@ -71,7 +71,10 @@ async def set_source(request: Request, path: str = "",
     # Projeknya dimuat ke TAMPILAN MILIK PROJEK ITU, bukan ke tampilan yang
     # kebetulan terakhir dipakai: yang terakhir dipakai bisa milik tab lain.
     sess = sesi_projek(request, d)
-    n = len(await asyncio.to_thread(sess.load, d))
+    # pakai_yang_ada: membuka projek yang sudah dimuat sesi lain tak perlu
+    # memindai ulang 12 detik. Perubahan yang datang sesudahnya tetap
+    # disusulkan segarkan()/periksa_disk() saat halamannya dirender.
+    n = len(await asyncio.to_thread(sess.load, d, True))
     # Projek KOSONG (0 gambar) tetap boleh dibuka. Projek yang baru dibuat memang
     # belum berisi apa pun, dan membukanya justru LANGKAH MENUJU "Unggah data" —
     # bukan kesalahan. boleh_buka di atas sudah memastikan folder ini sah (projek
@@ -126,7 +129,10 @@ async def pick_dir(request: Request,
     if tolak:
         return {"ok": False, "error": tolak}
     sess = sesi_projek(request, d)      # alasannya sama seperti /setsrc
-    n = len(await asyncio.to_thread(sess.load, d))
+    # pakai_yang_ada: membuka projek yang sudah dimuat sesi lain tak perlu
+    # memindai ulang 12 detik. Perubahan yang datang sesudahnya tetap
+    # disusulkan segarkan()/periksa_disk() saat halamannya dirender.
+    n = len(await asyncio.to_thread(sess.load, d, True))
     return {"ok": True, "dir": str(d), "n": n}
 
 
