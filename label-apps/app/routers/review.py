@@ -242,7 +242,7 @@ async def index(request: Request, f: str = "all",
                 if siapa == sess.user:
                     tugasku_id.add(id(it))
 
-    tdata_tag = svc_tag.baca(sess.src)
+    tdata_tag = svc_tag.baca_cepat(sess.src)
     tag_dari = {}
     if tdata_tag["gambar"]:
         for it in items:
