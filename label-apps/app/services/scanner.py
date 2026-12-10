@@ -1334,26 +1334,86 @@ def _gabung_cadangan(ip: Path, shapes: list[dict]) -> None:
     return perlu_dicek
 
 
+# Urutan pilihan akhiran gambar untuk satu berkas anotasi: tiap akhiran yang
+# dikenal, huruf kecil lebih dulu lalu huruf besar. Sama persis dengan urutan
+# percobaan `jp.with_suffix(e)` / `jp.with_suffix(e.upper())` yang dulu
+# dijalankan dengan exists() satu per satu.
+_URUT_AKHIRAN = {a: i for i, a in enumerate(
+    [v for e in IMG_EXT for v in (e, e.upper())])}
+
+
 def _scan_labelme(src: Path, peta: dict | None = None,
                   sigs_keluar: dict | None = None):
+    """
+    Pindai dataset labelme: satu gambar + satu .json bersebelahan.
+
+    SATU KALI TELUSUR, dan itu bukan kerapian. Sebelumnya folder ditelusuri dua
+    kali -- sekali mencari *.json, sekali mencari gambar yang belum punya
+    anotasi -- lalu untuk SETIAP berkas anotasi, gambar pasangannya dicari
+    dengan sampai dua belas exists() (tiap akhiran yang dikenal, huruf kecil
+    dan huruf besar). Pada darma/coca-cola (29.907 gambar, 57.274 berkas) itu
+    terukur sebagai:
+
+        dua kali sorted() atas objek Path          2,75 dtk
+        resolve() 57.274 kali di fungsi ini        1,70 dtk
+        ditambah exists() berlapis per anotasi
+
+    Ketiganya menjawab pertanyaan yang sudah terjawab oleh telusurnya sendiri:
+    telusur itu melewati setiap berkas di folder, jadi pasangan gambar-anotasi
+    bisa dijodohkan di memori lewat (folder, nama tanpa akhiran) tanpa satu pun
+    stat tambahan.
+
+    Yang TIDAK berubah, dan dijaga uji: urutan item, aturan memilih akhiran
+    gambar kalau ada beberapa, anotasi tanpa gambar dilewati, anotasi rusak
+    membuat gambarnya bertanda "berkas anotasi rusak" bukan "belum dilabeli",
+    dan gambar yang headernya tak terbaca tidak jadi item.
+    """
+    # Satu telusur, dipilah per jenis. Kunci penjodohan (folder, nama tanpa
+    # akhiran) -- itulah arti `jp.with_suffix(e)`: folder sama, nama sama,
+    # akhiran lain.
+    jsons: list[tuple[str, Path]] = []
+    gambar: dict[tuple[str, str], list[Path]] = {}
+    for q in telusuri(src):
+        akhiran = q.suffix
+        if akhiran == ".json":
+            jsons.append((str(q), q))
+        elif akhiran.lower() in IMG_EXT:
+            gambar.setdefault((str(q.parent), q.stem), []).append(q)
+
+    def _pasangan(kunci):
+        """Gambar pilihan untuk satu kunci, dengan urutan akhiran yang sama
+        seperti percobaan exists() berlapis yang digantikannya."""
+        kandidat = gambar.get(kunci)
+        if not kandidat:
+            return None
+        if len(kandidat) == 1:
+            return kandidat[0]
+        return min(kandidat,
+                   key=lambda q: _URUT_AKHIRAN.get(q.suffix, len(IMG_EXT) * 2))
+
     items, seen, broken = [], set(), set()
-    for jp in sorted(anotasi_json(src)):
-        # Gambar pasangannya dicari DULU (butuh untuk kunci cache). json tanpa
-        # gambar tak jadi item mana pun -> dilewati (sama hasilnya dgn dulu).
-        ip = None
-        for e in IMG_EXT:
-            for c in (jp.with_suffix(e), jp.with_suffix(e.upper())):
-                if c.exists():
-                    ip = c
-                    break
-            if ip:
-                break
-        if not ip:
+    # Diurut sebagai STRING, bukan sebagai Path. Hasilnya sama persis -- di
+    # POSIX, Path.__lt__ membandingkan str(path) juga -- tetapi
+    # perbandingannya tidak lagi melewati pathlib untuk 30 ribu objek.
+    for _, jp in sorted(jsons):
+        kunci = (str(jp.parent), jp.stem)
+        ip = _pasangan(kunci)
+        # json tanpa gambar tak jadi item mana pun -> dilewati.
+        if ip is None:
             continue
         ulang = _pakai_ulang(peta, ip, (_sig_berkas(ip), _sig_berkas(jp)),
                              sigs_keluar)
+        # `seen` memakai jalur apa adanya, bukan jalur terselesaikan. Kedua
+        # perulangan mengambil gambarnya dari telusur yang SAMA, jadi tak ada
+        # lagi dua penulisan jalur untuk satu berkas yang perlu disamakan lewat
+        # resolve() -- 57.274 pemanggilan yang hilang.
+        #
+        # Per GAMBAR, bukan per kunci penjodohan, dan bedanya nyata: satu
+        # folder boleh memuat a.jpg DAN a.png. Anotasi a.json berpasangan
+        # dengan salah satunya saja; yang satu lagi tetap gambar tanpa anotasi
+        # dan tetap harus muncul sebagai item sendiri.
         if ulang is not None:
-            seen.add(ip.resolve())
+            seen.add(str(ip))
             items.append(ulang)
             continue
         try:
@@ -1361,16 +1421,19 @@ def _scan_labelme(src: Path, peta: dict | None = None,
         except Exception:
             broken.add(jp.stem)
             continue
-        seen.add(ip.resolve())
+        seen.add(str(ip))
         items.append({"img": ip, "shapes": sh, "W": W, "H": H, "ann": jp,
                       "perlu_dicek": pd,
                       "issues": inspect(sh, W, H, True)})
 
     # gambar yang belum punya anotasi sama sekali
-    for ip in sorted(p for p in telusuri(src)
-                     if p.suffix.lower() in IMG_EXT):
-        if ip.resolve() in seen:
-            continue
+    sisa = []
+    for kandidat in gambar.values():
+        for ip in kandidat:
+            q = str(ip)
+            if q not in seen:
+                sisa.append((q, ip))
+    for _, ip in sorted(sisa):
         jp = ip.with_suffix(".json")
         ulang = _pakai_ulang(peta, ip, (_sig_berkas(ip), _sig_berkas(jp)),
                              sigs_keluar)
