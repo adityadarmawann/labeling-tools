@@ -265,7 +265,7 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
             if daftar0 is not None:
                 beku = {"kunci": kunci,
                         "nama": [x["img"].name for x in daftar0],
-                        "paths": [str(x["img"].resolve()) for x in daftar0]}
+                        "paths": [scanner.rp(x) for x in daftar0]}
                 sess.nav_simpan(kunci, beku)
             else:
                 sess.nav_simpan(kunci, None)
@@ -283,7 +283,7 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
             _pos = beku.get("pos")
             if _pos is None:
                 _pos = beku["pos"] = {q: j for j, q in enumerate(paths)}
-            i = _pos.get(str(it["img"].resolve()), -1)
+            i = _pos.get(scanner.rp(it), -1)
             ada = i >= 0
             if not ada:
                 # Tak ada di snapshot (mis. dibuka dari luar subset): sisipkan
@@ -313,7 +313,7 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
             if daftar0 is not None:
                 beku = {"kunci": kunci,
                         "nama": [x["img"].name for x in daftar0],
-                        "paths": [str(x["img"].resolve()) for x in daftar0]}
+                        "paths": [scanner.rp(x) for x in daftar0]}
                 sess.nav_simpan(kunci, beku)
             else:
                 sess.nav_simpan(kunci, None)
@@ -327,7 +327,7 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
             # satu di antaranya urut nama. Pencarian biner atas daftar yang tak
             # terurut nama memberi tetangga yang salah tanpa suara.
             posisi_dari = {q: j for j, q in enumerate(paths)}
-            i = posisi_dari.get(str(it["img"].resolve()), -1)
+            i = posisi_dari.get(scanner.rp(it), -1)
 
             def _ambil(idx):
                 return sess.find(paths[idx]) if 0 <= idx < len(paths) else None
@@ -392,7 +392,7 @@ async def halaman(request: Request, path: str = "",
     # `split` ikut dikirim: pada ekspor Roboflow, nama berkas yang sama bisa
     # muncul di train/valid/test sebagai baris yang tampak kembar, dan tanpa
     # penandanya orang tidak tahu mana yang sedang dibuka.
-    berkas = [{"nama": x["img"].name, "path": str(x["img"].resolve()),
+    berkas = [{"nama": x["img"].name, "path": scanner.rp(x),
                "n": len(x["shapes"]), "sev": scanner.severity(x),
                "split": x.get("split", "")} for x in daftar]
 
@@ -434,8 +434,8 @@ async def halaman(request: Request, path: str = "",
         "local": is_local(request),
         "it": it,
         "posisi": posisi,
-        "prev_path": str(prev_it["img"].resolve()) if prev_it else "",
-        "next_path": str(next_it["img"].resolve()) if next_it else "",
+        "prev_path": scanner.rp(prev_it) if prev_it else "",
+        "next_path": scanner.rp(next_it) if next_it else "",
         "kelas": daftar_kelas(sess),
         "kelas_resmi": kelas_resmi(sess),
         # Kelas STARTER projek yang tersimpan (kelas_awal). Dikirim supaya kanvas
@@ -509,15 +509,15 @@ async def label_data(request: Request, path: str = "", job: str = "",
     tolak = tugas.tolak_tulis(sess.src, sess.user, it["img"]) if sess.src else ""
     return {
         "ok": True,
-        "path": str(it["img"].resolve()),
+        "path": scanner.rp(it),
         "nama": it["img"].name,
         "W": it["W"], "H": it["H"],
         "shapes": bentuk_untuk_kanvas(it, mentah),
         "flags_gambar": {**dict.fromkeys(sess.settings.flags, False),
                          **(mentah.get("flags") or {})},
         "teks_gambar": mentah.get("image_text") or "",
-        "prev": str(prev_it["img"].resolve()) if prev_it else "",
-        "next": str(next_it["img"].resolve()) if next_it else "",
+        "prev": scanner.rp(prev_it) if prev_it else "",
+        "next": scanner.rp(next_it) if next_it else "",
         "posisi": list(posisi),
         "boleh_ubah": not tolak,
         "alasan_tolak": tolak,

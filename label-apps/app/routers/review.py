@@ -296,7 +296,7 @@ async def index(request: Request, f: str = "all",
     # lewat tolak_tulis: pelabel spesifik melihat tombol di setiap kartu,
     # menekannya, dan dijawab "gambar ini ditugaskan ke ...". Halaman Lihat dan
     # halaman job sudah menyerahkan hak ini ke templatnya sejak dulu.
-    boleh_latar = {str(it["img"].resolve()) for it in halaman
+    boleh_latar = {scanner.rp(it) for it in halaman
                    if not tugas.tolak_tulis(sess.src, sess.user, it["img"])}
 
     # Sidebar projek. Hanya untuk dataset yang ada di ruang kerja seseorang:

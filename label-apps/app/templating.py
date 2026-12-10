@@ -11,6 +11,7 @@ from urllib.parse import quote
 
 from fastapi.templating import Jinja2Templates
 
+from .services import scanner
 from .services.render import warna_kelas
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
@@ -45,7 +46,7 @@ def statik(nama: str) -> str:
 
 def imgpath(item: dict) -> str:
     """Path absolut gambar, sudah di-quote untuk dipakai di QUERY STRING."""
-    return quote(str(item["img"].resolve()))
+    return quote(scanner.rp(item))
 
 
 def pathmentah(item: dict) -> str:
@@ -61,7 +62,7 @@ def pathmentah(item: dict) -> str:
     Terungkap hanya karena projek ujinya bernama dengan spasi; seluruh projek
     tanpa spasi melewati jalur yang sama tanpa gejala apa pun.
     """
-    return str(item["img"].resolve())
+    return scanner.rp(item)
 
 
 _BULAN_SINGKAT = ("", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",

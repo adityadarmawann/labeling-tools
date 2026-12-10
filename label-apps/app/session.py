@@ -867,8 +867,10 @@ class Session:
         # tersimpan di `sigs` -- membaca ulang 48 MB dari disk untuk
         # mendapatkan kembali apa yang sudah dipegang hanya menambah 4,46
         # detik ke tiap pemindaian ulang, dan selama itu orang menunggu.
-        hangat = (self._p.items and self._p.sigs
-                  and self._p.src == self.src)
+        # `_by_path` ikut disyaratkan: peta pindai dibangun DARINYA, jadi
+        # jalur hangat tanpa indeks bukan jalur hangat.
+        hangat = bool(self._p.items and self._p.sigs and self._p._by_path
+                      and self._p.src == self.src)
         cache = None if hangat else baca_cache_pindai(self.settings, self.src)
         if cache is not None and tuple(cache[3] or ()) == tuple(sig):
             # JALUR CEPAT: folder tak berubah sejak cache -> pakai item cache apa
@@ -883,24 +885,23 @@ class Session:
             # dari cache -> item tak berubah dipakai ulang, hanya yang berubah/
             # baru dibaca ulang; yang terhapus hilang sendiri (enumerasi dari
             # disk tetap otoritatif). Hasilnya identik dengan pindai penuh.
+            peta = None
             if hangat:
-                # PETA DARI MEMORI. Nilainya item yang sedang terpakai; yang
+                # PETA DARI MEMORI, dan dari indeks path->item yang sudah ada,
+                # bukan dengan menyelesaikan 29.907 jalur sekali lagi (itu
+                # 1,19 detik sendiri). Nilainya item yang sedang terpakai; yang
                 # tanda tangannya masih cocok dipakai ulang apa adanya, yang
                 # berubah dibaca ulang jadi objek baru. Pembaca yang sedang
                 # memegang daftar lama karena itu tak pernah melihat isi
                 # sebuah gambar berubah di bawah tangannya.
-                sumber, sigs_lama = self._p.items, self._p.sigs
-            else:
-                sumber = cache[0] if cache is not None else []
-                sigs_lama = cache[2] if cache is not None else {}
-            peta = None
-            if sumber:
+                sigs_lama = self._p.sigs
+                peta = {k: (sigs_lama.get(k), it)
+                        for k, it in self._p._by_path.items()}
+            elif cache is not None:
+                sigs_lama = cache[2]
                 peta = {}
-                for it in sumber:
-                    try:
-                        k = str(it["img"].resolve())
-                    except (OSError, ValueError):
-                        continue
+                for it in cache[0]:
+                    k = scanner.rp(it)
                     peta[k] = (sigs_lama.get(k), it)
             # Tanda tangan diambil DARI pemindaiannya, bukan dihitung ulang
             # sesudahnya: pemindai sudah men-stat tiap berkas untuk
@@ -1037,7 +1038,7 @@ class Session:
             if berubah is None:
                 penuh = True
             else:
-                peta = {str(it["img"].resolve()): it for it in self.items}
+                peta = self._p._by_path
                 for jalur in berubah:
                     it = peta.get(jalur)
                     if it is None:
@@ -1154,7 +1155,7 @@ class Session:
         # salah -- tetapi gambar yang sedang dilabeli justru yang paling
         # sering lewat sini, jadi kerja berlebihnya terus-menerus.
         try:
-            self._p.sigs[str(it["img"].resolve())] = scanner.sig_item(it)
+            self._p.sigs[scanner.rp(it)] = scanner.sig_item(it)
         except (OSError, ValueError, KeyError):
             pass
         self.drop_thumbs_for(it)
@@ -1253,7 +1254,7 @@ class Session:
         peta: dict[str, dict] = {}
         for it in self.items:
             try:
-                peta[str(it["img"].resolve())] = it
+                peta[scanner.rp(it)] = it
             except (OSError, ValueError):
                 continue
         self._by_path = peta
@@ -1301,7 +1302,7 @@ class Session:
         # daripada mengembalikan "tidak ada" yang keliru.
         for cand in self.items:
             try:
-                if str(cand["img"].resolve()) == rp:
+                if scanner.rp(cand) == rp:
                     self._by_path[rp] = cand
                     return cand
             except (OSError, ValueError):
