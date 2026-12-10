@@ -7,8 +7,10 @@ semua URL ada di routers/.
 """
 from __future__ import annotations
 
+import asyncio
 import os
 import shutil
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -79,6 +81,35 @@ async def lifespan(app: FastAPI):
           f"pekerjaan\n"
           f"              ubah lewat LABELAPP_VERSI_SERENTAK dan LABELAPP_UTAS",
           flush=True)
+
+    # Kolam utas web, dinaikkan dari bawaan Python dengan sengaja.
+    #
+    # Hampir seluruh pekerjaan berkas di aplikasi ini dijalankan lewat
+    # asyncio.to_thread (341 titik panggilan), dan semuanya berbagi SATU kolam
+    # bawaan sebesar min(32, jumlah inti + 4) -- 16 utas di mesin 12 inti ini.
+    # Angka itu cukup selama tiap pekerjaan singkat, dan berhenti cukup begitu
+    # ada yang MENUNGGU: pada 10 Desember 2026 belasan permintaan menunggu
+    # kunci satu projek besar, kolamnya habis, dan permintaan projek LAIN ikut
+    # mengantre sampai 90 detik meski projeknya senggang. Dalam log itu
+    # terlihat sebagai permintaan yang dimulai pada detik berbeda tetapi
+    # selesai pada detik yang sama.
+    #
+    # Menaikkannya tidak menambah pekerjaan CPU: utas yang menunggu kunci atau
+    # disk tidak memakai inti. Yang dibeli hanyalah projek yang senggang tetap
+    # bisa dilayani saat projek lain sedang sibuk. Batas pekerjaan yang benar-
+    # benar memakai CPU tetap dijaga di tempatnya sendiri (batasi_utas di atas
+    # untuk cv2/torch, dan antrean SAM di autolabel).
+    import anyio.to_thread
+    utas_web = int(os.environ.get("LABELAPP_UTAS_WEB") or 0) \
+        or max(32, _b["inti"] * 4)
+    asyncio.get_running_loop().set_default_executor(
+        ThreadPoolExecutor(max_workers=utas_web, thread_name_prefix="web"))
+    # Titik akhir yang ditulis `def` biasa (bukan `async def`) tidak lewat
+    # kolam di atas melainkan kolam anyio, yang punya batasnya sendiri. Dua
+    # batas untuk satu gejala yang sama, jadi keduanya disetel.
+    anyio.to_thread.current_default_thread_limiter().total_tokens = utas_web
+    print(f"  Utas web  : {utas_web} (bawaan Python {min(32, _b['inti'] + 4)}; "
+          f"ubah lewat LABELAPP_UTAS_WEB)", flush=True)
 
     # Selalu ada sekurang-kurangnya satu admin, dan haknya DITULIS ke berkas.
     # Menyimpulkannya saat dibaca tidak cukup: aturan apa pun yang bergantung
