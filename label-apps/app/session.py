@@ -21,11 +21,15 @@ import shutil
 import threading
 import time
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .config import FOLDER_INTERNAL, Settings
+from .log import catat
 from .security import safe_slug
 from .services import annotations, scanner
+
+log = catat("labelapp.sesi")
 
 
 # Penanda perubahan isi projek, dipakai BERSAMA oleh semua sesi.
@@ -272,7 +276,7 @@ def baca_cache_pindai(settings: Settings, src: Path):
 
 
 def tulis_cache_pindai(settings: Settings, src: Path, items, names,
-                       sig_folder=None) -> None:
+                       sig_folder=None, sigs=None) -> None:
     """Tulis hasil pindai + tanda tangan (per-item DAN folder) ke cache (atomik).
     Projek kecil dilewati (pindai sudah cepat). sig_folder dipakai jalur cepat:
     kalau folder tak berubah sama sekali, buka berikutnya memakai item ini tanpa
@@ -281,7 +285,11 @@ def tulis_cache_pindai(settings: Settings, src: Path, items, names,
         return
     d = _dir_cache_pindai(settings)
     try:
-        sigs = scanner.sigs_pindai(items)
+        # Tanda tangan dari pemanggil kalau ada: pemindai sudah men-stat tiap
+        # berkas, jadi menghitungnya lagi di sini berarti menelusuri 57 ribu
+        # berkas dua kali (0,98 dtk pada coca-cola) untuk jawaban yang sama.
+        if sigs is None:
+            sigs = scanner.sigs_pindai(items)
         d.mkdir(parents=True, exist_ok=True)
         p = _berkas_cache_pindai(settings, src)
         tmp = p.with_suffix(".gz.tmp")
@@ -294,6 +302,84 @@ def tulis_cache_pindai(settings: Settings, src: Path, items, names,
         _pangkas_cache_pindai(d)
     except OSError:
         pass                                            # gagal cache != gagal buka
+
+
+# ---------------------------------------------------------------- tulis latar
+#
+# Menulis cache pindai itu 3,15 detik pada darma/coca-cola (47,7 MB terkompresi
+# dari 154,5 MB pickle), dan tak ada satu pun permintaan yang membutuhkan
+# hasilnya. Gunanya cache cuma satu: pemindaian PERTAMA sesudah proses dimulai
+# ulang. Jadi membayarnya di jalur permintaan berarti membuat orang menunggu
+# tiga detik demi keuntungan yang baru dipetik entah kapan nanti.
+#
+# Dipindahkan ke satu utas latar, dan SATU, bukan satu per projek: menulis dua
+# berkas 48 MB bersamaan hanya memperebutkan disk yang sama. Permintaan yang
+# datang saat tulisan sebelumnya belum selesai menggantikan antrean yang
+# tertunda untuk projek itu (yang terbaru yang menang), jadi projek yang
+# sedang sibuk dilabeli tidak menumpuk puluhan tulisan.
+#
+# YANG MEMBUATNYA AMAN: isi item bisa berubah di tengah penulisan, sebab jalur
+# melabeli mengubah item di tempat. Akibatnya cache bisa memuat bentuk yang
+# lebih baru daripada tanda tangan yang tersimpan di sebelahnya -- dan tanda
+# tangan itulah yang diperiksa saat cache dipakai, sehingga gambar yang begitu
+# DIBACA ULANG dari disk. Cache yang salah karena itu berujung pada kerja
+# berlebih, bukan pada data yang salah. Penulisannya sendiri atomik (tulis ke
+# .tmp lalu ganti nama), jadi proses yang mati di tengah jalan meninggalkan
+# cache LAMA yang utuh, bukan berkas separuh.
+_kolam_tulis_cache: ThreadPoolExecutor | None = None
+_kunci_tulis_cache = threading.Lock()
+_tertunda_cache: dict[str, tuple] = {}
+_sedang_tulis: set[str] = set()
+
+
+def jadwalkan_cache_pindai(settings: Settings, src: Path, items, names,
+                           sig_folder=None, sigs=None) -> None:
+    """Titipkan penulisan cache ke utas latar. Kembali seketika."""
+    global _kolam_tulis_cache
+    if len(items) < _CACHE_PINDAI_MIN:
+        return
+    kunci = str(src)
+    with _kunci_tulis_cache:
+        _tertunda_cache[kunci] = (settings, src, items, names, sig_folder, sigs)
+        if kunci in _sedang_tulis:
+            return                      # yang terbaru menang, tak perlu antre
+        _sedang_tulis.add(kunci)
+        if _kolam_tulis_cache is None:
+            _kolam_tulis_cache = ThreadPoolExecutor(
+                max_workers=1, thread_name_prefix="cache-pindai")
+    _kolam_tulis_cache.submit(_kerjakan_tulis_cache, kunci)
+
+
+def _kerjakan_tulis_cache(kunci: str) -> None:
+    try:
+        while True:
+            with _kunci_tulis_cache:
+                tugas = _tertunda_cache.pop(kunci, None)
+                if tugas is None:
+                    _sedang_tulis.discard(kunci)
+                    return
+            settings, src, items, names, sig_folder, sigs = tugas
+            try:
+                tulis_cache_pindai(settings, src, items, names,
+                                   sig_folder=sig_folder, sigs=sigs)
+            except Exception:                           # noqa: BLE001
+                log.debug("cache pindai gagal ditulis untuk %s", src,
+                          exc_info=True)
+    finally:
+        with _kunci_tulis_cache:
+            if kunci not in _tertunda_cache:
+                _sedang_tulis.discard(kunci)
+
+
+def tunggu_cache_pindai(batas: float = 10.0) -> bool:
+    """Tunggu sampai tak ada tulisan cache yang tertunda. Untuk uji."""
+    habis = time.monotonic() + batas
+    while time.monotonic() < habis:
+        with _kunci_tulis_cache:
+            if not _tertunda_cache and not _sedang_tulis:
+                return True
+        time.sleep(0.02)
+    return False
 
 
 def _pangkas_cache_pindai(d: Path) -> None:
@@ -384,7 +470,8 @@ class PindaiProjek:
 
     __slots__ = ("src", "items", "_by_path", "cap", "_sidik", "names",
                  "skeleton", "labelfile", "lock", "disentuh",
-                 "kunci_muat", "dimuat_pada", "kunci", "batch", "batch_tanda")
+                 "kunci_muat", "dimuat_pada", "kunci", "batch", "batch_tanda",
+                 "sigs")
 
     def __init__(self, src: Path | None = None):
         self.src = src
@@ -426,6 +513,29 @@ class PindaiProjek:
         # dari antrean kunci untuk tahu apakah orang di depannya sudah
         # mengerjakan pekerjaan yang ia datang untuk kerjakan.
         self.dimuat_pada = 0.0
+        # {path gambar: tanda tangan isi} dari pemindaian terakhir.
+        #
+        # Inilah yang membuat pemindaian ulang tak perlu menyentuh cache di
+        # disk sama sekali selama projeknya masih termuat. Terukur pada
+        # darma/coca-cola (29.907 gambar, 57.264 berkas):
+        #
+        #     baca cache pindai 48 MB      4,46 dtk
+        #     sigs_pindai() terpisah       0,98 dtk
+        #     scan(peta) inkremental       3,50 dtk
+        #     tulis cache pindai           3,15 dtk
+        #     sidik_disk                   0,17 dtk
+        #                                 ---------
+        #     satu pemindaian ulang       12,26 dtk
+        #
+        # Dua baris teratas membeli apa yang sudah ada di memori: `items` itu
+        # HASIL pindai, dan tanda tangannya dihitung di sepanjang pindai.
+        # Dengan keduanya disimpan di sini, yang tersisa cuma telusur disk.
+        #
+        # Basi di sini tidak pernah berarti salah, dan itu yang membuatnya
+        # aman: tanda tangan yang tak cocok membuat gambarnya DIBACA ULANG
+        # dari disk. Jadi kesalahan apa pun di peta ini berujung pada kerja
+        # berlebih, bukan pada data yang salah.
+        self.sigs: dict = {}
         # {id(item): kunci gambar}. Kunci gambar itu jalur relatif akar
         # projek, dan untuk satu hasil pindai ia TIDAK PERNAH berubah --
         # tetapi dulu dihitung ulang atas seluruh isi projek di tiap render
@@ -749,7 +859,17 @@ class Session:
         # berubah, tanda tangan beda -> cache ditolak -> pindai ulang (tak
         # pernah basi). Lihat baca_cache_pindai.
         sig = sidik_disk(self.src)
-        cache = baca_cache_pindai(self.settings, self.src)
+        # Cache di disk dibaca HANYA kalau projek ini belum ada di memori.
+        #
+        # Gunanya cache itu satu: menyelamatkan pemindaian pertama sesudah
+        # proses dimulai ulang. Selama projeknya masih termuat, `items` di
+        # memori adalah hasil pindai yang sama dan tanda tangannya sudah
+        # tersimpan di `sigs` -- membaca ulang 48 MB dari disk untuk
+        # mendapatkan kembali apa yang sudah dipegang hanya menambah 4,46
+        # detik ke tiap pemindaian ulang, dan selama itu orang menunggu.
+        hangat = (self._p.items and self._p.sigs
+                  and self._p.src == self.src)
+        cache = None if hangat else baca_cache_pindai(self.settings, self.src)
         if cache is not None and tuple(cache[3] or ()) == tuple(sig):
             # JALUR CEPAT: folder tak berubah sejak cache -> pakai item cache apa
             # adanya, tanpa menelusuri/stat ulang (sudah tersortir + terapkan_
@@ -757,24 +877,39 @@ class Session:
             # stabil: sesudah restart/deploy tanpa edit, meninjau, atau pindah
             # projek lalu balik.
             items, names = cache[0], cache[1]
+            sigs = dict(cache[2])
         else:
             # Berubah (sedang dilabeli) atau belum ada cache: pindai dengan PETA
             # dari cache -> item tak berubah dipakai ulang, hanya yang berubah/
             # baru dibaca ulang; yang terhapus hilang sendiri (enumerasi dari
             # disk tetap otoritatif). Hasilnya identik dengan pindai penuh.
+            if hangat:
+                # PETA DARI MEMORI. Nilainya item yang sedang terpakai; yang
+                # tanda tangannya masih cocok dipakai ulang apa adanya, yang
+                # berubah dibaca ulang jadi objek baru. Pembaca yang sedang
+                # memegang daftar lama karena itu tak pernah melihat isi
+                # sebuah gambar berubah di bawah tangannya.
+                sumber, sigs_lama = self._p.items, self._p.sigs
+            else:
+                sumber = cache[0] if cache is not None else []
+                sigs_lama = cache[2] if cache is not None else {}
             peta = None
-            if cache is not None:
-                sigs_c = cache[2]
+            if sumber:
                 peta = {}
-                for it in cache[0]:
+                for it in sumber:
                     try:
                         k = str(it["img"].resolve())
                     except (OSError, ValueError):
                         continue
-                    peta[k] = (sigs_c.get(k), it)
-            items, names = scanner.scan(self.src, peta=peta)
-            tulis_cache_pindai(self.settings, self.src, items,
-                               names, sig_folder=sig)
+                    peta[k] = (sigs_lama.get(k), it)
+            # Tanda tangan diambil DARI pemindaiannya, bukan dihitung ulang
+            # sesudahnya: pemindai sudah men-stat tiap berkas untuk
+            # membandingkannya, jadi sigs_pindai() terpisah berarti menelusuri
+            # 57 ribu berkas dua kali untuk jawaban yang sama.
+            sigs = {}
+            items, names = scanner.scan(self.src, peta=peta, sigs_keluar=sigs)
+            jadwalkan_cache_pindai(self.settings, self.src, items,
+                                   names, sig_folder=sig, sigs=sigs)
         # Template skeleton projek untuk pembacaan-ulang per-item (pose). scan()
         # di atas sudah mengelompokkan baris pose sendiri (membaca .tugas.json),
         # jadi ini HANYA untuk jalur muat_ulang_item/annotate yang memanggil
@@ -801,6 +936,7 @@ class Session:
         # menampilkan kelas yang salah pada gambar yang benar.
         with self.lock:
             self.items, self.names = items, names
+            self._p.sigs = sigs
             self.skeleton = skeleton
             self._bangun_indeks()
             # Tanda tangan yang SAMA dengan kunci cache di atas: "isi folder
@@ -1011,6 +1147,16 @@ class Session:
                 it["perlu_dicek"] = bool(pd)
         except Exception:
             it["issues"] = ["berkas anotasi rusak"]
+        # Tanda tangan item ini ikut disegarkan. Tanpa ini, pemindaian ulang
+        # berikutnya membandingkan berkas yang BARU dengan tanda tangan yang
+        # LAMA, menyimpulkan ia berubah, dan membacanya ulang sekali lagi.
+        # Akibatnya cuma kerja berlebih untuk satu gambar, bukan data yang
+        # salah -- tetapi gambar yang sedang dilabeli justru yang paling
+        # sering lewat sini, jadi kerja berlebihnya terus-menerus.
+        try:
+            self._p.sigs[str(it["img"].resolve())] = scanner.sig_item(it)
+        except (OSError, ValueError, KeyError):
+            pass
         self.drop_thumbs_for(it)
 
     def penempat_tambah(self):

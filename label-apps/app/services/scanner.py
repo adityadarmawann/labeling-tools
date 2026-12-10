@@ -1161,7 +1161,7 @@ def perlu_dicek(it: dict) -> bool:
 
 
 def _scan_yolo(src: Path, names: dict | None = None, kpt: dict | None = None,
-               peta: dict | None = None):
+               peta: dict | None = None, sigs_keluar: dict | None = None):
     items = []
     if names is None:
         names = baca_nama_kelas(src)
@@ -1175,7 +1175,8 @@ def _scan_yolo(src: Path, names: dict | None = None, kpt: dict | None = None,
         # Cache inkremental: kalau item ini sudah ada di cache DAN tanda tangan
         # isinya (gambar+txt+json) tak berubah, pakai ulang tanpa baca+inspect.
         ulang = _pakai_ulang(peta, ip, (_sig_berkas(ip), _sig_berkas(tp),
-                                        _sig_berkas(ip.with_suffix(".json"))))
+                                        _sig_berkas(ip.with_suffix(".json"))),
+                             sigs_keluar)
         if ulang is not None:
             items.append(ulang)
             continue
@@ -1191,15 +1192,26 @@ def _scan_yolo(src: Path, names: dict | None = None, kpt: dict | None = None,
     return items, names
 
 
-def _pakai_ulang(peta: dict | None, ip: Path, sig_sekarang: tuple):
+def _pakai_ulang(peta: dict | None, ip: Path, sig_sekarang: tuple,
+                 sigs_keluar: dict | None = None):
     """Item cache untuk gambar ip kalau tanda tangannya == sig_sekarang; None
-    kalau tak ada di cache atau sudah berubah (-> pemanggil membacanya ulang)."""
-    if not peta:
-        return None
+    kalau tak ada di cache atau sudah berubah (-> pemanggil membacanya ulang).
+
+    `sigs_keluar` (opsional) diisi {path: sig_sekarang}. Tanda tangan itu sudah
+    dihitung di sini -- dua sampai tiga stat per gambar -- jadi mengembalikannya
+    menghemat satu telusur penuh di pemanggil. Pada projek 29.907 gambar
+    sigs_pindai() terpisah makan 0,98 detik, dan ia menghitung persis angka
+    yang baru saja dihitung baris di atas.
+    """
     try:
-        c = peta.get(str(ip.resolve()))
+        kunci = str(ip.resolve())
     except (OSError, ValueError):
         return None
+    if sigs_keluar is not None:
+        sigs_keluar[kunci] = sig_sekarang
+    if not peta:
+        return None
+    c = peta.get(kunci)
     if c is not None and c[0] == sig_sekarang:
         return c[1]
     return None
@@ -1239,7 +1251,8 @@ def _gabung_cadangan(ip: Path, shapes: list[dict]) -> None:
     return perlu_dicek
 
 
-def _scan_labelme(src: Path, peta: dict | None = None):
+def _scan_labelme(src: Path, peta: dict | None = None,
+                  sigs_keluar: dict | None = None):
     items, seen, broken = [], set(), set()
     for jp in sorted(anotasi_json(src)):
         # Gambar pasangannya dicari DULU (butuh untuk kunci cache). json tanpa
@@ -1254,7 +1267,8 @@ def _scan_labelme(src: Path, peta: dict | None = None):
                 break
         if not ip:
             continue
-        ulang = _pakai_ulang(peta, ip, (_sig_berkas(ip), _sig_berkas(jp)))
+        ulang = _pakai_ulang(peta, ip, (_sig_berkas(ip), _sig_berkas(jp)),
+                             sigs_keluar)
         if ulang is not None:
             seen.add(ip.resolve())
             items.append(ulang)
@@ -1275,7 +1289,8 @@ def _scan_labelme(src: Path, peta: dict | None = None):
         if ip.resolve() in seen:
             continue
         jp = ip.with_suffix(".json")
-        ulang = _pakai_ulang(peta, ip, (_sig_berkas(ip), _sig_berkas(jp)))
+        ulang = _pakai_ulang(peta, ip, (_sig_berkas(ip), _sig_berkas(jp)),
+                             sigs_keluar)
         if ulang is not None:
             items.append(ulang)
             continue
@@ -1326,7 +1341,8 @@ def split_bersarang(src: Path) -> list[Path]:
     return out
 
 
-def scan(src: Path, peta: dict | None = None):
+def scan(src: Path, peta: dict | None = None,
+         sigs_keluar: dict | None = None):
     """
     Pindai folder dataset -> (items, names).
 
@@ -1336,6 +1352,11 @@ def scan(src: Path, peta: dict | None = None):
     yang cuma berubah sedikit jadi jauh lebih cepat. Enumerasi berkas tetap dari
     disk (otoritatif), jadi gambar baru tetap dibaca dan yang terhapus hilang
     sendiri -> hasilnya IDENTIK dengan pindai penuh. Tanpa peta = perilaku lama.
+
+    `sigs_keluar` (opsional) sebuah dict yang akan DIISI {path: sig_item} untuk
+    tiap gambar yang ditemui. Tanda tangan itu memang dihitung di sepanjang
+    pemindaian ini; mengembalikannya membuat pemanggil tak perlu menelusurinya
+    sekali lagi lewat sigs_pindai().
 
     Ekspor Roboflow ditunjuk di AKARNYA akan dipindai seluruh splitnya
     sekaligus, dan tiap gambar diberi tahu berasal dari split mana. Sebelum
@@ -1356,14 +1377,14 @@ def scan(src: Path, peta: dict | None = None):
         kpt = _kpt_dari_projek(src)
         items = []
         for d in splits:
-            bagian, _ = _scan_yolo(d, names, kpt, peta)
+            bagian, _ = _scan_yolo(d, names, kpt, peta, sigs_keluar)
             for it in bagian:
                 it["split"] = d.name
             items.extend(bagian)
     elif _yolo_disini(src):
-        items, names = _scan_yolo(src, peta=peta)
+        items, names = _scan_yolo(src, peta=peta, sigs_keluar=sigs_keluar)
     else:
-        items, names = _scan_labelme(src, peta=peta)
+        items, names = _scan_labelme(src, peta=peta, sigs_keluar=sigs_keluar)
     items.sort(key=lambda it: (it.get("split", ""), it["img"].name))
     terapkan_jenis(items, jenis_projek(src))
     return items, names
