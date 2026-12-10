@@ -866,6 +866,15 @@ class Session:
         # berpihak pada sekali pindai berlebih, bukan pada data yang hilang.
         sidik_awal = sidik_disk_segar(self.src)
         with self.lock:
+            # `cap` juga milik projek, jadi sesi yang mengantre di belakang
+            # sesi lain sering mendapati pekerjaannya SUDAH dikerjakan. Tanpa
+            # pemeriksaan ini, tiap penunggu mengulang penyusulan yang sama --
+            # dan kalau riwayat tak bisa menjawab (`berubah is None`, persis
+            # keadaan sesudah operasi borongan seperti 650 gambar masuk
+            # dataset), yang diulang itu pemindaian PENUH, satu per sesi.
+            # Lihat catatan panjang di periksa_disk().
+            if self.cap >= cap:
+                return True
             if berubah is None:
                 self.load(self.src)
                 return True
@@ -1015,10 +1024,36 @@ class Session:
         if self.src is None:
             return False
         berubah = self.segarkan()
+        sidik_lama = self._sidik
         sidik = sidik_disk(self.src)
-        if sidik == self._sidik:
+        if sidik == sidik_lama:
             return berubah
         with self.lock:
+            # Diperiksa ULANG sesudah kunci didapat, dan ini bukan kehati-
+            # hatian berlebih melainkan perbaikan atas kemacetan nyata.
+            #
+            # Tanda tangan di atas diambil SEBELUM mengantre, sedangkan
+            # `_sidik` dan `items` milik PROJEK, bukan sesi ini. Kalau delapan
+            # sesi memeriksa projek yang sama dan satu berkas berubah, semuanya
+            # melihat tanda tangan yang beda, semuanya mengantre, dan tanpa
+            # pemeriksaan ini semuanya memindai ulang -- delapan pemindaian
+            # untuk satu perubahan, berurutan, masing-masing memegang kunci
+            # yang sama. Terukur di prod 10 Desember 2026: projek 29.907
+            # gambar, sekali pemindaian ulang ~7 detik hanya untuk cachenya,
+            # dan permintaan yang mengantre mencapai 90 detik.
+            #
+            # Dua tingkat, murah dulu. `_sidik` yang sudah sama dengan yang
+            # kita ambil berarti orang di depan memuat persis isi ini: tak ada
+            # yang perlu dikerjakan, tanpa menyentuh disk sama sekali. Kalau
+            # ia berbeda TETAPI sudah bergerak sejak kita mengantre, satu
+            # telusur murah (~0,15 dtk) menentukan apakah disk memang berubah
+            # lagi atau hasil orang di depan sudah menggambarkan keadaan
+            # sekarang. Yang tak pernah dilewatkan: kalau tak ada yang memuat
+            # apa pun selama kita menunggu, pemindaiannya tetap dijalankan.
+            if self._sidik == sidik:
+                return berubah
+            if self._sidik != sidik_lama and sidik_disk(self.src) == self._sidik:
+                return True
             self.load(self.src)
         return True
 
