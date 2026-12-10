@@ -230,18 +230,105 @@ def test_pindai_ulang_bersamaan_juga_sekali(tmp_path, settings, monkeypatch):
 
 
 def test_kunci_muat_terpisah_dari_kunci_isi(tmp_path, settings):
-    """segarkan() dan periksa_disk() memanggil load() SAMBIL memegang kunci
-    isi. Kalau load() mengambil kunci yang sama, utasnya menggantung tanpa
-    pesan apa pun, dan servernya diam di 0% CPU."""
+    """Dua kunci dengan dua tugas, dan tak boleh tertukar.
+
+    `kunci_muat` menjaga agar tak ada dua pemindaian serentak atas satu
+    projek. `lock` menjaga agar tak ada yang membaca daftar yang sedang
+    ditulis separuh. Menyatukan keduanya berarti pemindaian sepuluh detik
+    membekukan setiap pembaca di projek itu, dan itulah kemacetan 10 Desember
+    2026.
+    """
     _bersih()
     d = _projek(tmp_path, "p")
     s = Session("darma", settings)
     s.load(d, True)
     assert s._p.kunci_muat is not s._p.lock
-    # Dibuktikan, bukan cuma dibaca: memanggil load() sambil memegang kunci
-    # isi harus selesai, bukan menggantung.
-    with s.lock:
-        assert len(s.load(d)) == 3
+    # Memindai TIDAK boleh menahan kunci isi sepanjang pemindaian; ia
+    # mengambilnya hanya di akhir, untuk memasang hasilnya.
+    assert len(s.load(d)) == 3
+
+
+def test_memindai_tak_menahan_kunci_isi_sepanjang_pemindaian(
+        tmp_path, settings, monkeypatch):
+    """Pembaca harus tetap dilayani SELAMA satu orang memindai.
+
+    Ini kebalikan dari kontrak lama, dan sengaja dibalik. Dulu periksa_disk()
+    dan segarkan() memanggil load() sambil memegang kunci isi; di projek
+    29.907 gambar itu berarti setiap /api/label-data, setiap /api/simpan, dan
+    setiap muat halaman menunggu sepuluh detik sampai pemindaian orang lain
+    selesai. Di log prod 10 Desember 2026 gejalanya permintaan yang dimulai
+    pada detik berbeda tetapi selesai pada detik yang sama.
+    """
+    import threading
+    import time
+
+    from app.services import scanner
+
+    _bersih()
+    d = _projek(tmp_path, "p")
+    s = Session("darma", settings)
+    s.load(d, True)
+
+    mulai = threading.Event()
+    asli = scanner.scan
+
+    def lambat(*a, **k):
+        mulai.set()
+        time.sleep(1.0)                 # berdiri untuk pemindaian ~10 dtk
+        return asli(*a, **k)
+
+    monkeypatch.setattr(scanner, "scan", lambat)
+
+    pemindai = threading.Thread(target=s.load, args=(d,))
+    pemindai.start()
+    assert mulai.wait(5), "pemindaian tak pernah dimulai"
+
+    # Pembaca lain, projek yang sama, sementara pemindaian berjalan.
+    lain = Session("anggi", settings)
+    lain.load(d, True)
+    t = time.monotonic()
+    with lain.lock:
+        _ = list(lain.items)
+    tunggu = time.monotonic() - t
+    pemindai.join()
+
+    assert tunggu < 0.3, (
+        f"pembaca menunggu {tunggu:.2f} dtk; kunci isi ditahan sepanjang "
+        "pemindaian")
+
+
+def test_tak_ada_yang_memanggil_load_sambil_memegang_kunci_isi():
+    """Kontrak barunya harus dijaga di sumbernya, sebab melanggarnya tidak
+    memberi pesan apa pun: `lock` itu Lock biasa, bukan RLock, jadi utasnya
+    menggantung dan servernya diam di 0% CPU.
+
+    Yang diperiksa dua pemanggil yang pernah melakukannya, dan keduanya
+    jalur yang paling sering dilewati: segarkan() dan periksa_disk().
+    """
+    import pathlib
+    import re
+
+    src = pathlib.Path("app/session.py").read_text()
+    for nama in ("def segarkan", "def periksa_disk"):
+        i = src.index(nama)
+        j = src.index("\n    def ", i + 10)
+        blok = src[i:j]
+        # Baris `self.load(...)` harus berada di luar blok `with self.lock:`,
+        # yaitu indentasinya tidak lebih dalam daripada `with`-nya.
+        dalam = False
+        tingkat_with = 0
+        for baris in blok.splitlines():
+            if not baris.strip() or baris.lstrip().startswith("#"):
+                continue
+            ind = len(baris) - len(baris.lstrip())
+            if dalam and ind <= tingkat_with:
+                dalam = False
+            if re.match(r"\s*with self\.lock:", baris):
+                dalam, tingkat_with = True, ind
+                continue
+            assert not (dalam and "self.load(" in baris), (
+                f"{nama} memanggil load() di dalam `with self.lock:` -- "
+                "itu menggantung, bukan melambat")
 
 
 # ------------------------------------------------- peta kunci gambar

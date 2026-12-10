@@ -756,7 +756,7 @@ class Session:
             # jenis saat di-cache). ~8x lebih cepat. Dipakai saat buka projek
             # stabil: sesudah restart/deploy tanpa edit, meninjau, atau pindah
             # projek lalu balik.
-            self.items, self.names = cache[0], cache[1]
+            items, names = cache[0], cache[1]
         else:
             # Berubah (sedang dilabeli) atau belum ada cache: pindai dengan PETA
             # dari cache -> item tak berubah dipakai ulang, hanya yang berubah/
@@ -772,26 +772,44 @@ class Session:
                     except (OSError, ValueError):
                         continue
                     peta[k] = (sigs_c.get(k), it)
-            self.items, self.names = scanner.scan(self.src, peta=peta)
-            tulis_cache_pindai(self.settings, self.src, self.items,
-                               self.names, sig_folder=sig)
+            items, names = scanner.scan(self.src, peta=peta)
+            tulis_cache_pindai(self.settings, self.src, items,
+                               names, sig_folder=sig)
         # Template skeleton projek untuk pembacaan-ulang per-item (pose). scan()
         # di atas sudah mengelompokkan baris pose sendiri (membaca .tugas.json),
         # jadi ini HANYA untuk jalur muat_ulang_item/annotate yang memanggil
         # read_yolo langsung. Gagal baca = projek biasa, bukan keypoint.
         try:
             from .services import tugas
-            self.skeleton = (tugas.baca_projek(self.src, self.settings.uploads_root)
-                             .get("skeleton") or {})
+            skeleton = (tugas.baca_projek(self.src, self.settings.uploads_root)
+                        .get("skeleton") or {})
         except Exception:
-            self.skeleton = {}
-        self._bangun_indeks()
-        # Tanda tangan yang SAMA dengan kunci cache di atas: "isi folder saat
-        # items terakhir dibaca". Tak dihitung ulang -- sig di atas sudah itu.
-        self._sidik = sig
-        # Ditandai SESUDAH daftarnya lengkap: utas yang menunggu di antrean
-        # hanya boleh memakai hasil yang sudah jadi.
-        self._p.dimuat_pada = time.monotonic()
+            skeleton = {}
+        # Semua di atas dikerjakan DI LUAR kunci data; yang di bawah ini saja
+        # yang memegangnya, dan hanya untuk memasang hasilnya.
+        #
+        # Inilah yang membuat satu orang memindai tidak lagi membekukan
+        # seluruh tim di projek yang sama. Pemindaian 30 ribu gambar makan
+        # ~10 detik; memasang hasilnya makan mikrodetik. Keduanya dulu berada
+        # di dalam kunci yang sama, jadi tiap pembaca -- setiap /api/label-data,
+        # setiap /api/simpan, setiap muat halaman -- menunggu sepanjang
+        # pemindaiannya.
+        #
+        # Dipasang BERSAMAAN, bukan satu-satu. `items` dan `names` saling
+        # bergantung: nama kelas dibaca lewat indeks ke `names`, jadi pembaca
+        # yang kebetulan menangkap items baru dengan names lama akan
+        # menampilkan kelas yang salah pada gambar yang benar.
+        with self.lock:
+            self.items, self.names = items, names
+            self.skeleton = skeleton
+            self._bangun_indeks()
+            # Tanda tangan yang SAMA dengan kunci cache di atas: "isi folder
+            # saat items terakhir dibaca". Tak dihitung ulang -- sig di atas
+            # sudah itu.
+            self._sidik = sig
+            # Ditandai SESUDAH daftarnya lengkap: utas yang menunggu di antrean
+            # hanya boleh memakai hasil yang sudah jadi.
+            self._p.dimuat_pada = time.monotonic()
         self._lanjutkan_setelah_muat(_src_lama)
         return self.items
 
@@ -865,6 +883,11 @@ class Session:
         # itu basi di sesi ini selamanya. Diambil lebih dulu, kesalahannya
         # berpihak pada sekali pindai berlebih, bukan pada data yang hilang.
         sidik_awal = sidik_disk_segar(self.src)
+        # Jalur murah (membaca ulang gambar yang berubah) memang mengubah isi
+        # item DI TEMPAT, jadi ia tetap di dalam kunci. Jalur PENUH tidak:
+        # pemindaiannya lama dan tak boleh menahan pembaca, jadi ia ditandai
+        # di sini dan dijalankan di luar.
+        penuh = False
         with self.lock:
             # `cap` juga milik projek, jadi sesi yang mengantre di belakang
             # sesi lain sering mendapati pekerjaannya SUDAH dikerjakan. Tanpa
@@ -876,24 +899,29 @@ class Session:
             if self.cap >= cap:
                 return True
             if berubah is None:
-                self.load(self.src)
-                return True
-            peta = {str(it["img"].resolve()): it for it in self.items}
-            for jalur in berubah:
-                it = peta.get(jalur)
-                if it is None:
-                    # Berkas baru atau terhapus: itu perubahan daftar, bukan
-                    # isi, dan cuma pemindaian ulang yang tahu bentuknya.
-                    self.load(self.src)
-                    return True
-                self.muat_ulang_item(it)
-            self.cap = cap
-            # Perubahan ini ditulis aplikasi sendiri dan sudah disusulkan, jadi
-            # tanda tangannya ikut disegarkan. Tanpa baris ini periksa_disk()
-            # akan melihat folder yang "berbeda" sesudah tiap kali melabeli,
-            # lalu memicu pemindaian penuh 5,8 detik untuk perubahan yang baru
-            # saja diproses dengan cara murah.
-            self._sidik = sidik_awal
+                penuh = True
+            else:
+                peta = {str(it["img"].resolve()): it for it in self.items}
+                for jalur in berubah:
+                    it = peta.get(jalur)
+                    if it is None:
+                        # Berkas baru atau terhapus: itu perubahan daftar,
+                        # bukan isi, dan cuma pemindaian ulang yang tahu
+                        # bentuknya.
+                        penuh = True
+                        break
+                    self.muat_ulang_item(it)
+                else:
+                    self.cap = cap
+                    # Perubahan ini ditulis aplikasi sendiri dan sudah
+                    # disusulkan, jadi tanda tangannya ikut disegarkan. Tanpa
+                    # baris ini periksa_disk() akan melihat folder yang
+                    # "berbeda" sesudah tiap kali melabeli, lalu memicu
+                    # pemindaian penuh untuk perubahan yang baru saja diproses
+                    # dengan cara murah.
+                    self._sidik = sidik_awal
+        if penuh:
+            self.load(self.src)
         return True
 
     def kunci_peta(self) -> dict[int, str]:
@@ -1028,8 +1056,8 @@ class Session:
         sidik = sidik_disk(self.src)
         if sidik == sidik_lama:
             return berubah
-        with self.lock:
-            # Diperiksa ULANG sesudah kunci didapat, dan ini bukan kehati-
+        if True:
+            # Diperiksa ULANG sebelum memindai, dan ini bukan kehati-
             # hatian berlebih melainkan perbaikan atas kemacetan nyata.
             #
             # Tanda tangan di atas diambil SEBELUM mengantre, sedangkan
@@ -1054,7 +1082,18 @@ class Session:
                 return berubah
             if self._sidik != sidik_lama and sidik_disk(self.src) == self._sidik:
                 return True
-            self.load(self.src)
+        # load() TIDAK dipanggil sambil memegang kunci data, dan itu pokok
+        # perbaikannya. Pemindaian 30 ribu gambar makan ~10 detik; selama itu
+        # pemegang kunci data membekukan SETIAP pembaca di projek yang sama.
+        # Yang menjaga agar tak ada dua pemindaian serentak bukan kunci ini
+        # melainkan `kunci_muat` di dalam load(), yang memang untuk itu:
+        # orang kedua menunggu di sana lalu memakai hasil orang pertama tanpa
+        # memindai ulang. Harganya, dan ini disengaja: halaman yang dirender
+        # tepat selama pemindaian berlangsung menampilkan daftar sebelum
+        # pemindaian itu. Satu permintaan agak basi jauh lebih baik daripada
+        # seluruh tim berhenti sepuluh detik, dan permintaan berikutnya sudah
+        # melihat yang baru.
+        self.load(self.src)
         return True
 
     def _bangun_indeks(self) -> None:
