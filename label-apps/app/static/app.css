@@ -2728,6 +2728,20 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
 /* Menu kelola di papan anotasi. Tata letak baris "Urutkan" sendiri ada di
    blok .an-kendali, sebaris dengan "Format anotasi". */
 .an-menu{position:relative;flex:0 0 auto}
+/* Kartu yang menunya sedang terbuka harus naik DI ATAS kartu di bawahnya.
+   Tanpa ini menu titik tiga di kolom Dataset tertimpa kartu berikutnya:
+   "Ganti judul", "Kirim ke projek lain", dan "Bubarkan tugas" terlihat samar
+   tetapi tidak bisa diklik.
+   Sebabnya `.an-kartu.an-selesai` memakai opacity:.9, dan opacity di bawah 1
+   membuat elemen jadi KONTEKS PENUMPUKAN sendiri. Begitu itu terjadi,
+   z-index:40 milik .menu-isi tidak lagi berlaku terhadap seluruh halaman
+   melainkan hanya di dalam kartunya; kartu berikutnya -- yang lebih belakang
+   di DOM dan juga konteks penumpukan sendiri -- digambar sesudahnya, jadi di
+   atasnya. Kartu penimpanya 90% buram, dan itulah sebabnya menunya masih
+   terbaca samar alih-alih hilang sama sekali.
+   Kartu yang tak memakai opacity tidak pernah kena, jadi yang dinaikkan hanya
+   kartu yang menunya sedang terbuka, dan hanya selama terbuka. */
+.an-kartu:has(.an-menu[data-buka]){position:relative;z-index:5}
 .an-titik{background:transparent;border:0;cursor:pointer;color:var(--ink-faint);
   font-size:16px;line-height:1;padding:2px 6px;border-radius:6px}
 .an-titik:hover{background:var(--hover);color:var(--ink)}
