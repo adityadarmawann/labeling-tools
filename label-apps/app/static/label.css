@@ -155,6 +155,13 @@ body.lab {
 .tbl-utama[data-kotor] { background: var(--warn); border-color: var(--warn);
                          color: #fff; }
 .tbl-lebar { width: 100%; justify-content: center; margin-top: 8px; }
+/* Tombol yang membuang GAMBAR, bukan objek. Diam-diam ia tampak sama seperti
+   gandakan/urungkan di sebelahnya, dan tombol destruktif yang tampak seperti
+   tetangganya yang tidak destruktif cuma menunggu ditekan tanpa sengaja.
+   Warnanya baru muncul saat disentuh supaya bar atas tidak jadi merah terus. */
+.tbl-bahaya:hover { border-color: var(--stop); color: var(--stop);
+                    background: var(--warn-bg, var(--hover)); }
+.tbl-bahaya:focus-visible { outline: 2px solid var(--stop); outline-offset: 1px; }
 /* Tombol latar di palet: sama bentuknya dengan alat lain, tapi saat gambarnya
    sudah latar ia MENYALA seperti mode aktif (data-on lewat .tool). */
 .tool-latar[data-on] { background: var(--aksi); color: var(--aksi-ink); }
@@ -502,9 +509,13 @@ body.lab {
 body[data-baca-saja] #btn-simpan,
 body[data-baca-saja] .lab-auto,
 body[data-baca-saja] #btn-dup,
-body[data-baca-saja] #btn-del,
 body[data-baca-saja] #btn-undo,
 body[data-baca-saja] #btn-redo { opacity: .4; pointer-events: none; }
+/* #btn-buang SENGAJA tidak ikut diredupkan. Kanvas baca-saja berarti "label
+   gambar ini bukan urusanmu", dan itu memang benar untuk gambar yang
+   ditugaskan ke orang lain. Membuang MEDIA bukan melabeli: ia pengelolaan,
+   izinnya sendiri (pemilik atau Editor), dan justru saat meninjau pekerjaan
+   orang lain itulah pemilik menemukan foto yang jelas tak terpakai. */
 
 /* ---------------------------------------------------------------- Text Editor */
 

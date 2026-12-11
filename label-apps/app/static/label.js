@@ -3352,7 +3352,55 @@ document.querySelectorAll('.tool[data-mode]').forEach(b => {
 });
 el('ab-clear').onclick = bersihkanPrompt;
 el('ab-finish').onclick = finishObject;
-el('btn-del').onclick = hapusTerpilih;
+
+/* Buang GAMBAR ini ke tempat sampah projek.
+ *
+ * Menghapus objek tetap di Del dan di menu klik kanan; tombol ini dulu jalan
+ * KETIGA ke sana, sementara tindakan tingkat gambar tak ada sama sekali.
+ * Pelabel yang menemukan foto jelas tak terpakai harus keluar ke grid,
+ * mencarinya lagi di antara belasan ribu kartu, mencentangnya, lalu menekan
+ * Hapus dari projek.
+ *
+ * Ditanya dulu, dan pertanyaannya menyebut NAMA berkasnya: "Buang gambar
+ * ini?" tanpa nama adalah pertanyaan yang tak bisa dijawab orang yang baru
+ * saja berpindah gambar dengan panah.
+ *
+ * `S.kotor` sengaja dimatikan sebelum berpindah: menanyakan "ada perubahan
+ * belum disimpan, tinggalkan?" untuk gambar yang baru saja dibuang adalah
+ * pertanyaan yang tidak punya jawaban benar.
+ */
+async function buangGambarIni() {
+  if (!D.boleh_buang) return;
+  if (!confirm(`Buang "${D.nama}" dari projek?\n\n`
+      + 'Gambar dan anotasinya pindah ke tempat sampah projek, lalu hilang '
+      + 'dari grid, batch anotasi, dan dataset. Masih bisa dipulihkan dari '
+      + 'tempat sampah.')) return;
+  const lanjut = D.next || D.prev || '';
+  status('Membuang gambar…');
+  let j = null;
+  try {
+    const r = await fetch('/api/tugas/hapus-gambar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gambar: [D.path] }),
+    });
+    j = await r.json();
+  } catch (e) { j = null; }
+  if (!j || !j.ok) {
+    status('');
+    alert((j && j.error) || 'gagal membuang gambar');
+    return;
+  }
+  S.kotor = false;
+  /* Gambar terakhir di daftar: tak ada tetangga untuk dituju, jadi kembali ke
+     tempat orangnya datang alih-alih menampilkan kanvas tanpa gambar. */
+  if (lanjut) location.href = urlLabel(lanjut);
+  else {
+    const balik = document.querySelector('.lab-balik');
+    location.href = balik ? balik.href : '/';
+  }
+}
+el('btn-buang') && (el('btn-buang').onclick = buangGambarIni);
 el('btn-undo').onclick = urungkan;
 el('btn-redo').onclick = ulangi;
 el('btn-simpan').onclick = simpan;

@@ -1802,10 +1802,12 @@ def jalankan_kontrol(d):
     cek("tombol Gandakan menambah objek", d.js("S.shapes.length") == 2,
         "n=%s" % d.js("S.shapes.length"))
 
-    d.js("document.getElementById('btn-del').click()")
+    # Tombol tong sampah di bar atas kini membuang GAMBAR, bukan objek; objek
+    # dihapus lewat Del (dan menu klik kanan). Lihat test_tombol_buang_gambar.py.
+    d.js("hapusTerpilih()")
     time.sleep(0.25)
     n_sesudah_hapus = d.js("S.shapes.length")
-    cek("tombol Hapus membuang objek terpilih", n_sesudah_hapus == 1,
+    cek("Del membuang objek terpilih", n_sesudah_hapus == 1,
         "n=%s" % n_sesudah_hapus)
 
     d.js("document.getElementById('btn-undo').click()")

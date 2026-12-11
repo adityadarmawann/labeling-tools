@@ -420,6 +420,12 @@ async def halaman(request: Request, path: str = "",
              if sess.src else tugas.kosong())
     skeleton = tdata.get("skeleton") or {}
     boleh_kelola = tugas.boleh_kelola(tdata, sess.user)
+    # Hak MEMBUANG gambar, dan sengaja dibaca dari fungsi yang SAMA dengan
+    # yang dipakai /api/tugas/hapus-gambar. Tombol yang dirender dengan
+    # penjaga sendiri selalu berakhir sama: ia tampil untuk orang yang
+    # rutenya tolak, lalu satu-satunya kabar yang ia terima adalah pesan
+    # galat sesudah menekannya.
+    boleh_buang = tugas.boleh_unggah(tdata, sess.user)
     # Warna kelas pilihan projek + apakah pemakai ini boleh menggantinya
     # (pemilik atau Editor — warna identitas itu keputusan tingkat projek).
     kelas_warna = tdata.get("kelas_warna") or {}
@@ -472,6 +478,7 @@ async def halaman(request: Request, path: str = "",
         # Template keypoint projek + hak ubah (editor template owner-only).
         "skeleton": skeleton,
         "boleh_kelola": boleh_kelola,
+        "boleh_buang": boleh_buang,
         # Format anotasi projek -> alat DEFAULT di labeler (kotak/kerangka/poligon).
         "jenis_anotasi": tdata.get("jenis_anotasi") or "",
         # Siapa yang TERAKHIR menyimpan anotasi gambar ini & kapan (epoch detik),
