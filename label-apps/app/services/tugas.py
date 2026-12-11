@@ -882,9 +882,10 @@ def masukkan(ds: Path, kunci_daftar: list[str], pemilik: str = "") -> dict:
 def gambar_konteks_job(items: list[dict], data: dict, ds: Path, tid: str, *,
                        saring: str = "semua", dsf: str = "semua",
                        cari: str = "", urut: str = "nama",
-                       kelas=(), latar: bool = False) -> list[dict] | None:
-    """Item gambar TERURUT (nama) untuk satu konteks job + filter — sama persis
-    dengan yang ditampilkan halaman rincian job (routers/tugas.halaman_rincian).
+                       kelas=(), latar: bool = False,
+                       tag=(), batch: str = "") -> list[dict] | None:
+    """Item gambar TERURUT untuk satu konteks job + filter — sama persis
+    dengan yang ditampilkan halaman rincian job (routers/tugas.halaman_job).
 
     Dipakai kanvas supaya panah kiri/kanan hanya menyusuri gambar penugasan ini
     yang cocok filter yang dibuka (mis. "belum dianotasi"), bukan seluruh folder
@@ -901,11 +902,26 @@ def gambar_konteks_job(items: list[dict], data: dict, ds: Path, tid: str, *,
         return None
     punya = set(job.get("gambar") or [])
     kpset = set(kelas)
+    tgset = {str(t) for t in tag if t}
+    batch = str(batch or "")
+    # Berkas tag dibaca SEKALI, dan hanya kalau saringannya dipakai: pada job
+    # 11 ribu gambar membacanya untuk pertanyaan yang tak ditanyakan cuma
+    # menambah kerja ke tiap panah kiri/kanan.
+    tdata = _tag.baca_cepat(ds) if (tgset or batch) else None
     keluar = []
     for it in items:
         k = _tag.kunci_gambar(ds, it["img"])
         if k not in punya:
             continue
+        if tdata is not None:
+            ket = _tag.untuk(tdata, k)
+            # "Punya SALAH SATU tag", aturan yang sama dengan kisi Dataset:
+            # "darmi atau paper-cup" adalah satu pertanyaan, dan menuntut
+            # keduanya sekaligus hampir tidak pernah yang dimaksud.
+            if tgset and not (tgset & set(ket["tag"])):
+                continue
+            if batch and ket["batch"] != batch:
+                continue
         sev = scanner.severity(it)
         berlabel = sev != "stop"           # latar TERMASUK sudah dianotasi
         if saring == "belum" and berlabel:
@@ -2229,6 +2245,37 @@ URUT_PAPAN = {
 }
 
 
+def judul_job(t: dict, kunci_ada, batch_dari: dict[str, str] | None = None) -> str:
+    """Judul sebuah job SEPERTI YANG TERTULIS DI KARTUNYA.
+
+    Tiga lapis, dipakai berurutan: judul yang disimpan saat dibagi, lalu nama
+    unggahan yang paling banyak menyumbang isinya, lalu tanggalnya. Lapis
+    kedua ada karena dua job untuk orang yang sama tanpa judul tampak kembar,
+    dan menebak mana yang mana dari tanggalnya saja lebih lambat daripada
+    membacanya.
+
+    Berdiri sendiri, bukan tinggal di dalam papan(), karena yang membutuhkannya
+    bukan cuma papan. "Kirim ke projek lain" menamai batch di tujuan dengan
+    judul job ini, dan dulu ia membaca t["judul"] langsung -- yang KOSONG untuk
+    hampir semua job, sebab judul yang terbaca di kartu biasanya datang dari
+    lapis kedua. Akibatnya orang mengirim kartu bertuliskan "HI-29Sept-11Nov"
+    lalu mencarinya di projek tujuan dengan nama itu, dan yang ada di sana
+    bernama "dari-sirsak-general". Dilaporkan 11 Desember 2026.
+    """
+    judul = (t.get("judul") or "").strip()
+    if judul:
+        return judul
+    bd = batch_dari or {}
+    asal: dict[str, int] = {}
+    for k in kunci_ada:
+        b = bd.get(k)
+        if b:
+            asal[b] = asal.get(b, 0) + 1
+    if asal:
+        return max(asal.items(), key=lambda x: x[1])[0]
+    return f"Dibagi {t.get('dibuat', '')[:10]}"
+
+
 def papan(data: dict, berlabel: set[str], semua: set[str],
           batch_dari: dict[str, str] | None = None,
           dicek: set[str] | None = None,
@@ -2262,19 +2309,10 @@ def papan(data: dict, berlabel: set[str], semua: set[str],
         # dikerjakan, bertentangan dengan halaman rinciannya sendiri.
         keadaan = (SELESAI if g and n_dataset == len(g) and n_label == len(g)
                    else JALAN if n_label else BARU)
-        # Judul: yang disimpan saat dibagi, atau unggahan yang paling banyak
-        # menyumbang isinya, atau tanggalnya. Dua job untuk orang yang sama
-        # tanpa judul tampak kembar, dan menebak mana yang mana dari
-        # tanggalnya saja lebih lambat daripada membacanya.
-        judul = t.get("judul") or ""
-        if not judul and g:
-            asal: dict[str, int] = {}
-            for k in g:
-                b = bd.get(k)
-                if b:
-                    asal[b] = asal.get(b, 0) + 1
-            if asal:
-                judul = max(asal.items(), key=lambda x: x[1])[0]
+        # Judulnya disusun judul_job, bukan di sini: "Kirim ke projek lain"
+        # memakai aturan yang sama untuk menamai batch di tujuan, dan dua
+        # salinan aturan itu sudah pernah menyimpang.
+        judul = judul_job(t, g, bd)
         kartu.append({
             "id": tid, "pelabel": t.get("pelabel", ""),
             # Job yang seluruh gambarnya sudah tidak ada di disk. Ia menetap di
@@ -2284,7 +2322,7 @@ def papan(data: dict, berlabel: set[str], semua: set[str],
             # punya jalan membubarkannya.
             "hilang": bool(t.get("gambar")) and not g,
             "n_asal": len(t.get("gambar") or []),
-            "judul": judul or f"Dibagi {t.get('dibuat', '')[:10]}",
+            "judul": judul,
             "dibuat": t.get("dibuat", ""), "catatan": t.get("catatan", ""),
             "jumlah": len(g), "berlabel": n_label, "dicek": n_dicek,
             "di_dataset": n_dataset, "keadaan": keadaan,

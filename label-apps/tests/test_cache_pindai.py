@@ -51,6 +51,9 @@ def test_rekonsiliasi_inkremental_identik_dengan_pindai_penuh(lingkungan, monkey
     # 1) buka pertama -> tulis cache
     s1 = S.Session("paul", settings)
     s1.load(d)
+    # Cache ditulis di utas latar supaya tak membebani permintaan; ditunggu di
+    # sini karena yang diuji justru berkasnya.
+    assert S.tunggu_cache_pindai()
     assert S._berkas_cache_pindai(settings, d.resolve()).exists()
 
     # 2) MUTASI campuran: edit 1 anotasi, tambah 1 gambar+anotasi, hapus 1 gambar

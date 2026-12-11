@@ -64,13 +64,29 @@
   <span class="spacer"></span>
   <span class="lab-pesan" id="pesan"></span>
 
-  {# Gandakan, hapus, urungkan, ulangi: tindakan atas objek yang SUDAH jadi,
-     bukan alat menggambar. Di bar atas mereka tidak lagi memanjangkan palet
-     sampai harus digulir di layar 768 piksel. #}
+  {# Gandakan, urungkan, ulangi: tindakan atas objek yang SUDAH jadi, bukan
+     alat menggambar. Di bar atas mereka tidak lagi memanjangkan palet sampai
+     harus digulir di layar 768 piksel. #}
   <button class="tbl tbl-ikon" id="btn-dup" title="Gandakan objek terpilih (Ctrl+D)">
     {{ ikon('gandakan', 18) }}</button>
-  <button class="tbl tbl-ikon" id="btn-del" title="Hapus objek terpilih (Del)">
+  {#- Tong sampah membuang GAMBARNYA, bukan objek terpilih.
+
+      Dulu ia tombol ketiga untuk menghapus objek, dan dua yang lain -- tombol
+      Del dan menu klik kanan -- tetap ada, jadi tak ada yang kehilangan jalan.
+      Yang tidak ada sama sekali adalah tindakan tingkat GAMBAR: pelabel
+      menemukan foto yang jelas tak terpakai dan satu-satunya jalan
+      membuangnya adalah keluar ke grid, mencarinya lagi di antara belasan
+      ribu kartu, mencentangnya, lalu menekan Hapus dari projek.
+
+      Tong sampah juga arti yang lazim di CVAT maupun Roboflow: objek dihapus
+      dengan Del, media dibuang dengan ikon ini.
+
+      Hanya pemilik atau Editor, syarat yang SAMA dengan rutenya. -#}
+  {% if boleh_buang %}
+  <button class="tbl tbl-ikon tbl-bahaya" id="btn-buang"
+          title="Buang gambar ini ke tempat sampah projek">
     {{ ikon('hapus', 18) }}</button>
+  {% endif %}
   <button class="tbl tbl-ikon" id="btn-undo" title="Urungkan (Ctrl+Z)">
     {{ ikon('urungkan', 18) }}</button>
   <button class="tbl tbl-ikon" id="btn-redo" title="Ulangi (Ctrl+Y)">
@@ -497,7 +513,8 @@
     "aku": sess.user,
     "kelas_warna": kelas_warna,
     "boleh_warna": boleh_warna,
-    "boleh_kelola": boleh_kelola} | tojson }}
+    "boleh_kelola": boleh_kelola,
+    "boleh_buang": boleh_buang} | tojson }}
 </script>
 <!-- Panduan. Dulu seluruh isinya berdesakan sebagai dua baris teks selebar
      layar di bar atas: semua ada di sana, tetapi tidak ada yang benar-benar

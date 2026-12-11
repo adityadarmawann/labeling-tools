@@ -457,6 +457,11 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
                       # dan Ctrl+F peramban cuma mengenai 50 ubin yang tampil.
                       cari_q: str = Query("", alias="q"),
                       urut_q: str = Query("nama", alias="s"),
+                      # Tag dan unggahan, kosakata yang SAMA dengan kisi
+                      # Dataset (tg/bt) supaya satu tautan berlaku di kedua
+                      # halaman dan label.js tak perlu daftar kunci kedua.
+                      tag_q: list[str] = Query([], alias="tg"),
+                      batch_q: str = Query("", alias="bt"),
                       sess: Session = Depends(current_session),
                       settings: Settings = Depends(get_settings)):
     """
@@ -535,7 +540,11 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
             "objek": per_kelas,
             "di_dataset": svc.sudah_dimasukkan(data, k),
         })
-    isi.sort(key=lambda x: x["it"]["img"].name)
+    # Urutan dasar yang stabil sebelum disaring. Kuncinya SAMA dengan kunci
+    # nama milik konteks_kisi.urutkan (huruf dikecilkan dulu): dua kunci nama
+    # yang berbeda di satu halaman adalah persis yang membuat nomor "642 /
+    # 1217" muncul di kanvas saat yang diklik gambar pertama.
+    isi.sort(key=lambda x: x["it"]["img"].name.lower())
 
     # Angka tab dan bilah kemajuan dihitung dari SELURUH isi job, bukan dari
     # halaman yang sedang tampil: "Belum dianotasi 86" harus tetap 86 di
@@ -592,7 +601,43 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
         tampil = [x for x in tampil if x["di_dataset"]]
     elif dsf == "belum":
         tampil = [x for x in tampil if not x["di_dataset"]]
-    kelas_pilih = [k for k in dict.fromkeys(kelas_q) if k in kelas_hitung]
+    # Kelas yang tidak dikenal DI JOB INI tetap dipertahankan, aturan yang
+    # SAMA dengan kisi Dataset. Membuangnya membuat saringan diam-diam tidak
+    # berlaku: halaman ini lalu menampilkan SELURUH isi job seolah tak ada
+    # saringan, sementara kanvas -- yang tak pernah membuangnya -- menyusuri
+    # nol gambar. Terukur pada job t10e745f4 (1.217 gambar): menyaring kelas
+    # yang tak ada di job itu memberi 1.217 di grid dan 0 di kanvas untuk
+    # saringan yang sama persis.
+    # Tag dan unggahan yang benar-benar dipakai DI JOB INI, bukan di seluruh
+    # projek: daftar yang menawarkan tag tanpa isi selalu memberi nol, dan yang
+    # membacanya menyangka jatahnya kosong. Aturan yang sama dengan daftar
+    # kelas di atas.
+    tdata_tag = svc_tag.baca_cepat(sess.src)
+    tag_hitung: dict[str, int] = {}
+    batch_hitung: dict[str, int] = {}
+    ket_per_gambar: dict[int, dict] = {}
+    for x in isi:
+        ket = svc_tag.untuk(tdata_tag, x["kunci"])
+        ket_per_gambar[id(x["it"])] = ket
+        for t in ket["tag"]:
+            tag_hitung[t] = tag_hitung.get(t, 0) + 1
+        if ket["batch"]:
+            batch_hitung[ket["batch"]] = batch_hitung.get(ket["batch"], 0) + 1
+    tag_hitung = dict(sorted(tag_hitung.items()))
+    batch_hitung = dict(sorted(batch_hitung.items()))
+
+    # Tak dikenal tetap dipertahankan, alasan yang sama seperti kelas di bawah.
+    tag_pilih = [t for t in dict.fromkeys(tag_q) if t]
+    batch_pilih = str(batch_q or "")
+    if tag_pilih:
+        tp = set(tag_pilih)
+        tampil = [x for x in tampil
+                  if tp & set(ket_per_gambar[id(x["it"])]["tag"])]
+    if batch_pilih:
+        tampil = [x for x in tampil
+                  if ket_per_gambar[id(x["it"])]["batch"] == batch_pilih]
+
+    kelas_pilih = [k for k in dict.fromkeys(kelas_q) if k]
     latar_pilih = bool(latar_q)
     if kelas_pilih or latar_pilih:
         # "Punya salah satu", sama seperti di grid: "botol atau latar" adalah
@@ -615,10 +660,23 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
     # yang menawarkan "Objek terbanyak" lalu mengurutkan nama adalah bug yang
     # tak menyalakan alarm apa pun.
     urut = urut_q if urut_q in konteks_kisi.URUT else konteks_kisi.URUT_BAWAAN
-    if urut != konteks_kisi.URUT_BAWAAN:
-        pos = {id(it): i for i, it in
-               enumerate(konteks_kisi.urutkan([x["it"] for x in tampil], urut))}
-        tampil.sort(key=lambda x: pos.get(id(x["it"]), 0))
+    # SELALU lewat urutkan(), termasuk untuk urutan bawaan, dan itu perbaikan
+    # atas kesalahan yang persis diperingatkan catatan di atas.
+    #
+    # Dulu baris ini dilewati saat urut == "nama", dengan anggapan isi.sort di
+    # atas sudah menghasilkan urutan yang sama. Tidak sama: isi.sort memakai
+    # `name` apa adanya (peka huruf besar-kecil), urutkan() memakai
+    # `name.lower()`. Di ASCII, huruf besar mendahului huruf kecil, jadi
+    # "detection_NOT_DETECTED_..." berdiri di depan "detection_botol_..." di
+    # kisi tetapi di tengah-tengah di snapshot navigasi kanvas.
+    #
+    # Dilaporkan 11 Desember 2026 pada job t10e745f4 (sirsak-general, 1.217
+    # gambar): mengklik gambar PERTAMA di kisi membuka kanvas bertuliskan
+    # "642 / 1217". Gambarnya benar, nomornya yang bohong -- dan panah
+    # kiri/kanan sesudahnya menyusuri urutan yang bukan urutan di layar.
+    pos = {id(it): i for i, it in
+           enumerate(konteks_kisi.urutkan([x["it"] for x in tampil], urut))}
+    tampil.sort(key=lambda x: pos.get(id(x["it"]), 0))
 
     # -- paginasi, pola sama persis dengan grid Dataset ----------------------
     per = per_efektif(per_q, request)
@@ -635,6 +693,8 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
 
     resp = templates.TemplateResponse(request, "job.html", {
         "cari": cari, "urut": urut, "urut_pilihan": konteks_kisi.URUT,
+        "tag_hitung": tag_hitung, "batch_hitung": batch_hitung,
+        "tag_pilih": tag_pilih, "batch_pilih": batch_pilih,
         "sess": sess, "pr": pr, "aktif": "anotasi", "aku": sess.user,
         "tid": tid, "job": job, "isi": halaman,
         "n": n_semua, "n_label": n_label, "n_latar": n_latar,
@@ -1510,7 +1570,17 @@ async def kirim_ke_projek(request: Request,
         return {"ok": False,
                 "error": "job ini tak punya gambar yang masih ada untuk disalin"}
 
-    batch_nama = (job.get("judul") or "").strip() or f"dari-{sess.src.name}"
+    # Nama batch di tujuan = judul job SEPERTI YANG TERTULIS DI KARTUNYA.
+    #
+    # Dulu baris ini membaca job["judul"] langsung, dan itu KOSONG untuk hampir
+    # semua job: judul yang terbaca di kartu biasanya datang dari lapis kedua,
+    # yaitu nama unggahan yang paling banyak menyumbang isinya. Akibatnya orang
+    # mengirim kartu bertuliskan "HI-29Sept-11Nov" lalu mencarinya di projek
+    # tujuan dengan nama itu, dan yang ada di sana bernama
+    # "dari-sirsak-general". Dilaporkan 11 Desember 2026, 1.700 gambar.
+    batch_nama = svc.judul_job(job, [k for k in (job.get("gambar") or [])
+                                     if k in peta],
+                               sess.batch_peta()) or f"dari-{sess.src.name}"
     # Projek tujuan tunduk aturan dataset dulu (sama dgn gabung): gambar dari
     # projek lain itu baru -- belum ditugaskan, belum diperiksa, belum masuk dataset.
     await asyncio.to_thread(svc.mulai_kurasi, d_tujuan,

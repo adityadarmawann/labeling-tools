@@ -48,7 +48,7 @@ def item_key(item: dict) -> str:
     maupun yang bertahan melewati nyala-ulang.
     """
     return hashlib.sha1(
-        str(item["img"].resolve()).encode()).hexdigest()[:16]
+        rp(item).encode()).hexdigest()[:16]
 
 
 def kunci_isi(item: dict) -> str:
@@ -97,6 +97,39 @@ def _sig_berkas(p) -> tuple | None:
         return None
 
 
+def rp(item: dict) -> str:
+    """Jalur gambar yang sudah diselesaikan, dihitung SEKALI per item.
+
+    Jalur terselesaikan dipakai sebagai identitas gambar di hampir semua
+    tempat: kunci peta pindai inkremental, kunci indeks path->item, kunci tag,
+    penanda posisi di navigasi labeler, kunci thumbnail. Path.resolve() bukan
+    operasi murah -- ia melakukan lstat untuk setiap komponen direktori -- dan
+    sebelum ini ia dipanggil ulang tiap kali salah satu dari itu dibutuhkan.
+
+    Terukur pada darma/coca-cola (29.907 gambar): membangun peta pindai dari
+    memori 1,19 detik dan membangun indeks path->item 0,58 detik, keduanya
+    hampir seluruhnya resolve(). Dengan hasilnya disimpan di itemnya,
+    keduanya turun ke sekitar nol.
+
+    Disimpan di item dan itu aman: `img` sebuah item tak pernah berganti
+    sepanjang hidup item itu. Item yang dipakai ulang pemindaian berikutnya
+    dicari DENGAN jalur terselesaikan itu sebagai kuncinya, jadi item yang
+    dipakai ulang pasti punya jalur yang sama. Berkas yang dipindahkan
+    menghasilkan item lain, bukan item ini dengan jalur baru.
+
+    Cache pindai lama yang belum punya kunci ini tetap terpakai: nilainya
+    dihitung saat pertama diminta.
+    """
+    k = item.get("rp")
+    if k is None:
+        try:
+            k = str(item["img"].resolve())
+        except (OSError, ValueError):
+            k = str(item["img"])
+        item["rp"] = k
+    return k
+
+
 def sig_item(item: dict) -> tuple:
     """Tanda tangan ISI satu item hasil pindai: stat gambar + berkas anotasinya.
     Dipakai cache pindai inkremental -> item yang tanda tangannya cocok dipakai
@@ -115,7 +148,7 @@ def sigs_pindai(items: list[dict]) -> dict:
     out = {}
     for it in items:
         try:
-            out[str(it["img"].resolve())] = sig_item(it)
+            out[rp(it)] = sig_item(it)
         except (OSError, ValueError):
             continue
     return out
@@ -534,8 +567,8 @@ def periksa_kelengkapan(src: Path) -> list[str]:
     # Hasil versi disimpan di .versi/vN/train/labels/*.txt. Tanpa saringan
     # tersembunyi(), satu versi yang pernah dibuat membuat projek labelme ini
     # salah dikenali sebagai dataset YOLO.
-    punya_txt = any(True for p in src.rglob("labels/*.txt")
-                    if not tersembunyi(p, src))
+    punya_txt = any(True for p in telusuri(src)
+                    if p.suffix == ".txt" and p.parent.name == "labels")
     if punya_txt and not baca_nama_kelas(src):
         # Dua sebab, dua tindakan. Sebelumnya keduanya menghasilkan kalimat yang
         # sama — "tidak punya data.yaml" — padahal berkasnya jelas-jelas ada,
@@ -589,6 +622,53 @@ def tersembunyi(p: Path, src: Path) -> bool:
     return any(b.startswith(".") or b in FOLDER_INTERNAL for b in bagian)
 
 
+def telusuri(src: Path):
+    """Berkas di dalam `src`, dengan folder yang TAK DIPINDAI tidak dituruni.
+
+    Padanan `src.rglob("*")` yang sudah tersaring, dan selisihnya bukan
+    kerapian melainkan pokok persoalan. rglob menuruni SEMUA folder lalu
+    hasilnya dibuang tersembunyi() satu per satu. Dihitung di prod 10 Desember
+    2026:
+
+        projek                     semua berkas   di dalam .versi/
+        frisian-flag                    475.085            408.135
+        sirsak-general                  495.078            444.169
+        basket-object-detection          90.841             33.567
+
+    Jadi memindai frisian-flag berarti menelusuri 475 ribu entri, dua kali
+    (sekali untuk *.json dan sekali untuk *), lalu membuang 86 persennya
+    dengan relative_to() yang mahal untuk tiap berkas. Hasil versi dataset
+    memang disimpan di .versi/vN/, dan jumlahnya tumbuh tiap kali orang
+    membuat versi baru -- artinya projek jadi makin lambat dipindai justru
+    karena dipakai, bukan karena datanya bertambah.
+
+    Aturan yang dipakai SAMA dengan tersembunyi() dan dengan sidik_disk():
+    nama berawalan titik dan FOLDER_INTERNAL dilewati, symlink direktori tidak
+    dituruni. Keduanya harus sama persis, sebab sidik_disk menjadi kunci cache
+    pindai: apa pun yang dihitung di satu sisi tetapi tidak di sisi lain
+    membuat cache dianggap sah padahal isinya sudah lain.
+    """
+    tumpukan = [os.fspath(src)]
+    while tumpukan:
+        d = tumpukan.pop()
+        try:
+            with os.scandir(d) as isi:
+                for e in isi:
+                    if e.name.startswith("."):
+                        continue
+                    try:
+                        if e.is_dir():
+                            if (e.name not in FOLDER_INTERNAL
+                                    and not e.is_symlink()):
+                                tumpukan.append(e.path)
+                            continue
+                    except OSError:
+                        continue
+                    yield Path(e.path)
+        except OSError:
+            continue
+
+
 def anotasi_json(src: Path):
     """
     Berkas .json yang benar-benar ANOTASI di dalam `src`.
@@ -604,7 +684,7 @@ def anotasi_json(src: Path):
     dataset disimpan di .versi/, dan berkas di dalamnya bernama v1.json yang
     namanya sendiri tidak berawalan titik.
     """
-    return (p for p in src.rglob("*.json") if not tersembunyi(p, src))
+    return (p for p in telusuri(src) if p.suffix == ".json")
 
 
 def poly_area(p: np.ndarray) -> float:
@@ -1161,7 +1241,7 @@ def perlu_dicek(it: dict) -> bool:
 
 
 def _scan_yolo(src: Path, names: dict | None = None, kpt: dict | None = None,
-               peta: dict | None = None):
+               peta: dict | None = None, sigs_keluar: dict | None = None):
     items = []
     if names is None:
         names = baca_nama_kelas(src)
@@ -1175,7 +1255,8 @@ def _scan_yolo(src: Path, names: dict | None = None, kpt: dict | None = None,
         # Cache inkremental: kalau item ini sudah ada di cache DAN tanda tangan
         # isinya (gambar+txt+json) tak berubah, pakai ulang tanpa baca+inspect.
         ulang = _pakai_ulang(peta, ip, (_sig_berkas(ip), _sig_berkas(tp),
-                                        _sig_berkas(ip.with_suffix(".json"))))
+                                        _sig_berkas(ip.with_suffix(".json"))),
+                             sigs_keluar)
         if ulang is not None:
             items.append(ulang)
             continue
@@ -1191,16 +1272,30 @@ def _scan_yolo(src: Path, names: dict | None = None, kpt: dict | None = None,
     return items, names
 
 
-def _pakai_ulang(peta: dict | None, ip: Path, sig_sekarang: tuple):
+def _pakai_ulang(peta: dict | None, ip: Path, sig_sekarang: tuple,
+                 sigs_keluar: dict | None = None):
     """Item cache untuk gambar ip kalau tanda tangannya == sig_sekarang; None
-    kalau tak ada di cache atau sudah berubah (-> pemanggil membacanya ulang)."""
-    if not peta:
-        return None
+    kalau tak ada di cache atau sudah berubah (-> pemanggil membacanya ulang).
+
+    `sigs_keluar` (opsional) diisi {path: sig_sekarang}. Tanda tangan itu sudah
+    dihitung di sini -- dua sampai tiga stat per gambar -- jadi mengembalikannya
+    menghemat satu telusur penuh di pemanggil. Pada projek 29.907 gambar
+    sigs_pindai() terpisah makan 0,98 detik, dan ia menghitung persis angka
+    yang baru saja dihitung baris di atas.
+    """
     try:
-        c = peta.get(str(ip.resolve()))
+        kunci = str(ip.resolve())
     except (OSError, ValueError):
         return None
+    if sigs_keluar is not None:
+        sigs_keluar[kunci] = sig_sekarang
+    if not peta:
+        return None
+    c = peta.get(kunci)
     if c is not None and c[0] == sig_sekarang:
+        # Jalurnya baru saja diselesaikan di atas; dititipkan ke itemnya
+        # supaya tak ada yang menghitungnya lagi. Lihat rp().
+        c[1]["rp"] = kunci
         return c[1]
     return None
 
@@ -1239,24 +1334,86 @@ def _gabung_cadangan(ip: Path, shapes: list[dict]) -> None:
     return perlu_dicek
 
 
-def _scan_labelme(src: Path, peta: dict | None = None):
+# Urutan pilihan akhiran gambar untuk satu berkas anotasi: tiap akhiran yang
+# dikenal, huruf kecil lebih dulu lalu huruf besar. Sama persis dengan urutan
+# percobaan `jp.with_suffix(e)` / `jp.with_suffix(e.upper())` yang dulu
+# dijalankan dengan exists() satu per satu.
+_URUT_AKHIRAN = {a: i for i, a in enumerate(
+    [v for e in IMG_EXT for v in (e, e.upper())])}
+
+
+def _scan_labelme(src: Path, peta: dict | None = None,
+                  sigs_keluar: dict | None = None):
+    """
+    Pindai dataset labelme: satu gambar + satu .json bersebelahan.
+
+    SATU KALI TELUSUR, dan itu bukan kerapian. Sebelumnya folder ditelusuri dua
+    kali -- sekali mencari *.json, sekali mencari gambar yang belum punya
+    anotasi -- lalu untuk SETIAP berkas anotasi, gambar pasangannya dicari
+    dengan sampai dua belas exists() (tiap akhiran yang dikenal, huruf kecil
+    dan huruf besar). Pada darma/coca-cola (29.907 gambar, 57.274 berkas) itu
+    terukur sebagai:
+
+        dua kali sorted() atas objek Path          2,75 dtk
+        resolve() 57.274 kali di fungsi ini        1,70 dtk
+        ditambah exists() berlapis per anotasi
+
+    Ketiganya menjawab pertanyaan yang sudah terjawab oleh telusurnya sendiri:
+    telusur itu melewati setiap berkas di folder, jadi pasangan gambar-anotasi
+    bisa dijodohkan di memori lewat (folder, nama tanpa akhiran) tanpa satu pun
+    stat tambahan.
+
+    Yang TIDAK berubah, dan dijaga uji: urutan item, aturan memilih akhiran
+    gambar kalau ada beberapa, anotasi tanpa gambar dilewati, anotasi rusak
+    membuat gambarnya bertanda "berkas anotasi rusak" bukan "belum dilabeli",
+    dan gambar yang headernya tak terbaca tidak jadi item.
+    """
+    # Satu telusur, dipilah per jenis. Kunci penjodohan (folder, nama tanpa
+    # akhiran) -- itulah arti `jp.with_suffix(e)`: folder sama, nama sama,
+    # akhiran lain.
+    jsons: list[tuple[str, Path]] = []
+    gambar: dict[tuple[str, str], list[Path]] = {}
+    for q in telusuri(src):
+        akhiran = q.suffix
+        if akhiran == ".json":
+            jsons.append((str(q), q))
+        elif akhiran.lower() in IMG_EXT:
+            gambar.setdefault((str(q.parent), q.stem), []).append(q)
+
+    def _pasangan(kunci):
+        """Gambar pilihan untuk satu kunci, dengan urutan akhiran yang sama
+        seperti percobaan exists() berlapis yang digantikannya."""
+        kandidat = gambar.get(kunci)
+        if not kandidat:
+            return None
+        if len(kandidat) == 1:
+            return kandidat[0]
+        return min(kandidat,
+                   key=lambda q: _URUT_AKHIRAN.get(q.suffix, len(IMG_EXT) * 2))
+
     items, seen, broken = [], set(), set()
-    for jp in sorted(anotasi_json(src)):
-        # Gambar pasangannya dicari DULU (butuh untuk kunci cache). json tanpa
-        # gambar tak jadi item mana pun -> dilewati (sama hasilnya dgn dulu).
-        ip = None
-        for e in IMG_EXT:
-            for c in (jp.with_suffix(e), jp.with_suffix(e.upper())):
-                if c.exists():
-                    ip = c
-                    break
-            if ip:
-                break
-        if not ip:
+    # Diurut sebagai STRING, bukan sebagai Path. Hasilnya sama persis -- di
+    # POSIX, Path.__lt__ membandingkan str(path) juga -- tetapi
+    # perbandingannya tidak lagi melewati pathlib untuk 30 ribu objek.
+    for _, jp in sorted(jsons):
+        kunci = (str(jp.parent), jp.stem)
+        ip = _pasangan(kunci)
+        # json tanpa gambar tak jadi item mana pun -> dilewati.
+        if ip is None:
             continue
-        ulang = _pakai_ulang(peta, ip, (_sig_berkas(ip), _sig_berkas(jp)))
+        ulang = _pakai_ulang(peta, ip, (_sig_berkas(ip), _sig_berkas(jp)),
+                             sigs_keluar)
+        # `seen` memakai jalur apa adanya, bukan jalur terselesaikan. Kedua
+        # perulangan mengambil gambarnya dari telusur yang SAMA, jadi tak ada
+        # lagi dua penulisan jalur untuk satu berkas yang perlu disamakan lewat
+        # resolve() -- 57.274 pemanggilan yang hilang.
+        #
+        # Per GAMBAR, bukan per kunci penjodohan, dan bedanya nyata: satu
+        # folder boleh memuat a.jpg DAN a.png. Anotasi a.json berpasangan
+        # dengan salah satunya saja; yang satu lagi tetap gambar tanpa anotasi
+        # dan tetap harus muncul sebagai item sendiri.
         if ulang is not None:
-            seen.add(ip.resolve())
+            seen.add(str(ip))
             items.append(ulang)
             continue
         try:
@@ -1264,18 +1421,22 @@ def _scan_labelme(src: Path, peta: dict | None = None):
         except Exception:
             broken.add(jp.stem)
             continue
-        seen.add(ip.resolve())
+        seen.add(str(ip))
         items.append({"img": ip, "shapes": sh, "W": W, "H": H, "ann": jp,
                       "perlu_dicek": pd,
                       "issues": inspect(sh, W, H, True)})
 
     # gambar yang belum punya anotasi sama sekali
-    for ip in sorted(p for p in src.rglob("*")
-                     if p.suffix.lower() in IMG_EXT and not tersembunyi(p, src)):
-        if ip.resolve() in seen:
-            continue
+    sisa = []
+    for kandidat in gambar.values():
+        for ip in kandidat:
+            q = str(ip)
+            if q not in seen:
+                sisa.append((q, ip))
+    for _, ip in sorted(sisa):
         jp = ip.with_suffix(".json")
-        ulang = _pakai_ulang(peta, ip, (_sig_berkas(ip), _sig_berkas(jp)))
+        ulang = _pakai_ulang(peta, ip, (_sig_berkas(ip), _sig_berkas(jp)),
+                             sigs_keluar)
         if ulang is not None:
             items.append(ulang)
             continue
@@ -1326,7 +1487,8 @@ def split_bersarang(src: Path) -> list[Path]:
     return out
 
 
-def scan(src: Path, peta: dict | None = None):
+def scan(src: Path, peta: dict | None = None,
+         sigs_keluar: dict | None = None):
     """
     Pindai folder dataset -> (items, names).
 
@@ -1336,6 +1498,11 @@ def scan(src: Path, peta: dict | None = None):
     yang cuma berubah sedikit jadi jauh lebih cepat. Enumerasi berkas tetap dari
     disk (otoritatif), jadi gambar baru tetap dibaca dan yang terhapus hilang
     sendiri -> hasilnya IDENTIK dengan pindai penuh. Tanpa peta = perilaku lama.
+
+    `sigs_keluar` (opsional) sebuah dict yang akan DIISI {path: sig_item} untuk
+    tiap gambar yang ditemui. Tanda tangan itu memang dihitung di sepanjang
+    pemindaian ini; mengembalikannya membuat pemanggil tak perlu menelusurinya
+    sekali lagi lewat sigs_pindai().
 
     Ekspor Roboflow ditunjuk di AKARNYA akan dipindai seluruh splitnya
     sekaligus, dan tiap gambar diberi tahu berasal dari split mana. Sebelum
@@ -1356,14 +1523,14 @@ def scan(src: Path, peta: dict | None = None):
         kpt = _kpt_dari_projek(src)
         items = []
         for d in splits:
-            bagian, _ = _scan_yolo(d, names, kpt, peta)
+            bagian, _ = _scan_yolo(d, names, kpt, peta, sigs_keluar)
             for it in bagian:
                 it["split"] = d.name
             items.extend(bagian)
     elif _yolo_disini(src):
-        items, names = _scan_yolo(src, peta=peta)
+        items, names = _scan_yolo(src, peta=peta, sigs_keluar=sigs_keluar)
     else:
-        items, names = _scan_labelme(src, peta=peta)
+        items, names = _scan_labelme(src, peta=peta, sigs_keluar=sigs_keluar)
     items.sort(key=lambda it: (it.get("split", ""), it["img"].name))
     terapkan_jenis(items, jenis_projek(src))
     return items, names
@@ -1394,7 +1561,7 @@ def count_images(d: Path, cap: int = 2000) -> tuple[int, bool]:
     dataset; tanpa batas, satu folder raksasa membuat halaman itu lambat.
     """
     n = 0
-    for p in d.rglob("*"):
+    for p in telusuri(d):
         if p.suffix.lower() in IMG_EXT:
             n += 1
             if n >= cap:

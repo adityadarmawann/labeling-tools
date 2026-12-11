@@ -220,7 +220,9 @@
     const pil = await pilihProjek({
       judul: `Kirim gambar "${judul}" ke projek lain`,
       keterangan: 'Gambarnya DISALIN. Job ini di sini tidak berubah, dan '
-        + 'gambar yang sudah ada di tujuan tidak ditimpa.',
+        + 'gambar yang sudah ada di tujuan tidak ditimpa. Di projek tujuan, '
+        + 'gambarnya mendarat di kolom "Belum ditugaskan" sebagai satu batch '
+        + 'bernama sama dengan judul job ini, belum ditugaskan ke siapa pun.',
       daftar: lain,
       aksi: 'Kirim ke sini',
       labelKet: 'Anotasi hanya ikut untuk gambar yang benar-benar baru di '
@@ -234,7 +236,13 @@
                              label: !!pil.label }),
     });
     if (!j || !j.ok) { toast((j && j.error) || 'gagal mengirim'); return; }
+    // Nama batch dan kolomnya ikut disebut. Tanpa keduanya pesan ini benar
+    // tetapi tidak menolong: orang menutupnya, membuka projek tujuan, lalu
+    // mencari kartu di kolom "Dikerjakan" dengan nama job yang ia kirim, dan
+    // tidak menemukan apa pun. Gambarnya ada, di kolom lain, dengan nama yang
+    // tidak ia duga.
     toast(`${j.disalin} gambar disalin ke ${j.tujuan}`
+          + (j.batch ? ` sebagai batch "${j.batch}" di kolom Belum ditugaskan` : '')
           + (j.label ? ` · ${j.label_ikut} label ikut` : '')
           + (j.sudah_ada ? ` · ${j.sudah_ada} sudah ada di sana` : ''));
   }
