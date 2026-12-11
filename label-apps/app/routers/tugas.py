@@ -596,7 +596,14 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
         tampil = [x for x in tampil if x["di_dataset"]]
     elif dsf == "belum":
         tampil = [x for x in tampil if not x["di_dataset"]]
-    kelas_pilih = [k for k in dict.fromkeys(kelas_q) if k in kelas_hitung]
+    # Kelas yang tidak dikenal DI JOB INI tetap dipertahankan, aturan yang
+    # SAMA dengan kisi Dataset. Membuangnya membuat saringan diam-diam tidak
+    # berlaku: halaman ini lalu menampilkan SELURUH isi job seolah tak ada
+    # saringan, sementara kanvas -- yang tak pernah membuangnya -- menyusuri
+    # nol gambar. Terukur pada job t10e745f4 (1.217 gambar): menyaring kelas
+    # yang tak ada di job itu memberi 1.217 di grid dan 0 di kanvas untuk
+    # saringan yang sama persis.
+    kelas_pilih = [k for k in dict.fromkeys(kelas_q) if k]
     latar_pilih = bool(latar_q)
     if kelas_pilih or latar_pilih:
         # "Punya salah satu", sama seperti di grid: "botol atau latar" adalah
