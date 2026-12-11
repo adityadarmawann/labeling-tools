@@ -126,11 +126,24 @@ def test_baca_menormalkan_parameter():
     assert p["cari"] == "abc" and p["mode"] == "dan" and p["batch"] == "sesi-pagi"
 
 
-def test_ada_lingkup_membedakan_polos_dari_tersaring():
-    assert not konteks_kisi.ada_lingkup(konteks_kisi.baca({}))
-    assert konteks_kisi.ada_lingkup(konteks_kisi.baca({"f": "dicek"}))
-    assert konteks_kisi.ada_lingkup(konteks_kisi.baca({"s": "objek-banyak"}))
-    assert konteks_kisi.ada_lingkup(konteks_kisi.baca({"q": "frame"}))
+def test_ada_saring_tampilan_membedakan_polos_dari_tersaring():
+    """Dulu bernama ada_lingkup, dan namanya itu yang menyesatkan.
+
+    Ia dipakai untuk dua pertanyaan sekaligus: "perlukah membangun subset
+    ber-facet yang mahal" dan "adakah lingkup yang membatasi apa yang tampil".
+    Jawaban keduanya berbeda untuk kisi POLOS: tak ada saringan tampilan
+    (jawaban pertama: tidak perlu), tetapi lingkupnya tetap ada (jawaban
+    kedua: ya, hanya isi dataset). Memakai satu jawaban untuk keduanya membuat
+    kanvas menyusuri seluruh projek sementara kisi menampilkan isi dataset
+    saja. Lihat test_lingkup_kisi_kanvas.py.
+    """
+    assert not konteks_kisi.ada_saring_tampilan(konteks_kisi.baca({}))
+    assert konteks_kisi.ada_saring_tampilan(konteks_kisi.baca({"f": "dicek"}))
+    assert konteks_kisi.ada_saring_tampilan(konteks_kisi.baca({"s": "objek-banyak"}))
+    assert konteks_kisi.ada_saring_tampilan(konteks_kisi.baca({"q": "frame"}))
+    # dsf BUKAN saringan tampilan: ia lingkup dasar kisi, dan bawaannya pun
+    # sudah membatasi (hanya isi dataset).
+    assert not konteks_kisi.ada_saring_tampilan(konteks_kisi.baca({"dsf": "semua"}))
 
 
 def test_kunci_url_sama_dengan_yang_diteruskan_label_js():

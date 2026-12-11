@@ -140,12 +140,58 @@ def baca(qp) -> dict:
     }
 
 
-def ada_lingkup(p: dict) -> bool:
-    """Benar kalau setidaknya satu saringan aktif. Tanpa ini, membuka gambar
-    dari kisi polos tak perlu membayar ongkos membangun subset."""
+def ada_saring_tampilan(p: dict) -> bool:
+    """Benar kalau ada saringan TAMPILAN yang dipilih orang.
+
+    Sengaja TIDAK memasukkan `dsf`. Lingkup dataset selalu aktif -- bawaannya
+    "di", yaitu hanya isi dataset -- jadi ia bukan penanda "orang menyaring
+    sesuatu" melainkan keadaan dasar kisi. Memperlakukannya sebagai saringan
+    membuat pertanyaan "perlukah membangun subset ber-facet yang mahal"
+    terjawab salah; memperlakukan ketiadaannya sebagai "tak ada lingkup"
+    membuat pertanyaan "gambar mana yang tampil" terjawab salah. Dua
+    pertanyaan berbeda, dan dulu keduanya dijawab satu fungsi.
+    """
     return bool(p["f"] != "all" or p["cari"] or p["kelas"] or p["tanpa"]
                 or p["tag"] or p["batch"] or p["split"] or p["turunan"]
-                or p["urut"] != URUT_BAWAAN or p["dsf"] != "di")
+                or p["urut"] != URUT_BAWAAN)
+
+
+def kunci_lingkup(p: dict) -> tuple:
+    """Kunci snapshot navigasi untuk lingkup kisi Dataset.
+
+    `dsf` IKUT. Tanpa dia, berpindah tab "Di dataset" / "Belum masuk" /
+    "Semua" tidak membatalkan snapshot, jadi kanvas terus menyusuri daftar
+    tab sebelumnya sementara layar sudah menunjukkan tab yang lain.
+    """
+    return ("kisi", p["f"], p["dsf"], p["urut"], p["cari"], p["mode"],
+            p["batch"], tuple(p["kelas"]), tuple(p["tanpa"]), tuple(p["tag"]),
+            tuple(p["split"]), tuple(p["turunan"]))
+
+
+def daftar_tampil(items: list, src, user: str, uploads_root, p: dict,
+                  skel_kelas: str = "") -> list[dict]:
+    """Gambar yang BENAR-BENAR tampil di kisi Dataset, urut sama.
+
+    Satu pintu untuk tiga halaman: kisi yang menampilkan, kanvas yang
+    menyusuri dengan panah kiri/kanan, dan halaman Lihat yang menyebut "x dari
+    y". Ketiganya harus menjawab pertanyaan yang sama persis, dan dulu yang
+    ketiga dan kedua menjawabnya sendiri-sendiri.
+
+    Dua jalur. Tanpa saringan tampilan, isi dataset langsung diurutkan: tak
+    ada yang perlu di-facet, dan itu 1,5 detik lebih murah pada projek 19.383
+    gambar (3,15 -> 1,48 detik). Dengan saringan, subset ber-facet dibangun
+    seperti biasa.
+    """
+    from . import tag as _tag
+    from . import tugas as _tugas
+
+    dalam, _ = pilih_dataset(items, src, uploads_root, p.get("dsf", "di"))
+    urut = p["urut"] if p["urut"] in URUT else URUT_BAWAAN
+    if not ada_saring_tampilan(p):
+        return urutkan(dalam, urut)
+    data = _tugas.baca_projek(src, uploads_root)
+    tagdata = _tag.baca_cepat(src)
+    return subset(dalam, src, user, data, tagdata, p, skel_kelas)
 
 
 def subset(items: list[dict], src, user: str, data: dict, tagdata: dict,

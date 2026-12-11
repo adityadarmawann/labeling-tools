@@ -197,11 +197,6 @@ def _kunci_nav(job, saring, dsf, kelas, latar, cari="", urut="nama"):
             str(cari or ""), str(urut or "nama"))
 
 
-def _kunci_kisi(p: dict) -> tuple:
-    """Kunci konteks navigasi untuk lingkup KISI Dataset."""
-    return ("kisi", p["f"], p["urut"], p["cari"], p["mode"], p["batch"],
-            tuple(p["kelas"]), tuple(p["tanpa"]), tuple(p["tag"]),
-            tuple(p["split"]), tuple(p["turunan"]))
 
 
 def _subset_kisi(sess: Session, kisi: dict, uploads_root):
@@ -215,13 +210,10 @@ def _subset_kisi(sess: Session, kisi: dict, uploads_root):
     with sess.lock:
         items = list(sess.items)
     try:
-        dalam, _ = konteks_kisi.pilih_dataset(items, sess.src, uploads_root,
-                                              kisi.get("dsf", "di"))
-        data = tugas.baca_projek(sess.src, uploads_root)
-        tagdata = tag.baca_cepat(sess.src)
+        return konteks_kisi.daftar_tampil(items, sess.src, sess.user,
+                                          uploads_root, kisi)
     except OSError:
         return None
-    return konteks_kisi.subset(dalam, sess.src, sess.user, data, tagdata, kisi)
 
 
 def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
@@ -305,8 +297,16 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
     # gambar dari kisi yang sedang disaring membuat panah kiri/kanan menyusuri
     # SELURUH projek. Terukur: kisi menampilkan 00, 02, 04 sementara kanvas
     # melompat dari 00 ke 01 -- gambar yang bahkan tidak ada di saringannya.
-    if kisi and sess.src is not None and konteks_kisi.ada_lingkup(kisi):
-        kunci = _kunci_kisi(kisi)
+    # Masuk ke sini untuk SETIAP permintaan yang datang dari kisi Dataset,
+    # bukan cuma yang bersaringan. Dulu penjaganya ada_lingkup(), yang
+    # menganggap kisi tanpa saringan berarti "tak ada lingkup" lalu
+    # menjatuhkan navigasi ke SELURUH isi projek. Padahal kisi Dataset tak
+    # pernah menampilkan seluruh projek: bawaannya hanya isi dataset.
+    # Terukur di prod pada darma/sirsak-general: kisi menampilkan 18.166
+    # gambar, kanvas menyebut "1 / 19383". Selisih 1.217 itu gambar yang
+    # memang tak ada di layar, dan panah kanan menyusurinya.
+    if kisi and sess.src is not None:
+        kunci = konteks_kisi.kunci_lingkup(kisi)
         beku = sess.nav_ambil(kunci)
         if bekukan or beku is None:
             daftar0 = _subset_kisi(sess, kisi, uploads_root)

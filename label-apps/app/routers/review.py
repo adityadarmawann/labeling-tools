@@ -442,19 +442,37 @@ async def view(request: Request, path: str = "",
     # ?path= pada tautan pindah gambar.
     ctx_kisi = konteks_kisi.ke_query(lingkup, "?")
     ctx_nav = konteks_kisi.ke_query(lingkup, "&")
+    # Daftarnya dibangun untuk SETIAP kunjungan dari kisi, bukan cuma yang
+    # bersaringan. Penjaga lamanya menganggap kisi tanpa saringan berarti "tak
+    # ada lingkup" lalu memakai seluruh isi projek -- padahal kisi Dataset tak
+    # pernah menampilkan seluruh projek, bawaannya hanya isi dataset. Di prod
+    # pada darma/sirsak-general itu selisih 1.217 gambar, dan halaman ini
+    # menyebut "x dari 19383" untuk kisi berisi 18.166.
+    #
+    # Hasilnya dititipkan ke snapshot navigasi sesi dengan kunci yang SAMA
+    # dengan yang dipakai kanvas. Tanpa itu, membangunnya ulang di tiap
+    # kunjungan menambah 1,5 detik ke tiap pembukaan halaman Lihat; dengan
+    # itu, kanvas dan halaman ini berbagi daftar yang sudah jadi -- dan
+    # keduanya memang wajib memakai daftar yang sama.
     daftar = None
-    if konteks_kisi.ada_lingkup(lingkup):
+    nkunci = konteks_kisi.kunci_lingkup(lingkup)
+    beku = sess.nav_ambil(nkunci)
+    if beku is not None:
+        daftar = [x for x in (sess.find(q) for q in beku["paths"])
+                  if x is not None]
+    else:
         with sess.lock:
             semua = list(sess.items)
         try:
-            dalam, _ = konteks_kisi.pilih_dataset(
-                semua, sess.src, settings.uploads_root, lingkup["dsf"])
-            daftar = konteks_kisi.subset(
-                dalam, sess.src, sess.user,
-                tugas.baca_projek(sess.src, settings.uploads_root),
-                svc_tag_baca(sess.src), lingkup)
+            daftar = konteks_kisi.daftar_tampil(
+                semua, sess.src, sess.user, settings.uploads_root, lingkup)
         except OSError:
             daftar = None
+        if daftar is not None:
+            sess.nav_simpan(nkunci, {
+                "kunci": nkunci,
+                "nama": [x["img"].name for x in daftar],
+                "paths": [scanner.rp(x) for x in daftar]})
     with sess.lock:
         items = daftar if daftar is not None else sess.items
         # Identitas, BUKAN items.index(it): item memuat bentuk ber-`pts` array
