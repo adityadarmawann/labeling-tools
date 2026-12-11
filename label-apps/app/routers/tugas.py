@@ -1588,7 +1588,8 @@ async def kirim_ke_projek(request: Request,
     try:
         hasil = await asyncio.to_thread(
             svc_projek.salin_gambar_ke_projek, d_tujuan, gambar, batch_nama,
-            kunci=sess.user, label=bool(body.get("label")))
+            kunci=sess.user, label=bool(body.get("label")),
+            sumber=sess.src)
     except svc_projek.Tolak as e:
         return {"ok": False, "error": str(e)}
 

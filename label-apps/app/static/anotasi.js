@@ -244,6 +244,7 @@
     toast(`${j.disalin} gambar disalin ke ${j.tujuan}`
           + (j.batch ? ` sebagai batch "${j.batch}" di kolom Belum ditugaskan` : '')
           + (j.label ? ` · ${j.label_ikut} label ikut` : '')
+          + (j.tag_ikut ? ` · ${j.tag_ikut} gambar bertag ikut` : '')
           + (j.sudah_ada ? ` · ${j.sudah_ada} sudah ada di sana` : ''));
   }
 
