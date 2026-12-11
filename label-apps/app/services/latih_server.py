@@ -337,6 +337,47 @@ def _ekor_log_remote(dl: Path, baris: int = 25) -> str:
 
 
 # --------------------------------------------------------------- main
+def _tahap(ds, nomor: int, teks: str) -> None:
+    """Catat TAHAP yang sedang dikerjakan, supaya UI tak diam begitu saja.
+
+    Backend ini punya babak-babak panjang yang terjadi SEBELUM epoch pertama:
+    mengirim dataset puluhan ribu gambar lewat rsync, lalu menunggu giliran
+    GPU remote yang bisa dipegang training lain sampai berjam-jam. Selama itu
+    results.csv belum ada sama sekali, jadi kartu di UI menunjukkan "jalan"
+    dengan bilah 0% yang tak bergerak -- dari layar, itu tak bisa dibedakan
+    dari training yang putus. Ditanya berkali-kali justru karena tampak putus,
+    padahal sedang bekerja.
+
+    Teksnya pendek dan menyebut APA yang sedang terjadi, bukan istilah dalam
+    (rsync, flock), sebab yang membacanya orang yang menunggu hasil.
+    """
+    try:
+        latih.perbarui(ds, nomor, tahap=teks, terdengar=_sekarang())
+    except Exception:                                   # noqa: BLE001
+        pass                                            # catatan tahap tak boleh menggagalkan training
+
+
+def _tahap_dari_remote(dl: Path, ep: int) -> str:
+    """Tahap yang disimpulkan dari apa yang SUDAH ada di folder run lokal.
+
+    Urutannya mengikuti apa yang benar-benar terjadi di remote:
+    flock menahan SEBELUM python jalan dan keluarannya baru dialihkan ke
+    train.log sesudah lock didapat, jadi train.log yang masih kosong berarti
+    gilirannya belum datang. Begitu ada isinya tetapi epoch masih nol, yang
+    berjalan pemuatan model dan penelusuran dataset.
+    """
+    if ep > 0:
+        return ""                                       # epoch sudah jalan: bilahnya sendiri yang bicara
+    log = dl / "remote.log"
+    try:
+        ada_isi = log.is_file() and log.stat().st_size > 0
+    except OSError:
+        ada_isi = False
+    if not ada_isi:
+        return "menunggu giliran GPU di server (dipakai training lain)"
+    return "menyiapkan model dan membaca dataset di server"
+
+
 def main() -> int:
     ds, nomor = Path(sys.argv[1]), int(sys.argv[2])
     isi = latih.baca(ds, nomor)
@@ -373,6 +414,7 @@ def main() -> int:
                    remote_run={"host": host, "dir": rroot, "run_id": run_id,
                                "mulai": _sekarang()})
     print(f"  backend: SERVER ({st.remote_nama}) via {host}", flush=True)
+    _tahap(ds, nomor, f"menghubungi {st.remote_nama}")
     try:
         # Praperiksa koneksi + ruang kerja remote.
         home = _ssh_ok(key, host, "echo $HOME")
@@ -388,6 +430,7 @@ def main() -> int:
             # supaya torch/deps-nya tak mengusik env YOLO/ultralytics remote).
             from . import ekspor_coco
             py = (st.remote_py_rfdetr or "").strip() or py
+            _tahap(ds, nomor, f"menyiapkan dataset COCO lalu mengirim ke {st.remote_nama}")
             print(f"  ekspor versi {ds_dir.name} ke COCO lalu kirim "
                   f"-> {host}:{rroot}/ds/ …", flush=True)
             with tempfile.TemporaryDirectory() as tmp:
@@ -401,6 +444,7 @@ def main() -> int:
                                         dict(isi.get("par") or {}), run_parent))
         else:
             # YOLO: kirim pohon versi + data.yaml bersih + bobot, skrip ultralytics.
+            _tahap(ds, nomor, f"mengirim dataset {ds_dir.name} ke {st.remote_nama}")
             print(f"  kirim dataset {ds_dir.name} -> {host}:{rroot}/ds/ …",
                   flush=True)
             r = _rsync(key, str(ds_dir) + "/", f"{host}:{rroot}/ds/")
@@ -431,6 +475,7 @@ def main() -> int:
                   "; echo LAUNCHED")
         _ssh_ok(key, host, luncur, timeout=60)
         print(f"  training berjalan di {st.remote_nama} (poll tiap {POLL}s) …", flush=True)
+        _tahap(ds, nomor, f"menunggu giliran GPU di {st.remote_nama}")
 
         # Poll: tarik hasil + deteksi selesai (berkas EXIT) / mati. TAHAN gangguan
         # SSH transien: selama run berjam-jam (ratusan-ribuan poll) satu kedipan
@@ -464,6 +509,11 @@ def main() -> int:
             if n != ep_lama:
                 ep_lama = n
                 print(f"  epoch {n}  · {int(time.time()-t0)//60}m", flush=True)
+            # DENYUT, ditulis tiap poll yang berhasil. Inilah yang membedakan
+            # "sedang bekerja tetapi belum ada epoch" dari "penariknya sudah
+            # mati": yang pertama tetap berdenyut, yang kedua berhenti. Tanpa
+            # denyut, keduanya tampak sama persis di layar.
+            _tahap(ds, nomor, _tahap_dari_remote(dl, n))
             ok, out = _ssh_cek(key, host, f"cat {rroot}/run/EXIT 2>/dev/null")
             if ok and out != "":
                 exit_s = out                      # skrip remote menulis kode selesai
@@ -504,7 +554,9 @@ def main() -> int:
         _rsync(key, f"{host}:{rroot}/run/weights/", str(dl / "weights") + "/")
         best = dl / "weights" / "best.pt"
         if exit_s == "0" and best.is_file():
+            _tahap(ds, nomor, "menarik bobot dari server")
             latih.perbarui(ds, nomor, keadaan="selesai", selesai_pada=_sekarang(),
+                           tahap="",
                            detik_total=round(time.time() - t0, 1), remote_run=None)
             print(f"  SELESAI · bobot: {best}", flush=True)
             rc = 0

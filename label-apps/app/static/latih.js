@@ -758,6 +758,36 @@
      Persen yang jadi angka besar, bukan mAP: selagi berjalan yang ditanyakan
      orang "masih lama atau tidak", bukan "sudah sebagus apa". mAP-nya tetap
      ada di deretan pendukung. */
+  /* Baris TAHAP: apa yang sedang dikerjakan sebelum epoch pertama ada.
+   *
+   * Backend server punya babak panjang yang tak menghasilkan satu pun angka:
+   * mengirim dataset puluhan ribu gambar, lalu menunggu giliran GPU remote
+   * yang bisa dipegang training lain berjam-jam. Tanpa baris ini kartunya
+   * menunjukkan "jalan" dengan bilah 0% yang tak bergerak, dan dari layar itu
+   * tak bisa dibedakan dari training yang putus.
+   *
+   * "Terakhir terdengar" disebut hanya kalau SUDAH LAMA diam. Menyebutkannya
+   * terus-menerus membuat angka yang sehat tampak seperti peringatan; yang
+   * perlu diketahui orang justru saat denyutnya BERHENTI, sebab itulah beda
+   * antara sedang bekerja dan sudah putus.
+   */
+  const _umurDetik = (iso) => {
+    if (!iso) return null;
+    const t = Date.parse(iso.replace(' ', 'T'));
+    if (Number.isNaN(t)) return null;
+    return Math.max(0, (Date.now() - t) / 1000);
+  };
+
+  function barisTahap(t) {
+    if (!['antre', 'jalan'].includes(t.keadaan)) return '';
+    const umur = _umurDetik(t.terdengar);
+    const diam = umur != null && umur > 180;      // 9 poll terlewat
+    if (!t.tahap && !diam) return '';
+    const teks = t.tahap || 'menunggu kabar dari backend';
+    return `<p class="tr-tahap${diam ? ' tr-tahap-diam' : ''}">
+      ${esc(teks)}${diam ? ` · terakhir terdengar ${durasi(umur)} lalu` : ''}</p>`;
+  }
+
   function kartuJalan(t) {
     // Bilah kemajuan punya tiga keadaan:
     //  - epoch >= 2 berjalan  -> persen DI DALAM epoch itu (akurat, dari durasi
@@ -784,8 +814,9 @@
         <span class="tr-k-meta">L${t.nomor}<i>dari</i>v${t.versi}<i>oleh</i>${esc(t.oleh || '?')}</span>
       </header>
       ${barisKaggle(t)}
+      ${barisTahap(t)}
 
-      <div class="tr-bar${ep1 ? ' tr-bar-kerja' : ''}" role="progressbar"
+      <div class="tr-bar${ep1 || t.tahap ? ' tr-bar-kerja' : ''}" role="progressbar"
            aria-valuenow="${ep1 ? '' : pj.toFixed(0)}"
            aria-valuemin="0" aria-valuemax="100"><i style="width:${ep1 ? 100 : pj}%"></i></div>
 

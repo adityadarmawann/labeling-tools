@@ -1053,6 +1053,13 @@ def status(ds, nomor: int) -> dict:
         # training yang gagal/terputus, artinya folder di remote sengaja
         # dibiarkan utuh -- hasilnya masih bisa diambil dari sana.
         "remote_run": isi.get("remote_run") or {},
+        # Tahap yang sedang dikerjakan, dan kapan terakhir backend bersuara.
+        # Keduanya untuk babak SEBELUM epoch pertama: mengirim dataset dan
+        # menunggu giliran GPU remote bisa makan puluhan menit, dan selama itu
+        # bilah kemajuan diam di 0%. Dari layar, diam karena bekerja dan diam
+        # karena putus tampak sama persis; denyut inilah yang memisahkannya.
+        "tahap": str(isi.get("tahap") or ""),
+        "terdengar": str(isi.get("terdengar") or ""),
         "maskrcnn_model": isi.get("maskrcnn_model") or "",
         "maskrcnn": isi.get("maskrcnn") or {},
         "kaggle": isi.get("kaggle") or {},
