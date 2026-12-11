@@ -781,7 +781,12 @@
   function barisTahap(t) {
     if (!['antre', 'jalan'].includes(t.keadaan)) return '';
     const umur = _umurDetik(t.terdengar);
-    const diam = umur != null && umur > 180;      // 9 poll terlewat
+    /* Diam baru BERARTI selama belum ada satu pun epoch. Begitu epoch
+     * mengalir, pencacah epoch itulah tanda hidupnya, dan denyut yang menua
+     * di antara dua epoch panjang bukan kabar buruk -- menyebutnya "terakhir
+     * terdengar dua jam lalu" pada training yang sehat justru membuat orang
+     * membatalkan pekerjaan yang baik-baik saja. */
+    const diam = !t.epoch && umur != null && umur > 180;   // 9 poll terlewat
     if (!t.tahap && !diam) return '';
     const teks = t.tahap || 'menunggu kabar dari backend';
     return `<p class="tr-tahap${diam ? ' tr-tahap-diam' : ''}">

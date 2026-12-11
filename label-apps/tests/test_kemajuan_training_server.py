@@ -100,9 +100,19 @@ def test_kartu_menampilkan_tahap():
 
 def test_diam_lama_disebut_terakhir_terdengar():
     i = JS.index("function barisTahap(")
-    blok = JS[i:i + 700]
+    blok = JS[i:i + 1200]
     assert "terakhir terdengar" in blok
     assert "180" in blok, "ambang diam hilang"
+
+
+def test_diam_hanya_berarti_sebelum_ada_epoch():
+    """Begitu epoch mengalir, pencacah epoch itulah tanda hidupnya. Denyut
+    yang menua di antara dua epoch panjang bukan kabar buruk, dan menyebutnya
+    "terakhir terdengar dua jam lalu" pada training yang sehat justru membuat
+    orang membatalkan pekerjaan yang baik-baik saja."""
+    i = JS.index("function barisTahap(")
+    blok = JS[i:i + 1200]
+    assert "!t.epoch && umur != null" in blok
 
 
 def test_tahap_tidak_disebut_untuk_training_yang_sudah_usai():
