@@ -1078,8 +1078,10 @@
         const j = await post('/pickdir');
         if (!j.ok) { toast(j.error); return; }
         // /pickdir membuka folder itu di tempat, bukan menyalin. Halaman ini
-        // tentang mengisi projek, jadi yang benar setelahnya adalah gridnya.
-        location.href = '/';
+        // tentang mengisi projek, jadi yang benar setelahnya adalah gridnya --
+        // dengan ?ds= supaya TAB INI yang memegang projeknya, bukan tampilan
+        // yang kebetulan terakhir dipakai login ini (lihat app.js setsrc).
+        location.href = j.nama ? '/?ds=' + encodeURIComponent(j.nama) : '/';
       };
     }
     $('ug-server-path').addEventListener('input', () => {
