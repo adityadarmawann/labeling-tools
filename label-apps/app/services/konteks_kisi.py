@@ -288,6 +288,11 @@ def fakta(items: list, src, user: str, data: dict, tagdata: dict,
 
     warisan = bool((data or {}).get("warisan"))
     punya_tag = bool((tagdata or {}).get("gambar"))
+    # Peta penugasan disusun SEKALI. Dulu baris "aku" memanggil
+    # pelabel_gambar per gambar, dan tiap panggilan menyisir daftar gambar
+    # tiap job dari awal: 2,54 detik untuk 35.874 gambar di darma/coca-cola,
+    # dibayar tiap kali halaman dirender oleh siapa pun.
+    peta_pelabel = {} if warisan else _tugas.peta_pelabel(data or {})
     keluar = []
     for it in items:
         k = _tag.kunci_gambar(src, it["img"]) if (not warisan or punya_tag) else ""
@@ -300,7 +305,7 @@ def fakta(items: list, src, user: str, data: dict, tagdata: dict,
             "objek": per,
             "n_obj": n_obj,
             "dicek": bool(it.get("perlu_dicek")),
-            "aku": (not warisan) and _tugas.pelabel_gambar(data, k) == user,
+            "aku": (not warisan) and peta_pelabel.get(k, "") == user,
             "tag": set(r.get("tag") or []),
             "batch": str(r.get("batch") or ""),
             "split": str(it.get("split") or ""),

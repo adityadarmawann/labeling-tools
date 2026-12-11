@@ -115,6 +115,7 @@ def _belum_ditugaskan(sess: Session, d, data: dict, batch: str = "") -> list[str
     berbeda pendapat tentang apa yang sedang dibagikan.
     """
     ditugaskan = {k for x in data["tugas"].values() for k in (x.get("gambar") or [])}
+    dimasukkan = svc.set_dimasukkan(data)      # himpunan, lihat set_dimasukkan()
     tdata_tag = svc_tag.baca_cepat(d)
     out = []
     for it in sess.items:
@@ -124,7 +125,7 @@ def _belum_ditugaskan(sess: Session, d, data: dict, batch: str = "") -> list[str
         # Sudah masuk dataset = sudah selesai, bukan "belum ditugaskan" (sejalan
         # dengan papan Anotasi). Tanpa ini, unggahan dataset jadi muncul lagi di
         # /bagi dan ikut terbagi ke pelabel padahal sudah jadi dataset.
-        if svc.sudah_dimasukkan(data, k):
+        if k in dimasukkan:
             continue
         # Dibatasi ke satu unggahan kalau diminta: membagi biasanya dilakukan
         # per unggahan, dan menyodorkan seluruh sisa projek saat yang dimaksud
@@ -511,6 +512,7 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
     # Kelas objek skeleton projek, dipakai melipat instance pose jadi satu
     # objek alih-alih 33 "kelas" bernama slot titik.
     skel_kelas = str(((data.get("skeleton") or {}).get("kelas") or "")).strip()
+    dimasukkan = svc.set_dimasukkan(data)      # himpunan, lihat set_dimasukkan()
     isi = []
     for it in items:
         k = svc_tag.kunci_gambar(d, it["img"])
@@ -538,7 +540,7 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
             # court berisi satu objek mendaftar 33 "kelas" bernama slot titik.
             "kelas": sorted(per_kelas),
             "objek": per_kelas,
-            "di_dataset": svc.sudah_dimasukkan(data, k),
+            "di_dataset": k in dimasukkan,
         })
     # Urutan dasar yang stabil sebelum disaring. Kuncinya SAMA dengan kunci
     # nama milik konteks_kisi.urutkan (huruf dikecilkan dulu): dua kunci nama

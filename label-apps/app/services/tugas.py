@@ -291,11 +291,51 @@ def boleh_bagi(data: dict, akun: str) -> bool:
 
 
 def pelabel_gambar(data: dict, kunci: str) -> str:
-    """Siapa yang ditugaskan pada satu gambar. Kosong berarti belum ada."""
+    """Siapa yang ditugaskan pada satu gambar. Kosong berarti belum ada.
+
+    Untuk SATU gambar. Yang menanyakannya untuk seluruh isi projek harus
+    memakai peta_pelabel(): fungsi ini menyisir setiap job, jadi memanggilnya
+    di dalam perulangan atas puluhan ribu gambar berarti O(n x job x isi-job).
+    """
     for t in data["tugas"].values():
         if kunci in (t.get("gambar") or []):
             return str(t.get("pelabel") or "")
     return ""
+
+
+def peta_pelabel(data: dict) -> dict[str, str]:
+    """{kunci gambar: pelabel} untuk SELURUH penugasan, disusun sekali.
+
+    Terukur di prod pada darma/coca-cola (35.874 gambar): memanggil
+    pelabel_gambar per gambar makan 2,54 detik tiap kali halaman dirender,
+    sebab tiap panggilan menyisir daftar gambar tiap job dari awal. Disusun
+    sekali begini, ongkosnya sekali lewat atas penugasan.
+
+    Job yang lebih dulu menang, sama seperti pelabel_gambar yang berhenti di
+    kecocokan pertama -- aturannya harus sama persis, sebab keduanya menjawab
+    pertanyaan yang sama.
+    """
+    out: dict[str, str] = {}
+    for t in data.get("tugas", {}).values():
+        nm = str(t.get("pelabel") or "")
+        for k in (t.get("gambar") or ()):
+            if k not in out:
+                out[k] = nm
+    return out
+
+
+def set_dataset(data: dict) -> set[str] | None:
+    """Isi dataset sebagai HIMPUNAN, atau None kalau kurasinya belum mulai.
+
+    `data["dataset"]` sebuah daftar, dan `kunci in daftar` di dalam perulangan
+    atas seluruh isi projek adalah O(n kuadrat): terukur 3,26 detik untuk
+    35.874 gambar pada daftar 28 ribu, dibayar tiap kali halaman dirender.
+    None berarti "semuanya masuk", jawaban yang sama dengan di_dataset untuk
+    projek yang kurasinya belum pernah dimulai.
+    """
+    if not data.get("kurasi"):
+        return None
+    return set(data.get("dataset") or ())
 
 
 def boleh_labeli(data: dict, akun: str, kunci: str, batch: str = "") -> bool:
@@ -663,8 +703,10 @@ def saring_dataset(items: list, ds: Path, uploads_root: Path) -> tuple[list, dic
     if not data["kurasi"]:
         return list(items), {"n_semua": len(items), "n_dataset": len(items),
                              "warisan": True}
+    # Himpunan, bukan daftar: lihat set_dataset().
+    punya = set_dataset(data) or set()
     dipakai = [it for it in items
-               if di_dataset(data, kunci_gambar(ds, it["img"]))]
+               if kunci_gambar(ds, it["img"]) in punya]
     return dipakai, {"n_semua": len(items), "n_dataset": len(dipakai),
                      "warisan": False}
 
@@ -683,6 +725,22 @@ def sudah_dimasukkan(data: dict, kunci: str) -> bool:
     projek yang belum pernah dikurasi, padahal belum ada yang dikerjakan.
     """
     return kunci in data["dataset"]
+
+
+def set_dimasukkan(data: dict) -> set[str]:
+    """Isi `data["dataset"]` sebagai HIMPUNAN, untuk dipakai di perulangan.
+
+    `data["dataset"]` sebuah daftar, dan daftar itu bisa berisi puluhan ribu
+    kunci: 28.478 di darma/coca-cola. `kunci in daftar` di dalam perulangan
+    atas isi projek atau isi job karena itu O(n kuadrat), dan ia dibayar di
+    jalur yang paling sering dilewati -- termasuk gambar_konteks_job, yang
+    dipanggil tiap kali panah kiri/kanan ditekan di kanvas.
+
+    Disusun sekali per permintaan oleh pemanggilnya, bukan di-cache global:
+    `data` sendiri sudah dibaca sekali per permintaan, dan cache kedua yang
+    harus dibatalkan sendiri hanya menambah cara baru untuk menjadi basi.
+    """
+    return set(data.get("dataset") or ())
 
 
 def mulai_kurasi(ds: Path, pemilik: str = "") -> dict:
@@ -770,9 +828,10 @@ def belum_ditugaskan_siap(data: dict, berlabel: set[str], semua: set[str],
     """
     bd = batch_dari or {}
     ditugaskan = {k for t in data["tugas"].values() for k in (t.get("gambar") or [])}
+    dimasukkan = set_dimasukkan(data)          # lihat set_dimasukkan()
     return sorted(k for k in semua
                   if k in berlabel and k not in ditugaskan
-                  and not sudah_dimasukkan(data, k)
+                  and k not in dimasukkan
                   and (batch is None or (bd.get(k) or "") == batch))
 
 
@@ -792,9 +851,10 @@ def keys_batch_belum(data: dict, semua: set[str], batch: str,
     dari luar bisa memuat gambar yang sedang dikerjakan orang lain."""
     bd = batch_dari or {}
     ditugaskan = {k for t in data["tugas"].values() for k in (t.get("gambar") or [])}
+    dimasukkan = set_dimasukkan(data)          # lihat set_dimasukkan()
     return sorted(k for k in semua
                   if k not in ditugaskan
-                  and not sudah_dimasukkan(data, k)
+                  and k not in dimasukkan
                   and (bd.get(k) or "") == batch)
 
 
@@ -814,10 +874,11 @@ def keys_batch_hapus(data: dict, semua: set[str], batch: str,
     bisa: list[str] = []
     lindungi_lain = 0
     lindungi_ds = 0
+    dimasukkan = set_dimasukkan(data)          # lihat set_dimasukkan()
     for k in semua:
         if (bd.get(k) or "") != batch:
             continue
-        if sudah_dimasukkan(data, k):
+        if k in dimasukkan:
             lindungi_ds += 1
             continue
         pel = pelabel_gambar(data, k)          # "" = belum ditugaskan
@@ -908,6 +969,10 @@ def gambar_konteks_job(items: list[dict], data: dict, ds: Path, tid: str, *,
     # 11 ribu gambar membacanya untuk pertanyaan yang tak ditanyakan cuma
     # menambah kerja ke tiap panah kiri/kanan.
     tdata = _tag.baca_cepat(ds) if (tgset or batch) else None
+    # Himpunan, disusun sekali. Lihat set_dimasukkan(): fungsi ini dipanggil
+    # tiap kali panah kiri/kanan ditekan, dan `kunci in daftar` di dalam
+    # perulangan atas isi job adalah O(n kuadrat).
+    dimasukkan = set_dimasukkan(data) if dsf in ("di", "belum") else None
     keluar = []
     for it in items:
         k = _tag.kunci_gambar(ds, it["img"])
@@ -944,9 +1009,9 @@ def gambar_konteks_job(items: list[dict], data: dict, ds: Path, tid: str, *,
         # cara melihat berapa yang betul-betul selesai diverifikasi.
         if saring == "verif" and (not berlabel or it.get("perlu_dicek")):
             continue
-        if dsf == "di" and not sudah_dimasukkan(data, k):
+        if dsf == "di" and k not in dimasukkan:
             continue
-        if dsf == "belum" and sudah_dimasukkan(data, k):
+        if dsf == "belum" and k in dimasukkan:
             continue
         if kpset or latar:
             kls = {str(s["label"]) for s in it["shapes"]}
@@ -2289,6 +2354,8 @@ def papan(data: dict, berlabel: set[str], semua: set[str],
     """
     bd = batch_dari or {}
     dk = dicek or set()
+    # Sekali, bukan sekali per gambar per job: lihat set_dimasukkan().
+    dimasukkan = set_dimasukkan(data)
     ditugaskan = set()
     kartu = []
     for tid, t in data["tugas"].items():
@@ -2301,7 +2368,7 @@ def papan(data: dict, berlabel: set[str], semua: set[str],
         # satunya cara menemukannya adalah membuka tiap job lalu kebetulan
         # melihat tab "Belum diverifikasi" di dalamnya.
         n_dicek = sum(1 for k in g if k in dk)
-        n_dataset = sum(1 for k in g if sudah_dimasukkan(data, k))
+        n_dataset = sum(1 for k in g if k in dimasukkan)
         # SELESAI menuntut seluruhnya sudah DIKERJAKAN, bukan cuma sudah
         # dimasukkan. Memasukkan gambar yang belum dilabeli ke dataset memang
         # bisa — kadang memang itu yang dimaksud — tetapi kartunya lalu pindah
@@ -2345,7 +2412,7 @@ def papan(data: dict, berlabel: set[str], semua: set[str],
     # hasil "Masukkan ke dataset") pekerjaannya sudah selesai — tempatnya tab
     # Dataset, bukan antrean "belum ditugaskan". Tanpa syarat kedua, unggahan
     # dataset jadi tetap nangkring di kolom pertama padahal tak perlu dibagi.
-    belum = sorted(k for k in (semua - ditugaskan) if not sudah_dimasukkan(data, k))
+    belum = sorted(k for k in (semua - ditugaskan) if k not in dimasukkan)
 
     # Yang belum ditugaskan dikelompokkan per UNGGAHAN, bukan disebut sebagai
     # satu angka gabungan. Satu angka 378 tidak memberi tahu apa pun tentang
@@ -2370,7 +2437,7 @@ def papan(data: dict, berlabel: set[str], semua: set[str],
     for k in belum:
         b = bd.get(k) or ""
         kelompok[b] = kelompok.get(b, 0) + 1
-        if k in berlabel and not sudah_dimasukkan(data, k):
+        if k in berlabel and k not in dimasukkan:
             siap_kelompok[b] = siap_kelompok.get(b, 0) + 1
         if k in dk:
             dicek_kelompok[b] = dicek_kelompok.get(b, 0) + 1
@@ -2422,7 +2489,7 @@ def papan(data: dict, berlabel: set[str], semua: set[str],
     dw = data.get("dataset_waktu") or {}
     ds_waktu: dict[str, str] = {}
     for k in semua:
-        if k in ditugaskan or not sudah_dimasukkan(data, k):
+        if k in ditugaskan or k not in dimasukkan:
             continue
         b = bd.get(k) or ""
         ds_batch[b] = ds_batch.get(b, 0) + 1
