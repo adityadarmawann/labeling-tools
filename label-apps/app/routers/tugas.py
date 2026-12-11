@@ -535,7 +535,11 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
             "objek": per_kelas,
             "di_dataset": svc.sudah_dimasukkan(data, k),
         })
-    isi.sort(key=lambda x: x["it"]["img"].name)
+    # Urutan dasar yang stabil sebelum disaring. Kuncinya SAMA dengan kunci
+    # nama milik konteks_kisi.urutkan (huruf dikecilkan dulu): dua kunci nama
+    # yang berbeda di satu halaman adalah persis yang membuat nomor "642 /
+    # 1217" muncul di kanvas saat yang diklik gambar pertama.
+    isi.sort(key=lambda x: x["it"]["img"].name.lower())
 
     # Angka tab dan bilah kemajuan dihitung dari SELURUH isi job, bukan dari
     # halaman yang sedang tampil: "Belum dianotasi 86" harus tetap 86 di
@@ -615,10 +619,23 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
     # yang menawarkan "Objek terbanyak" lalu mengurutkan nama adalah bug yang
     # tak menyalakan alarm apa pun.
     urut = urut_q if urut_q in konteks_kisi.URUT else konteks_kisi.URUT_BAWAAN
-    if urut != konteks_kisi.URUT_BAWAAN:
-        pos = {id(it): i for i, it in
-               enumerate(konteks_kisi.urutkan([x["it"] for x in tampil], urut))}
-        tampil.sort(key=lambda x: pos.get(id(x["it"]), 0))
+    # SELALU lewat urutkan(), termasuk untuk urutan bawaan, dan itu perbaikan
+    # atas kesalahan yang persis diperingatkan catatan di atas.
+    #
+    # Dulu baris ini dilewati saat urut == "nama", dengan anggapan isi.sort di
+    # atas sudah menghasilkan urutan yang sama. Tidak sama: isi.sort memakai
+    # `name` apa adanya (peka huruf besar-kecil), urutkan() memakai
+    # `name.lower()`. Di ASCII, huruf besar mendahului huruf kecil, jadi
+    # "detection_NOT_DETECTED_..." berdiri di depan "detection_botol_..." di
+    # kisi tetapi di tengah-tengah di snapshot navigasi kanvas.
+    #
+    # Dilaporkan 11 Desember 2026 pada job t10e745f4 (sirsak-general, 1.217
+    # gambar): mengklik gambar PERTAMA di kisi membuka kanvas bertuliskan
+    # "642 / 1217". Gambarnya benar, nomornya yang bohong -- dan panah
+    # kiri/kanan sesudahnya menyusuri urutan yang bukan urutan di layar.
+    pos = {id(it): i for i, it in
+           enumerate(konteks_kisi.urutkan([x["it"] for x in tampil], urut))}
+    tampil.sort(key=lambda x: pos.get(id(x["it"]), 0))
 
     # -- paginasi, pola sama persis dengan grid Dataset ----------------------
     per = per_efektif(per_q, request)
