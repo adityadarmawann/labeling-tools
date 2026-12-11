@@ -470,6 +470,51 @@ async def lanjut(request: Request,
     return {"ok": True, "nomor": isi["nomor"], "dari": dari}
 
 
+@router.post("/api/latih/sambung-server")
+async def sambung_server(nomor: int = 0,
+                         sess: Session = Depends(current_session_api),
+                         settings: Settings = Depends(get_settings)):
+    """Tempel kembali ke training SERVER yang masih berjalan di mesin remote.
+
+    Training di backend ini dijalankan di GPU mesin lain; yang ada di sini
+    hanya penarik yang menyalin results.csv dan bobot tiap 20 detik. Kalau
+    penarik itu mati -- mesin dimulai ulang, prosesnya terbunuh, atau jaringan
+    putus lebih dari sepuluh menit -- training di sana JALAN TERUS sementara
+    di sini runnya tertulis "hilang". Sebelum ada rute ini, hasilnya hanya
+    bisa diambil manual lewat SSH, padahal lokasinya sudah tercatat rapi.
+
+    Beda dari /lanjut yang membuat training BARU dari bobot: ini tidak melatih
+    apa pun, ia cuma mulai mendengarkan lagi.
+    """
+    if not sess.src:
+        return {"ok": False, "error": "belum ada projek terbuka"}
+    d = Path(sess.src)
+    tdata = svc_tugas.baca_projek(d, settings.uploads_root)
+    if not svc_tugas.boleh_kelola(tdata, sess.user):
+        return {"ok": False, "error": "hanya pemilik projek yang boleh"}
+    rek = await asyncio.to_thread(svc.baca, d, nomor)
+    if rek is None:
+        return {"ok": False, "error": f"training L{nomor} tidak ada"}
+    if rek.get("backend") != "server":
+        return {"ok": False,
+                "error": "hanya training di server yang bisa disambung begini"}
+    # Masih hidup = tak ada yang perlu disambung. Menjalankan penarik KEDUA
+    # untuk run yang sama membuat dua proses menarik ke folder yang sama.
+    if rek.get("keadaan") in svc.BERJALAN and svc.hidup(rek.get("pid")):
+        return {"ok": False, "error": "penariknya masih berjalan"}
+    rr = rek.get("remote_run") or {}
+    if not rr.get("dir") or not rr.get("host"):
+        return {"ok": False,
+                "error": "catatan training ini tak menyebut lokasi run di "
+                         "server, jadi tak ada yang bisa disambung"}
+    try:
+        await asyncio.to_thread(svc.jalankan, d, nomor, True)
+    except Exception as e:                           # noqa: BLE001
+        _log.exception("gagal menyambung training server")
+        return {"ok": False, "error": str(e)[:200]}
+    return {"ok": True, "nomor": nomor, "dir": rr.get("dir")}
+
+
 @router.post("/api/latih/sambung-kaggle")
 async def sambung_kaggle(nomor: int = 0, akun: str = "",
                          sess: Session = Depends(current_session_api),

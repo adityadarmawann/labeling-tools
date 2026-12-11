@@ -788,6 +788,25 @@
       ${esc(teks)}${diam ? ` · terakhir terdengar ${durasi(umur)} lalu` : ''}</p>`;
   }
 
+  /* Kapan "Sambungkan lagi" pantas ditawarkan.
+   *
+   * Backend server menjalankan training di GPU mesin lain; yang ada di sini
+   * cuma penarik yang menyalin hasil tiap 20 detik. Kalau penarik itu mati
+   * sementara trainingnya jalan terus di sana, runnya tertulis "hilang" --
+   * dan satu-satunya petunjuk bahwa pekerjaannya belum lenyap adalah
+   * `remote_run` yang masih terisi: ia memang sengaja TIDAK dikosongkan
+   * kecuali runnya berakhir bersih.
+   *
+   * Tidak ditawarkan untuk yang masih berjalan: menjalankan penarik kedua
+   * untuk run yang sama membuat dua proses menyalin ke folder yang sama.
+   */
+  function bisaSambungServer(t) {
+    if (!bolehKelola || t.backend !== 'server') return false;
+    if (['antre', 'jalan'].includes(t.keadaan)) return false;
+    const rr = t.remote_run || {};
+    return Boolean(rr.dir && rr.host);
+  }
+
   function kartuJalan(t) {
     // Bilah kemajuan punya tiga keadaan:
     //  - epoch >= 2 berjalan  -> persen DI DALAM epoch itu (akurat, dari durasi
@@ -908,6 +927,10 @@
           <button class="chip chip-utama" type="button" data-sambung="${t.nomor}"
             title="Coba lagi sekarang: lanjutkan dari epoch terakhir di Kaggle">
             Lanjutkan di Kaggle</button>` : ''}
+        ${bisaSambungServer(t) ? `
+          <button class="chip chip-utama" type="button" data-sambungserver="${t.nomor}"
+            title="Training ini mungkin MASIH berjalan di ${esc((t.remote_run || {}).host || 'server')}. Mulai mendengarkan lagi tanpa melatih ulang.">
+            Sambungkan lagi</button>` : ''}
         ${t.punya_bobot && bolehKelola ? `<button class="chip" type="button"
             data-uji="${t.nomor}">Uji produksi</button>` : ''}
         ${(bolehKelola && ((rf || mr) ? ckpt : t.punya_bobot)) ? `<button class="chip" type="button"
@@ -1054,6 +1077,16 @@
     });
     document.querySelectorAll('[data-sambung]').forEach((b) => {
       b.onclick = () => bukaPilihAkun(b);
+    });
+    document.querySelectorAll('[data-sambungserver]').forEach((b) => {
+      b.onclick = async () => {
+        b.disabled = true;
+        const j = await ambil(
+          `/api/latih/sambung-server?nomor=${b.dataset.sambungserver}`,
+          { method: 'POST' });
+        if (!j.ok) { b.disabled = false; alert(j.error || 'gagal menyambung'); return; }
+        muatDaftar();
+      };
     });
     document.querySelectorAll('[data-hapus]').forEach((b) => {
       b.onclick = async () => {

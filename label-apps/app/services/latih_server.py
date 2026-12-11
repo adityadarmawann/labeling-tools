@@ -378,13 +378,39 @@ def _tahap_dari_remote(dl: Path, ep: int) -> str:
     return "menyiapkan model dan membaca dataset di server"
 
 
+def lokasi_remote(isi: dict, st, rdir: str, nomor: int,
+                  sambung: bool) -> tuple[str, str, str]:
+    """(host, rroot, run_id) untuk run ini. Melempar kalau tak bisa disambung.
+
+    Menyambung berarti MENEMPEL ke run yang SUDAH berjalan di remote, bukan
+    memulai yang baru: hostnya diambil dari catatan run, bukan dari setelan
+    sekarang, sebab setelan bisa sudah menunjuk mesin lain sementara training
+    yang kita cari ada di mesin yang lama.
+    """
+    if not sambung:
+        run_id = f"L{nomor}-{secrets.token_hex(3)}"
+        return st.remote_ssh.strip(), f"{rdir}/{run_id}", run_id
+    rr = isi.get("remote_run") or {}
+    host, rroot = str(rr.get("host") or ""), str(rr.get("dir") or "")
+    if not host or not rroot:
+        raise RuntimeError(
+            "catatan training ini tak menyebut lokasi run di server, jadi tak "
+            "ada yang bisa disambung. Jalankan training baru.")
+    return host, rroot, str(rr.get("run_id") or "")
+
+
 def main() -> int:
     ds, nomor = Path(sys.argv[1]), int(sys.argv[2])
+    # Mode SAMBUNG: penarik lokal mati (mesin dimulai ulang, proses terbunuh,
+    # atau jaringan putus lebih dari sepuluh menit) sementara training di
+    # remote JALAN TERUS. Tanpa mode ini run itu tertulis "hilang" selamanya
+    # dan hasilnya hanya bisa diambil manual lewat SSH, padahal lokasinya
+    # sudah tercatat rapi di `remote_run`.
+    sambung = "--sambung" in sys.argv[3:]
     isi = latih.baca(ds, nomor)
     if isi is None:
         return 1
     st = get_settings()
-    host = st.remote_ssh.strip()
     key = str(Path(st.remote_key).expanduser())
     py = st.remote_py or "python3"
     rdir = (st.remote_dir or "~/higolab-train").rstrip("/")
@@ -399,8 +425,11 @@ def main() -> int:
                        galat=f"versi v{isi['versi']} tak punya data.yaml")
         return 1
 
-    run_id = f"L{nomor}-{secrets.token_hex(3)}"
-    rroot = f"{rdir}/{run_id}"
+    try:
+        host, rroot, run_id = lokasi_remote(isi, st, rdir, nomor, sambung)
+    except RuntimeError as e:
+        latih.perbarui(ds, nomor, keadaan="gagal", galat=str(e)[:260])
+        return 1
     t0 = time.time()
     # Run dir remote HANYA boleh dihapus kalau kita TAHU training di sana sudah
     # berhenti. Kalau kita menyerah karena host tak terjangkau, training bisa
@@ -410,70 +439,85 @@ def main() -> int:
     # menyerah (jaringan putus) tak ada satu pun catatan di mana training itu
     # berada -- padahal ia bisa MASIH berjalan di sana. Dengan ini folder remote
     # bisa diperiksa/disambung lagi, dan pesan gagal bisa menyebut lokasinya.
-    latih.perbarui(ds, nomor, keadaan="jalan", mulai_pada=_sekarang(), pid=os.getpid(),
+    # Saat MENYAMBUNG, `mulai_pada` tidak disentuh: training sudah berjalan
+    # sejak tadi di remote, dan menuliskannya ulang membuat "Terpakai" di
+    # kartu menghitung dari saat penariknya disambung, bukan dari saat
+    # trainingnya mulai. Angka yang salah di situ lebih buruk daripada tidak
+    # ada angka, sebab ia dipakai menaksir sisa waktu.
+    awal = {} if sambung else {"mulai_pada": _sekarang()}
+    latih.perbarui(ds, nomor, keadaan="jalan", pid=os.getpid(), **awal,
                    remote_run={"host": host, "dir": rroot, "run_id": run_id,
-                               "mulai": _sekarang()})
-    print(f"  backend: SERVER ({st.remote_nama}) via {host}", flush=True)
-    _tahap(ds, nomor, f"menghubungi {st.remote_nama}")
+                               "mulai": (isi.get("remote_run") or {}).get("mulai")
+                               or _sekarang()})
+    print(f"  backend: SERVER ({st.remote_nama}) via {host}"
+          + (f"  [sambung {rroot}]" if sambung else ""), flush=True)
+    _tahap(ds, nomor, ("menyambung kembali ke training yang berjalan di "
+                       f"{st.remote_nama}") if sambung
+           else f"menghubungi {st.remote_nama}")
     try:
-        # Praperiksa koneksi + ruang kerja remote.
-        home = _ssh_ok(key, host, "echo $HOME")
-        _ssh_ok(key, host, f"mkdir -p {rroot}/run {rdir}")
-        ds_abs = f"{home}/{rroot[2:]}/ds" if rroot.startswith("~/") else f"{rroot}/ds"
+        # Blok PERSIAPAN dilewati saat menyambung: folder run di remote sudah
+        # ada, datasetnya sudah terkirim, dan trainingnya sudah berjalan di
+        # sana. Mengirim ulang dataset puluhan ribu gambar ke run yang sedang
+        # dipakai bukan cuma pemborosan -- ia menimpa data yang sedang dibaca.
+        if not sambung:
+            # Praperiksa koneksi + ruang kerja remote.
+            home = _ssh_ok(key, host, "echo $HOME")
+            _ssh_ok(key, host, f"mkdir -p {rroot}/run {rdir}")
+            ds_abs = f"{home}/{rroot[2:]}/ds" if rroot.startswith("~/") else f"{rroot}/ds"
 
-        arsitektur = (isi.get("arsitektur") or "yolo").strip().lower()
-        run_parent = ds_abs.rsplit("/", 1)[0]       # = <home>/<rroot>
+            arsitektur = (isi.get("arsitektur") or "yolo").strip().lower()
+            run_parent = ds_abs.rsplit("/", 1)[0]       # = <home>/<rroot>
 
-        if arsitektur == "rfdetr":
-            # RF-DETR: dataset dikirim dalam FORMAT COCO (bukan YOLO), dan skrip
-            # memakai interpreter remote KHUSUS rfdetr (venv terpisah di remote,
-            # supaya torch/deps-nya tak mengusik env YOLO/ultralytics remote).
-            from . import ekspor_coco
-            py = (st.remote_py_rfdetr or "").strip() or py
-            _tahap(ds, nomor, f"menyiapkan dataset COCO lalu mengirim ke {st.remote_nama}")
-            print(f"  ekspor versi {ds_dir.name} ke COCO lalu kirim "
-                  f"-> {host}:{rroot}/ds/ …", flush=True)
-            with tempfile.TemporaryDirectory() as tmp:
-                coco_lokal = Path(tmp) / "coco"
-                ekspor_coco.versi_ke_coco(ds_dir, coco_lokal)
-                r = _rsync(key, str(coco_lokal) + "/", f"{host}:{rroot}/ds/")
-                if r.returncode != 0:
-                    raise RuntimeError(f"rsync COCO gagal: {r.stderr[:200]}")
-            _tulis_remote(key, host, f"{rroot}/train.py",
-                          _skrip_rfdetr(ds_abs, isi.get("rfdetr_model") or "nano",
-                                        dict(isi.get("par") or {}), run_parent))
-        else:
-            # YOLO: kirim pohon versi + data.yaml bersih + bobot, skrip ultralytics.
-            _tahap(ds, nomor, f"mengirim dataset {ds_dir.name} ke {st.remote_nama}")
-            print(f"  kirim dataset {ds_dir.name} -> {host}:{rroot}/ds/ …",
-                  flush=True)
-            r = _rsync(key, str(ds_dir) + "/", f"{host}:{rroot}/ds/")
-            if r.returncode != 0:
-                raise RuntimeError(f"rsync dataset gagal: {r.stderr[:200]}")
-            # Bobot awal: berkas lokal dikirim; nama pra-latih diunduh remote sendiri.
-            bl = _bobot_lokal(isi["bobot"])
-            if bl is not None:
-                _rsync(key, str(bl), f"{host}:{rroot}/bobot.pt")
-                bobot_remote = f"{run_parent}/bobot.pt"
+            if arsitektur == "rfdetr":
+                # RF-DETR: dataset dikirim dalam FORMAT COCO (bukan YOLO), dan skrip
+                # memakai interpreter remote KHUSUS rfdetr (venv terpisah di remote,
+                # supaya torch/deps-nya tak mengusik env YOLO/ultralytics remote).
+                from . import ekspor_coco
+                py = (st.remote_py_rfdetr or "").strip() or py
+                _tahap(ds, nomor, f"menyiapkan dataset COCO lalu mengirim ke {st.remote_nama}")
+                print(f"  ekspor versi {ds_dir.name} ke COCO lalu kirim "
+                      f"-> {host}:{rroot}/ds/ …", flush=True)
+                with tempfile.TemporaryDirectory() as tmp:
+                    coco_lokal = Path(tmp) / "coco"
+                    ekspor_coco.versi_ke_coco(ds_dir, coco_lokal)
+                    r = _rsync(key, str(coco_lokal) + "/", f"{host}:{rroot}/ds/")
+                    if r.returncode != 0:
+                        raise RuntimeError(f"rsync COCO gagal: {r.stderr[:200]}")
+                _tulis_remote(key, host, f"{rroot}/train.py",
+                              _skrip_rfdetr(ds_abs, isi.get("rfdetr_model") or "nano",
+                                            dict(isi.get("par") or {}), run_parent))
             else:
-                bobot_remote = isi["bobot"]
-            par = dict(isi.get("par") or {})
-            if isi["tugas"] == "pose":
-                par = _sesuaikan_par_pose(par, lokal_yaml)
-            _tulis_remote(key, host, f"{rroot}/ds/data.yaml",
-                          _data_yaml_remote(lokal_yaml, ds_abs))
-            _tulis_remote(key, host, f"{rroot}/train.py",
-                          _skrip_latih(f"{ds_abs}/data.yaml", bobot_remote,
-                                       isi["tugas"], par, run_parent))
+                # YOLO: kirim pohon versi + data.yaml bersih + bobot, skrip ultralytics.
+                _tahap(ds, nomor, f"mengirim dataset {ds_dir.name} ke {st.remote_nama}")
+                print(f"  kirim dataset {ds_dir.name} -> {host}:{rroot}/ds/ …",
+                      flush=True)
+                r = _rsync(key, str(ds_dir) + "/", f"{host}:{rroot}/ds/")
+                if r.returncode != 0:
+                    raise RuntimeError(f"rsync dataset gagal: {r.stderr[:200]}")
+                # Bobot awal: berkas lokal dikirim; nama pra-latih diunduh remote sendiri.
+                bl = _bobot_lokal(isi["bobot"])
+                if bl is not None:
+                    _rsync(key, str(bl), f"{host}:{rroot}/bobot.pt")
+                    bobot_remote = f"{run_parent}/bobot.pt"
+                else:
+                    bobot_remote = isi["bobot"]
+                par = dict(isi.get("par") or {})
+                if isi["tugas"] == "pose":
+                    par = _sesuaikan_par_pose(par, lokal_yaml)
+                _tulis_remote(key, host, f"{rroot}/ds/data.yaml",
+                              _data_yaml_remote(lokal_yaml, ds_abs))
+                _tulis_remote(key, host, f"{rroot}/train.py",
+                              _skrip_latih(f"{ds_abs}/data.yaml", bobot_remote,
+                                           isi["tugas"], par, run_parent))
 
-        # flock menahan selama training -> satu training per GPU remote (serial).
-        # Dijalankan lewat wrapper jalan.sh supaya EXIT dan PID selalu ada.
-        _tulis_remote(key, host, f"{rroot}/jalan.sh",
-                      _skrip_jalan(rroot, f"{rdir}/.gpu.lock", py))
-        luncur = (f"cd {rroot} && mkdir -p run && "
-                  "(setsid sh jalan.sh >/dev/null 2>&1 </dev/null &) "
-                  "; echo LAUNCHED")
-        _ssh_ok(key, host, luncur, timeout=60)
+            # flock menahan selama training -> satu training per GPU remote (serial).
+            # Dijalankan lewat wrapper jalan.sh supaya EXIT dan PID selalu ada.
+            _tulis_remote(key, host, f"{rroot}/jalan.sh",
+                          _skrip_jalan(rroot, f"{rdir}/.gpu.lock", py))
+            luncur = (f"cd {rroot} && mkdir -p run && "
+                      "(setsid sh jalan.sh >/dev/null 2>&1 </dev/null &) "
+                      "; echo LAUNCHED")
+            _ssh_ok(key, host, luncur, timeout=60)
         print(f"  training berjalan di {st.remote_nama} (poll tiap {POLL}s) …", flush=True)
         _tahap(ds, nomor, f"menunggu giliran GPU di {st.remote_nama}")
 

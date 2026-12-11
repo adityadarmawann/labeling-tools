@@ -1293,8 +1293,13 @@ def siap_latih() -> tuple[bool, str]:
     return True, ""
 
 
-def jalankan(ds, nomor: int) -> dict:
-    """Luncurkan subproses training yang terlepas dari server."""
+def jalankan(ds, nomor: int, sambung: bool = False) -> dict:
+    """Luncurkan subproses training yang terlepas dari server.
+
+    `sambung` hanya berlaku untuk backend "server": alih-alih memulai run
+    baru, subprosesnya MENEMPEL ke run yang sudah berjalan di mesin remote dan
+    melanjutkan menarik kemajuannya. Lihat latih_server.lokasi_remote.
+    """
     isi = baca(ds, nomor)
     if isi is None:
         raise ValueError(f"training L{nomor} tidak ada")
@@ -1344,6 +1349,8 @@ def jalankan(ds, nomor: int) -> dict:
 
     perintah = [sys.executable, "-m", modul,
                 str(Path(ds).resolve()), str(nomor)]
+    if sambung:
+        perintah.append("--sambung")
     env = dict(os.environ)
     env.setdefault("PYTHONPATH", str(akar))
     # Ultralytics menulis setelan dan cache ke home; dibiarkan, tetapi
