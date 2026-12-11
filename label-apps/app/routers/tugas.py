@@ -1527,7 +1527,17 @@ async def kirim_ke_projek(request: Request,
         return {"ok": False,
                 "error": "job ini tak punya gambar yang masih ada untuk disalin"}
 
-    batch_nama = (job.get("judul") or "").strip() or f"dari-{sess.src.name}"
+    # Nama batch di tujuan = judul job SEPERTI YANG TERTULIS DI KARTUNYA.
+    #
+    # Dulu baris ini membaca job["judul"] langsung, dan itu KOSONG untuk hampir
+    # semua job: judul yang terbaca di kartu biasanya datang dari lapis kedua,
+    # yaitu nama unggahan yang paling banyak menyumbang isinya. Akibatnya orang
+    # mengirim kartu bertuliskan "HI-29Sept-11Nov" lalu mencarinya di projek
+    # tujuan dengan nama itu, dan yang ada di sana bernama
+    # "dari-sirsak-general". Dilaporkan 11 Desember 2026, 1.700 gambar.
+    batch_nama = svc.judul_job(job, [k for k in (job.get("gambar") or [])
+                                     if k in peta],
+                               sess.batch_peta()) or f"dari-{sess.src.name}"
     # Projek tujuan tunduk aturan dataset dulu (sama dgn gabung): gambar dari
     # projek lain itu baru -- belum ditugaskan, belum diperiksa, belum masuk dataset.
     await asyncio.to_thread(svc.mulai_kurasi, d_tujuan,
