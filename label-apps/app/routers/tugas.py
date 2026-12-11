@@ -457,6 +457,11 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
                       # dan Ctrl+F peramban cuma mengenai 50 ubin yang tampil.
                       cari_q: str = Query("", alias="q"),
                       urut_q: str = Query("nama", alias="s"),
+                      # Tag dan unggahan, kosakata yang SAMA dengan kisi
+                      # Dataset (tg/bt) supaya satu tautan berlaku di kedua
+                      # halaman dan label.js tak perlu daftar kunci kedua.
+                      tag_q: list[str] = Query([], alias="tg"),
+                      batch_q: str = Query("", alias="bt"),
                       sess: Session = Depends(current_session),
                       settings: Settings = Depends(get_settings)):
     """
@@ -603,6 +608,35 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
     # nol gambar. Terukur pada job t10e745f4 (1.217 gambar): menyaring kelas
     # yang tak ada di job itu memberi 1.217 di grid dan 0 di kanvas untuk
     # saringan yang sama persis.
+    # Tag dan unggahan yang benar-benar dipakai DI JOB INI, bukan di seluruh
+    # projek: daftar yang menawarkan tag tanpa isi selalu memberi nol, dan yang
+    # membacanya menyangka jatahnya kosong. Aturan yang sama dengan daftar
+    # kelas di atas.
+    tdata_tag = svc_tag.baca_cepat(sess.src)
+    tag_hitung: dict[str, int] = {}
+    batch_hitung: dict[str, int] = {}
+    ket_per_gambar: dict[int, dict] = {}
+    for x in isi:
+        ket = svc_tag.untuk(tdata_tag, x["kunci"])
+        ket_per_gambar[id(x["it"])] = ket
+        for t in ket["tag"]:
+            tag_hitung[t] = tag_hitung.get(t, 0) + 1
+        if ket["batch"]:
+            batch_hitung[ket["batch"]] = batch_hitung.get(ket["batch"], 0) + 1
+    tag_hitung = dict(sorted(tag_hitung.items()))
+    batch_hitung = dict(sorted(batch_hitung.items()))
+
+    # Tak dikenal tetap dipertahankan, alasan yang sama seperti kelas di bawah.
+    tag_pilih = [t for t in dict.fromkeys(tag_q) if t]
+    batch_pilih = str(batch_q or "")
+    if tag_pilih:
+        tp = set(tag_pilih)
+        tampil = [x for x in tampil
+                  if tp & set(ket_per_gambar[id(x["it"])]["tag"])]
+    if batch_pilih:
+        tampil = [x for x in tampil
+                  if ket_per_gambar[id(x["it"])]["batch"] == batch_pilih]
+
     kelas_pilih = [k for k in dict.fromkeys(kelas_q) if k]
     latar_pilih = bool(latar_q)
     if kelas_pilih or latar_pilih:
@@ -659,6 +693,8 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
 
     resp = templates.TemplateResponse(request, "job.html", {
         "cari": cari, "urut": urut, "urut_pilihan": konteks_kisi.URUT,
+        "tag_hitung": tag_hitung, "batch_hitung": batch_hitung,
+        "tag_pilih": tag_pilih, "batch_pilih": batch_pilih,
         "sess": sess, "pr": pr, "aktif": "anotasi", "aku": sess.user,
         "tid": tid, "job": job, "isi": halaman,
         "n": n_semua, "n_label": n_label, "n_latar": n_latar,

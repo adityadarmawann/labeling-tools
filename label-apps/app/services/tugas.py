@@ -882,9 +882,10 @@ def masukkan(ds: Path, kunci_daftar: list[str], pemilik: str = "") -> dict:
 def gambar_konteks_job(items: list[dict], data: dict, ds: Path, tid: str, *,
                        saring: str = "semua", dsf: str = "semua",
                        cari: str = "", urut: str = "nama",
-                       kelas=(), latar: bool = False) -> list[dict] | None:
-    """Item gambar TERURUT (nama) untuk satu konteks job + filter — sama persis
-    dengan yang ditampilkan halaman rincian job (routers/tugas.halaman_rincian).
+                       kelas=(), latar: bool = False,
+                       tag=(), batch: str = "") -> list[dict] | None:
+    """Item gambar TERURUT untuk satu konteks job + filter — sama persis
+    dengan yang ditampilkan halaman rincian job (routers/tugas.halaman_job).
 
     Dipakai kanvas supaya panah kiri/kanan hanya menyusuri gambar penugasan ini
     yang cocok filter yang dibuka (mis. "belum dianotasi"), bukan seluruh folder
@@ -901,11 +902,26 @@ def gambar_konteks_job(items: list[dict], data: dict, ds: Path, tid: str, *,
         return None
     punya = set(job.get("gambar") or [])
     kpset = set(kelas)
+    tgset = {str(t) for t in tag if t}
+    batch = str(batch or "")
+    # Berkas tag dibaca SEKALI, dan hanya kalau saringannya dipakai: pada job
+    # 11 ribu gambar membacanya untuk pertanyaan yang tak ditanyakan cuma
+    # menambah kerja ke tiap panah kiri/kanan.
+    tdata = _tag.baca_cepat(ds) if (tgset or batch) else None
     keluar = []
     for it in items:
         k = _tag.kunci_gambar(ds, it["img"])
         if k not in punya:
             continue
+        if tdata is not None:
+            ket = _tag.untuk(tdata, k)
+            # "Punya SALAH SATU tag", aturan yang sama dengan kisi Dataset:
+            # "darmi atau paper-cup" adalah satu pertanyaan, dan menuntut
+            # keduanya sekaligus hampir tidak pernah yang dimaksud.
+            if tgset and not (tgset & set(ket["tag"])):
+                continue
+            if batch and ket["batch"] != batch:
+                continue
         sev = scanner.severity(it)
         berlabel = sev != "stop"           # latar TERMASUK sudah dianotasi
         if saring == "belum" and berlabel:

@@ -70,6 +70,11 @@
     {%- if pp != per_bawaan %}&per={{ pp }}{% endif -%}
     {%- if cari %}&q={{ cari | urlquote }}{% endif -%}
     {%- if urut and urut != 'nama' %}&s={{ urut }}{% endif -%}
+    {#- Tag dan unggahan ikut. Tautan tab dan paginasi memakai makro ini, dan
+        saringan yang tertinggal di sini berarti memilih tab atau pindah
+        halaman diam-diam membuang tag yang sedang dipakai. -#}
+    {%- for g in tag_pilih %}&tg={{ g | urlquote }}{% endfor -%}
+    {%- if batch_pilih %}&bt={{ batch_pilih | urlquote }}{% endif -%}
     {%- if h and h > 1 %}&hal={{ h }}{% endif -%}
     {%- endmacro -%}
     {#- Konteks untuk tautan "Labeli": bikin panah kiri/kanan kanvas menyusuri
@@ -90,6 +95,33 @@
         layar. Persis keluhan yang sudah diperbaiki untuk kisi Dataset. -#}
     {%- if cari %}&q={{ cari | urlquote }}{% endif -%}
     {%- if urut and urut != 'nama' %}&s={{ urut }}{% endif -%}
+    {#- Tag dan unggahan ikut, dengan alasan yang sama seperti cari dan
+        urutan: saringan yang tertinggal di sini membuat kanvas menyusuri
+        daftar yang lebih besar daripada yang ada di layar. -#}
+    {%- for g in tag_pilih %}&tg={{ g | urlquote }}{% endfor -%}
+    {%- if batch_pilih %}&bt={{ batch_pilih | urlquote }}{% endif -%}
+    {%- endmacro -%}
+
+    {#- Medan tersembunyi untuk form saringan. Tiap form di halaman ini hanya
+        memiliki SATU kontrol; sisa keadaan halaman harus ikut dititipkan,
+        kalau tidak mengurutkan akan membuang saringan kelas dan sebaliknya.
+        `kecuali` menyebut medan yang jadi milik form itu sendiri.
+
+        Dulu tiap form menyalin daftar medannya sendiri-sendiri. Empat salinan
+        daftar yang sama adalah cara paling mudah kehilangan satu saringan
+        diam-diam saat ada saringan baru ditambahkan, dan tag inilah saringan
+        baru itu. -#}
+    {%- macro titipan(kecuali='') -%}
+    <input type="hidden" name="ds" value="{{ pr.ds }}">
+    {%- if 'a' not in kecuali and saring != 'semua' %}<input type="hidden" name="saring" value="{{ saring }}">{% endif -%}
+    {%- if 'd' not in kecuali and dsf != 'semua' %}<input type="hidden" name="dsf" value="{{ dsf }}">{% endif -%}
+    {%- if 'c' not in kecuali %}{% for k in kelas_aktif %}<input type="hidden" name="c" value="{{ k }}">{% endfor %}{% endif -%}
+    {%- if 'c' not in kecuali and latar_aktif %}<input type="hidden" name="bg" value="1">{% endif -%}
+    {%- if 'q' not in kecuali and cari %}<input type="hidden" name="q" value="{{ cari }}">{% endif -%}
+    {%- if 's' not in kecuali and urut and urut != 'nama' %}<input type="hidden" name="s" value="{{ urut }}">{% endif -%}
+    {%- if 'g' not in kecuali %}{% for g in tag_pilih %}<input type="hidden" name="tg" value="{{ g }}">{% endfor %}{% endif -%}
+    {%- if 'g' not in kecuali and batch_pilih %}<input type="hidden" name="bt" value="{{ batch_pilih }}">{% endif -%}
+    {%- if 'p' not in kecuali and per != per_bawaan %}<input type="hidden" name="per" value="{{ per }}">{% endif -%}
     {%- endmacro -%}
     <section class="jb-utama">
       <div class="jb-baris-saring">
@@ -172,10 +204,7 @@
             {%- elif n_kel == 1 %}{{ 'Latar' if latar_aktif else (kelas_aktif | list | first) }}
             {%- else %}{{ n_kel }} kelas{% endif %} &#9662;</button>
           <form class="menu-isi" method="get" action="/tugas/{{ tid }}" id="jb-kelas-form">
-            <input type="hidden" name="ds" value="{{ pr.ds }}">
-            {%- if saring != 'semua' %}<input type="hidden" name="saring" value="{{ saring }}">{% endif %}
-            {%- if dsf != 'semua' %}<input type="hidden" name="dsf" value="{{ dsf }}">{% endif %}
-            {%- if per != per_bawaan %}<input type="hidden" name="per" value="{{ per }}">{% endif %}
+            {{ titipan('c') }}
             <span class="menu-judul">Tampilkan yang punya salah satu</span>
             <div class="kelas-daftar kelas-tanpa">
               <label class="kelas-baris">
@@ -214,6 +243,62 @@
           </form>
         </span>
 
+        {#- Tag dan unggahan, sejajar dengan kisi Dataset. Sampai sekarang
+            halaman ini satu-satunya kisi yang tak punya keduanya, padahal
+            justru di sinilah orang bekerja per unggahan: "kerjakan batch
+            HI-29Sept dulu" tak bisa dijawab tanpa menyaringnya.
+
+            Muncul hanya kalau ada yang pernah ditandai di job ini. Dropdown
+            kosong yang selalu ada cuma menambah satu hal untuk dibuka lalu
+            ditutup lagi. -#}
+        {%- if tag_hitung or batch_hitung %}
+        {#- TANPA `menu-kiri`: tombol ini yang paling kanan di baris saringan,
+            dan membuka menu ke KANAN dari situ membuatnya terpotong tepi
+            jendela. Rata kanan menjaganya tetap utuh di layar sempit. -#}
+        <span class="menu" id="jb-menu-tag">
+          <button class="chip"{% if tag_pilih or batch_pilih %} data-on{% endif %}
+                  type="button" id="jb-tag-tombol"
+                  aria-haspopup="true" aria-expanded="false">
+            {%- if batch_pilih %}{{ batch_pilih }}
+            {%- elif tag_pilih | length == 1 %}{{ tag_pilih[0] }}
+            {%- elif tag_pilih %}{{ tag_pilih | length }} tag
+            {%- else %}Tag{% endif %} &#9662;</button>
+          <form class="menu-isi" method="get" action="/tugas/{{ tid }}" id="jb-tag-form">
+            {{ titipan('g') }}
+            {% if tag_hitung %}
+            <span class="menu-judul">Punya salah satu tag</span>
+            <div class="kelas-daftar">
+              {%- for nama, n in tag_hitung.items() %}
+              <label class="kelas-baris">
+                <input type="checkbox" name="tg" value="{{ nama }}"{% if nama in tag_pilih %} checked{% endif %}>
+                <span class="cb"></span><span>{{ nama }}</span><b>{{ n }}</b></label>
+              {%- endfor %}
+            </div>
+            {% endif %}
+            {% if batch_hitung %}
+            <span class="menu-pisah"></span>
+            <span class="menu-judul">Dari unggahan</span>
+            <div class="kelas-daftar">
+              <label class="kelas-baris">
+                <input type="radio" name="bt" value=""{% if not batch_pilih %} checked{% endif %}>
+                <span class="cb"></span><span>semua unggahan</span></label>
+              {%- for nama, n in batch_hitung.items() %}
+              <label class="kelas-baris">
+                <input type="radio" name="bt" value="{{ nama }}"{% if nama == batch_pilih %} checked{% endif %}>
+                <span class="cb"></span><span>{{ nama }}</span><b>{{ n }}</b></label>
+              {%- endfor %}
+            </div>
+            {% endif %}
+            <span class="kelas-aksi">
+              {%- if tag_pilih or batch_pilih %}
+              <a class="chip" href="/tugas/{{ tid }}?ds={{ pr.ds | urlquote }}{% if saring != 'semua' %}&saring={{ saring }}{% endif %}{% if dsf != 'semua' %}&dsf={{ dsf }}{% endif %}{% for k in kelas_aktif %}&c={{ k | urlquote }}{% endfor %}{% if latar_aktif %}&bg=1{% endif %}{% if cari %}&q={{ cari | urlquote }}{% endif %}{% if urut != 'nama' %}&s={{ urut }}{% endif %}{% if per != per_bawaan %}&per={{ per }}{% endif %}">Bersihkan</a>
+              {%- endif %}
+              <button class="chip aksi" type="submit">Terapkan</button>
+            </span>
+          </form>
+        </span>
+        {%- endif %}
+
         {#- Cari nama berkas dan pemilih urutan. Halaman INILAH yang bisa berisi
             11 ribu gambar, dan sampai sekarang ia satu-satunya kisi tanpa
             keduanya: urutannya dipaku nama naik, dan Ctrl+F peramban cuma
@@ -221,13 +306,7 @@
             sebagai medan tersembunyi supaya mencari tidak membuang tab, kelas,
             atau status dataset yang sedang berlaku. -#}
         <form class="jb-cari" method="get" action="/tugas/{{ tid }}">
-          <input type="hidden" name="ds" value="{{ pr.ds }}">
-          {%- if saring != 'semua' %}<input type="hidden" name="saring" value="{{ saring }}">{% endif %}
-          {%- if dsf != 'semua' %}<input type="hidden" name="dsf" value="{{ dsf }}">{% endif %}
-          {%- for k in kelas_aktif %}<input type="hidden" name="c" value="{{ k }}">{% endfor %}
-          {%- if latar_aktif %}<input type="hidden" name="bg" value="1">{% endif %}
-          {%- if urut and urut != 'nama' %}<input type="hidden" name="s" value="{{ urut }}">{% endif %}
-          {%- if per != per_bawaan %}<input type="hidden" name="per" value="{{ per }}">{% endif %}
+          {{ titipan('q') }}
           <label class="sr-only" for="jb-cari">Cari nama berkas di tugas ini</label>
           <input class="chip" id="jb-cari" type="search" name="q" value="{{ cari }}"
                  placeholder="cari nama berkas… mis. frame-00412"
@@ -366,11 +445,7 @@
       {%- if n_tampil %}
       <div class="hal">
         <form class="hal-pp" method="get" action="/tugas/{{ tid }}">
-          <input type="hidden" name="ds" value="{{ pr.ds }}">
-          {%- if saring != 'semua' %}<input type="hidden" name="saring" value="{{ saring }}">{% endif %}
-            {%- if dsf != 'semua' %}<input type="hidden" name="dsf" value="{{ dsf }}">{% endif %}
-          {%- for k in kelas_aktif %}<input type="hidden" name="c" value="{{ k }}">{% endfor %}
-          {%- if latar_aktif %}<input type="hidden" name="bg" value="1">{% endif %}
+          {{ titipan('p') }}
           {#- Nomor gambar pertama yang terlihat: mengubah 100 jadi 50 mendarat
               di halaman yang memuat gambar yang sama, bukan melempar ke hal 1. -#}
           <input type="hidden" name="dari" value="{{ mulai }}">
@@ -410,12 +485,7 @@
         </span>
         {%- if n_hal > 10 %}
         <form class="hal-loncat" method="get" action="/tugas/{{ tid }}">
-          <input type="hidden" name="ds" value="{{ pr.ds }}">
-          {%- if saring != 'semua' %}<input type="hidden" name="saring" value="{{ saring }}">{% endif %}
-            {%- if dsf != 'semua' %}<input type="hidden" name="dsf" value="{{ dsf }}">{% endif %}
-          {%- for k in kelas_aktif %}<input type="hidden" name="c" value="{{ k }}">{% endfor %}
-          {%- if latar_aktif %}<input type="hidden" name="bg" value="1">{% endif %}
-          {%- if per != per_bawaan %}<input type="hidden" name="per" value="{{ per }}">{% endif %}
+          {{ titipan() }}
           <label for="jb-ke-hal">Ke halaman</label>
           <input id="jb-ke-hal" type="number" name="hal" min="1" max="{{ n_hal }}"
                  value="{{ hal }}" title="1 sampai {{ n_hal }}">

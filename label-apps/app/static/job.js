@@ -29,10 +29,15 @@
   // Menu kelas: buka/tutup saja. Isinya form GET yang disubmit tombol
   // "Terapkan" — penyaringannya di server, jadi di sini tidak ada lagi logika
   // sembunyi-tampilkan.
-  (() => {
-    const menu = $('jb-menu-kelas');
+  // Dua menu dengan perilaku yang sama persis: kelas, dan tag/unggahan.
+  // Satu badan untuk keduanya, bukan dua salinan -- salinan kedua adalah cara
+  // paling mudah membuat Escape bekerja di satu menu dan tidak di menu lain.
+  for (const [idMenu, idTombol] of [['jb-menu-kelas', 'jb-kelas-tombol'],
+                                    ['jb-menu-tag', 'jb-tag-tombol']]) (() => {
+    const menu = $(idMenu);
     if (!menu) return;
-    const tombol = $('jb-kelas-tombol');
+    const tombol = $(idTombol);
+    if (!tombol) return;
     // aria-expanded DIPERBARUI. Templatnya menjanjikan atribut itu sejak dulu
     // tetapi nilainya tak pernah berubah, jadi pembaca layar selalu diberi
     // tahu menunya tertutup termasuk saat terbuka -- lebih buruk daripada

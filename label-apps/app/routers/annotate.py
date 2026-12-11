@@ -185,16 +185,19 @@ def bentuk_untuk_kanvas(it: dict, mentah: dict) -> list[dict]:
     return out
 
 
-def _kunci_nav(job, saring, dsf, kelas, latar, cari="", urut="nama"):
+def _kunci_nav(job, saring, dsf, kelas, latar, cari="", urut="nama",
+               tag=(), batch=""):
     """Kunci konteks navigasi: job + semua filter yang membentuk subsetnya.
 
-    Cari dan urutan IKUT. Tanpa keduanya, mengubah urutan di kisi job tidak
-    membatalkan snapshot beku, jadi panah kiri/kanan terus menyusuri urutan
-    yang lama sementara layar sudah menunjukkan urutan baru.
+    SEMUANYA ikut, dan tiap kali satu tertinggal akibatnya sama: snapshot basi
+    dipakai ulang, jadi panah kiri/kanan menyusuri daftar yang lama sementara
+    layar sudah menunjukkan yang baru. Cari dan urutan pernah tertinggal;
+    tag dan unggahan ditambahkan bersama saringannya.
     """
     return (job or "", saring, dsf,
             tuple(sorted(str(k) for k in (kelas or ()))), bool(latar),
-            str(cari or ""), str(urut or "nama"))
+            str(cari or ""), str(urut or "nama"),
+            tuple(sorted(str(t) for t in (tag or ()))), str(batch or ""))
 
 
 
@@ -219,7 +222,8 @@ def _subset_kisi(sess: Session, kisi: dict, uploads_root):
 def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
          dsf: str = "semua", kelas=(), latar: bool = False, uploads_root=None,
          bekukan: bool = False, kisi: dict | None = None,
-         cari: str = "", urut: str = "nama", perlu_daftar: bool = True):
+         cari: str = "", urut: str = "nama", perlu_daftar: bool = True,
+         tag=(), batch: str = ""):
     """(prev_it, next_it, posisi, daftar) untuk panah kiri/kanan kanvas.
 
     Kalau `job` diberi, navigasi dibatasi ke subset penugasan itu yang cocok
@@ -242,7 +246,8 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
     sebagian besar isinya -- pekerjaan yang hasilnya langsung dibuang.
     """
     if job and sess.src is not None:
-        kunci = _kunci_nav(job, saring, dsf, kelas, latar, cari, urut)
+        kunci = _kunci_nav(job, saring, dsf, kelas, latar, cari, urut,
+                           tag, batch)
         beku = sess.nav_ambil(kunci)
         if bekukan or beku is None:
             with sess.lock:
@@ -251,7 +256,8 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
                 data = tugas.baca_projek(sess.src, uploads_root)
                 daftar0 = tugas.gambar_konteks_job(
                     items, data, sess.src, job, saring=saring, dsf=dsf,
-                    kelas=list(kelas), latar=latar, cari=cari, urut=urut)
+                    kelas=list(kelas), latar=latar, cari=cari, urut=urut,
+                    tag=list(tag), batch=batch)
             except OSError:
                 daftar0 = None
             if daftar0 is not None:
@@ -385,10 +391,15 @@ async def halaman(request: Request, path: str = "",
     # Masuk labeler = BEKUKAN snapshot navigasi untuk konteks ini (job+filter).
     # Panah berikutnya (/api/label-data) memakai snapshot yang sama sampai keluar
     # lalu masuk lagi -> jumlah "1/600" tak menyusut saat melabeli.
+    # Tag dan unggahan dibaca dari `kisi`, yang memang sudah mem-parse tg/bt.
+    # Satu kosakata untuk dua halaman: kisi Dataset dan halaman job memakai
+    # nama parameter yang sama, jadi label.js tak perlu daftar kunci kedua.
+    lingkup = konteks_kisi.baca(request.query_params)
     prev_it, next_it, posisi, daftar = _nav(
         sess, it, job=job, saring=saring, dsf=dsf, kelas=c, latar=bool(bg),
         uploads_root=settings.uploads_root, bekukan=True,
-        cari=q, urut=s, kisi=konteks_kisi.baca(request.query_params))
+        cari=q, urut=s, kisi=lingkup,
+        tag=lingkup["tag"], batch=lingkup["batch"])
     # `split` ikut dikirim: pada ekspor Roboflow, nama berkas yang sama bisa
     # muncul di train/valid/test sebagai baris yang tampak kembar, dan tanpa
     # penandanya orang tidak tahu mana yang sedang dibuka.
@@ -502,10 +513,12 @@ async def label_data(request: Request, path: str = "", job: str = "",
     # perlu_daftar=False: panel Files dikirim sekali oleh /label dan sudah ada
     # di peramban. Membangunnya lagi tiap pindah gambar memakan 1,166 dtk pada
     # projek 24.827 gambar, dan hasilnya dibuang di baris ini juga.
+    lingkup = konteks_kisi.baca(request.query_params)
     prev_it, next_it, posisi, _ = _nav(
         sess, it, job=job, saring=saring, dsf=dsf, kelas=c, latar=bool(bg),
         uploads_root=settings.uploads_root, cari=q, urut=s,
-        kisi=konteks_kisi.baca(request.query_params), perlu_daftar=False)
+        kisi=lingkup, perlu_daftar=False,
+        tag=lingkup["tag"], batch=lingkup["batch"])
     tolak = tugas.tolak_tulis(sess.src, sess.user, it["img"]) if sess.src else ""
     return {
         "ok": True,
