@@ -367,7 +367,26 @@ async function setsrc(p) {
   pr.taktentu('memindai isinya…');
   try {
     const j = await post('/setsrc?path=' + encodeURIComponent(p));
-    if (j.ok) { pr.selesai(); location.href = '/'; }
+    /* Pindah halaman SAMBIL menyebut projeknya.
+     *
+     * Satu login boleh membuka beberapa projek sekaligus, satu per tab, dan
+     * yang memilih di antaranya adalah ?ds= pada URL. URL yang TIDAK
+     * menyebutnya dilayani tampilan yang terakhir dipakai -- dan "terakhir"
+     * itu milik seluruh login, bukan milik satu tab.
+     *
+     * Jadi `location.href = '/'` di sini menjatuhkan tab ini ke tampilan
+     * siapa pun yang paling baru bergerak. Dengan satu tab itu tak pernah
+     * terlihat, sebab yang paling baru memang tab ini. Dengan dua tab,
+     * tab yang satu mendapati projeknya berganti jadi projek tab sebelah
+     * begitu ia mengeklik apa pun yang tak membawa ds. Terukur: buka A di
+     * tab 1, buka B di tab 2, lalu GET / di tab 1 menjawab B.
+     *
+     * Halaman grid sendiri sudah menitipkan ds ke SEMUA tautannya, jadi
+     * sekali tab ini mendarat dengan ds, ia tetap di projeknya. */
+    if (j.ok) {
+      pr.selesai();
+      location.href = j.nama ? '/?ds=' + encodeURIComponent(j.nama) : '/';
+    }
     else { pr.gagal(j.error); toast(j.error); }
   } catch (e) {
     pr.gagal('Gagal menghubungi server');
@@ -1846,7 +1865,12 @@ const Progres = (() => {
       }
       const p = bukaLink ? bukaLink.dataset.buka : proj.path;
       const j = await kirim('/setsrc', {path: p}, 'Membuka projek');
-      if (j && j.ok) location.href = '/';
+      // ?ds= ikut, alasannya sama seperti di setsrc() di atas. Cabang video
+      // tepat di atas sudah melakukannya sejak dulu.
+      if (j && j.ok) {
+        const nm = j.nama || proj.nama;
+        location.href = nm ? '/?ds=' + encodeURIComponent(nm) : '/';
+      }
       return;
     }
     if (a === 'salin') {

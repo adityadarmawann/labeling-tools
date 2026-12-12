@@ -115,6 +115,7 @@ def _belum_ditugaskan(sess: Session, d, data: dict, batch: str = "") -> list[str
     berbeda pendapat tentang apa yang sedang dibagikan.
     """
     ditugaskan = {k for x in data["tugas"].values() for k in (x.get("gambar") or [])}
+    dimasukkan = svc.set_dimasukkan(data)      # himpunan, lihat set_dimasukkan()
     tdata_tag = svc_tag.baca_cepat(d)
     out = []
     for it in sess.items:
@@ -124,7 +125,7 @@ def _belum_ditugaskan(sess: Session, d, data: dict, batch: str = "") -> list[str
         # Sudah masuk dataset = sudah selesai, bukan "belum ditugaskan" (sejalan
         # dengan papan Anotasi). Tanpa ini, unggahan dataset jadi muncul lagi di
         # /bagi dan ikut terbagi ke pelabel padahal sudah jadi dataset.
-        if svc.sudah_dimasukkan(data, k):
+        if k in dimasukkan:
             continue
         # Dibatasi ke satu unggahan kalau diminta: membagi biasanya dilakukan
         # per unggahan, dan menyodorkan seluruh sisa projek saat yang dimaksud
@@ -461,6 +462,7 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
                       # Dataset (tg/bt) supaya satu tautan berlaku di kedua
                       # halaman dan label.js tak perlu daftar kunci kedua.
                       tag_q: list[str] = Query([], alias="tg"),
+                      flag_q: list[str] = Query([], alias="fl"),
                       batch_q: str = Query("", alias="bt"),
                       sess: Session = Depends(current_session),
                       settings: Settings = Depends(get_settings)):
@@ -511,6 +513,7 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
     # Kelas objek skeleton projek, dipakai melipat instance pose jadi satu
     # objek alih-alih 33 "kelas" bernama slot titik.
     skel_kelas = str(((data.get("skeleton") or {}).get("kelas") or "")).strip()
+    dimasukkan = svc.set_dimasukkan(data)      # himpunan, lihat set_dimasukkan()
     isi = []
     for it in items:
         k = svc_tag.kunci_gambar(d, it["img"])
@@ -538,7 +541,7 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
             # court berisi satu objek mendaftar 33 "kelas" bernama slot titik.
             "kelas": sorted(per_kelas),
             "objek": per_kelas,
-            "di_dataset": svc.sudah_dimasukkan(data, k),
+            "di_dataset": k in dimasukkan,
         })
     # Urutan dasar yang stabil sebelum disaring. Kuncinya SAMA dengan kunci
     # nama milik konteks_kisi.urutkan (huruf dikecilkan dulu): dua kunci nama
@@ -614,6 +617,7 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
     # kelas di atas.
     tdata_tag = svc_tag.baca_cepat(sess.src)
     tag_hitung: dict[str, int] = {}
+    flag_hitung: dict[str, int] = {}
     batch_hitung: dict[str, int] = {}
     ket_per_gambar: dict[int, dict] = {}
     for x in isi:
@@ -621,13 +625,17 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
         ket_per_gambar[id(x["it"])] = ket
         for t in ket["tag"]:
             tag_hitung[t] = tag_hitung.get(t, 0) + 1
+        for t in (x["it"].get("flag") or ()):
+            flag_hitung[t] = flag_hitung.get(t, 0) + 1
         if ket["batch"]:
             batch_hitung[ket["batch"]] = batch_hitung.get(ket["batch"], 0) + 1
     tag_hitung = dict(sorted(tag_hitung.items()))
+    flag_hitung = dict(sorted(flag_hitung.items()))
     batch_hitung = dict(sorted(batch_hitung.items()))
 
     # Tak dikenal tetap dipertahankan, alasan yang sama seperti kelas di bawah.
     tag_pilih = [t for t in dict.fromkeys(tag_q) if t]
+    flag_pilih = [t for t in dict.fromkeys(flag_q) if t]
     batch_pilih = str(batch_q or "")
     if tag_pilih:
         tp = set(tag_pilih)
@@ -636,6 +644,9 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
     if batch_pilih:
         tampil = [x for x in tampil
                   if ket_per_gambar[id(x["it"])]["batch"] == batch_pilih]
+    if flag_pilih:
+        fp = set(flag_pilih)
+        tampil = [x for x in tampil if fp & set(x["it"].get("flag") or ())]
 
     kelas_pilih = [k for k in dict.fromkeys(kelas_q) if k]
     latar_pilih = bool(latar_q)
@@ -694,6 +705,7 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
     resp = templates.TemplateResponse(request, "job.html", {
         "cari": cari, "urut": urut, "urut_pilihan": konteks_kisi.URUT,
         "tag_hitung": tag_hitung, "batch_hitung": batch_hitung,
+        "flag_hitung": flag_hitung, "flag_pilih": flag_pilih,
         "tag_pilih": tag_pilih, "batch_pilih": batch_pilih,
         "sess": sess, "pr": pr, "aktif": "anotasi", "aku": sess.user,
         "tid": tid, "job": job, "isi": halaman,
@@ -1588,7 +1600,8 @@ async def kirim_ke_projek(request: Request,
     try:
         hasil = await asyncio.to_thread(
             svc_projek.salin_gambar_ke_projek, d_tujuan, gambar, batch_nama,
-            kunci=sess.user, label=bool(body.get("label")))
+            kunci=sess.user, label=bool(body.get("label")),
+            sumber=sess.src)
     except svc_projek.Tolak as e:
         return {"ok": False, "error": str(e)}
 

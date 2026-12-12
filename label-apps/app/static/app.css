@@ -3768,6 +3768,11 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
    selesai sebagai acuan), jadi bilahnya "meluncur" — tanda jelas SEDANG BEKERJA
    tanpa mengarang angka persen. Memakai animasi yang sama dengan .prog. */
 .tr-bar-kerja>i{width:35% !important; transition:none; animation:meluncur 1.15s ease-in-out infinite}
+/* Baris tahap: kalimat pendek tentang apa yang sedang dikerjakan saat belum
+   ada satu pun epoch. Diredupkan seperti keterangan, bukan seperti galat --
+   ia kabar baik ("sedang bekerja"), kecuali saat backend berhenti berdenyut. */
+.tr-tahap{margin:6px 0 0;font-size:11.5px;color:var(--ink-dim);line-height:1.45}
+.tr-tahap-diam{color:var(--warn)}
 
 /* Angka disejajarkan dengan tabular-nums supaya digitnya tidak bergoyang
    tiap kali diperbarui — halaman ini menyegarkan dirinya tiap 4 detik, dan

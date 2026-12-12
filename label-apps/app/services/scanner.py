@@ -857,6 +857,19 @@ def untuk_menggambar(jenis: str, pts: list) -> list:
     return pts
 
 
+def _flag_hidup(d) -> list[str]:
+    """Nama flag tingkat GAMBAR yang menyala, terurut.
+
+    Hanya yang bernilai benar: labelme menuliskan SELURUH flag bawaan ke tiap
+    berkas, termasuk yang false. Menyimpan yang false berarti tiap gambar
+    tampak memiliki semua flag, dan saringannya berhenti berarti apa-apa.
+    """
+    if not isinstance(d, dict):
+        return []
+    return sorted(k for k, v in (d.get("flags") or {}).items()
+                  if v and isinstance(k, str) and k.strip())
+
+
 def read_json(jp: Path):
     """
     Baca anotasi labelme/AnyLabeling.
@@ -864,6 +877,8 @@ def read_json(jp: Path):
     `pts` adalah bentuk SIAP GAMBAR (rectangle dan circle sudah dimekarkan),
     sedangkan `pts_asli` mempertahankan titik seperti di berkas. Pembeda itu
     yang menjaga rectangle tetap 2 titik saat disimpan ulang.
+
+    Mengembalikan (shapes, W, H, perlu_dicek, flags).
     """
     d = json.loads(Path(jp).read_text(encoding="utf-8"))
     W, H = d.get("imageWidth"), d.get("imageHeight")
@@ -872,6 +887,12 @@ def read_json(jp: Path):
     # menaruhnya di item TANPA membaca .json kedua kali -> hitungan/filter/badge
     # grid jadi gratis dan ikut cache (tanda tangan .json sudah dilacak).
     perlu_dicek = bool(d.get("perlu_dicek")) if isinstance(d, dict) else False
+    # FLAG tingkat gambar (labelme `flags`), hanya yang bernilai benar.
+    # Dikembalikan dari sini dengan alasan yang SAMA seperti perlu_dicek di
+    # atas: kalau tidak, menyaring kisi per flag berarti membuka ulang berkas
+    # .json tiap gambar, puluhan ribu kali per render. Ikut ke item hasil
+    # pindai, jadi ia gratis dan ikut cache (tanda tangan .json sudah dilacak).
+    flags = _flag_hidup(d)
     shapes = []
     for i, s in enumerate(d.get("shapes", [])):
         pts = s.get("points") or []
@@ -897,7 +918,7 @@ def read_json(jp: Path):
                        "flags": s.get("flags") if isinstance(s.get("flags"), dict) else {},
                        "pts": np.array(untuk_menggambar(jenis, pts), np.float32),
                        "pts_asli": [[float(x), float(y)] for x, y in pts]})
-    return shapes, W, H, perlu_dicek
+    return shapes, W, H, perlu_dicek, flags
 
 
 def bentuk_terlewat(mentah: dict) -> list[dict]:
@@ -1265,9 +1286,9 @@ def _scan_yolo(src: Path, names: dict | None = None, kpt: dict | None = None,
             continue
         H, W = d
         sh = read_yolo(tp, W, H, names, kpt=kpt)
-        pd = _gabung_cadangan(ip, sh)
+        pd, fl = _gabung_cadangan(ip, sh)
         items.append({"img": ip, "shapes": sh, "W": W, "H": H, "yolo": True,
-                      "labels": tp, "ann": tp, "perlu_dicek": pd,
+                      "labels": tp, "ann": tp, "perlu_dicek": pd, "flag": fl,
                       "issues": inspect(sh, W, H, tp.exists())})
     return items, names
 
@@ -1300,7 +1321,7 @@ def _pakai_ulang(peta: dict | None, ip: Path, sig_sekarang: tuple,
     return None
 
 
-def _gabung_cadangan(ip: Path, shapes: list[dict]) -> None:
+def _gabung_cadangan(ip: Path, shapes: list[dict]) -> tuple[bool, list[str]]:
     """
     Ambil kembali hal-hal yang tidak muat di format YOLO dari cadangan .json.
 
@@ -1313,15 +1334,18 @@ def _gabung_cadangan(ip: Path, shapes: list[dict]) -> None:
     """
     jp = ip.with_suffix(".json")
     if not jp.is_file():
-        return False
+        return False, []
     try:
         d = json.loads(jp.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        return False
+        return False, []
     perlu_dicek = bool(d.get("perlu_dicek")) if isinstance(d, dict) else False
+    # Flag gambar juga tinggal di cadangan .json ini pada projek YOLO: format
+    # .txt tak punya tempat untuk menyimpannya.
+    flags = _flag_hidup(d)
     cad = d.get("shapes") if isinstance(d, dict) else None
     if not isinstance(cad, list) or len(cad) != len(shapes):
-        return perlu_dicek            # penanda tetap dibaca walau cadangan tak cocok
+        return perlu_dicek, flags     # penanda tetap dibaca walau cadangan tak cocok
     for s, a in zip(shapes, cad):
         if not isinstance(a, dict):
             continue
@@ -1331,7 +1355,7 @@ def _gabung_cadangan(ip: Path, shapes: list[dict]) -> None:
         s["titipan"] = {k: v for k, v in a.items()
                         if k not in ("label", "text", "points", "group_id",
                                      "shape_type", "flags")}
-    return perlu_dicek
+    return perlu_dicek, flags
 
 
 # Urutan pilihan akhiran gambar untuk satu berkas anotasi: tiap akhiran yang
@@ -1417,13 +1441,13 @@ def _scan_labelme(src: Path, peta: dict | None = None,
             items.append(ulang)
             continue
         try:
-            sh, W, H, pd = read_json(jp)
+            sh, W, H, pd, fl = read_json(jp)
         except Exception:
             broken.add(jp.stem)
             continue
         seen.add(str(ip))
         items.append({"img": ip, "shapes": sh, "W": W, "H": H, "ann": jp,
-                      "perlu_dicek": pd,
+                      "perlu_dicek": pd, "flag": fl,
                       "issues": inspect(sh, W, H, True)})
 
     # gambar yang belum punya anotasi sama sekali
@@ -1446,7 +1470,8 @@ def _scan_labelme(src: Path, peta: dict | None = None,
         H, W = d
         iss = ["berkas anotasi rusak"] if ip.stem in broken else ["belum dilabeli"]
         items.append({"img": ip, "shapes": [], "W": W, "H": H,
-                      "ann": jp, "perlu_dicek": False, "issues": iss})
+                      "ann": jp, "perlu_dicek": False, "flag": [],
+                      "issues": iss})
     # Dataset labelme boleh punya daftar kelas resmi juga (classes.txt atau
     # data.yaml di folder yang sama). Kalau ada, daftar itu yang membuat kanvas
     # bisa menahan salah ketik nama kelas, dan membuat indeks kelas saat

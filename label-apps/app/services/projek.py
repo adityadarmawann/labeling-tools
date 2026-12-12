@@ -1000,7 +1000,7 @@ def gabung(root: Path, sumber: str, tujuan: str, *, kunci: str = "",
 
 def salin_gambar_ke_projek(tujuan: Path, gambar, batch: str = "", *,
                            kunci: str = "", batal=None,
-                           label: bool = False) -> dict:
+                           label: bool = False, sumber: Path | None = None) -> dict:
     """
     Salin DAFTAR gambar ke projek `tujuan`, dengan atau tanpa anotasinya.
 
@@ -1023,6 +1023,20 @@ def salin_gambar_ke_projek(tujuan: Path, gambar, batch: str = "", *,
     Mendarat mengikuti tata letak tujuan (Penempat), tak pernah menimpa, dan
     ditandai `batch` supaya muncul sebagai satu kartu di "Belum ditugaskan"
     tujuan. Sumbernya tidak disentuh. Kemajuan lewat /api/impor/kemajuan.
+
+    `sumber` dipakai membawa TAG tiap gambar ikut pindah, dan ia ikut tanpa
+    syarat -- tidak terikat `label`. Tag bukan hasil pekerjaan pelabelan: ia
+    keterangan tentang gambarnya sendiri ("penyok", "berair"), diketik orang
+    yang mengirimnya, dan kehilangannya di tujuan berarti kehilangan
+    informasi yang tak bisa disimpulkan ulang dari berkas apa pun. Statusnya
+    berbeda dari "sudah masuk dataset", penugasan, dan tanda verifikasi, yang
+    memang sengaja TIDAK dibawa: ketiganya keadaan pekerjaan di projek ASAL,
+    dan di tujuan gambarnya memang baru.
+
+    Menempelkannya tak bisa merusak apa pun di tujuan: tag.pasang MENAMBAH,
+    bukan menimpa, dan yang ditempeli cuma gambar yang benar-benar baru
+    mendarat -- bukan gambar yang kebetulan sudah ada di sana milik orang
+    lain, persis aturan yang sudah dipakai untuk anotasi.
     """
     from . import impor, tambah, tag
     from ..config import ANN_EXT, IMG_EXT
@@ -1046,6 +1060,10 @@ def salin_gambar_ke_projek(tujuan: Path, gambar, batch: str = "", *,
                      total=len(gambar), total_bytes=total_byte)
     disalin = sudah_ada = dilewati = 0
     label_ikut = label_lewat = 0
+    # Tag sumber dibaca SEKALI. baca_cepat mengembalikan objek yang dipakai
+    # bersama, jadi di sini ia hanya dibaca, tak pernah diubah.
+    tag_sumber = tag.baca_cepat(sumber) if sumber else None
+    per_tag: dict[tuple, list[str]] = {}
     byte = 0
     kunci_baru: list[str] = []
     for g in gambar:
@@ -1069,7 +1087,15 @@ def salin_gambar_ke_projek(tujuan: Path, gambar, batch: str = "", *,
             sudah_ada += 1
             continue
         penempat.catat(g.name, akhir)
-        kunci_baru.append(tag.kunci_gambar(tujuan, akhir))
+        k_tujuan = tag.kunci_gambar(tujuan, akhir)
+        kunci_baru.append(k_tujuan)
+        if tag_sumber is not None:
+            tg = tag.untuk(tag_sumber, tag.kunci_gambar(sumber, g))["tag"]
+            if tg:
+                # Dikelompokkan per KUMPULAN tag, bukan ditulis per gambar:
+                # satu kiriman bisa 1.700 gambar, dan tag.pasang menulis
+                # berkas tag sekali per panggilan.
+                per_tag.setdefault(tuple(tg), []).append(k_tujuan)
         disalin += 1
         byte += akhir.stat().st_size
         if label:
@@ -1104,12 +1130,16 @@ def salin_gambar_ke_projek(tujuan: Path, gambar, batch: str = "", *,
     impor.catat_maju(kunci, tahap="pindai", berkas=disalin, bytes=byte)
     if kunci_baru and batch:
         tag.pasang(tujuan, kunci_baru, batch=batch)
+    tag_ikut = 0
+    for tg, kk in per_tag.items():
+        tag.pasang(tujuan, kk, tambah=list(tg))
+        tag_ikut += len(kk)
     lupakan_survei(tujuan)
     log.info("kirim gambar -> %r: %s disalin, %s sudah-ada, %s dilewati, "
-             "label %s ikut / %s lewat (batch %r)",
+             "label %s ikut / %s lewat, tag %s ikut (batch %r)",
              tujuan.name, f"{disalin:,}", f"{sudah_ada:,}", f"{dilewati:,}",
-             f"{label_ikut:,}", f"{label_lewat:,}", batch)
+             f"{label_ikut:,}", f"{label_lewat:,}", f"{tag_ikut:,}", batch)
     return {"tujuan": tujuan.name, "batch": batch, "disalin": disalin,
             "sudah_ada": sudah_ada, "dilewati": dilewati,
             "label": bool(label), "label_ikut": label_ikut,
-            "label_lewat": label_lewat}
+            "label_lewat": label_lewat, "tag_ikut": tag_ikut}

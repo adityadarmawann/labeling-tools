@@ -92,7 +92,12 @@ def main() -> int:
         print("  giliran langsung didapat")
     except OSError:
         print("  menunggu giliran — ada training lain yang memakai GPU")
-        latih.perbarui(ds, nomor, keadaan="antre")
+        # Keadaan "antre" sudah terlihat di layar sebagai lencana sendiri,
+        # tetapi tidak menyebut SEBAB antrenya. "Antre" yang tak berkesudahan
+        # tanpa alasan sama membingungkannya dengan bilah 0% yang diam.
+        latih.perbarui(ds, nomor, keadaan="antre",
+                       tahap="menunggu training lain selesai memakai GPU",
+                       terdengar=_sekarang())
         fcntl.flock(f, fcntl.LOCK_EX)            # menunggu sampai dapat
         print("  giliran didapat")
 
@@ -100,8 +105,13 @@ def main() -> int:
     # selama training, tak merebut VRAM. Penanda dilepas di blok finally.
     gpu_sinyal.tandai_latih()
     t0 = time.time()
+    # Babak sebelum epoch pertama: memuat model lalu menelusuri dan memeriksa
+    # seluruh label dataset. Pada versi puluhan ribu gambar itu beberapa menit
+    # tanpa satu pun angka -- bilah di kartu diam di 0% dan tak ada yang
+    # memberi tahu bahwa ia sedang bekerja. Dikosongkan di epoch pertama.
     latih.perbarui(ds, nomor, keadaan="jalan", mulai_pada=_sekarang(),
-                   pid=os.getpid())
+                   pid=os.getpid(), terdengar=_sekarang(),
+                   tahap="memuat model dan memeriksa label dataset")
     try:
         os.environ.setdefault("YOLO_VERBOSE", "False")
         from ultralytics import YOLO
@@ -169,7 +179,20 @@ def main() -> int:
             except Exception:                           # noqa: BLE001
                 pass
 
+        def _tahap_bersih(_trainer):
+            """Epoch pertama selesai: kalimat tahap tak diperlukan lagi.
+
+            Dipasang sebagai callback terpisah, bukan disisipkan ke
+            _lapor_epoch, supaya satu-satunya tugasnya terbaca dari namanya
+            dan kegagalan di salah satunya tak menyeret yang lain."""
+            try:
+                if (latih.baca(ds, nomor) or {}).get("tahap"):
+                    latih.perbarui(ds, nomor, tahap="", terdengar=_sekarang())
+            except Exception:                           # noqa: BLE001
+                pass
+
         model.add_callback("on_fit_epoch_end", _lapor_epoch)
+        model.add_callback("on_fit_epoch_end", _tahap_bersih)
         if isi["tugas"] == "pose":
             # Augmentasi aman-pose. flip VERTIKAL tak pernah aman untuk keypoint
             # (tak ada padanan flip_idx vertikal) -> DIPAKSA mati. PRESET_V14

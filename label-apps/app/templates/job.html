@@ -74,6 +74,7 @@
         saringan yang tertinggal di sini berarti memilih tab atau pindah
         halaman diam-diam membuang tag yang sedang dipakai. -#}
     {%- for g in tag_pilih %}&tg={{ g | urlquote }}{% endfor -%}
+    {%- for g in flag_pilih %}&fl={{ g | urlquote }}{% endfor -%}
     {%- if batch_pilih %}&bt={{ batch_pilih | urlquote }}{% endif -%}
     {%- if h and h > 1 %}&hal={{ h }}{% endif -%}
     {%- endmacro -%}
@@ -99,6 +100,7 @@
         urutan: saringan yang tertinggal di sini membuat kanvas menyusuri
         daftar yang lebih besar daripada yang ada di layar. -#}
     {%- for g in tag_pilih %}&tg={{ g | urlquote }}{% endfor -%}
+    {%- for g in flag_pilih %}&fl={{ g | urlquote }}{% endfor -%}
     {%- if batch_pilih %}&bt={{ batch_pilih | urlquote }}{% endif -%}
     {%- endmacro -%}
 
@@ -120,6 +122,7 @@
     {%- if 'q' not in kecuali and cari %}<input type="hidden" name="q" value="{{ cari }}">{% endif -%}
     {%- if 's' not in kecuali and urut and urut != 'nama' %}<input type="hidden" name="s" value="{{ urut }}">{% endif -%}
     {%- if 'g' not in kecuali %}{% for g in tag_pilih %}<input type="hidden" name="tg" value="{{ g }}">{% endfor %}{% endif -%}
+    {%- if 'g' not in kecuali %}{% for g in flag_pilih %}<input type="hidden" name="fl" value="{{ g }}">{% endfor %}{% endif -%}
     {%- if 'g' not in kecuali and batch_pilih %}<input type="hidden" name="bt" value="{{ batch_pilih }}">{% endif -%}
     {%- if 'p' not in kecuali and per != per_bawaan %}<input type="hidden" name="per" value="{{ per }}">{% endif -%}
     {%- endmacro -%}
@@ -251,17 +254,19 @@
             Muncul hanya kalau ada yang pernah ditandai di job ini. Dropdown
             kosong yang selalu ada cuma menambah satu hal untuk dibuka lalu
             ditutup lagi. -#}
-        {%- if tag_hitung or batch_hitung %}
+        {%- if tag_hitung or flag_hitung or batch_hitung %}
         {#- TANPA `menu-kiri`: tombol ini yang paling kanan di baris saringan,
             dan membuka menu ke KANAN dari situ membuatnya terpotong tepi
             jendela. Rata kanan menjaganya tetap utuh di layar sempit. -#}
         <span class="menu" id="jb-menu-tag">
-          <button class="chip"{% if tag_pilih or batch_pilih %} data-on{% endif %}
+          <button class="chip"{% if tag_pilih or flag_pilih or batch_pilih %} data-on{% endif %}
                   type="button" id="jb-tag-tombol"
                   aria-haspopup="true" aria-expanded="false">
             {%- if batch_pilih %}{{ batch_pilih }}
-            {%- elif tag_pilih | length == 1 %}{{ tag_pilih[0] }}
-            {%- elif tag_pilih %}{{ tag_pilih | length }} tag
+            {%- elif (tag_pilih | length) + (flag_pilih | length) == 1
+            %}{{ (tag_pilih + flag_pilih)[0] }}
+            {%- elif tag_pilih or flag_pilih
+            %}{{ (tag_pilih | length) + (flag_pilih | length) }} penanda
             {%- else %}Tag{% endif %} &#9662;</button>
           <form class="menu-isi" method="get" action="/tugas/{{ tid }}" id="jb-tag-form">
             {{ titipan('g') }}
@@ -275,6 +280,21 @@
               {%- endfor %}
             </div>
             {% endif %}
+            {#- Flag: dipasang dari KANVAS, bukan dari kisi, dan tinggal di
+                berkas anotasi gambarnya. Disatukan di menu ini karena ia
+                sama-sama penanda per gambar. -#}
+            {% if flag_hitung %}
+            <span class="menu-pisah"></span>
+            <span class="menu-judul">Punya salah satu flag</span>
+            <div class="kelas-daftar">
+              {%- for nama, n in flag_hitung.items() %}
+              <label class="kelas-baris">
+                <input type="checkbox" name="fl" value="{{ nama }}"{% if nama in flag_pilih %} checked{% endif %}>
+                <span class="cb"></span><span>{{ nama }}</span><b>{{ n }}</b></label>
+              {%- endfor %}
+            </div>
+            {% endif %}
+
             {% if batch_hitung %}
             <span class="menu-pisah"></span>
             <span class="menu-judul">Dari unggahan</span>
@@ -290,7 +310,7 @@
             </div>
             {% endif %}
             <span class="kelas-aksi">
-              {%- if tag_pilih or batch_pilih %}
+              {%- if tag_pilih or flag_pilih or batch_pilih %}
               <a class="chip" href="/tugas/{{ tid }}?ds={{ pr.ds | urlquote }}{% if saring != 'semua' %}&saring={{ saring }}{% endif %}{% if dsf != 'semua' %}&dsf={{ dsf }}{% endif %}{% for k in kelas_aktif %}&c={{ k | urlquote }}{% endfor %}{% if latar_aktif %}&bg=1{% endif %}{% if cari %}&q={{ cari | urlquote }}{% endif %}{% if urut != 'nama' %}&s={{ urut }}{% endif %}{% if per != per_bawaan %}&per={{ per }}{% endif %}">Bersihkan</a>
               {%- endif %}
               <button class="chip aksi" type="submit">Terapkan</button>

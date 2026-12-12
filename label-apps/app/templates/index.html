@@ -10,7 +10,7 @@
 {# Setiap tautan saringan membawa urutan dan pencarian yang sedang aktif.
    Tanpa itu, mengklik satu chip diam-diam mengembalikan urutan ke bawaan —
    dan orang menyangka daftarnya yang berubah, bukan urutannya. #}
-{% macro tautan(val_dsf=none, val_f=none, val_c=none, val_s=none, val_q=none, val_x=none, val_m=none, val_tg=none, val_bt=none, val_sp=none, val_tu=none, val_hal=none) -%}
+{% macro tautan(val_dsf=none, val_f=none, val_c=none, val_s=none, val_q=none, val_x=none, val_m=none, val_tg=none, val_fl=none, val_bt=none, val_sp=none, val_tu=none, val_hal=none) -%}
 {%- set ff = val_f if val_f is not none else flt -%}
 {%- set dd = val_dsf if val_dsf is not none else dsf -%}
 {%- set cc = val_c if val_c is not none else kelas -%}
@@ -20,6 +20,7 @@
 {%- set xx = val_x if val_x is not none else tanpa -%}
 {%- set mm = val_m if val_m is not none else mode -%}
 {%- set gg = val_tg if val_tg is not none else tag_pilih -%}
+{%- set ll = val_fl if val_fl is not none else flag_pilih -%}
 {%- set bb = val_bt if val_bt is not none else batch_pilih -%}
 {%- set pp = val_sp if val_sp is not none else split_pilih -%}
 {%- set uu = val_tu if val_tu is not none else turunan_pilih -%}
@@ -29,6 +30,7 @@
 {%- if ss and ss != 'nama' %}&s={{ ss }}{% endif %}
 {%- if qq %}&q={{ qq | urlquote }}{% endif %}
 {%- for g in gg %}&tg={{ g | urlquote }}{% endfor %}
+{%- for g in ll %}&fl={{ g | urlquote }}{% endfor %}
 {%- if bb %}&bt={{ bb | urlquote }}{% endif %}
 {%- for k in pp %}&sp={{ k | urlquote }}{% endfor %}
 {%- for k in uu %}&tu={{ k }}{% endfor %}
@@ -64,6 +66,7 @@
 {%- if urut and urut != 'nama' %}&s={{ urut }}{% endif -%}
 {%- if cari %}&q={{ cari | urlquote }}{% endif -%}
 {%- for g in tag_pilih %}&tg={{ g | urlquote }}{% endfor -%}
+{%- for g in flag_pilih %}&fl={{ g | urlquote }}{% endfor -%}
 {%- if batch_pilih %}&bt={{ batch_pilih | urlquote }}{% endif -%}
 {%- for k in split_pilih %}&sp={{ k | urlquote }}{% endfor -%}
 {%- for k in turunan_pilih %}&tu={{ k }}{% endfor -%}
@@ -82,6 +85,7 @@
 {%- if 'x' not in kecuali %}{% for k in tanpa %}<input type="hidden" name="x" value="{{ k }}">{% endfor %}{% endif -%}
 {%- if 'm' not in kecuali and mode != 'atau' %}<input type="hidden" name="m" value="{{ mode }}">{% endif -%}
 {%- if 'g' not in kecuali %}{% for g in tag_pilih %}<input type="hidden" name="tg" value="{{ g }}">{% endfor %}{% endif -%}
+{%- if 'g' not in kecuali %}{% for g in flag_pilih %}<input type="hidden" name="fl" value="{{ g }}">{% endfor %}{% endif -%}
 {%- if 'b' not in kecuali and batch_pilih %}<input type="hidden" name="bt" value="{{ batch_pilih }}">{% endif -%}
 {#- Split dan asal gambar punya hurufnya sendiri ('n', dari "bagian"), BUKAN
     menumpang huruf 'b' milik unggahan: menu Tag membuang 'b' supaya bisa
@@ -366,13 +370,15 @@
 
     {#- Muncul hanya kalau ada yang pernah ditandai. Dropdown kosong yang
         selalu ada cuma menambah satu hal untuk dibuka lalu ditutup lagi. -#}
-    {%- if tag_hitung.tag or tag_hitung.batch %}
+    {%- if tag_hitung.tag or tag_hitung.flag or tag_hitung.batch %}
     <span class="menu menu-kiri" id="menu-tag">
       <button class="chip" id="tag-tombol"
-              {%- if tag_pilih or batch_pilih %} data-on{% endif %}>
+              {%- if tag_pilih or flag_pilih or batch_pilih %} data-on{% endif %}>
         {%- if batch_pilih %}{{ batch_pilih }}
-        {%- elif tag_pilih | length == 1 %}{{ tag_pilih[0] }}
-        {%- elif tag_pilih %}{{ tag_pilih | length }} tag
+        {%- elif (tag_pilih | length) + (flag_pilih | length) == 1
+        %}{{ (tag_pilih + flag_pilih)[0] }}
+        {%- elif tag_pilih or flag_pilih
+        %}{{ (tag_pilih | length) + (flag_pilih | length) }} penanda
         {%- else %}Tag{% endif %} <i class="kd-caret" aria-hidden="true">&#9662;</i></button>
       <span class="menu-isi" id="tag-isi">
         <form method="get" action="/">
@@ -388,6 +394,24 @@
             <label class="kelas-baris">
               <input type="checkbox" name="tg" value="{{ nama }}"
                      {% if nama in tag_pilih %}checked{% endif %}>
+              <span class="cb"></span><span class="kelas-nama">{{ nama }}</span>
+              <span class="kelas-n">{{ n }}</span></label>
+            {%- endfor %}
+          </div>
+          {% endif %}
+
+          {#- FLAG, bagian ketiga di menu yang sama. Tag dan flag sama-sama
+              penanda per GAMBAR, jadi mencarinya di dua tombol berbeda cuma
+              menambah satu tempat untuk dilewatkan. Bedanya tetap disebut di
+              judulnya: tag dipasang dari kisi, flag dari kanvas. -#}
+          {% if tag_hitung.flag %}
+          <span class="menu-pisah"></span>
+          <span class="menu-judul">Punya salah satu flag</span>
+          <div class="kelas-daftar">
+            {%- for nama, n in tag_hitung.flag.items() %}
+            <label class="kelas-baris">
+              <input type="checkbox" name="fl" value="{{ nama }}"
+                     {% if nama in flag_pilih %}checked{% endif %}>
               <span class="cb"></span><span class="kelas-nama">{{ nama }}</span>
               <span class="kelas-n">{{ n }}</span></label>
             {%- endfor %}
@@ -414,7 +438,7 @@
 
           <div class="menu-kaki">
             <button class="chip aksi" type="submit">Terapkan</button>
-            <a class="chip" href="{{ tautan(val_tg=[], val_bt='') }}">Bersihkan</a>
+            <a class="chip" href="{{ tautan(val_tg=[], val_fl=[], val_bt='') }}">Bersihkan</a>
           </div>
         </form>
       </span>

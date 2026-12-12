@@ -83,7 +83,12 @@ async def set_source(request: Request, path: str = "",
     # gagal saat diklik dengan "tidak ada gambar terbaca" — padahal projek itulah
     # yang mau diisi dataset.
     riwayat.catat(settings, sess.user, d.resolve(), "buka")
-    return {"ok": True, "dir": str(d.resolve()), "n": n}
+    # `nama` ikut dijawab, dan itu bukan kerapian. Pemanggilnya berpindah
+    # halaman sesudah ini, dan halaman yang dituju harus membawa ?ds= supaya
+    # TAB ITU punya projeknya sendiri. Tanpa nama di sini, satu-satunya yang
+    # dipegang peramban adalah path server, yang bukan bentuk yang dipakai
+    # ?ds=. Lihat catatan panjang di app.js (setsrc).
+    return {"ok": True, "dir": str(d.resolve()), "nama": d.resolve().name, "n": n}
 
 
 @router.post("/lupakan-path")
@@ -133,7 +138,7 @@ async def pick_dir(request: Request,
     # memindai ulang 12 detik. Perubahan yang datang sesudahnya tetap
     # disusulkan segarkan()/periksa_disk() saat halamannya dirender.
     n = len(await asyncio.to_thread(sess.load, d, True))
-    return {"ok": True, "dir": str(d), "n": n}
+    return {"ok": True, "dir": str(d), "nama": Path(d).name, "n": n}
 
 
 def _rencana(sess, belah: str):

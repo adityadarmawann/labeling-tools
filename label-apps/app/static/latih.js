@@ -758,6 +758,60 @@
      Persen yang jadi angka besar, bukan mAP: selagi berjalan yang ditanyakan
      orang "masih lama atau tidak", bukan "sudah sebagus apa". mAP-nya tetap
      ada di deretan pendukung. */
+  /* Baris TAHAP: apa yang sedang dikerjakan sebelum epoch pertama ada.
+   *
+   * Backend server punya babak panjang yang tak menghasilkan satu pun angka:
+   * mengirim dataset puluhan ribu gambar, lalu menunggu giliran GPU remote
+   * yang bisa dipegang training lain berjam-jam. Tanpa baris ini kartunya
+   * menunjukkan "jalan" dengan bilah 0% yang tak bergerak, dan dari layar itu
+   * tak bisa dibedakan dari training yang putus.
+   *
+   * "Terakhir terdengar" disebut hanya kalau SUDAH LAMA diam. Menyebutkannya
+   * terus-menerus membuat angka yang sehat tampak seperti peringatan; yang
+   * perlu diketahui orang justru saat denyutnya BERHENTI, sebab itulah beda
+   * antara sedang bekerja dan sudah putus.
+   */
+  const _umurDetik = (iso) => {
+    if (!iso) return null;
+    const t = Date.parse(iso.replace(' ', 'T'));
+    if (Number.isNaN(t)) return null;
+    return Math.max(0, (Date.now() - t) / 1000);
+  };
+
+  function barisTahap(t) {
+    if (!['antre', 'jalan'].includes(t.keadaan)) return '';
+    const umur = _umurDetik(t.terdengar);
+    /* Diam baru BERARTI selama belum ada satu pun epoch. Begitu epoch
+     * mengalir, pencacah epoch itulah tanda hidupnya, dan denyut yang menua
+     * di antara dua epoch panjang bukan kabar buruk -- menyebutnya "terakhir
+     * terdengar dua jam lalu" pada training yang sehat justru membuat orang
+     * membatalkan pekerjaan yang baik-baik saja. */
+    const diam = !t.epoch && umur != null && umur > 180;   // 9 poll terlewat
+    if (!t.tahap && !diam) return '';
+    const teks = t.tahap || 'menunggu kabar dari backend';
+    return `<p class="tr-tahap${diam ? ' tr-tahap-diam' : ''}">
+      ${esc(teks)}${diam ? ` · terakhir terdengar ${durasi(umur)} lalu` : ''}</p>`;
+  }
+
+  /* Kapan "Sambungkan lagi" pantas ditawarkan.
+   *
+   * Backend server menjalankan training di GPU mesin lain; yang ada di sini
+   * cuma penarik yang menyalin hasil tiap 20 detik. Kalau penarik itu mati
+   * sementara trainingnya jalan terus di sana, runnya tertulis "hilang" --
+   * dan satu-satunya petunjuk bahwa pekerjaannya belum lenyap adalah
+   * `remote_run` yang masih terisi: ia memang sengaja TIDAK dikosongkan
+   * kecuali runnya berakhir bersih.
+   *
+   * Tidak ditawarkan untuk yang masih berjalan: menjalankan penarik kedua
+   * untuk run yang sama membuat dua proses menyalin ke folder yang sama.
+   */
+  function bisaSambungServer(t) {
+    if (!bolehKelola || t.backend !== 'server') return false;
+    if (['antre', 'jalan'].includes(t.keadaan)) return false;
+    const rr = t.remote_run || {};
+    return Boolean(rr.dir && rr.host);
+  }
+
   function kartuJalan(t) {
     // Bilah kemajuan punya tiga keadaan:
     //  - epoch >= 2 berjalan  -> persen DI DALAM epoch itu (akurat, dari durasi
@@ -784,8 +838,9 @@
         <span class="tr-k-meta">L${t.nomor}<i>dari</i>v${t.versi}<i>oleh</i>${esc(t.oleh || '?')}</span>
       </header>
       ${barisKaggle(t)}
+      ${barisTahap(t)}
 
-      <div class="tr-bar${ep1 ? ' tr-bar-kerja' : ''}" role="progressbar"
+      <div class="tr-bar${ep1 || t.tahap ? ' tr-bar-kerja' : ''}" role="progressbar"
            aria-valuenow="${ep1 ? '' : pj.toFixed(0)}"
            aria-valuemin="0" aria-valuemax="100"><i style="width:${ep1 ? 100 : pj}%"></i></div>
 
@@ -877,6 +932,10 @@
           <button class="chip chip-utama" type="button" data-sambung="${t.nomor}"
             title="Coba lagi sekarang: lanjutkan dari epoch terakhir di Kaggle">
             Lanjutkan di Kaggle</button>` : ''}
+        ${bisaSambungServer(t) ? `
+          <button class="chip chip-utama" type="button" data-sambungserver="${t.nomor}"
+            title="Training ini mungkin MASIH berjalan di ${esc((t.remote_run || {}).host || 'server')}. Mulai mendengarkan lagi tanpa melatih ulang.">
+            Sambungkan lagi</button>` : ''}
         ${t.punya_bobot && bolehKelola ? `<button class="chip" type="button"
             data-uji="${t.nomor}">Uji produksi</button>` : ''}
         ${(bolehKelola && ((rf || mr) ? ckpt : t.punya_bobot)) ? `<button class="chip" type="button"
@@ -1023,6 +1082,16 @@
     });
     document.querySelectorAll('[data-sambung]').forEach((b) => {
       b.onclick = () => bukaPilihAkun(b);
+    });
+    document.querySelectorAll('[data-sambungserver]').forEach((b) => {
+      b.onclick = async () => {
+        b.disabled = true;
+        const j = await ambil(
+          `/api/latih/sambung-server?nomor=${b.dataset.sambungserver}`,
+          { method: 'POST' });
+        if (!j.ok) { b.disabled = false; alert(j.error || 'gagal menyambung'); return; }
+        muatDaftar();
+      };
     });
     document.querySelectorAll('[data-hapus]').forEach((b) => {
       b.onclick = async () => {

@@ -186,7 +186,7 @@ def bentuk_untuk_kanvas(it: dict, mentah: dict) -> list[dict]:
 
 
 def _kunci_nav(job, saring, dsf, kelas, latar, cari="", urut="nama",
-               tag=(), batch=""):
+               tag=(), batch="", flag=()):
     """Kunci konteks navigasi: job + semua filter yang membentuk subsetnya.
 
     SEMUANYA ikut, dan tiap kali satu tertinggal akibatnya sama: snapshot basi
@@ -197,7 +197,8 @@ def _kunci_nav(job, saring, dsf, kelas, latar, cari="", urut="nama",
     return (job or "", saring, dsf,
             tuple(sorted(str(k) for k in (kelas or ()))), bool(latar),
             str(cari or ""), str(urut or "nama"),
-            tuple(sorted(str(t) for t in (tag or ()))), str(batch or ""))
+            tuple(sorted(str(t) for t in (tag or ()))), str(batch or ""),
+            tuple(sorted(str(t) for t in (flag or ()))))
 
 
 
@@ -223,7 +224,7 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
          dsf: str = "semua", kelas=(), latar: bool = False, uploads_root=None,
          bekukan: bool = False, kisi: dict | None = None,
          cari: str = "", urut: str = "nama", perlu_daftar: bool = True,
-         tag=(), batch: str = ""):
+         tag=(), batch: str = "", flag=()):
     """(prev_it, next_it, posisi, daftar) untuk panah kiri/kanan kanvas.
 
     Kalau `job` diberi, navigasi dibatasi ke subset penugasan itu yang cocok
@@ -247,7 +248,7 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
     """
     if job and sess.src is not None:
         kunci = _kunci_nav(job, saring, dsf, kelas, latar, cari, urut,
-                           tag, batch)
+                           tag, batch, flag)
         beku = sess.nav_ambil(kunci)
         if bekukan or beku is None:
             with sess.lock:
@@ -257,7 +258,7 @@ def _nav(sess: Session, it: dict, *, job: str = "", saring: str = "semua",
                 daftar0 = tugas.gambar_konteks_job(
                     items, data, sess.src, job, saring=saring, dsf=dsf,
                     kelas=list(kelas), latar=latar, cari=cari, urut=urut,
-                    tag=list(tag), batch=batch)
+                    tag=list(tag), batch=batch, flag=list(flag))
             except OSError:
                 daftar0 = None
             if daftar0 is not None:
@@ -399,7 +400,7 @@ async def halaman(request: Request, path: str = "",
         sess, it, job=job, saring=saring, dsf=dsf, kelas=c, latar=bool(bg),
         uploads_root=settings.uploads_root, bekukan=True,
         cari=q, urut=s, kisi=lingkup,
-        tag=lingkup["tag"], batch=lingkup["batch"])
+        tag=lingkup["tag"], batch=lingkup["batch"], flag=lingkup["flag"])
     # `split` ikut dikirim: pada ekspor Roboflow, nama berkas yang sama bisa
     # muncul di train/valid/test sebagai baris yang tampak kembar, dan tanpa
     # penandanya orang tidak tahu mana yang sedang dibuka.
@@ -525,7 +526,7 @@ async def label_data(request: Request, path: str = "", job: str = "",
         sess, it, job=job, saring=saring, dsf=dsf, kelas=c, latar=bool(bg),
         uploads_root=settings.uploads_root, cari=q, urut=s,
         kisi=lingkup, perlu_daftar=False,
-        tag=lingkup["tag"], batch=lingkup["batch"])
+        tag=lingkup["tag"], batch=lingkup["batch"], flag=lingkup["flag"])
     tolak = tugas.tolak_tulis(sess.src, sess.user, it["img"]) if sess.src else ""
     return {
         "ok": True,
@@ -897,13 +898,15 @@ async def api_simpan(request: Request, sess: Session = Depends(current_session_a
             if it.get("yolo"):
                 sh = scanner.read_yolo(it["labels"], it["W"], it["H"], sess.names,
                                        kpt=sess.kpt_sesi())
-                scanner._gabung_cadangan(it["img"], sh)
+                _, fl = scanner._gabung_cadangan(it["img"], sh)
                 it["shapes"] = sh
                 it["issues"] = scanner.inspect(sh, it["W"], it["H"], True)
+                it["flag"] = fl
             else:
-                sh, W, H, _ = scanner.read_json(jp)
+                sh, W, H, _, fl = scanner.read_json(jp)
                 it["shapes"] = sh
                 it["issues"] = scanner.inspect(sh, W or it["W"], H or it["H"], True)
+                it["flag"] = fl
         except Exception:
             it["issues"] = ["berkas anotasi rusak"]
         sess.drop_thumbs_for(it)

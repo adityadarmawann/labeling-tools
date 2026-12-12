@@ -19,13 +19,14 @@ from tests.test_data import PW_PAUL
 from app.services import konteks_kisi as K
 
 
-def _fakta(sev="ok", kelas=None, objek=None, dicek=False, tag=(), batch="",
-           split="", turunan="asli", nama="a.jpg", aku=False, issues=()):
+def _fakta(sev="ok", kelas=None, objek=None, dicek=False, tag=(), flag=(),
+           batch="", split="", turunan="asli", nama="a.jpg", aku=False,
+           issues=()):
     objek = objek or {k: 1 for k in (kelas or [])}
     return {"it": {"issues": list(issues), "shapes": [1] if objek else []},
             "sev": sev, "kelas": set(objek), "objek": objek,
             "n_obj": sum(objek.values()), "dicek": dicek, "aku": aku,
-            "tag": set(tag), "batch": batch, "split": split,
+            "tag": set(tag), "flag": set(flag), "batch": batch, "split": split,
             "turunan": turunan, "nama": nama}
 
 
