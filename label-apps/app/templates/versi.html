@@ -5,12 +5,6 @@
 <header>
   <div class="top">
     <h1>{{ nama_app() }}</h1>
-    {#- Ekspor tinggal di sini, bukan di grid. Yang diunduh adalah pembagian
-        train/valid/test, dan halaman inilah yang mengurus pembagian itu —
-        di grid ia berdiri di antara saringan tampilan, seolah yang terunduh
-        mengikuti saringan yang sedang aktif. Padahal tidak: /ekspor selalu
-        memakai seluruh isi dataset. -#}
-    {% set ekspor_kiri = true %}{% include "_ekspor.html" %}
     {% include "_header.html" %}
   </div>
 </header>
@@ -20,10 +14,24 @@
 <div class="sisi-isi" id="vs-isi" data-ds="{{ pr.ds }}"
      data-kelas-warna='{{ (kelas_warna or {}) | tojson }}'>
 
-  {% if boleh_kelola %}
+  {#- Ekspor berdiri DI DALAM halaman, bersama tombol projek lainnya, bukan
+      di bar atas aplikasi di sebelah logo.
+
+      Di sebelah logo ia terbaca sebagai aksi APLIKASI, dan orang yang
+      membukanya tidak punya petunjuk apa pun tentang apa yang akan terunduh.
+      Di sini ia berdiri di baris yang sama dengan "Buat versi baru", di atas
+      daftar versi projek ini, jadi lingkupnya terbaca dari tempatnya.
+
+      Dirender untuk SEMUA yang bisa membuka projek, bukan cuma pemilik:
+      /ekspor sendiri hanya menuntut sesi, dan mengurungnya di blok pemilik
+      akan diam-diam mencabut ekspor dari pelabel yang selama ini boleh. -#}
   <div class="vs-kepala">
+    {% include "_ekspor.html" %}
+    {% if boleh_kelola %}
     <button class="cta" type="button" id="vs-mulai">+ Buat versi baru</button>
+    {% endif %}
   </div>
+  {% if boleh_kelola %}
 
   {#- Wizard enam langkah. Seluruhnya di DOM sejak awal dan disembunyikan,
       bukan dibangun dari JS: dengan begitu tiap langkah bisa dibuka ulang
