@@ -378,6 +378,16 @@ def test_lama_tak_bilang_nol_jam():
     assert latih_server._lama(3) == "3 detik"
 
 
-def test_batas_jam_ada():
-    """Tanpa batas jam dinding, run bisa menggantung "jalan" selamanya."""
-    assert latih_server.BATAS_JAM >= 24
+def test_penjaga_run_macet_ada():
+    """Run yang menggantung harus tetap bisa dikenali, TANPA batas jam dinding.
+
+    Uji ini dulu menuntut BATAS_JAM >= 24. Tuntutan itu salah: batas jam
+    dinding memutus penarik hasil run yang SEHAT hanya karena datanya banyak
+    (coca-cola v2 butuh 38 hari, dan batas 72 jam memotongnya di epoch 31).
+    Yang benar-benar dicari uji ini adalah ADANYA penjaga, dan penjaganya
+    sekarang batas DIAM: log remote tak bertambah dan tak ada epoch baru.
+    Batas jam dinding tetap tersedia lewat env, hanya tidak lagi menyala
+    sendiri.
+    """
+    assert latih_server.BATAS_DIAM_JAM >= 1, "tak ada penjaga run macet"
+    assert latih_server.BATAS_JAM == 0, "batas jam dinding menyala sendiri"
