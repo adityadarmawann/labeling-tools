@@ -4409,3 +4409,11 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
 .ug-hp-url{word-break:break-all;font-size:13px}
 .ug-hp-catatan{margin:2px 0 6px}
 .ug-hp-info .chip{align-self:flex-start}
+
+/* Versi yang berkas hasilnya tidak lengkap (mis. pembuatannya terputus).
+   Nadanya peringatan, bukan galat: pembagian splitnya tetap sah dan tetap
+   ditampilkan di bawahnya. */
+.vs-rusak{margin:12px 0;padding:10px 12px;border-radius:8px;
+  border:1px solid var(--line2);border-left:3px solid var(--awas,#f9a825);
+  background:var(--sunk);font-size:13px;line-height:1.5}
+.vs-rusak b{display:block;margin-bottom:2px}

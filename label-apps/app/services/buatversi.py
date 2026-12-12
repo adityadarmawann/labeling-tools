@@ -82,6 +82,30 @@ def bersihkan_maju(kunci: str) -> None:
         _maju.pop(kunci, None)
 
 
+def mulai_sekali(kunci: str) -> bool:
+    """Tandai akun ini mulai membangun versi, kalau belum ada yang berjalan.
+
+    Memeriksa dan menandai dalam SATU langkah berkunci. Penjaga yang memeriksa
+    dulu lalu menandai 30 detik kemudian -- sesudah memuat bahan, membelah, dan
+    menghitung ringkasan -- tidak menjaga apa pun: enam klik yang datang dalam
+    rentang itu lolos semua, karena saat masing-masing memeriksa, belum ada yang
+    sempat menandai. Itu yang terjadi pada versi v1 projek coca-cola: tiga
+    pekerjaan berjalan serentak ke folder yang sama dan saling menghapus
+    hasilnya.
+
+    False artinya sudah ada yang berjalan untuk akun ini, jadi permintaannya
+    ditolak seketika. Keadaan lama (selesai/galat dari pembuatan sebelumnya)
+    ditimpa, bukan disatukan: sisa `selesai=True` membuat panel kemajuan
+    melaporkan pekerjaan baru sebagai sudah beres.
+    """
+    with _kunci:
+        if (_maju.get(kunci) or {}).get("jalan"):
+            return False
+        _maju[kunci] = {"jalan": True, "persen": 0.0,
+                        "fase_nama": "Menyiapkan", "saat": time.time()}
+        return True
+
+
 # ------------------------------------------- batas pekerjaan yang serentak
 #
 # KENAPA ADA. Penjaga di rute /api/versi/mulai hanya menolak pembuatan versi
@@ -219,6 +243,69 @@ def ukuran_versi(ds: Path, nomor: int) -> int:
 
 def buang_hasil(ds: Path, nomor: int) -> None:
     shutil.rmtree(dir_versi(ds, nomor), ignore_errors=True)
+
+
+# ------------------------------------------------- memesan nomor versi
+#
+# KENAPA PERLU DIPESAN
+#
+# `versi.nomor_berikut` membaca .versi/v*.json, dan vN.json baru ditulis
+# SESUDAH pekerjaannya selesai -- setengah jam kemudian pada dataset puluhan
+# ribu gambar. Selama setengah jam itu nomor yang sama masih tampak kosong,
+# jadi dua pekerjaan yang dimulai berdekatan sama-sama mendapat nomor 1 dan
+# sama-sama menulis ke .versi/v1. Lebih buruk lagi, tiap pekerjaan membuka
+# `jalankan` dengan buang_hasil: yang belakangan menghapus hasil yang sedang
+# ditulis yang terdahulu.
+#
+# Terbukti di projek coca-cola: tiga pekerjaan selesai dalam 4 detik, folder
+# v1 kehilangan data.yaml, dan jumlah gambar train (37.749) tidak cocok dengan
+# jumlah labelnya (37.771) -- sisa dari penghapusan di tengah penulisan. Tanpa
+# data.yaml, halaman Training tidak menganggap versinya siap dan panel detail
+# tidak punya contoh gambar untuk ditampilkan.
+#
+# Pemesanan menutupnya: nomornya dipilih DAN foldernya dibuat dalam satu
+# langkah yang tak bisa disela. mkdir(exist_ok=False) bersifat atomik di
+# berkas, jadi penjagaannya tetap berlaku walau nanti servernya dijalankan
+# dengan lebih dari satu proses.
+_kunci_pesan = threading.Lock()
+_dipesan: set[tuple[str, int]] = set()
+
+
+def pesan_nomor(ds: Path, mulai: int) -> int:
+    """Pesan nomor versi yang belum terpakai dan kunci foldernya sekaligus.
+
+    `mulai` biasanya versi.nomor_berikut(ds). Kalau nomor itu sudah dipesan
+    pekerjaan lain yang masih berjalan, nomor berikutnya yang dipakai -- bukan
+    menolak, karena dua orang yang membangun versi di projek yang sama pada
+    waktu yang sama memang boleh, asal masing-masing dapat nomornya sendiri.
+    """
+    ds = Path(ds)
+    with _kunci_pesan:
+        n = max(1, int(mulai or 1))
+        for _ in range(1000):
+            kunci = (str(ds), n)
+            if kunci in _dipesan or (ds / ".versi" / f"v{n}.json").exists():
+                n += 1
+                continue
+            d = dir_versi(ds, n)
+            # Folder tanpa vN.json berarti sisa pekerjaan yang mati (server
+            # direstart di tengah jalan). Boleh dipakai ulang; kalau tidak,
+            # nomornya hangus selamanya dan sampahnya menetap di disk.
+            shutil.rmtree(d, ignore_errors=True)
+            try:
+                d.mkdir(parents=True, exist_ok=False)
+            except FileExistsError:
+                n += 1
+                continue
+            _dipesan.add(kunci)
+            return n
+    raise RuntimeError("tidak ada nomor versi yang bisa dipesan")
+
+
+def lepas_nomor(ds: Path, nomor: int) -> None:
+    """Lepaskan pesanan. Wajib dipanggil pada SEMUA jalan keluar pekerjaan."""
+    with _kunci_pesan:
+        _dipesan.discard((str(Path(ds)), nomor))
 
 
 def _tulis(dirv: Path, split: str, nama: str, img, label, segmentasi: bool) -> None:
@@ -381,9 +468,14 @@ class Pekerjaan:
     def __init__(self, ds: Path, nomor: int, items: list[dict], names: dict,
                  resep: dict, peta_split: dict, *, kunci: str, seed: int = 42,
                  batal=None, jenis: str = "", pemilik: str = "",
-                 skeleton: dict | None = None):
+                 skeleton: dict | None = None, dipesan: bool = False):
         self.ds = Path(ds)
         self.nomor = nomor
+        # dipesan=True berarti foldernya sudah dibuat pesan_nomor dan dijamin
+        # kosong serta hanya milik pekerjaan ini, jadi jalankan() TIDAK boleh
+        # menghapusnya lebih dulu. Bawaannya False supaya pemanggil lain (uji,
+        # skrip) tetap berperilaku seperti sebelumnya.
+        self.dipesan = bool(dipesan)
         self.items = items
         self.names = names or {}
         self.resep = resep or {}
@@ -1560,7 +1652,12 @@ class Pekerjaan:
 
     # ------------------------------------------------------------- jalankan
     def jalankan(self, catatan: str = "") -> dict:
-        buang_hasil(self.ds, self.nomor)
+        # Folder yang SUDAH dipesan tidak dihapus: menghapusnya di sini pernah
+        # jadi cara tiga pekerjaan serentak saling merusak hasil (lihat
+        # pesan_nomor). Yang belum dipesan tetap dibersihkan supaya pengulangan
+        # sesudah kegagalan tidak bercampur dengan sisa yang lama.
+        if not self.dipesan:
+            buang_hasil(self.ds, self.nomor)
         self.dirv.mkdir(parents=True, exist_ok=True)
         if self.pose:
             try:
@@ -1966,7 +2063,14 @@ def isi_versi(ds: Path, nomor: int, contoh: int = 12) -> dict:
     """
     d = dir_versi(ds, nomor)
     if not (d / "data.yaml").exists():
-        return {}
+        # Folder berisi tapi tanpa data.yaml = pembuatannya tidak sampai
+        # selesai (dulu: dua pekerjaan serentak saling menghapus, lihat
+        # pesan_nomor). Dibedakan dari versi lama yang memang tidak pernah
+        # punya berkas hasil: yang itu foldernya tidak ada sama sekali.
+        # Tanpa pembedaan ini, versi yang rusak tampil seperti versi normal,
+        # cuma tanpa contoh gambar -- dan halaman Training diam-diam tidak
+        # menawarkannya tanpa satu pun keterangan kenapa.
+        return {"rusak": True} if d.is_dir() and any(d.iterdir()) else {}
     jumlah = {}
     per_kelas: dict[str, int] = defaultdict(int)
     negatif = 0

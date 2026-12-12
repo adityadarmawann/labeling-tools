@@ -156,6 +156,17 @@
     const rs = ((resep.pra || {}).resize) || {};
     const punyaHasil = !!(isi.contoh && isi.contoh.length);
 
+    // Versi yang berkas hasilnya tidak lengkap. Disebut terang-terangan:
+    // tanpa data.yaml versi ini tidak bisa dipakai melatih, dan orang yang
+    // tidak diberi tahu akan mencarinya di halaman Training sampai menyerah.
+    const rusak = isi.rusak
+      ? `<div class="vs-rusak"><b>Hasil versi ini tidak lengkap.</b>
+           Berkas penyertanya (data.yaml) tidak ada, jadi versi ini tidak bisa
+           dipilih sebagai sumber di halaman Training dan contoh gambarnya tidak
+           bisa ditampilkan. Pembagian train/valid/test di bawah tetap tercatat.
+           Buat ulang versinya untuk memakainya.</div>`
+      : '';
+
     // Deretan contoh: hanya untuk versi yang benar-benar punya berkas hasil.
     // Versi lama cuma membekukan pembagian, jadi tidak ada gambar hasil untuk
     // ditunjukkan — dan deretan kosong yang selalu ada lebih membingungkan
@@ -228,6 +239,7 @@
           : 'Dibelah cepat berdasarkan nama berkas; isi gambarnya tidak diperiksa.'}</p>
       </div>
 
+      ${rusak}
       ${contoh}
       ${barisKelas}
 
@@ -1642,6 +1654,29 @@
   }
 
   el('wz-buat').onclick = async () => {
+    const tombol = el('wz-buat');
+    if (tombol.disabled) return;
+    // Panel kemajuan dibuka SEBELUM jawabannya ditunggu. /api/versi/mulai
+    // memuat seluruh bahan, membelah train/valid/test, dan menghitung
+    // ringkasannya sebelum menjawab: pada dataset puluhan ribu gambar itu
+    // 30-40 detik. Selama itu tombolnya dulu tetap hijau dan tidak bergerak,
+    // jadi orang menekannya berkali-kali -- dan setiap tekanan memulai satu
+    // pembuatan versi lagi ke nomor yang sama. Tombol yang langsung mati plus
+    // panel yang langsung muncul adalah separuh perbaikannya; separuh yang
+    // lain ada di sisi server (buatversi.mulai_sekali dan pesan_nomor).
+    tombol.disabled = true;
+    const siap = () => {
+      wz.querySelector('.wz-langkah').hidden = false;
+      el('wz-kerja').hidden = true;
+      tombol.disabled = false;
+    };
+    wz.querySelector('.wz-langkah').hidden = true;
+    el('wz-kerja').hidden = false;
+    el('wz-kerja-judul').textContent = 'Menyiapkan versi baru…';
+    el('wz-fill').style.width = '0%';
+    el('wz-persen').textContent = '0%';
+    el('wz-fase').textContent = 'Menyiapkan: memuat bahan dan membelah '
+      + 'train/valid/test. Pada dataset besar ini bisa sampai satu menit.';
     const c = encodeURIComponent(el('wz-catatan').value || '');
     const r = await fetch(
       `/api/versi/mulai?split=${encodeURIComponent(rasioTeks())}&catatan=${c}`
@@ -1649,9 +1684,8 @@
       { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ resep: kumpulkanResep() }) })
       .then((x) => x.json()).catch(() => null);
-    if (!r || !r.ok) { alert((r && r.error) || 'gagal memulai'); return; }
-    wz.querySelector('.wz-langkah').hidden = true;
-    el('wz-kerja').hidden = false;
+    if (!r || !r.ok) { siap(); alert((r && r.error) || 'gagal memulai'); return; }
+    el('wz-nama').value = 'v' + r.nomor;
     el('wz-kerja-judul').textContent = `Membuat v${r.nomor}…`;
     pantauKerja();
   };
@@ -1791,6 +1825,10 @@
       if (k.nomor) {
         el('wz-nama').value = 'v' + k.nomor;
         el('wz-kerja-judul').textContent = `Membuat v${k.nomor}…`;
+      } else {
+        // Nomornya baru dicatat sesudah persiapan beres, jadi halaman yang
+        // dibuka di tengah persiapan belum punya nomor untuk disebut.
+        el('wz-kerja-judul').textContent = 'Menyiapkan versi baru…';
       }
       pantauKerja();
     }
