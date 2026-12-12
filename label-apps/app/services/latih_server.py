@@ -34,9 +34,27 @@ POLL = 20          # detik antar-pengambilan hasil dari remote
 # dalam 5 detik, bukan mengantre. Kini menunggu lama supaya giliran kedua jalan
 # sendiri sesudah yang pertama kelar.
 TUNGGU_LOCK = 6 * 3600
-# Batas jam dinding satu run. Tanpa ini sebuah run bisa menggantung "jalan"
-# selamanya kalau remote berhenti tanpa jejak.
-BATAS_JAM = 72
+# Batas jam dinding satu run. BAWAANNYA TIDAK ADA (0).
+#
+# Dulu 72 jam, dengan alasan "tanpa ini sebuah run bisa menggantung jalan
+# selamanya kalau remote berhenti tanpa jejak". Alasan itu masuk akal, tapi
+# obatnya salah sasaran: jam dinding bukan ukuran macet, ia ukuran BESAR. Satu
+# training segmentasi coca-cola v2 (265.401 gambar, 16.543 batch per epoch,
+# 2 it/s di RTX 3060) perlu 2,3 jam per epoch; 400 epoch = 38 hari. Batas 72
+# jam akan memutuskan penariknya di sekitar epoch 31, pada run yang sehat dan
+# berjalan persis seperti seharusnya.
+#
+# "Berhenti tanpa jejak" sekarang ditangkap langsung oleh dua pemeriksaan yang
+# memang mengukur hal itu: `kill -0` atas PID remote, dan batas diam di bawah.
+# Pemeriksaan PID itu baru benar-benar jalan sejak _perintah_exit diperbaiki --
+# sebelumnya cabangnya tak pernah tercapai, jadi batas jam inilah satu-satunya
+# yang bekerja. Itu pula sebabnya ia dulu terasa perlu.
+BATAS_JAM = float(os.environ.get("LABELAPP_LATIH_BATAS_JAM") or 0)
+# Batas DIAM: log remote tidak bertambah DAN tidak ada epoch baru selama ini.
+# Ini yang benar-benar berarti "macet". Log training bertambah tiap beberapa
+# detik (bilah kemajuan per batch), jadi log yang diam berjam-jam adalah
+# tanda yang tegas, bukan tebakan dari lamanya run.
+BATAS_DIAM_JAM = float(os.environ.get("LABELAPP_LATIH_BATAS_DIAM_JAM") or 12)
 # Kode keluar khas wrapper remote (dipisah dari kode keluar Python 0/1).
 EXIT_LOCK = "99"   # flock habis waktu: GPU remote dipakai training lain
 EXIT_CD = "97"     # folder run remote tak bisa dibuka
@@ -348,6 +366,21 @@ def _skrip_rfdetr(coco_abs: str, model: str, par: dict, run_parent: str) -> str:
     return "CFG_JSON = " + repr(_json.dumps(cfg)) + "\n" + _RFDETR_BODY
 
 
+def _sidik_log(dl: Path) -> tuple[int, int] | None:
+    """(ukuran, mtime) salinan lokal log remote, atau None kalau belum ada.
+
+    Dipakai batas diam. Log training bertambah tiap beberapa detik selama
+    trainingnya hidup, jadi sidik yang tidak berubah berjam-jam adalah tanda
+    macet yang tegas -- tidak seperti lamanya run, yang pada dataset besar
+    hanya menandakan datanya banyak.
+    """
+    try:
+        st = (dl / "remote.log").stat()
+    except OSError:
+        return None
+    return (st.st_size, int(st.st_mtime))
+
+
 def _ekor_log_remote(dl: Path, baris: int = 25) -> str:
     """Ekor salinan LOKAL log remote (.latih/L<n>/remote.log). Salinan ini
     ditarik tiap poll, jadi sebab kegagalan tetap terbaca walau remote sudah
@@ -553,6 +586,10 @@ def main() -> int:
         ep_lama = -1
         exit_s = ""
         ssh_gagal = 0
+        # Sidik log remote + saat terakhir ada pergerakan, untuk batas diam.
+        sidik_log = None
+        ep_diam = -1
+        gerak_terakhir = time.time()
         # 30 x POLL(20s) = ~10 menit. Menyerah kini TIDAK merusak apa pun
         # (run dir remote dibiarkan), jadi toleransinya boleh longgar.
         MAKS_SSH_GAGAL = 30
@@ -585,7 +622,22 @@ def main() -> int:
             if ok and out != "":
                 exit_s = out                      # skrip remote menulis kode selesai
                 break
-            if time.time() - t0 > BATAS_JAM * 3600:
+            # Pergerakan = log remote bertambah ATAU epoch bertambah. Dicatat
+            # dulu, baru batasnya diuji, supaya poll yang bergerak tidak bisa
+            # terhitung diam.
+            sidik_baru = _sidik_log(dl)
+            if sidik_baru != sidik_log or n != ep_diam:
+                sidik_log, ep_diam = sidik_baru, n
+                gerak_terakhir = time.time()
+            diam = time.time() - gerak_terakhir
+            if BATAS_DIAM_JAM and diam > BATAS_DIAM_JAM * 3600:
+                bersihkan_remote = False
+                raise RuntimeError(
+                    f"log training di remote tidak bertambah selama "
+                    f"{int(diam // 3600)} jam dan tidak ada epoch baru, jadi "
+                    f"run-nya dianggap macet. Folder {rroot} dibiarkan utuh "
+                    "supaya bobotnya bisa diambil.")
+            if BATAS_JAM and time.time() - t0 > BATAS_JAM * 3600:
                 bersihkan_remote = False
                 raise RuntimeError(
                     f"run melewati batas {BATAS_JAM} jam tanpa selesai. Folder "
