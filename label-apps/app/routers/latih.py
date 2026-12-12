@@ -110,6 +110,16 @@ async def bahan(sess: Session = Depends(current_session_api),
             # Tanpa data.yaml versinya tidak bisa dilatih — biasanya karena
             # dibuat sebelum ekspor YOLO ada, atau berkasnya sudah dibuang.
             "siap": yaml.exists(),
+            # Alasannya DIKIRIM, tidak cuma disimpulkan di klien. Versi yang
+            # tersaring diam-diam membuat orang mencari versi yang jelas-jelas
+            # ada di halaman Versi, lalu menyimpulkan halaman Training rusak.
+            # Folder yang berisi tapi tanpa data.yaml = pembuatannya terputus;
+            # folder yang tidak ada sama sekali = versi lama yang hanya
+            # membekukan pembagian, tanpa berkas hasil.
+            "alasan": ("" if yaml.exists() else
+                       ("hasilnya tidak lengkap, pembuatannya terputus"
+                        if yaml.parent.is_dir() and any(yaml.parent.iterdir())
+                        else "tidak punya berkas hasil, hanya membekukan pembagian")),
             "jumlah": h.get("jumlah") or penuh.get("jumlah") or {},
             "kelas": h.get("per_kelas") or {},
             "negatif": h.get("negatif", 0),

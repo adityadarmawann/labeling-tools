@@ -17,10 +17,10 @@ Akibatnya di disk: data.yaml hilang, 37.749 gambar train vs 37.771 label, dan
 2,4 GB tersisa dari 15,9 GB yang tercatat. Tanpa data.yaml, halaman Training
 tidak menganggap versinya siap dan panel detail tidak punya contoh gambar.
 """
+import shutil
 import threading
+import time
 from pathlib import Path
-
-import pytest
 
 from app.services import buatversi
 
@@ -213,18 +213,65 @@ def test_rute_melepas_tanda_kalau_persiapan_gagal(klien, lingkungan):
     """Penolakan di tengah persiapan tidak boleh meninggalkan tanda "jalan".
 
     Kalau ditinggalkan, akun itu tidak bisa membuat versi lagi sampai
-    servernya direstart -- penjaga yang menjaga dirinya sendiri dari pemakainya.
-    Dipicu lewat saringan sumber yang membuang semua gambar.
+    servernya direstart -- penjaga yang justru menghalangi pemakainya.
+    Dipicu dengan tidak membuka dataset apa pun: itu jalan keluar lebih awal
+    yang pasti, bukan yang bergantung pada isi dataset uji.
+    """
+    from tests.test_versi_buat import PW_PAUL, _mulai, masuk
+    masuk(klien, "paul", PW_PAUL)
+    buatversi.bersihkan_maju("paul")
+    r = _mulai(klien)
+    assert r["ok"] is False
+    assert not buatversi.kemajuan("paul").get("jalan"), (
+        "tanda 'jalan' tertinggal sesudah permintaan ditolak")
+    # Dan karena tandanya lepas, permintaan berikutnya tidak ikut terhalang.
+    assert buatversi.mulai_sekali("paul") is True
+    buatversi.bersihkan_maju("paul")
+
+
+# ------------------------------------------------- halaman Training mengaku
+def test_bahan_latih_menyebut_alasan_versi_tak_siap(klien, lingkungan):
+    """Versi yang tersaring dari pemilih sumber harus membawa alasannya.
+
+    Tanpa ini, halaman Training berkata "Buat versi lebih dulu di halaman
+    Versi" pada projek yang jelas-jelas sudah punya v1 -- dan orang membuat
+    versi kedua yang gagal dengan cara yang sama.
     """
     from tests.test_versi_buat import PW_PAUL, _ds, _mulai, masuk
     masuk(klien, "paul", PW_PAUL)
-    _ds(klien, n_botol=4, n_kaleng=2, n_negatif=2)
+    d = _ds(klien, n_botol=6, n_kaleng=3, n_negatif=3)
+    klien.post(f"/setsrc?path={d}")
     buatversi.bersihkan_maju("paul")
-    r = _mulai(klien, resep={"sumber": {"tag_buang": ["*"], "mode": "semua"}})
-    if r["ok"]:
-        # Saringannya tidak membuang apa pun di versi ini; yang diuji hanya
-        # jalan keluar lebih awal, jadi lewati daripada menguji hal lain.
-        buatversi.bersihkan_maju("paul")
-        pytest.skip("saringan sumber tidak menolak dataset uji ini")
-    assert not buatversi.kemajuan("paul").get("jalan"), (
-        "tanda 'jalan' tertinggal sesudah permintaan ditolak")
+    r = _mulai(klien)
+    assert r["ok"], r
+    nomor = r["nomor"]
+    for _ in range(600):
+        k = buatversi.kemajuan("paul")
+        if k.get("selesai") or k.get("galat"):
+            break
+        time.sleep(0.1)
+    assert buatversi.kemajuan("paul").get("selesai"), buatversi.kemajuan("paul")
+
+    bahan = klien.get("/api/latih/bahan").json()
+    v = [x for x in bahan["versi"] if x["nomor"] == nomor][0]
+    assert v["siap"] is True and v["alasan"] == ""
+
+    # Rusakkan seperti kerusakan nyata: data.yaml hilang, isinya tetap ada.
+    (buatversi.dir_versi(d, nomor) / "data.yaml").unlink()
+    v = [x for x in klien.get("/api/latih/bahan").json()["versi"]
+         if x["nomor"] == nomor][0]
+    assert v["siap"] is False
+    assert "terputus" in v["alasan"], v["alasan"]
+
+    # Versi lama yang memang tak punya berkas hasil dibedakan dari yang rusak.
+    shutil.rmtree(buatversi.dir_versi(d, nomor))
+    v = [x for x in klien.get("/api/latih/bahan").json()["versi"]
+         if x["nomor"] == nomor][0]
+    assert "membekukan pembagian" in v["alasan"], v["alasan"]
+
+
+def test_pemilih_sumber_menyebut_versi_yang_ada():
+    js = Path("app/static/latih.js").read_text(encoding="utf-8")
+    blok = js.split("const siap = BAHAN.versi.filter")[1][:1400]
+    assert "v.alasan" in blok, "alasan dari server tidak dipakai"
+    assert "tidak ada yang bisa dilatih" in blok

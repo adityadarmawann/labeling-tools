@@ -187,9 +187,18 @@
     const siap = BAHAN.versi.filter((v) => v.siap);
     if (!siap.length) {
       sel.innerHTML = '<option value="">(belum ada versi yang bisa dilatih)</option>';
-      $('tr-versi-ket').textContent =
-        'Buat versi lebih dulu di halaman Versi. Training memakai pembagian '
-        + 'train/valid/test yang sudah dibekukan di sana, bukan isi dataset mentah.';
+      // Versi yang ADA tapi tidak bisa dipakai harus disebut satu per satu
+      // dengan alasannya. "Buat versi lebih dulu" pada projek yang sudah punya
+      // v1 bukan cuma tidak menolong, tapi menyesatkan: orang membuat versi
+      // kedua yang gagal dengan cara yang sama.
+      const tak = (BAHAN.versi || []).filter((v) => !v.siap);
+      $('tr-versi-ket').textContent = tak.length
+        ? 'Projek ini punya ' + tak.map((v) => 'v' + v.nomor
+            + (v.alasan ? ' (' + v.alasan + ')' : '')).join(', ')
+          + ', dan tidak ada yang bisa dilatih. Buat ulang versinya di halaman '
+          + 'Versi, lalu pilih di sini.'
+        : 'Buat versi lebih dulu di halaman Versi. Training memakai pembagian '
+          + 'train/valid/test yang sudah dibekukan di sana, bukan isi dataset mentah.';
       return;
     }
     sel.innerHTML = siap.map((v) => {
