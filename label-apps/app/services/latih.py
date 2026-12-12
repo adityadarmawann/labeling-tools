@@ -940,6 +940,20 @@ def statistik() -> dict:
 BERJALAN = ("antre", "jalan")
 
 
+def _mulai_run(isi: dict) -> float | None:
+    """Kapan run ini MULAI, sebagai waktu unix, atau None kalau tak tercatat.
+
+    Backend server memakai angka REMOTE lebih dulu: di sana trainingnya sudah
+    mulai sebelum penariknya dijalankan, dan sesudah disambung ulang
+    `mulai_pada` sengaja tidak ditulis lagi."""
+    for t in ((isi.get("remote_run") or {}).get("mulai"), isi.get("mulai_pada")):
+        try:
+            return datetime.strptime(str(t), "%Y-%m-%d %H:%M").timestamp()
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
 def _mulai_epoch_pertama(d: Path, ds, isi: dict) -> float:
     """Perkiraan kapan epoch PERTAMA mulai mengiterasi — bukan kapan prosesnya
     dinyalakan. mtime cache label versi paling tepat: ia ditulis persis setelah
@@ -1025,7 +1039,7 @@ def status(ds, nomor: int) -> dict:
                 persen_epoch = min(99.0, round(berlalu_epoch / durasi * 100, 1))
         # Backend "server" punya sumber yang jauh lebih baik daripada taksiran
         # di atas: log training di remote menyebut batch keberapa dari berapa
-        # dan lajunya, dan penariknya menyalin log itu tiap 20 detik. Angka
+        # dan lajunya, dan penariknya menyalin log itu tiap poll. Angka
         # TERUKUR ini menggantikan taksiran, dan -- yang terpenting -- ia ada
         # SEJAK EPOCH PERTAMA. Tanpa ini kartu diam di "epoch 0" selama satu
         # epoch penuh; pada coca-cola v2 itu 2,3 jam tanpa satu pun angka
@@ -1043,6 +1057,18 @@ def status(ds, nomor: int) -> dict:
                 sisa_batch = ((mr["batch_total"] - mr["batch"])
                               + max(0, epochs - epoch_berjalan) * mr["batch_total"])
                 sisa = sisa_batch / laju
+    # "Terpakai" di kartu dibaca dari results.csv, yang baru bertambah saat
+    # sebuah epoch SELESAI. Selama epoch pertama ia nol -- di coca-cola v2 itu
+    # berarti kartu menulis "Terpakai 0m" bersebelahan dengan "sisa 918 jam",
+    # padahal trainingnya sudah berjalan setengah hari. Untuk run yang SEDANG
+    # berjalan, waktu dinding sejak mulai adalah angka yang benar di situ, dan
+    # satu-satunya yang ada. Diletakkan SESUDAH `sisa` dihitung supaya tidak
+    # pernah dipakai menaksir: taksiran tetap hanya dari epoch yang nyata.
+    if not detik and keadaan in BERJALAN:
+        _m = _mulai_run(isi)
+        if _m:
+            detik = round(max(0.0, time.time() - _m))
+
     # Bilah keseluruhan yang halus: epoch yang selesai + pecahan epoch berjalan.
     frac = (persen_epoch or 0.0) / 100.0
     persen_halus = (min(100.0, round((ep + frac) / epochs * 100, 1))

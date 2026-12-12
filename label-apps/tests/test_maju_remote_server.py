@@ -189,3 +189,93 @@ def test_menyambung_menghitung_terpakai_dari_mulai_sungguhan():
     assert "strptime" in blok
     # Dan kegagalan membaca stempel tidak boleh menjatuhkan penariknya.
     assert "except (TypeError, ValueError)" in blok
+
+
+# ------------------------------------------------- "Terpakai" di kartu jalan
+# Soal yang sama, kolom yang lain. "Terpakai" dibaca dari kolom `time`
+# results.csv, jadi selama epoch pertama ia nol: kartu coca-cola v2 menulis
+# "Terpakai 0m" tepat di sebelah "Perkiraan sisa 918j 22m", padahal
+# trainingnya sudah setengah hari berjalan.
+
+from datetime import datetime, timedelta
+
+
+def _geser_mulai(ds, *, lalu_jam=None, remote_lalu_jam=None):
+    """Tulis ulang waktu mulai di record, relatif terhadap sekarang."""
+    p = latih.berkas_latih(ds, 1)
+    rek = json.loads(p.read_text())
+    fmt = "%Y-%m-%d %H:%M"
+    if lalu_jam is not None:
+        rek["mulai_pada"] = (datetime.now()
+                             - timedelta(hours=lalu_jam)).strftime(fmt)
+    if remote_lalu_jam is not None:
+        rek["remote_run"] = {
+            "host": "u@h", "dir": "/t", "run_id": "x",
+            "mulai": (datetime.now()
+                      - timedelta(hours=remote_lalu_jam)).strftime(fmt)}
+    p.write_text(json.dumps(rek))
+
+
+def test_terpakai_dari_waktu_dinding_selama_epoch_pertama(tmp_path):
+    ds, _dl = _rekam(tmp_path, {"epoch": 1, "epochs": 400, "batch": 3176,
+                                "batch_total": 16543, "laju": 2.0,
+                                "persen": 19.2})
+    _geser_mulai(ds, lalu_jam=11)
+    st = latih.status(ds, 1)
+    assert abs(st["detik"] - 11 * 3600) < 120, st["detik"]
+
+
+def test_terpakai_memakai_mulai_remote_bukan_mulai_penarik(tmp_path):
+    """Sesudah disambung ulang, yang benar adalah kapan REMOTE mulai.
+
+    Penariknya baru dijalankan berjam-jam kemudian, dan menghitung dari situ
+    membuat "Terpakai" jauh lebih kecil daripada yang sebenarnya.
+    """
+    ds, _dl = _rekam(tmp_path, {"epoch": 1, "epochs": 400, "batch": 4954,
+                                "batch_total": 16543, "laju": 2.0,
+                                "persen": 29.9})
+    _geser_mulai(ds, lalu_jam=1, remote_lalu_jam=11)
+    st = latih.status(ds, 1)
+    assert abs(st["detik"] - 11 * 3600) < 120, st["detik"]
+
+
+def test_terpakai_tidak_pernah_dipakai_menaksir_sisa(tmp_path):
+    """Angka waktu dinding tidak boleh menyusup ke taksiran.
+
+    Taksiran sisa hanya sah dari epoch yang betul-betul terjadi (atau dari
+    laju batch yang terukur). Kalau waktu dinding ikut dibagi jumlah epoch,
+    waktu antre dan waktu unggah dataset ikut terhitung sebagai waktu latih.
+    """
+    ds, _dl = _rekam(tmp_path)          # tanpa maju_remote, tanpa results.csv
+    _geser_mulai(ds, lalu_jam=11)
+    st = latih.status(ds, 1)
+    assert abs(st["detik"] - 11 * 3600) < 120, st["detik"]
+    assert st["sisa"] == 0.0, st["sisa"]
+
+
+def test_results_csv_tetap_menang_untuk_terpakai(tmp_path):
+    ds, dl = _rekam(tmp_path)
+    (dl / "results.csv").write_text(
+        "epoch,time,metrics/mAP50(B)\n1,900.0,0.5\n2,1800.0,0.6\n")
+    _geser_mulai(ds, lalu_jam=11)
+    st = latih.status(ds, 1)
+    assert st["detik"] == 1800.0, st["detik"]
+
+
+def test_run_yang_sudah_berhenti_tidak_diberi_waktu_dinding(tmp_path):
+    """Run selesai/gagal tanpa results.csv tetap "belum ada angka".
+
+    Di situ waktu dinding sejak mulai bukan "waktu terpakai", sebab run-nya
+    bisa sudah berhenti sejak lama.
+    """
+    ds, _dl = _rekam(tmp_path, keadaan="gagal")
+    _geser_mulai(ds, lalu_jam=11)
+    assert latih.status(ds, 1)["detik"] == 0.0
+
+
+def test_galat_basi_dibersihkan_saat_run_kembali_jalan():
+    """Pesan gagal lama tidak boleh jadi sebab kegagalan yang berikutnya."""
+    src = Path(ls.__file__).read_text()
+    potong = src.split('keadaan="jalan"')
+    assert len(potong) == 2, "tempat keadaan 'jalan' diset berubah"
+    assert 'galat=""' in potong[1][:160], potong[1][:160]
