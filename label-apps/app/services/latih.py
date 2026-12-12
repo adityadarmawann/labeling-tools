@@ -1023,6 +1023,26 @@ def status(ds, nomor: int) -> dict:
             durasi = detik / ep
             if durasi > 0:
                 persen_epoch = min(99.0, round(berlalu_epoch / durasi * 100, 1))
+        # Backend "server" punya sumber yang jauh lebih baik daripada taksiran
+        # di atas: log training di remote menyebut batch keberapa dari berapa
+        # dan lajunya, dan penariknya menyalin log itu tiap 20 detik. Angka
+        # TERUKUR ini menggantikan taksiran, dan -- yang terpenting -- ia ada
+        # SEJAK EPOCH PERTAMA. Tanpa ini kartu diam di "epoch 0" selama satu
+        # epoch penuh; pada coca-cola v2 itu 2,3 jam tanpa satu pun angka
+        # bergerak, yang dari layar tak bisa dibedakan dari training macet.
+        mr = isi.get("maju_remote") or {}
+        if mr.get("batch_total") and int(mr.get("epoch") or 0) >= ep + 1:
+            epoch_berjalan = int(mr["epoch"])
+            persen_epoch = min(99.9, float(mr.get("persen") or 0.0))
+            laju = float(mr.get("laju") or 0.0)
+            if laju > 0:
+                # Sisa = batch yang belum dikerjakan di epoch ini, ditambah
+                # epoch penuh sesudahnya. Jauh lebih jujur daripada rata-rata
+                # dari epoch yang sudah selesai, yang pada epoch pertama belum
+                # ada sama sekali.
+                sisa_batch = ((mr["batch_total"] - mr["batch"])
+                              + max(0, epochs - epoch_berjalan) * mr["batch_total"])
+                sisa = sisa_batch / laju
     # Bilah keseluruhan yang halus: epoch yang selesai + pecahan epoch berjalan.
     frac = (persen_epoch or 0.0) / 100.0
     persen_halus = (min(100.0, round((ep + frac) / epochs * 100, 1))
@@ -1053,6 +1073,10 @@ def status(ds, nomor: int) -> dict:
         # training yang gagal/terputus, artinya folder di remote sengaja
         # dibiarkan utuh -- hasilnya masih bisa diambil dari sana.
         "remote_run": isi.get("remote_run") or {},
+        # Kemajuan terukur di dalam epoch yang sedang berjalan (backend
+        # "server"), dibaca dari log training remote. Dikirim apa adanya supaya
+        # panel rincian bisa menyebut batch keberapa dari berapa.
+        "maju_remote": isi.get("maju_remote") or {},
         # Tahap yang sedang dikerjakan, dan kapan terakhir backend bersuara.
         # Keduanya untuk babak SEBELUM epoch pertama: mengirim dataset dan
         # menunggu giliran GPU remote bisa makan puluhan menit, dan selama itu
