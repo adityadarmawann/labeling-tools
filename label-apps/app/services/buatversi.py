@@ -491,8 +491,16 @@ class Pekerjaan:
         # Pelat RVM bawaan HANYA untuk projek RVM. latar_bawaan default True ->
         # RVM & versi lama tak berubah; projek NON-RVM (preset Basket menyetel
         # False) tak kemasukan latar ruang RVM lewat fase crop/zoom.
-        self.pelat = olah.pelat_projek(
+        #
+        # resep["latar"] adalah sakelar induknya: mati berarti TIDAK ADA pelat
+        # sama sekali, bukan cuma yang bawaan. Tanpa pelat, kanvas_latar
+        # memberi warna rata, jadi crop/zoom dan balans ukuran tetap jalan dan
+        # bantalannya jadi polos. Bawaannya True supaya versi lama dan projek
+        # RVM tidak berubah; wizard yang mematikannya untuk projek yang tidak
+        # punya foto ruang detektor sendiri.
+        self.pelat = (olah.pelat_projek(
             ds, pakai_bawaan=bool(self.resep.get("latar_bawaan", True)))
+            if self.resep.get("latar", True) else [])
         # Giliran pelat PER KELAS. Tanpa ini pelatnya dipilih acak tiap kali
         # menempel, dan kelas yang sampelnya sedikit hanya menyentuh sebagian
         # kecil pelat: terukur pada 18 pelat, kelas dengan 6 sampel cuma

@@ -518,7 +518,10 @@
     }
     // 4) LATAR RVM: pelat ruang RVM bawaan HANYA untuk RVM. Non-RVM -> false,
     //    supaya latar ruang RVM tak menyusup ke dataset lewat fase crop/zoom.
-    resep.latar_bawaan = (p.latarRvm !== false);
+    // Preset menyetel CHECKBOX-nya, bukan cuma resepnya: kumpulkanResep
+    // membangun ulang resep.latar dari checkbox itu, jadi preset yang hanya
+    // menyentuh resep akan tertimpa saat versinya dibuat.
+    setLatar(p.latarRvm !== false);
     // 5) Fase pelat (crop/zoom, balans ukuran) = teknik ruang RVM. Setel LEWAT
     //    CHECKBOX langkah 5 karena kumpulkanResep membangun resep.fase dari situ.
     Object.entries(p.fase || {}).forEach(([oid, on]) => {
@@ -1518,6 +1521,11 @@
     resep.format = rf ? rf.value : '';
     resep.volume.per_gambar = Number(el('wz-salin').value) || 0;
     resep.volume.aug_negatif = el('wz-aug-neg') ? el('wz-aug-neg').checked : true;
+    // Sakelar induk latar. Dibaca di sini, seperti fase lain, supaya resep
+    // yang terkirim selalu sama dengan yang terlihat di layar. Mati berarti
+    // tak ada pelat sama sekali, termasuk pelat bawaan aplikasi.
+    resep.latar = el('wz-f-latar') ? el('wz-f-latar').checked : true;
+    resep.latar_bawaan = resep.latar;
     resep.fase = {
       crop_zoom: { aktif: el('wz-f-crop').checked },
       balans_skala: { aktif: el('wz-f-skala').checked },
@@ -1591,8 +1599,14 @@
                               : `${daftarK.length} kelas, semua dipakai`;
       kelasTinjau = `<div><span>Kelas</span><b>${teks}</b></div>`;
     }
+    // Baris Latar: tinjauan langkah 6 harus menyebutnya, karena ia mengubah
+    // isi gambar keluaran dan tidak kelihatan dari daftar fase mana pun.
+    const pakaiLatar = el('wz-f-latar') ? el('wz-f-latar').checked : true;
+    const latarTinjau = `<div><span>Foto latar</span><b>${pakaiLatar
+      ? 'ruang detektor' : 'tidak dipakai, bantalan warna rata'}</b></div>`;
     t.innerHTML =
       kelasTinjau +
+      latarTinjau +
       `<div><span>Preprocessing</span><b>${daftar('pra').join(', ') || '-'}</b></div>` +
       `<div><span>Augmentasi</span><b>${daftar('aug').join(', ') || 'dimatikan'}</b></div>` +
       `<div><span>Salinan per gambar</span><b>${el('wz-salin').value}</b></div>` +
@@ -1723,6 +1737,45 @@
   // diunggah: yang perlu dinilai mata adalah hasil olahannya — bantalan
   // terbuang, warna dinetralkan, terang divariasikan — dan kalau yang
   // ditunjukkan fotonya sendiri, kekeliruan di ketiga langkah itu tidak
+  // Sakelar induk "Pakai foto latar ruang detektor": satu tempat yang
+  // menyetel checkbox, penampakan panelnya, dan resepnya sekaligus — supaya
+  // ketiganya tidak bisa berbeda satu sama lain.
+  function setLatar(on) {
+    const cb = el('wz-f-latar');
+    if (cb) cb.checked = !!on;
+    const isi = el('wz-latar-isi');
+    if (isi) isi.hidden = !on;
+    resep.latar = !!on;
+    resep.latar_bawaan = !!on;
+    catatanLatar();
+  }
+
+  // Kalau latarnya mati sementara fase yang MEMAKAINYA menyala, bantalannya
+  // jadi warna rata. Itu bukan kesalahan, tapi harus disebut: bantalan polos
+  // adalah persis yang membuat v13 jatuh 0/7 di ruang detektor sungguhan.
+  function catatanLatar() {
+    const ket = el('wz-latar-ket');
+    if (!ket) return;
+    const pakai = el('wz-f-latar') && el('wz-f-latar').checked;
+    const fase = [];
+    if (el('wz-f-crop') && el('wz-f-crop').checked) fase.push('Crop & zoom');
+    if (el('wz-f-skala') && el('wz-f-skala').checked) fase.push('Seimbangkan ukuran objek');
+    ket.hidden = !(!pakai && fase.length);
+    if (!ket.hidden) {
+      ket.innerHTML = `<b>${fase.join(' dan ')}</b> tetap jalan tanpa foto latar, `
+        + 'dan bantalan di sekitar objek jadi warna rata, bukan foto ruangan. '
+        + 'Untuk model yang dipakai di ruang detektor, nyalakan foto latarnya.';
+    }
+  }
+
+  // Bawaan sakelarnya: NYALA cuma kalau projek ini sudah punya foto ruang
+  // detektornya sendiri. Projek yang belum pernah mengunggah satu pun tidak
+  // boleh diam-diam kemasukan 9 pelat ruang RVM bawaan aplikasi — itu yang
+  // terjadi di coca-cola, yang pelatnya nol tapi crop/zoom tetap menempel
+  // objeknya ke ruang detektor. Disetel SEKALI; pilihan orang dan pilihan
+  // preset sesudahnya tidak ditimpa.
+  let latarDisetel = false;
+
   // pernah terlihat.
   async function gambarLatar() {
     const wadah = el('lt-daftar');
@@ -1750,7 +1803,12 @@
       ? `${r.n_pelat} pelat dari ${r.foto.length} foto, dipakai bersama `
         + `${r.n_bawaan} pelat default`
         + (sisa > 0 ? ` · bisa tambah ${sisa} lagi` : ' · sudah penuh')
-      : `Belum ada. Augmentasi memakai ${r.n_bawaan} pelat default aplikasi.`;
+      : `Belum ada. Selama sakelarnya nyala, augmentasi memakai `
+        + `${r.n_bawaan} pelat default aplikasi.`;
+    if (!latarDisetel) {
+      latarDisetel = true;
+      setLatar(r.foto.length > 0);
+    }
     wadah.querySelectorAll('.lt-buang').forEach((b) => {
       b.onclick = async () => {
         if (!confirm(`Hapus foto latar ${b.dataset.nama}? Pelat yang dibuat `
@@ -1811,6 +1869,12 @@
       gambarLatar();
     };
     gambarLatar();
+    const sw = el('wz-f-latar');
+    if (sw) sw.onchange = () => { latarDisetel = true; setLatar(sw.checked); };
+    ['wz-f-crop', 'wz-f-skala'].forEach((id) => {
+      const c = el(id);
+      if (c) c.addEventListener('change', catatanLatar);
+    });
   }
 
   // Kalau halaman dibuka saat masih ada pekerjaan berjalan, susul saja.

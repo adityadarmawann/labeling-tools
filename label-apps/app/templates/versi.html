@@ -284,6 +284,16 @@
               akurasi melonjak 0/7 -> 3/7. Latarnya yang jadi soal, bukan
               objeknya. -#}
           <div class="wz-latar" id="wz-latar">
+            {#- Sakelar induk. Formulirnya baru muncul sesudah diceklis:
+                selama tidak dipakai, panel unggah foto ruang detektor hanya
+                menambah satu langkah yang harus dilewati pada projek yang
+                tidak ada hubungannya dengan ruang RVM. Mati juga berarti TIDAK
+                ADA pelat yang dipakai, termasuk 9 pelat bawaan aplikasi. -#}
+            <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-latar"><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>Pakai foto latar ruang detektor</b><em>Objek ditempel ke foto ruang RVM saat crop/zoom dan seimbangkan ukuran. Matikan untuk projek yang bukan ruang detektor, bantalannya jadi warna rata.</em></span></label>
+
+            <p class="halus wz-latar-ket" id="wz-latar-ket" hidden></p>
+
+            <div class="wz-latar-isi" id="wz-latar-isi" hidden>
             <span class="menu-judul">Foto ruang detektor</span>
             <p class="halus">Foto ruang RVM dalam keadaan <b>kosong</b>, tanpa
               objek di dalamnya. Tiap foto diolah jadi 9 pelat: bantalannya
@@ -311,6 +321,7 @@
                 <input type="file" id="lt-berkas" accept="image/*" multiple hidden>
               </label>
               <span class="halus" id="lt-info"></span>
+            </div>
             </div>
           </div>
 

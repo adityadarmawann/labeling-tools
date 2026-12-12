@@ -4417,3 +4417,10 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
   border:1px solid var(--line2);border-left:3px solid var(--awas,#f9a825);
   background:var(--sunk);font-size:13px;line-height:1.5}
 .vs-rusak b{display:block;margin-bottom:2px}
+
+/* Catatan di bawah sakelar "Pakai foto latar ruang detektor": muncul hanya
+   kalau latarnya mati sementara fase yang memakainya menyala. */
+.wz-latar-ket{margin:6px 0 0;padding:8px 10px;border-radius:8px;
+  border-left:3px solid var(--awas,#f9a825);background:var(--sunk);
+  line-height:1.5}
+.wz-latar-isi{margin-top:10px}
