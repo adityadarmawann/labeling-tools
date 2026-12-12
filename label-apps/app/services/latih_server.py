@@ -18,6 +18,7 @@ repo. Kunci dipakai apa adanya; tak ada password yang disimpan.
 from __future__ import annotations
 
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -34,9 +35,27 @@ POLL = 20          # detik antar-pengambilan hasil dari remote
 # dalam 5 detik, bukan mengantre. Kini menunggu lama supaya giliran kedua jalan
 # sendiri sesudah yang pertama kelar.
 TUNGGU_LOCK = 6 * 3600
-# Batas jam dinding satu run. Tanpa ini sebuah run bisa menggantung "jalan"
-# selamanya kalau remote berhenti tanpa jejak.
-BATAS_JAM = 72
+# Batas jam dinding satu run. BAWAANNYA TIDAK ADA (0).
+#
+# Dulu 72 jam, dengan alasan "tanpa ini sebuah run bisa menggantung jalan
+# selamanya kalau remote berhenti tanpa jejak". Alasan itu masuk akal, tapi
+# obatnya salah sasaran: jam dinding bukan ukuran macet, ia ukuran BESAR. Satu
+# training segmentasi coca-cola v2 (265.401 gambar, 16.543 batch per epoch,
+# 2 it/s di RTX 3060) perlu 2,3 jam per epoch; 400 epoch = 38 hari. Batas 72
+# jam akan memutuskan penariknya di sekitar epoch 31, pada run yang sehat dan
+# berjalan persis seperti seharusnya.
+#
+# "Berhenti tanpa jejak" sekarang ditangkap langsung oleh dua pemeriksaan yang
+# memang mengukur hal itu: `kill -0` atas PID remote, dan batas diam di bawah.
+# Pemeriksaan PID itu baru benar-benar jalan sejak _perintah_exit diperbaiki --
+# sebelumnya cabangnya tak pernah tercapai, jadi batas jam inilah satu-satunya
+# yang bekerja. Itu pula sebabnya ia dulu terasa perlu.
+BATAS_JAM = float(os.environ.get("LABELAPP_LATIH_BATAS_JAM") or 0)
+# Batas DIAM: log remote tidak bertambah DAN tidak ada epoch baru selama ini.
+# Ini yang benar-benar berarti "macet". Log training bertambah tiap beberapa
+# detik (bilah kemajuan per batch), jadi log yang diam berjam-jam adalah
+# tanda yang tegas, bukan tebakan dari lamanya run.
+BATAS_DIAM_JAM = float(os.environ.get("LABELAPP_LATIH_BATAS_DIAM_JAM") or 12)
 # Kode keluar khas wrapper remote (dipisah dari kode keluar Python 0/1).
 EXIT_LOCK = "99"   # flock habis waktu: GPU remote dipakai training lain
 EXIT_CD = "97"     # folder run remote tak bisa dibuka
@@ -202,6 +221,29 @@ def _skrip_jalan(rroot: str, lock: str, py: str) -> str:
     )
 
 
+def _perintah_exit(rroot: str) -> str:
+    """Baca run/EXIT. `|| true` BUKAN hiasan.
+
+    _ssh_cek membaca status keluar sebagai kabar KONEKSI: bukan-nol berarti
+    "remote tak terjangkau". Sementara `cat` atas berkas yang belum ada keluar
+    dengan 1. Selama training berjalan normal, run/EXIT memang belum ada --
+    jadi SETIAP poll terbaca sebagai koneksi gagal, dan sesudah MAKS_SSH_GAGAL
+    poll (30 x 20s = 10 menit) penariknya menyerah dengan "remote tak
+    terjangkau 30x berturut", padahal jaringannya sehat dan training di remote
+    masih jalan.
+
+    Terjadi sungguhan: L1 coca-cola 12 Desember 2026, menyerah 17:16 setelah
+    mulai 17:03, sementara prosesnya masih hidup di clvision dan log remotenya
+    menunjukkan epoch 1 batch 1105/16543. Uji e2e tidak menangkapnya karena
+    run uji selesai di bawah 10 menit, jadi EXIT muncul sebelum poll ke-30.
+
+    Dengan `|| true` perintahnya selalu keluar 0 saat koneksinya hidup, dan
+    255 hanya kalau ssh sendiri yang gagal -- yang memang satu-satunya hal
+    yang boleh dihitung sebagai remote tak terjangkau.
+    """
+    return f"cat {rroot}/run/EXIT 2>/dev/null || true"
+
+
 # Liveness remote: baca PID yang ditulis wrapper lalu `kill -0`. TIDAK memakai
 # pgrep -- polanya memuat path run sehingga shell yang menjalankan pgrep itu
 # sendiri ikut cocok dan jawabannya selalu "hidup" (terbukti di clvision:
@@ -325,6 +367,21 @@ def _skrip_rfdetr(coco_abs: str, model: str, par: dict, run_parent: str) -> str:
     return "CFG_JSON = " + repr(_json.dumps(cfg)) + "\n" + _RFDETR_BODY
 
 
+def _sidik_log(dl: Path) -> tuple[int, int] | None:
+    """(ukuran, mtime) salinan lokal log remote, atau None kalau belum ada.
+
+    Dipakai batas diam. Log training bertambah tiap beberapa detik selama
+    trainingnya hidup, jadi sidik yang tidak berubah berjam-jam adalah tanda
+    macet yang tegas -- tidak seperti lamanya run, yang pada dataset besar
+    hanya menandakan datanya banyak.
+    """
+    try:
+        st = (dl / "remote.log").stat()
+    except OSError:
+        return None
+    return (st.st_size, int(st.st_mtime))
+
+
 def _ekor_log_remote(dl: Path, baris: int = 25) -> str:
     """Ekor salinan LOKAL log remote (.latih/L<n>/remote.log). Salinan ini
     ditarik tiap poll, jadi sebab kegagalan tetap terbaca walau remote sudah
@@ -337,7 +394,69 @@ def _ekor_log_remote(dl: Path, baris: int = 25) -> str:
 
 
 # --------------------------------------------------------------- main
-def _tahap(ds, nomor: int, teks: str) -> None:
+# Baris kemajuan ultralytics di train.log remote, mis.
+#   "      1/400      4.92G      1.001  ...  640: 6% ╸──── 1105/16543 2.0it/s 9:18<2:09:21"
+# Diikat ke dua jangkar yang hanya dimiliki baris LATIH: "<epoch>/<total>"
+# disusul kolom memori GPU ("4.92G"), dan "<batch>/<total> <laju>it/s". Baris
+# validasi akhir epoch tidak punya kolom memori di posisi itu, jadi ia tidak
+# ikut tertangkap dan tak bisa menurunkan angka epoch.
+# Log ultralytics memakai warna dan kode kendali kursor; tanpa dibersihkan,
+# barisnya diawali "\x1b[K" dan jangkar awal-baris tidak pernah cocok.
+_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+_POLA_EPOCH = re.compile(r"^\s*(\d+)/(\d+)\s+[\d.]+G\s")
+_POLA_BATCH = re.compile(r"(\d+)/(\d+)\s+([\d.]+)it/s")
+
+
+def maju_remote(dl: Path, ekor_byte: int = 60000) -> dict | None:
+    """Kemajuan DI DALAM epoch yang sedang berjalan, dibaca dari salinan lokal
+    log remote.
+
+    KENAPA ADA
+
+    Satu-satunya sumber kemajuan selama ini results.csv, dan ultralytics baru
+    menulis satu baris di situ ketika sebuah epoch SELESAI. Pada dataset besar
+    itu berarti kartu di UI diam di "epoch 0" selama satu epoch penuh: untuk
+    coca-cola v2 (16.543 batch, 2 it/s) 2,3 jam tanpa satu pun angka bergerak,
+    dan tahapnya tertulis "menyiapkan model dan membaca dataset" padahal
+    modelnya sudah lama jalan. Dari layar itu tak bisa dibedakan dari training
+    yang menggantung -- dan memang berkali-kali disangka begitu.
+
+    Datanya sebenarnya sudah ada di sini: train.log remote ditarik tiap poll,
+    dan tiap barisnya menyebut epoch keberapa, batch keberapa dari berapa, dan
+    lajunya. Yang kurang cuma membacanya.
+
+    Hanya EKOR berkas yang dibaca: log satu run bisa ratusan MB, dan yang
+    dibutuhkan selalu baris terakhir.
+    """
+    try:
+        with (dl / "remote.log").open("rb") as f:
+            try:
+                f.seek(-ekor_byte, os.SEEK_END)
+            except OSError:
+                f.seek(0)
+            teks = f.read().decode("utf-8", "replace")
+    except OSError:
+        return None
+    # \r memisahkan pembaruan bilah dalam satu baris; keduanya diperlakukan
+    # sebagai pemisah supaya pembaruan terakhir ikut terbaca.
+    for baris in reversed(_ANSI.sub("", teks).replace("\r", "\n").splitlines()):
+        m = _POLA_EPOCH.match(baris)
+        if not m:
+            continue
+        b = _POLA_BATCH.search(baris)
+        if not b:
+            continue
+        ep, ep_tot = int(m.group(1)), int(m.group(2))
+        bt, bt_tot = int(b.group(1)), int(b.group(2))
+        if ep <= 0 or bt_tot <= 0 or bt > bt_tot:
+            continue
+        return {"epoch": ep, "epochs": ep_tot, "batch": bt,
+                "batch_total": bt_tot, "laju": float(b.group(3)),
+                "persen": round(bt / bt_tot * 100, 1)}
+    return None
+
+
+def _tahap(ds, nomor: int, teks: str, maju: dict | None = None) -> None:
     """Catat TAHAP yang sedang dikerjakan, supaya UI tak diam begitu saja.
 
     Backend ini punya babak-babak panjang yang terjadi SEBELUM epoch pertama:
@@ -352,7 +471,8 @@ def _tahap(ds, nomor: int, teks: str) -> None:
     (rsync, flock), sebab yang membacanya orang yang menunggu hasil.
     """
     try:
-        latih.perbarui(ds, nomor, tahap=teks, terdengar=_sekarang())
+        latih.perbarui(ds, nomor, tahap=teks, terdengar=_sekarang(),
+                       maju_remote=maju)
     except Exception:                                   # noqa: BLE001
         pass                                            # catatan tahap tak boleh menggagalkan training
 
@@ -368,6 +488,8 @@ def _tahap_dari_remote(dl: Path, ep: int) -> str:
     """
     if ep > 0:
         return ""                                       # epoch sudah jalan: bilahnya sendiri yang bicara
+    if maju_remote(dl):
+        return ""                                       # epoch pertama jalan: bilahnya yang bicara
     log = dl / "remote.log"
     try:
         ada_isi = log.is_file() and log.stat().st_size > 0
@@ -431,6 +553,17 @@ def main() -> int:
         latih.perbarui(ds, nomor, keadaan="gagal", galat=str(e)[:260])
         return 1
     t0 = time.time()
+    # Saat MENYAMBUNG, t0 diundur ke saat training di remote BENAR-BENAR mulai.
+    # Tanpa ini "Terpakai" dan detik_total dihitung sejak penariknya disambung,
+    # jadi run yang sudah 30 jam berjalan dilaporkan baru beberapa menit --
+    # angka yang salah di situ lebih buruk daripada tidak ada angka, sebab ia
+    # dipakai orang untuk menaksir sisa waktu.
+    if sambung:
+        _m = (isi.get("remote_run") or {}).get("mulai") or isi.get("mulai_pada")
+        try:
+            t0 = datetime.strptime(str(_m), "%Y-%m-%d %H:%M").timestamp()
+        except (TypeError, ValueError):
+            pass                                  # catatan lama tanpa stempel
     # Run dir remote HANYA boleh dihapus kalau kita TAHU training di sana sudah
     # berhenti. Kalau kita menyerah karena host tak terjangkau, training bisa
     # MASIH berjalan -- menghapus foldernya saat itu justru membunuhnya.
@@ -530,6 +663,10 @@ def main() -> int:
         ep_lama = -1
         exit_s = ""
         ssh_gagal = 0
+        # Sidik log remote + saat terakhir ada pergerakan, untuk batas diam.
+        sidik_log = None
+        ep_diam = -1
+        gerak_terakhir = time.time()
         # 30 x POLL(20s) = ~10 menit. Menyerah kini TIDAK merusak apa pun
         # (run dir remote dibiarkan), jadi toleransinya boleh longgar.
         MAKS_SSH_GAGAL = 30
@@ -557,12 +694,27 @@ def main() -> int:
             # "sedang bekerja tetapi belum ada epoch" dari "penariknya sudah
             # mati": yang pertama tetap berdenyut, yang kedua berhenti. Tanpa
             # denyut, keduanya tampak sama persis di layar.
-            _tahap(ds, nomor, _tahap_dari_remote(dl, n))
-            ok, out = _ssh_cek(key, host, f"cat {rroot}/run/EXIT 2>/dev/null")
+            _tahap(ds, nomor, _tahap_dari_remote(dl, n), maju_remote(dl))
+            ok, out = _ssh_cek(key, host, _perintah_exit(rroot))
             if ok and out != "":
                 exit_s = out                      # skrip remote menulis kode selesai
                 break
-            if time.time() - t0 > BATAS_JAM * 3600:
+            # Pergerakan = log remote bertambah ATAU epoch bertambah. Dicatat
+            # dulu, baru batasnya diuji, supaya poll yang bergerak tidak bisa
+            # terhitung diam.
+            sidik_baru = _sidik_log(dl)
+            if sidik_baru != sidik_log or n != ep_diam:
+                sidik_log, ep_diam = sidik_baru, n
+                gerak_terakhir = time.time()
+            diam = time.time() - gerak_terakhir
+            if BATAS_DIAM_JAM and diam > BATAS_DIAM_JAM * 3600:
+                bersihkan_remote = False
+                raise RuntimeError(
+                    f"log training di remote tidak bertambah selama "
+                    f"{int(diam // 3600)} jam dan tidak ada epoch baru, jadi "
+                    f"run-nya dianggap macet. Folder {rroot} dibiarkan utuh "
+                    "supaya bobotnya bisa diambil.")
+            if BATAS_JAM and time.time() - t0 > BATAS_JAM * 3600:
                 bersihkan_remote = False
                 raise RuntimeError(
                     f"run melewati batas {BATAS_JAM} jam tanpa selesai. Folder "
@@ -600,7 +752,7 @@ def main() -> int:
         if exit_s == "0" and best.is_file():
             _tahap(ds, nomor, "menarik bobot dari server")
             latih.perbarui(ds, nomor, keadaan="selesai", selesai_pada=_sekarang(),
-                           tahap="",
+                           tahap="", maju_remote=None,
                            detik_total=round(time.time() - t0, 1), remote_run=None)
             print(f"  SELESAI · bobot: {best}", flush=True)
             rc = 0

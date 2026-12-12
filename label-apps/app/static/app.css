@@ -4424,3 +4424,9 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
   border-left:3px solid var(--awas,#f9a825);background:var(--sunk);
   line-height:1.5}
 .wz-latar-isi{margin-top:10px}
+
+/* Sakelar fase yang dikunci karena foto latar dimatikan. Diredupkan, bukan
+   disembunyikan: yang perlu diketahui orang adalah fase itu ADA dan kenapa
+   sekarang tak bisa dipakai. */
+.sk.sk-kunci{opacity:.5}
+.sk.sk-kunci .sk-track{cursor:not-allowed}

@@ -498,9 +498,9 @@ class Pekerjaan:
         # bantalannya jadi polos. Bawaannya True supaya versi lama dan projek
         # RVM tidak berubah; wizard yang mematikannya untuk projek yang tidak
         # punya foto ruang detektor sendiri.
-        self.pelat = (olah.pelat_projek(
-            ds, pakai_bawaan=bool(self.resep.get("latar_bawaan", True)))
-            if self.resep.get("latar", True) else [])
+        self.latar_mati = self.resep.get("latar") is False
+        self.pelat = ([] if self.latar_mati else olah.pelat_projek(
+            ds, pakai_bawaan=bool(self.resep.get("latar_bawaan", True))))
         # Giliran pelat PER KELAS. Tanpa ini pelatnya dipilih acak tiap kali
         # menempel, dan kelas yang sampelnya sedikit hanya menyentuh sebagian
         # kecil pelat: terukur pada 18 pelat, kelas dengan 6 sampel cuma
@@ -961,7 +961,15 @@ class Pekerjaan:
         memotong dan mengecilkan latar kosong tidak menambah informasi apa pun.
         """
         par = (self.resep.get("fase") or {}).get("crop_zoom") or {}
-        if not par.get("aktif", True):
+        # Fase ini MENEMPEL objek ke pelat ruang detektor. Tanpa pelat, yang
+        # ditempelinya kanvas satu warna, dan keluarannya jadi objek kecil di
+        # tengah bidang polos. Terukur di coca-cola v2 (latar mati): 57,5%
+        # keluaran crop_zoom dan 70,5% keluaran balans_skala punya satu warna
+        # yang menutup 40% piksel atau lebih, yaitu sekitar 52.000 dari 265.401
+        # gambar. Latar polos sebanyak itu adalah pintasan yang gampang
+        # dihafal, dan persis sebab v13 jatuh 0/7 di ruang detektor sungguhan.
+        # Jadi kalau latarnya dimatikan, fase ini tidak dijalankan sama sekali.
+        if self.latar_mati or not par.get("aktif", True):
             self.maju("crop", 0, 0)
             return 0
         porsi = float(par.get("porsi", 0.20))
@@ -1072,7 +1080,11 @@ class Pekerjaan:
         per bin (5B). Yang diseimbangkan SEBARAN UKURAN objek, bukan jumlahnya.
         """
         par = (self.resep.get("fase") or {}).get("balans_skala") or {}
-        if not par.get("aktif", True):
+        # Alasan yang sama dengan fase_crop: cabang mengecil menempel frame ke
+        # pelat, dan tanpa pelat hasilnya bidang polos. Dijalankan setengah --
+        # hanya cabang membesar -- justru memiringkan sebaran ukuran ke arah
+        # besar, yaitu kebalikan dari gunanya fase ini.
+        if self.latar_mati or not par.get("aktif", True):
             self.maju("skala", 0, 0)
             return 0
         n_kecil = int(par.get("sapu_kecil", 2))

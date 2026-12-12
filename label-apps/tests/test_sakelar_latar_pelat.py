@@ -102,10 +102,17 @@ def test_panel_input_tersembunyi_sampai_diceklis():
 
 
 def test_tinjauan_menyebut_keadaan_latar():
+    """Tinjauan langkah 6 menyebut keadaan latar DAN akibatnya pada fase.
+
+    Keadaan latar mengubah isi gambar keluaran dan ikut mematikan dua fase,
+    dan tidak satu pun dari itu kelihatan dari daftar operasi mana pun.
+    """
     from pathlib import Path
     js = Path("app/static/versi.js").read_text(encoding="utf-8")
-    assert "bantalan warna rata" in js
     assert "latarTinjau" in js
+    blok = js.split("const latarTinjau")[1][:300]
+    assert "ruang detektor" in blok
+    assert "ikut mati" in blok
 
 
 @pytest.mark.parametrize("sakelar", [True, False])
