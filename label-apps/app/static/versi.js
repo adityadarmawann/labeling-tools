@@ -1603,7 +1603,8 @@
     // isi gambar keluaran dan tidak kelihatan dari daftar fase mana pun.
     const pakaiLatar = el('wz-f-latar') ? el('wz-f-latar').checked : true;
     const latarTinjau = `<div><span>Foto latar</span><b>${pakaiLatar
-      ? 'ruang detektor' : 'tidak dipakai, bantalan warna rata'}</b></div>`;
+      ? 'ruang detektor'
+      : 'tidak dipakai · crop/zoom dan seimbangkan ukuran ikut mati'}</b></div>`;
     t.innerHTML =
       kelasTinjau +
       latarTinjau +
@@ -1750,21 +1751,47 @@
     catatanLatar();
   }
 
-  // Kalau latarnya mati sementara fase yang MEMAKAINYA menyala, bantalannya
-  // jadi warna rata. Itu bukan kesalahan, tapi harus disebut: bantalan polos
-  // adalah persis yang membuat v13 jatuh 0/7 di ruang detektor sungguhan.
+  // Dua fase ini MENEMPEL objek ke pelat ruang detektor, jadi tanpa pelat
+  // keluarannya objek kecil di tengah bidang satu warna. Peringatan tertulis
+  // saja tidak cukup: dicoba sekali, dan coca-cola v2 tetap jadi dengan
+  // sekitar 52.000 dari 265.401 gambar berlatar polos. Jadi keduanya dimatikan
+  // DAN dikunci selama latarnya mati, dengan sebabnya tertulis di sebelahnya.
+  // Sisi server menolak hal yang sama (lihat Pekerjaan.latar_mati), supaya
+  // resep lama atau permintaan langsung tidak bisa menembusnya.
+  const FASE_BUTUH_PELAT = [
+    ['wz-f-crop', 'Crop & zoom'],
+    ['wz-f-skala', 'Seimbangkan ukuran objek'],
+  ];
+  // Keadaan terakhir sebelum dikunci, supaya menyalakan latarnya lagi
+  // mengembalikan pilihan orang, bukan memaksa semuanya menyala.
+  const faseSimpan = {};
+
   function catatanLatar() {
     const ket = el('wz-latar-ket');
+    const pakai = el('wz-f-latar') ? el('wz-f-latar').checked : true;
+    FASE_BUTUH_PELAT.forEach(([id]) => {
+      const cb = el(id);
+      if (!cb) return;
+      const baris = cb.closest('label');
+      if (!pakai) {
+        if (!cb.disabled) faseSimpan[id] = cb.checked;
+        cb.checked = false;
+        cb.disabled = true;
+      } else if (cb.disabled) {
+        cb.disabled = false;
+        cb.checked = faseSimpan[id] !== undefined ? faseSimpan[id] : true;
+      }
+      if (baris) baris.classList.toggle('sk-kunci', !pakai);
+    });
     if (!ket) return;
-    const pakai = el('wz-f-latar') && el('wz-f-latar').checked;
-    const fase = [];
-    if (el('wz-f-crop') && el('wz-f-crop').checked) fase.push('Crop & zoom');
-    if (el('wz-f-skala') && el('wz-f-skala').checked) fase.push('Seimbangkan ukuran objek');
-    ket.hidden = !(!pakai && fase.length);
-    if (!ket.hidden) {
-      ket.innerHTML = `<b>${fase.join(' dan ')}</b> tetap jalan tanpa foto latar, `
-        + 'dan bantalan di sekitar objek jadi warna rata, bukan foto ruangan. '
-        + 'Untuk model yang dipakai di ruang detektor, nyalakan foto latarnya.';
+    ket.hidden = pakai;
+    if (!pakai) {
+      ket.innerHTML = '<b>Crop &amp; zoom</b> dan <b>Seimbangkan ukuran objek</b> '
+        + 'ikut mati, dan tidak bisa dinyalakan selama ini mati. Keduanya bekerja '
+        + 'dengan menempel objek ke foto ruang detektor; tanpa foto itu, '
+        + 'keluarannya objek kecil di tengah bidang satu warna. Latar polos '
+        + 'sebanyak itu gampang dihafal model dan tidak mengajarkan apa pun '
+        + 'tentang ruangan sungguhan.';
     }
   }
 
@@ -1871,9 +1898,12 @@
     gambarLatar();
     const sw = el('wz-f-latar');
     if (sw) sw.onchange = () => { latarDisetel = true; setLatar(sw.checked); };
-    ['wz-f-crop', 'wz-f-skala'].forEach((id) => {
+    FASE_BUTUH_PELAT.forEach(([id]) => {
       const c = el(id);
-      if (c) c.addEventListener('change', catatanLatar);
+      // Pilihan orang selagi sakelarnya nyala adalah yang dipulihkan nanti.
+      if (c) c.addEventListener('change', () => {
+        if (!c.disabled) faseSimpan[id] = c.checked;
+      });
     });
   }
 
