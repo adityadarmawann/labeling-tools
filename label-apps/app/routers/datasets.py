@@ -504,18 +504,35 @@ async def versi_mulai(request: Request, split: str = "", catatan: str = "",
                       belah: str = "",
                       sess: Session = Depends(current_session_api),
                       settings: Settings = Depends(get_settings)):
-    if buatversi.kemajuan(sess.user).get("jalan"):
+    # Ditandai SEKETIKA, bukan sesudah persiapan selesai: persiapan di bawah
+    # memakan 30-40 detik pada dataset puluhan ribu gambar, dan selama itu
+    # setiap klik berikutnya ikut lolos penjaganya. Lihat buatversi.mulai_sekali.
+    if not buatversi.mulai_sekali(sess.user):
         return {"ok": False, "error": "masih ada pembuatan versi yang berjalan"}
+    try:
+        return await _versi_mulai(request, split, catatan, belah, sess, settings)
+    except Exception:
+        buatversi.bersihkan_maju(sess.user)
+        raise
+
+
+async def _versi_mulai(request: Request, split: str, catatan: str, belah: str,
+                       sess: Session, settings: Settings):
+    """Isi /api/versi/mulai. Dipisah supaya setiap jalan keluar lebih awal
+    melepaskan tanda "sedang berjalan" lewat satu pintu, bukan tersebar."""
+    def tolak(pesan):
+        buatversi.bersihkan_maju(sess.user)
+        return pesan if isinstance(pesan, dict) else {"ok": False, "error": pesan}
+
     bahan, galat = await _muat_bahan(sess, settings)
     if galat:
-        return galat
+        return tolak(galat)
     items, names, hitung = bahan
     resep = (await bodi_json(request)).get("resep") or {}
     items, _dibuang = await asyncio.to_thread(_saring_sumber, items,
                                               sess.src, resep)
     if not items:
-        return {"ok": False,
-                "error": "filter batch/tag membuang semua gambar. Longgarkan filternya"}
+        return tolak("filter batch/tag membuang semua gambar. Longgarkan filternya")
     rasio = split or "8:1:1"
     rencana = _rencana(sess, belah)
     # Belah berdasarkan kelas yang BERTAHAN di Tahap 2, bukan objek mentah:
@@ -530,7 +547,11 @@ async def versi_mulai(request: Request, split: str = "", catatan: str = "",
     peta = {it["img"].name: s for s, d in bagian.items() for it in d}
     ringkas = await asyncio.to_thread(export.ringkasan, items_split, True,
                                       export.baca_rasio(rasio), names, rencana)
-    nomor = await asyncio.to_thread(versi.nomor_berikut, sess.src)
+    # Nomornya DIPESAN, bukan cuma dibaca: nomor_berikut melihat vN.json yang
+    # baru ada sesudah pekerjaannya selesai, jadi dua pekerjaan yang dimulai
+    # berdekatan sama-sama melihat nomor yang sama masih kosong.
+    nomor = await asyncio.to_thread(
+        lambda: buatversi.pesan_nomor(sess.src, versi.nomor_berikut(sess.src)))
     # Format keluaran: PILIHAN PER-VERSI (resep.format) kalau ada, kalau tidak
     # setelan projek, kalau tidak ditebak dari bentuk TERBANYAK. Per-versi lebih
     # diutamakan supaya satu projek bercampur polygon+kotak bisa dibangun jadi
@@ -558,16 +579,19 @@ async def versi_mulai(request: Request, split: str = "", catatan: str = "",
         blok = await asyncio.to_thread(buatversi.kelas_tak_bisa_poligon,
                                        items, names, resep)
         if blok:
-            return {"ok": False, "error": (
+            buatversi.lepas_nomor(sess.src, nomor)
+            buatversi.buang_hasil(sess.src, nomor)
+            return tolak(
                 "Kelas " + ", ".join(blok) + " didominasi kotak dan tidak bisa "
                 "jadi mask segmentasi. Pilih format Deteksi (kotak) supaya semua "
-                "objek jadi kotak, atau gambar ulang kotaknya jadi polygon.")}
+                "objek jadi kotak, atau gambar ulang kotaknya jadi polygon.")
 
     ds, akun = sess.src, sess.user
     sess.versi_batal = False
-    buatversi.bersihkan_maju(akun)
-    buatversi.catat_maju(akun, jalan=True, nomor=nomor, persen=0.0,
-                         fase_nama="Menyiapkan")
+    # Tanda "jalan" sudah dipasang mulai_sekali di pintu masuk; di sini hanya
+    # nomornya yang ditambahkan. Membersihkan lalu memasang ulang di sini akan
+    # membuka kembali celah yang penjaga itu tutup.
+    buatversi.catat_maju(akun, nomor=nomor)
 
     def kerja():
         # Giliran ditunggu DI DALAM thread ini, bukan di rutenya. Rutenya harus
@@ -575,28 +599,42 @@ async def versi_mulai(request: Request, split: str = "", catatan: str = "",
         # sedang antre melihat "Menunggu giliran" di panel kemajuan yang sama
         # dengan pekerjaan yang sedang berjalan — pekerjaan yang tampak macet
         # padahal cuma antre itu yang membuat orang menekan tombolnya lagi.
-        with buatversi.Giliran(akun):
-            if sess.versi_batal:            # dihentikan selagi masih antre
-                buatversi.catat_maju(akun, jalan=False, batal=True)
-                return
-            job = buatversi.Pekerjaan(ds, nomor, items, names, resep, peta,
-                                      kunci=akun, batal=lambda: sess.versi_batal,
-                                      jenis=jenis_ds, pemilik=sess.user,
-                                      skeleton=_td.get("skeleton"))
-            try:
-                hasil = job.jalankan(catatan)
-            except buatversi.Dibatalkan:
-                buatversi.catat_maju(akun, jalan=False, batal=True)
-                return
-            except Exception as e:                 # noqa: BLE001
-                _log.exception("pembuatan versi gagal")
-                buatversi.buang_hasil(ds, nomor)
-                buatversi.catat_maju(akun, jalan=False, galat=str(e)[:200])
-                return
-            versi.buat(ds, akun, rasio, [it["img"].name for it in items], peta,
-                       ringkas, catatan, resep=resep, berencana=bool(rencana),
-                       nomor=nomor, hasil=hasil)
-            buatversi.catat_maju(akun, jalan=False, selesai=True, nomor=nomor)
+        # Pesanan nomornya dilepas pada SEMUA jalan keluar: batal, gagal,
+        # maupun selesai. Pesanan yang tertinggal membuat nomor itu dilewati
+        # selamanya oleh pembuatan versi berikutnya.
+        try:
+            with buatversi.Giliran(akun):
+                if sess.versi_batal:        # dihentikan selagi masih antre
+                    buatversi.buang_hasil(ds, nomor)
+                    buatversi.catat_maju(akun, jalan=False, batal=True)
+                    return
+                job = buatversi.Pekerjaan(ds, nomor, items, names, resep, peta,
+                                          kunci=akun, batal=lambda: sess.versi_batal,
+                                          jenis=jenis_ds, pemilik=sess.user,
+                                          skeleton=_td.get("skeleton"),
+                                          dipesan=True)
+                try:
+                    hasil = job.jalankan(catatan)
+                except buatversi.Dibatalkan:
+                    buatversi.catat_maju(akun, jalan=False, batal=True)
+                    return
+                except Exception as e:             # noqa: BLE001
+                    _log.exception("pembuatan versi gagal")
+                    buatversi.buang_hasil(ds, nomor)
+                    buatversi.catat_maju(akun, jalan=False, galat=str(e)[:200])
+                    return
+                versi.buat(ds, akun, rasio, [it["img"].name for it in items], peta,
+                           ringkas, catatan, resep=resep, berencana=bool(rencana),
+                           nomor=nomor, hasil=hasil)
+                buatversi.catat_maju(akun, jalan=False, selesai=True, nomor=nomor)
+        finally:
+            buatversi.lepas_nomor(ds, nomor)
+            # Utas ini bisa keluar lewat jalan yang tidak terduga (mis. proses
+            # dihentikan paksa saat pekerjaannya di tengah). Tanda "jalan" yang
+            # tertinggal berarti akun itu tidak bisa membangun versi lagi sampai
+            # servernya direstart, jadi dipastikan mati di sini.
+            if buatversi.kemajuan(akun).get("jalan"):
+                buatversi.catat_maju(akun, jalan=False)
 
     _tugas_versi[akun] = asyncio.create_task(asyncio.to_thread(kerja))
     return {"ok": True, "nomor": nomor, **hitung, "berencana": bool(rencana)}

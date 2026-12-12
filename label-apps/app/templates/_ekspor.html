@@ -9,15 +9,34 @@
      tidak bisa diekspor lagi.
 
    Isinya sama persis di kedua tempat; yang berbeda cuma di mana ia berdiri. #}
-  {#- Arah membukanya mengikuti tempat tombolnya berdiri: di bar atas halaman
-      Versi ia di sisi KIRI layar, di grid ia di ujung KANAN baris kemajuan.
-      Menu yang membuka ke arah yang salah keluar dari tepi layar. -#}
+  {#- Arah membukanya mengikuti tempat tombolnya berdiri. Di kedua halaman ia
+      kini berdiri dekat tepi KANAN, jadi menunya rata kanan; `ekspor_kiri`
+      tetap diterima untuk pemanggil yang menaruhnya di sisi lain. Menu yang
+      membuka ke arah yang salah keluar dari tepi layar. -#}
   <span class="menu{% if ekspor_kiri %} menu-kiri{% endif %}" id="menu-ekspor">
-    <button class="chip" id="ekspor-tombol">Ekspor ▾</button>
+    {#- Tombolnya menyebut OBJEKNYA. "Ekspor" sendirian tak memberi tahu
+        ekspor apa, dan di halaman yang kebetulan kosong ia jadi satu-satunya
+        tombol tanpa konteks. -#}
+    <button class="chip" id="ekspor-tombol"
+            title="Unduh seluruh isi dataset ini sebagai ZIP">Ekspor dataset ▾</button>
     <span class="menu-isi" id="ekspor-isi">
       {# "Format" saja terbaca seperti daftar setelan yang harus dipilih
          dulu, padahal mengkliknya LANGSUNG mengunduh. Judul dan tanda
          panahnya yang menjelaskan itu, bukan penjelasan terpisah. #}
+      {#- Lingkupnya disebut SEBELUM pilihan formatnya, dan dirender server
+          supaya sudah benar saat menu pertama dibuka. Catatan di bawahnya
+          (unduh-pakai) diisi JS dan baru bicara soal pembagian split; ia tak
+          pernah menyebut dataset apa maupun berapa isinya.
+
+          "Tidak mengikuti saringan" perlu disebut: /ekspor selalu memakai
+          seluruh isi dataset, sedangkan orang yang baru menyaring kisi wajar
+          menyangka yang terunduh mengikuti saringannya. -#}
+      <span class="menu-catatan ekspor-lingkup">
+        {%- if pr and pr.nama %}Seluruh isi dataset <b>{{ pr.nama }}</b>
+        {%- if pr.n_dataset %}, {{ "{:,}".format(pr.n_dataset).replace(",", ".") }} gambar{% endif %}.
+        {%- elif sess and sess.src %}Seluruh isi <b>{{ sess.src.name }}</b>.
+        {%- else %}Seluruh isi dataset yang sedang dibuka.{% endif %}
+        Tidak mengikuti saringan tampilan.</span>
       <span class="menu-judul">Unduh sebagai</span>
       <span class="menu-catatan" id="unduh-pakai"></span>
       <a class="unduh" href="/ekspor?format=yolo-seg">YOLO segmentation (poligon)</a>

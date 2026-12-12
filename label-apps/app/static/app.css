@@ -2799,7 +2799,13 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
    Roboflow: nomor di kiri, ringkasan pilihan di kanan judul saat langkahnya
    tertutup, sehingga seluruh resep terbaca sekali pandang tanpa membuka
    apa pun. */
-.vs-kepala{display:flex;justify-content:flex-end;margin-bottom:14px}
+.vs-kepala{display:flex;justify-content:flex-end;align-items:center;
+  gap:10px;margin-bottom:14px}
+/* Baris lingkup di menu Ekspor: menyebut dataset apa dan berapa isinya,
+   sebelum daftar formatnya. Dibedakan dari catatan di bawahnya (yang bicara
+   soal pembagian split) dengan garis pemisah, bukan dengan warna. */
+.ekspor-lingkup{border-bottom:1px solid var(--line);padding-bottom:7px;
+  margin-bottom:3px;line-height:1.5}
 /* Wizard adalah HALAMAN, bukan panel: dipusatkan dan dibatasi lebarnya.
    Formulir selebar 1680px tidak terbaca sebagai formulir. */
 .wz{max-width:900px;margin:0 auto 18px;
@@ -4403,3 +4409,18 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
 .ug-hp-url{word-break:break-all;font-size:13px}
 .ug-hp-catatan{margin:2px 0 6px}
 .ug-hp-info .chip{align-self:flex-start}
+
+/* Versi yang berkas hasilnya tidak lengkap (mis. pembuatannya terputus).
+   Nadanya peringatan, bukan galat: pembagian splitnya tetap sah dan tetap
+   ditampilkan di bawahnya. */
+.vs-rusak{margin:12px 0;padding:10px 12px;border-radius:8px;
+  border:1px solid var(--line2);border-left:3px solid var(--awas,#f9a825);
+  background:var(--sunk);font-size:13px;line-height:1.5}
+.vs-rusak b{display:block;margin-bottom:2px}
+
+/* Catatan di bawah sakelar "Pakai foto latar ruang detektor": muncul hanya
+   kalau latarnya mati sementara fase yang memakainya menyala. */
+.wz-latar-ket{margin:6px 0 0;padding:8px 10px;border-radius:8px;
+  border-left:3px solid var(--awas,#f9a825);background:var(--sunk);
+  line-height:1.5}
+.wz-latar-isi{margin-top:10px}
