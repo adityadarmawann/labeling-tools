@@ -578,7 +578,12 @@ def main() -> int:
     # trainingnya mulai. Angka yang salah di situ lebih buruk daripada tidak
     # ada angka, sebab ia dipakai menaksir sisa waktu.
     awal = {} if sambung else {"mulai_pada": _sekarang()}
-    latih.perbarui(ds, nomor, keadaan="jalan", pid=os.getpid(), **awal,
+    # `galat=""`: saat MENYAMBUNG, record masih menyimpan pesan gagal dari
+    # percobaan sebelumnya. Kartu tidak menampilkannya selama keadaannya
+    # "jalan", tetapi begitu run ini nanti berakhir tidak wajar, pesan LAMA
+    # itulah yang muncul sebagai sebabnya -- keterangan yang salah justru di
+    # saat orang paling membutuhkannya benar.
+    latih.perbarui(ds, nomor, keadaan="jalan", pid=os.getpid(), galat="", **awal,
                    remote_run={"host": host, "dir": rroot, "run_id": run_id,
                                "mulai": (isi.get("remote_run") or {}).get("mulai")
                                or _sekarang()})
