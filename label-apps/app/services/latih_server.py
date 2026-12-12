@@ -202,6 +202,29 @@ def _skrip_jalan(rroot: str, lock: str, py: str) -> str:
     )
 
 
+def _perintah_exit(rroot: str) -> str:
+    """Baca run/EXIT. `|| true` BUKAN hiasan.
+
+    _ssh_cek membaca status keluar sebagai kabar KONEKSI: bukan-nol berarti
+    "remote tak terjangkau". Sementara `cat` atas berkas yang belum ada keluar
+    dengan 1. Selama training berjalan normal, run/EXIT memang belum ada --
+    jadi SETIAP poll terbaca sebagai koneksi gagal, dan sesudah MAKS_SSH_GAGAL
+    poll (30 x 20s = 10 menit) penariknya menyerah dengan "remote tak
+    terjangkau 30x berturut", padahal jaringannya sehat dan training di remote
+    masih jalan.
+
+    Terjadi sungguhan: L1 coca-cola 12 Desember 2026, menyerah 17:16 setelah
+    mulai 17:03, sementara prosesnya masih hidup di clvision dan log remotenya
+    menunjukkan epoch 1 batch 1105/16543. Uji e2e tidak menangkapnya karena
+    run uji selesai di bawah 10 menit, jadi EXIT muncul sebelum poll ke-30.
+
+    Dengan `|| true` perintahnya selalu keluar 0 saat koneksinya hidup, dan
+    255 hanya kalau ssh sendiri yang gagal -- yang memang satu-satunya hal
+    yang boleh dihitung sebagai remote tak terjangkau.
+    """
+    return f"cat {rroot}/run/EXIT 2>/dev/null || true"
+
+
 # Liveness remote: baca PID yang ditulis wrapper lalu `kill -0`. TIDAK memakai
 # pgrep -- polanya memuat path run sehingga shell yang menjalankan pgrep itu
 # sendiri ikut cocok dan jawabannya selalu "hidup" (terbukti di clvision:
@@ -558,7 +581,7 @@ def main() -> int:
             # mati": yang pertama tetap berdenyut, yang kedua berhenti. Tanpa
             # denyut, keduanya tampak sama persis di layar.
             _tahap(ds, nomor, _tahap_dari_remote(dl, n))
-            ok, out = _ssh_cek(key, host, f"cat {rroot}/run/EXIT 2>/dev/null")
+            ok, out = _ssh_cek(key, host, _perintah_exit(rroot))
             if ok and out != "":
                 exit_s = out                      # skrip remote menulis kode selesai
                 break
