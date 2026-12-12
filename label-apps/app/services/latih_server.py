@@ -30,7 +30,13 @@ from pathlib import Path
 from . import buatversi, latih
 from ..config import get_settings
 
-POLL = 20          # detik antar-pengambilan hasil dari remote
+# Jeda antar-pengambilan hasil dari remote. Inilah yang menentukan seberapa
+# BASI angka di kartu: halaman training menyegarkan dirinya tiap 4 detik, jadi
+# apa pun yang lebih lambat dari jeda ini tidak akan pernah terlihat lebih
+# cepat. Satu poll = 3 rsync + 2 perintah SSH ke jaringan lokal (RTT 0,2 ms),
+# dan rsync tidak memindahkan apa pun kalau berkasnya tak berubah, jadi 15
+# detik tidak membebani remote maupun GPU-nya.
+POLL = max(1, int(float(os.environ.get("LABELAPP_LATIH_POLL_DETIK") or 15)))
 # GPU remote dipegang flock selama training. Dulu `-w 5`: training KEDUA mati
 # dalam 5 detik, bukan mengantre. Kini menunggu lama supaya giliran kedua jalan
 # sendiri sesudah yang pertama kelar.
@@ -228,7 +234,7 @@ def _perintah_exit(rroot: str) -> str:
     "remote tak terjangkau". Sementara `cat` atas berkas yang belum ada keluar
     dengan 1. Selama training berjalan normal, run/EXIT memang belum ada --
     jadi SETIAP poll terbaca sebagai koneksi gagal, dan sesudah MAKS_SSH_GAGAL
-    poll (30 x 20s = 10 menit) penariknya menyerah dengan "remote tak
+    poll (~10 menit, lihat MAKS_SSH_GAGAL) penariknya menyerah dengan "remote tak
     terjangkau 30x berturut", padahal jaringannya sehat dan training di remote
     masih jalan.
 
@@ -672,13 +678,16 @@ def main() -> int:
         sidik_log = None
         ep_diam = -1
         gerak_terakhir = time.time()
-        # 30 x POLL(20s) = ~10 menit. Menyerah kini TIDAK merusak apa pun
-        # (run dir remote dibiarkan), jadi toleransinya boleh longgar.
-        MAKS_SSH_GAGAL = 30
-        # Wrapper menulis run/PID dalam sekejap; 6 poll (~2 menit) adalah
-        # kelonggaran jauh di atas cukup. Sesudah itu, PID yang tetap tak ada
-        # berarti peluncuran remote memang gagal -- bukan ditunggu selamanya.
-        MAKS_BELUM_PID = 6
+        # Toleransi dihitung dalam SATUAN WAKTU, bukan jumlah poll: dulu
+        # angkanya 30 poll dengan catatan "= ~10 menit", dan begitu POLL
+        # dipercepat jadi 15 detik, toleransi yang sama ikut menyusut jadi 7,5
+        # menit tanpa ada yang memutuskannya. Menyerah TIDAK merusak apa pun
+        # (folder run di remote dibiarkan), jadi 10 menit boleh longgar.
+        MAKS_SSH_GAGAL = max(2, round(600 / POLL))
+        # Wrapper menulis run/PID dalam sekejap; 2 menit adalah kelonggaran
+        # jauh di atas cukup. Sesudah itu, PID yang tetap tak ada berarti
+        # peluncuran remote memang gagal -- bukan ditunggu selamanya.
+        MAKS_BELUM_PID = max(2, round(120 / POLL))
         belum_pid = 0
         while True:
             time.sleep(POLL)

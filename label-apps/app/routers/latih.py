@@ -487,7 +487,7 @@ async def sambung_server(nomor: int = 0,
     """Tempel kembali ke training SERVER yang masih berjalan di mesin remote.
 
     Training di backend ini dijalankan di GPU mesin lain; yang ada di sini
-    hanya penarik yang menyalin results.csv dan bobot tiap 20 detik. Kalau
+    hanya penarik yang menyalin results.csv dan bobot tiap 15 detik. Kalau
     penarik itu mati -- mesin dimulai ulang, prosesnya terbunuh, atau jaringan
     putus lebih dari sepuluh menit -- training di sana JALAN TERUS sementara
     di sini runnya tertulis "hilang". Sebelum ada rute ini, hasilnya hanya

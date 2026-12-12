@@ -154,3 +154,25 @@ def test_batas_diam_diuji_sesudah_pergerakan_dicatat():
     assert loop.index("gerak_terakhir = time.time()") < loop.index("if BATAS_DIAM_JAM")
     # Batas jam dinding hanya berlaku kalau dinyalakan.
     assert "if BATAS_JAM and" in loop, "batas jam diuji tanpa memeriksa 0 dulu"
+
+
+# --------------------------------------------------- jeda poll dan toleransi
+def test_poll_bawaan_paling_lambat_15_detik():
+    """Kebaruan angka di kartu ditentukan jeda ini; halaman sendiri 4 detik."""
+    assert ls.POLL <= 15, ls.POLL
+
+
+def test_toleransi_putus_dihitung_dalam_satuan_waktu(monkeypatch):
+    """Mempercepat POLL tidak boleh ikut memperpendek toleransi jaringan.
+
+    Dulu angkanya tetap "30 poll" dengan catatan "= 10 menit": menurunkan POLL
+    dari 20 ke 15 detik memotong toleransinya jadi 7,5 menit tanpa ada yang
+    memutuskannya, dan satu gangguan jaringan lebih mudah membuat penarik
+    menyerah atas training yang sebenarnya sehat.
+    """
+    src = Path(ls.__file__).read_text()
+    for nama, detik in (("MAKS_SSH_GAGAL", 600), ("MAKS_BELUM_PID", 120)):
+        baris = [l.strip() for l in src.splitlines()
+                 if l.strip().startswith(nama + " =")]
+        assert len(baris) == 1, (nama, baris)
+        assert str(detik) in baris[0] and "POLL" in baris[0], baris[0]
