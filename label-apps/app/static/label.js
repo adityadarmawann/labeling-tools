@@ -89,7 +89,7 @@ const KONTEKS = (() => {
     for (const k of ['ds', 'job', 'saring', 'dsf', 'bg', 'f', 's', 'q', 'm', 'bt']) {
       if (q.get(k)) p.set(k, q.get(k));
     }
-    for (const k of ['c', 'x', 'tg', 'sp', 'tu']) {
+    for (const k of ['c', 'x', 'tg', 'fl', 'sp', 'tu']) {
       for (const v of q.getAll(k)) p.append(k, v);
     }
     const s = p.toString();

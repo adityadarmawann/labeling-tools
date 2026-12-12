@@ -241,7 +241,11 @@ def berubah_sejak(src, cap: int):
 # projek.daftar). Bukan masukan pengguna.
 # Versi dinaikkan kalau BENTUK item atau logika pindai/sig berubah -> cache lama
 # tak terpakai lintas-deploy (mencegah item basi berformat lama).
-_CACHE_PINDAI_VER = 2
+# 3: item membawa `flag` (flag tingkat gambar). Cache versi 2 tak punya
+# kuncinya, dan memakainya apa adanya membuat saringan flag menjawab "tak ada"
+# untuk projek yang cachenya masih lama -- salah yang paling buruk bentuknya,
+# sebab ia tampak seperti jawaban yang benar.
+_CACHE_PINDAI_VER = 3
 _CACHE_PINDAI_MIN = 2000            # projek kecil: pindai sudah cepat, tak di-cache
 _CACHE_PINDAI_MAKS = 48            # paling banyak sekian berkas cache ditahan
 
@@ -1137,15 +1141,20 @@ class Session:
             if it.get("yolo"):
                 sh = scanner.read_yolo(it["labels"], it["W"], it["H"],
                                        self.names, kpt=self.kpt_sesi())
-                scanner._gabung_cadangan(it["img"], sh)
+                _, fl = scanner._gabung_cadangan(it["img"], sh)
                 it["shapes"] = sh
                 it["issues"] = scanner.inspect(sh, it["W"], it["H"], True)
                 it["perlu_dicek"] = False
+                # Flag gambar ikut disegarkan. Tanpa ini, menyalakan sebuah
+                # flag di kanvas tidak mengubah apa pun di kisi sampai projek
+                # dipindai ulang -- saringannya lalu menjawab keadaan lama.
+                it["flag"] = fl
             else:
-                sh, W, H, pd = scanner.read_json(it["img"].with_suffix(".json"))
+                sh, W, H, pd, fl = scanner.read_json(it["img"].with_suffix(".json"))
                 it["shapes"] = sh
                 it["issues"] = scanner.inspect(sh, W or it["W"], H or it["H"], True)
                 it["perlu_dicek"] = bool(pd)
+                it["flag"] = fl
         except Exception:
             it["issues"] = ["berkas anotasi rusak"]
         # Tanda tangan item ini ikut disegarkan. Tanpa ini, pemindaian ulang

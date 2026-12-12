@@ -462,6 +462,7 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
                       # Dataset (tg/bt) supaya satu tautan berlaku di kedua
                       # halaman dan label.js tak perlu daftar kunci kedua.
                       tag_q: list[str] = Query([], alias="tg"),
+                      flag_q: list[str] = Query([], alias="fl"),
                       batch_q: str = Query("", alias="bt"),
                       sess: Session = Depends(current_session),
                       settings: Settings = Depends(get_settings)):
@@ -616,6 +617,7 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
     # kelas di atas.
     tdata_tag = svc_tag.baca_cepat(sess.src)
     tag_hitung: dict[str, int] = {}
+    flag_hitung: dict[str, int] = {}
     batch_hitung: dict[str, int] = {}
     ket_per_gambar: dict[int, dict] = {}
     for x in isi:
@@ -623,13 +625,17 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
         ket_per_gambar[id(x["it"])] = ket
         for t in ket["tag"]:
             tag_hitung[t] = tag_hitung.get(t, 0) + 1
+        for t in (x["it"].get("flag") or ()):
+            flag_hitung[t] = flag_hitung.get(t, 0) + 1
         if ket["batch"]:
             batch_hitung[ket["batch"]] = batch_hitung.get(ket["batch"], 0) + 1
     tag_hitung = dict(sorted(tag_hitung.items()))
+    flag_hitung = dict(sorted(flag_hitung.items()))
     batch_hitung = dict(sorted(batch_hitung.items()))
 
     # Tak dikenal tetap dipertahankan, alasan yang sama seperti kelas di bawah.
     tag_pilih = [t for t in dict.fromkeys(tag_q) if t]
+    flag_pilih = [t for t in dict.fromkeys(flag_q) if t]
     batch_pilih = str(batch_q or "")
     if tag_pilih:
         tp = set(tag_pilih)
@@ -638,6 +644,9 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
     if batch_pilih:
         tampil = [x for x in tampil
                   if ket_per_gambar[id(x["it"])]["batch"] == batch_pilih]
+    if flag_pilih:
+        fp = set(flag_pilih)
+        tampil = [x for x in tampil if fp & set(x["it"].get("flag") or ())]
 
     kelas_pilih = [k for k in dict.fromkeys(kelas_q) if k]
     latar_pilih = bool(latar_q)
@@ -696,6 +705,7 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
     resp = templates.TemplateResponse(request, "job.html", {
         "cari": cari, "urut": urut, "urut_pilihan": konteks_kisi.URUT,
         "tag_hitung": tag_hitung, "batch_hitung": batch_hitung,
+        "flag_hitung": flag_hitung, "flag_pilih": flag_pilih,
         "tag_pilih": tag_pilih, "batch_pilih": batch_pilih,
         "sess": sess, "pr": pr, "aktif": "anotasi", "aku": sess.user,
         "tid": tid, "job": job, "isi": halaman,

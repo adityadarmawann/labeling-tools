@@ -944,7 +944,7 @@ def gambar_konteks_job(items: list[dict], data: dict, ds: Path, tid: str, *,
                        saring: str = "semua", dsf: str = "semua",
                        cari: str = "", urut: str = "nama",
                        kelas=(), latar: bool = False,
-                       tag=(), batch: str = "") -> list[dict] | None:
+                       tag=(), batch: str = "", flag=()) -> list[dict] | None:
     """Item gambar TERURUT untuk satu konteks job + filter — sama persis
     dengan yang ditampilkan halaman rincian job (routers/tugas.halaman_job).
 
@@ -964,6 +964,7 @@ def gambar_konteks_job(items: list[dict], data: dict, ds: Path, tid: str, *,
     punya = set(job.get("gambar") or [])
     kpset = set(kelas)
     tgset = {str(t) for t in tag if t}
+    flset = {str(t) for t in flag if t}
     batch = str(batch or "")
     # Berkas tag dibaca SEKALI, dan hanya kalau saringannya dipakai: pada job
     # 11 ribu gambar membacanya untuk pertanyaan yang tak ditanyakan cuma
@@ -987,6 +988,10 @@ def gambar_konteks_job(items: list[dict], data: dict, ds: Path, tid: str, *,
                 continue
             if batch and ket["batch"] != batch:
                 continue
+        # Flag tingkat gambar ikut ke item hasil pindai, jadi menyaringnya
+        # tak perlu membuka berkas apa pun di sini.
+        if flset and not (flset & set(it.get("flag") or ())):
+            continue
         sev = scanner.severity(it)
         berlabel = sev != "stop"           # latar TERMASUK sudah dianotasi
         if saring == "belum" and berlabel:

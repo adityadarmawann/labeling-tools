@@ -100,7 +100,8 @@ def saring(items: list[dict], flt: str, kelas, tanpa=(), mode="atau", *,
 # konteks ke kanvas, dan rute kanvas untuk membacanya kembali. SATU daftar:
 # menambah saringan baru di kisi tanpa menambahkannya di sini membuat kanvas
 # diam-diam menyusuri subset yang lebih luas daripada yang dilihat orang.
-KUNCI_URL = ("f", "s", "q", "c", "x", "m", "tg", "bt", "sp", "tu", "dsf")
+KUNCI_URL = ("f", "s", "q", "c", "x", "m", "tg", "bt", "sp", "tu", "dsf",
+              "fl")
 
 
 def _banyak(qp, nama: str) -> list[str]:
@@ -133,6 +134,10 @@ def baca(qp) -> dict:
         "tanpa": [t for t in dict.fromkeys(_banyak(qp, "x")) if t in TANPA_KELAS],
         "mode": "dan" if satu("m") == "dan" else "atau",
         "tag": [t for t in dict.fromkeys(_banyak(qp, "tg")) if t],
+        # Flag tingkat GAMBAR (panel FLAGS di kanvas), beda dari tag: tag
+        # dipasang dari kisi, flag dari kanvas, dan keduanya hidup di berkas
+        # yang berbeda. Digabungkan dengan ATAU, sama seperti tag.
+        "flag": [t for t in dict.fromkeys(_banyak(qp, "fl")) if t],
         "batch": satu("bt"),
         "split": [s for s in dict.fromkeys(_banyak(qp, "sp")) if s],
         "turunan": [t for t in dict.fromkeys(_banyak(qp, "tu"))
@@ -152,8 +157,8 @@ def ada_saring_tampilan(p: dict) -> bool:
     pertanyaan berbeda, dan dulu keduanya dijawab satu fungsi.
     """
     return bool(p["f"] != "all" or p["cari"] or p["kelas"] or p["tanpa"]
-                or p["tag"] or p["batch"] or p["split"] or p["turunan"]
-                or p["urut"] != URUT_BAWAAN)
+                or p["tag"] or p["flag"] or p["batch"] or p["split"]
+                or p["turunan"] or p["urut"] != URUT_BAWAAN)
 
 
 def kunci_lingkup(p: dict) -> tuple:
@@ -165,7 +170,7 @@ def kunci_lingkup(p: dict) -> tuple:
     """
     return ("kisi", p["f"], p["dsf"], p["urut"], p["cari"], p["mode"],
             p["batch"], tuple(p["kelas"]), tuple(p["tanpa"]), tuple(p["tag"]),
-            tuple(p["split"]), tuple(p["turunan"]))
+            tuple(p["flag"]), tuple(p["split"]), tuple(p["turunan"]))
 
 
 def daftar_tampil(items: list, src, user: str, uploads_root, p: dict,
@@ -232,6 +237,7 @@ def ke_query(p: dict, awalan: str = "&") -> str:
     if p["cari"]:
         bagian.append(f"q={quote(p['cari'])}")
     bagian += [f"tg={quote(k)}" for k in p["tag"]]
+    bagian += [f"fl={quote(k)}" for k in p["flag"]]
     if p["batch"]:
         bagian.append(f"bt={quote(p['batch'])}")
     bagian += [f"sp={quote(k)}" for k in p["split"]]
@@ -307,6 +313,10 @@ def fakta(items: list, src, user: str, data: dict, tagdata: dict,
             "dicek": bool(it.get("perlu_dicek")),
             "aku": (not warisan) and peta_pelabel.get(k, "") == user,
             "tag": set(r.get("tag") or []),
+            # .get: item dari cache pindai LAMA tak punya kunci ini. Versinya
+            # sudah dinaikkan supaya cache begitu ditolak, tetapi item yang
+            # dibuat jalur lain tetap harus aman dibaca.
+            "flag": set(it.get("flag") or []),
             "batch": str(r.get("batch") or ""),
             "split": str(it.get("split") or ""),
             "turunan": scanner.jenis_turunan(it["img"].name),
@@ -356,6 +366,8 @@ def _cocok(f: dict, p: dict, kecuali: str = "") -> bool:
         return False
     if kecuali != "tag" and p["tag"] and not (set(p["tag"]) & f["tag"]):
         return False
+    if kecuali != "flag" and p["flag"] and not (set(p["flag"]) & f["flag"]):
+        return False
     if kecuali != "batch" and p["batch"] and f["batch"] != p["batch"]:
         return False
     if kecuali != "split" and p["split"] and f["split"] not in set(p["split"]):
@@ -392,6 +404,10 @@ def facet(fk: list[dict], p: dict) -> dict:
     for f in basis("tag"):
         for t in f["tag"]:
             tag_hitung[t] = tag_hitung.get(t, 0) + 1
+    flag_hitung: dict[str, int] = {}
+    for f in basis("flag"):
+        for t in f["flag"]:
+            flag_hitung[t] = flag_hitung.get(t, 0) + 1
     batch_hitung: dict[str, int] = {}
     for f in basis("batch"):
         if f["batch"]:
@@ -410,6 +426,7 @@ def facet(fk: list[dict], p: dict) -> dict:
             "kelas_objek": kelas_objek,
             "tanpa": tanpa_hitung,
             "tag": dict(sorted(tag_hitung.items())),
+            "flag": dict(sorted(flag_hitung.items())),
             "batch": dict(sorted(batch_hitung.items())),
             "split": dict(sorted(split_hitung.items())),
             "turunan": turunan_hitung,

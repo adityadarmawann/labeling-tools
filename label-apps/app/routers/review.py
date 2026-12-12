@@ -108,6 +108,10 @@ async def index(request: Request, f: str = "all",
                 # dipasang orang, dan satu-satunya cara menemukan kembali
                 # sekelompok gambar yang tidak punya ciri lain yang bisa dicari.
                 tag_q: list[str] = Query([], alias="tg"),
+                # Flag tingkat GAMBAR (panel FLAGS di kanvas). Beda dari tag:
+                # tag dipasang dari kisi dan tinggal di .tag.json, flag
+                # dipasang dari kanvas dan tinggal di berkas anotasinya.
+                flag_q: list[str] = Query([], alias="fl"),
                 batch_q: str = Query("", alias="bt"),
                 # Split asal (train/valid/test) pada ekspor bersplit, dan
                 # asal-usul gambar (foto asli, hasil augmentasi, hasil
@@ -264,11 +268,13 @@ async def index(request: Request, f: str = "all",
     # kelas membuat semua kelas lain menunjukkan nol dan daftarnya berhenti
     # bisa dipakai memilih.
     tag_pilih = [x for x in dict.fromkeys(tag_q) if x]
+    flag_pilih = [x for x in dict.fromkeys(flag_q) if x]
     split_pilih = [x for x in dict.fromkeys(split_q) if x]
     turunan_pilih = [x for x in dict.fromkeys(turunan_q)
                      if x in ("asli", "aug", "bal")]
     prm = {"f": f, "urut": urut, "cari": cari, "kelas": kelas, "tanpa": tanpa,
-           "mode": mode, "tag": tag_pilih, "batch": batch_q,
+           "mode": mode, "tag": tag_pilih, "flag": flag_pilih,
+           "batch": batch_q,
            "split": split_pilih, "turunan": turunan_pilih, "dsf": dsf}
     fk = konteks_kisi.fakta(items, sess.src, sess.user, tdata, tdata_tag, _skel)
     fc = konteks_kisi.facet(fk, prm)
@@ -381,8 +387,10 @@ async def index(request: Request, f: str = "all",
         "n_obj_tampil": fc["n_obj_tampil"],
         # Penugasan: siapa pemilik tiap gambar, dan berapa jatahku. Kosong di
         # projek yang belum pernah dibagi, dan chip-nya pun tidak muncul.
-        "tag_hitung": {"tag": fc["tag"], "batch": fc["batch"]},
+        "tag_hitung": {"tag": fc["tag"], "flag": fc["flag"],
+                       "batch": fc["batch"]},
         "tag_pilih": tag_pilih,
+        "flag_pilih": flag_pilih,
         "batch_pilih": batch_q,
         # Menu Split hanya digambar kalau ada yang bisa dipilih. Dataset labelme
         # biasa tidak punya split sama sekali, dan dataset yang belum pernah
