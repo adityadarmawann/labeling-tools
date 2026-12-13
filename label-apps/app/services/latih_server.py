@@ -29,6 +29,12 @@ from pathlib import Path
 
 from . import buatversi, latih
 from ..config import get_settings
+from ..log import catat
+
+# Modul ini terutama dipakai sebagai CLI dan melapor lewat print(), tapi
+# batalkan_remote() dipanggil dari permintaan web: di situ print tidak punya
+# tempat yang bisa dibaca lagi, jadi ia melapor lewat log.
+log = catat("labelapp.latih_server")
 
 # Jeda antar-pengambilan hasil dari remote. Inilah yang menentukan seberapa
 # BASI angka di kartu: halaman training menyegarkan dirinya tiap 4 detik, jadi
@@ -525,6 +531,61 @@ def lokasi_remote(isi: dict, st, rdir: str, nomor: int,
             "catatan training ini tak menyebut lokasi run di server, jadi tak "
             "ada yang bisa disambung. Jalankan training baru.")
     return host, rroot, str(rr.get("run_id") or "")
+
+
+def batalkan_remote(settings, rek: dict) -> tuple[bool, str]:
+    """Best-effort: hentikan training di REMOTE lalu buang folder run-nya.
+
+    KENAPA INI ADA
+    --------------
+    `latih.batalkan` hanya mematikan PENARIK lokal. Untuk backend Kaggle ada
+    pasangannya (`latih_kaggle.batalkan_remote`) supaya kuota GPU berhenti
+    terpakai; jalur Server luput. Akibatnya menekan Hentikan pada training
+    server tampak berhasil di layar sementara GPU di mesin remote terus
+    terpakai sampai run-nya selesai sendiri. Untuk coca-cola v2 itu 38 hari,
+    dan selama itu run server berikutnya hanya akan menunggu kunci GPU lalu
+    gagal sesudah TUNGGU_LOCK.
+
+    Kenapa tidak cukup mengandalkan `finally` di penarik: penarik dihentikan
+    dengan SIGTERM, dan SIGTERM mengakhiri proses tanpa menjalankan `finally`.
+    Blok itu pun hanya menghapus folder, tidak pernah mematikan prosesnya.
+
+    Yang dimatikan SELURUH GRUP proses, bukan satu PID. Pembungkus remote
+    dijalankan lewat `setsid` dan mencatat `$$`, jadi ia pemimpin grup;
+    mematikan grupnya ikut mengakhiri `flock`, `train.py`, dan worker
+    DataLoader-nya. Mematikan induknya saja meninggalkan worker menggantung
+    yang tetap memegang VRAM.
+
+    TIDAK PERNAH melempar: pembatalan lokal tetap berlaku walau langkah ini
+    gagal, dan kegagalannya dilaporkan sebagai pesan, bukan galat.
+    """
+    rr = (rek or {}).get("remote_run") or {}
+    host, rroot = rr.get("host"), rr.get("dir")
+    if not host or not rroot:
+        return False, "tak ada catatan run remote untuk dihentikan"
+    kunci = getattr(settings, "remote_key", "") or ""
+    if not kunci:
+        return False, "kunci SSH remote tidak diatur"
+    key = str(Path(kunci).expanduser())
+    # TERM dulu supaya ultralytics bisa menutup berkasnya, baru KILL. Tanda
+    # minus di depan PID berarti GRUP; kalau grupnya sudah tidak ada, PID
+    # tunggalnya dicoba sebagai cadangan.
+    cmd = (f'p=$(cat {rroot}/run/PID 2>/dev/null); '
+           'if [ -n "$p" ]; then '
+           '  kill -TERM -"$p" 2>/dev/null || kill -TERM "$p" 2>/dev/null; '
+           '  sleep 3; '
+           '  kill -KILL -"$p" 2>/dev/null || kill -KILL "$p" 2>/dev/null; '
+           'fi; '
+           f'rm -rf {rroot}; echo DIHENTIKAN')
+    try:
+        r = _ssh(key, host, cmd, timeout=120)
+    except Exception as e:                           # noqa: BLE001
+        return False, f"ssh ke {host} gagal: {e}"[:200]
+    if r.returncode != 0 or "DIHENTIKAN" not in (r.stdout or ""):
+        return False, (f"remote {host} menolak: "
+                       f"{(r.stderr or r.stdout or '').strip()[:160]}")
+    log.info("remote %s: training dihentikan dan %s dibuang", host, rroot)
+    return True, f"training di {host} dihentikan dan {rroot} dibuang"
 
 
 def main() -> int:
