@@ -402,6 +402,13 @@ async def versi_estimasi(request: Request, split: str = "", belah: str = "",
     bagian = await asyncio.to_thread(export.bagi_split, items,
                                      export.baca_rasio(rasio), rencana)
     peta = {it["img"].name: s for s, d in bagian.items() for it in d}
+    # Rasio yang diketik orang itu janji, dan janji dipertanggungjawabkan
+    # dengan angka yang BENAR-BENAR terjadi pada gambar sumber -- bukan
+    # dengan satu kalimat tetap tentang augmentasi, yang pada angka sumber
+    # tidak berlaku sama sekali.
+    rasio_banding = export.bandingkan_rasio(
+        export.baca_rasio(rasio),
+        {s: len(bagian.get(s) or []) for s in export.SPLIT}, rencana)
     e = await asyncio.to_thread(buatversi.perkirakan, items, names, resep, peta)
 
     # Daftar kelas FINAL (hasil) persis seperti yang akan ditulis ke data.yaml:
@@ -426,6 +433,7 @@ async def versi_estimasi(request: Request, split: str = "", belah: str = "",
             "kerangka": _td.get("jenis_anotasi") == "kerangka",
             "dibuang_saring": dibuang_saring,
             "rasio_pesan": export.periksa_rasio(rasio),
+            "rasio_banding": rasio_banding,
             "nomor_berikut": await asyncio.to_thread(versi.nomor_berikut, sess.src),
             "disk_kosong": kosong,
             # Ruang disk diperiksa DI SINI, bukan saat berkas ke-40.000 gagal
@@ -661,9 +669,16 @@ async def versi_isi(nomor: int = 0,
     if v is None:
         return {"ok": False, "error": f"versi v{nomor} tidak ada"}
     isi = await asyncio.to_thread(buatversi.isi_versi, sess.src, nomor)
+    # Rasio yang diminta vs yang benar-benar terjadi pada gambar SUMBER.
+    # `v["jumlah"]` memang jumlah sumber, bukan jumlah hasil -- panel detail
+    # dulu menampilkan angka ini lalu menerangkan selisihnya dengan
+    # "augmentasi hanya menyentuh train", padahal augmentasi tidak menyentuh
+    # angka ini sama sekali.
+    banding = export.bandingkan_rasio(export.baca_rasio(v.get("rasio") or ""),
+                                      v.get("jumlah") or {})
     v.pop("peta", None)
     v.pop("gambar", None)
-    return {"ok": True, "versi": v, "isi": isi}
+    return {"ok": True, "versi": v, "isi": isi, "rasio_banding": banding}
 
 
 @router.get("/versi/gambar")
@@ -793,7 +808,11 @@ async def ekspor_ringkasan(format: str = "yolo-seg", split: str = "",
             # keluhannya ikut supaya panelnya bisa MENGATAKANNYA. Diam-diam
             # memakai 80/10/10 sementara orang mengetik yang lain adalah cara
             # sebuah kekeliruan bertahan berbulan-bulan.
-            "rasio_pesan": export.periksa_rasio(split)}
+            "rasio_pesan": export.periksa_rasio(split),
+            # Dan rasio yang terbaca pun tetap harus dipertanggungjawabkan:
+            # yang diminta dibandingkan dengan yang benar-benar terjadi.
+            "rasio_banding": export.bandingkan_rasio(
+                export.baca_rasio(split), r.get("split") or {}, rencana)}
 
 
 @router.get("/ekspor")

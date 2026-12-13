@@ -41,7 +41,7 @@
     // sebagai server yang lambat — bukan sebagai kekeliruan yang harus
     // diperbaiki. Kalau gagal, katakan gagal.
     try {
-      gambarDetail(r.versi, r.isi || {});
+      gambarDetail(r.versi, r.isi || {}, r.rasio_banding || null);
     } catch (e) {
       detail.innerHTML = '<div class="vs-detail-muat">gagal menggambar '
         + 'rincian versi ini. Muat ulang halaman; kalau tetap begini, '
@@ -143,7 +143,7 @@
     </div>`;
   }
 
-  function gambarDetail(v, isi) {
+  function gambarDetail(v, isi, banding) {
     // Ringkasan hasil pembuatan versi. HARUS lewat `v`: sebagai `hasil` polos
     // ia bukan variabel yang ada di mana pun, dan JavaScript menjawab itu
     // dengan ReferenceError di tengah menyusun template — sehingga baris
@@ -152,6 +152,13 @@
     const hasil = v.hasil || {};
     const j = isi.jumlah || v.jumlah || {};
     const tot = (j.train || 0) + (j.valid || 0) + (j.test || 0);
+    // Jumlah HASIL, dipisah dari jumlah sumber. Keduanya ditampilkan supaya
+    // selisih yang disebabkan augmentasi tidak lagi dipakai menerangkan
+    // selisih pada angka sumber, yang augmentasi tidak menyentuhnya.
+    const hj = hasil.jumlah || {};
+    const bandingTeks = ['train', 'valid', 'test'].map((k) => (tot
+      ? (100 * (j[k] || 0) / tot).toFixed(1).replace('.', ',') : '0,0')).join(' / ')
+      + '%';
     const resep = v.resep || {};
     const rs = ((resep.pra || {}).resize) || {};
     const punyaHasil = !!(isi.contoh && isi.contoh.length);
@@ -230,10 +237,18 @@
           <div class="vs-kotak vs-k-test"><span>TEST</span><b>${(j.test || 0).toLocaleString('id')}</b>
             <em>${tot ? Math.round((j.test || 0) / tot * 100) : 0}%</em></div>
         </div>
-        <p class="halus">Rasio yang diminta <b>${(v.rasio || '').replace(/,/g, ' / ')}</b>
-          berlaku pada gambar SUMBER. Angka di atas sudah termasuk hasil
-          augmentasi, dan augmentasi hanya menyentuh train, jadi porsi train
-          memang lebih besar daripada rasio yang diketik.</p>
+        <p class="halus">Angka di atas gambar SUMBER, bukan hasil
+          augmentasi. Rasio yang diminta
+          <b>${(v.rasio || '').replace(/,/g, ' / ')}</b>, yang terjadi
+          <b>${bandingTeks}</b>.${banding && banding.pesan
+            ? ` <span class="split-warn">${banding.pesan}</span>` : ''}</p>
+        ${hj.train || hj.valid || hj.test ? `<p class="halus">Sesudah
+          preprocessing dan augmentasi: train
+          ${(hj.train || 0).toLocaleString('id')}, valid
+          ${(hj.valid || 0).toLocaleString('id')}, test
+          ${(hj.test || 0).toLocaleString('id')}. Augmentasi hanya menyentuh
+          train, jadi selisih di baris ini memang wajar. Selisih di baris
+          atasnya tidak.</p>` : ''}
         <p class="halus">${v.berencana
           ? 'Dibelah dengan pemeriksaan isi gambar (anti-bocor): foto yang sama tidak berada di train sekaligus di valid.'
           : 'Dibelah cepat berdasarkan nama berkas; isi gambarnya tidak diperiksa.'}</p>
@@ -1648,6 +1663,14 @@
     // sebagai bawaan, tetapi dikatakan di sebelah angka yang terpengaruh.
     const keluhan = r.rasio_pesan
       ? `<span class="split-warn">${r.rasio_pesan}</span><br>` : '';
+    // Rasio yang diminta itu janji. Kalau pembagian gambar SUMBER tidak
+    // mendekatinya, itu dikatakan di sini beserta sebabnya yang sebenarnya,
+    // sebelum versinya dibangun -- bukan ditemukan sesudah 25 menit menulis
+    // berkas, dan bukan diterangkan dengan augmentasi yang tidak
+    // menyentuhnya.
+    const rb = r.rasio_banding || null;
+    const bandingMinta = rb && rb.pesan
+      ? `<span class="split-warn">${rb.pesan}</span><br>` : '';
     // Tiga fase penambah menumpang pipeline augmentasi. Kalau seluruh
     // transform dimatikan di langkah 5, ketiganya tidak menghasilkan apa pun
     // — sementara sakelarnya di sana tetap tampak menyala dan tidak
@@ -1656,7 +1679,7 @@
       ? '<span class="split-warn">Semua transform augmentasi dimatikan, jadi '
         + 'Salinan per gambar, Seimbangkan jumlah kelas, dan Pulihkan porsi '
         + 'sampel negatif ikut tidak berjalan.</span><br>' : '';
-    el('wz-perkira').innerHTML = keluhan + matiAug +
+    el('wz-perkira').innerHTML = keluhan + bandingMinta + matiAug +
       `<b>${r.n.toLocaleString('id')}</b> gambar diperkirakan ` +
       `(${r.n_sumber.toLocaleString('id')} sumber + ${r.tambahan.toLocaleString('id')} hasil), ` +
       `sekitar <b>${mb(r.byte)}</b> di disk. ` +
