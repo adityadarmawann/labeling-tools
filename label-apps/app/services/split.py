@@ -718,6 +718,60 @@ def _bagikan_kolam(grup: list[list[int]], kc: list[Counter], rasio,
             jml[s] += len(grup[gi])
             punya[s].update(kc[gi])
 
+    # TIAP KELAS HARUS MUNCUL DI TIAP SPLIT YANG DIMINTA
+    # ---------------------------------------------------
+    # Komposisi kelas sudah ikut dinilai `penalti()`, tapi itu dorongan
+    # lunak: ia menimbang selisih proporsi, dan selisih untuk kelas yang
+    # jumlahnya kecil hampir tidak terasa di samping selisih ukuran split.
+    # Jadi kelas kecil tetap bisa habis di satu sisi tanpa satu pun langkah
+    # yang melanggar aturan.
+    #
+    # Terukur pada projek coca-cola: valid tidak memuat satu pun
+    # `pet_coca-cola`, kelas yang justru jadi nama projeknya. AP kelas itu
+    # tidak terdefinisi, jadi mAP dihitung tanpa dia dan angkanya tampak
+    # wajar: tidak ada yang kelihatan salah dari layar.
+    #
+    # Di sini syaratnya dijadikan KERAS, bukan ditimbang. Sebuah split yang
+    # tidak memuat kelas K tidak bisa mengukur K sama sekali, berapa pun
+    # gambar yang ia punya, dan itu kerugian yang tidak sebanding dengan
+    # rasio yang meleset beberapa persen.
+    #
+    # Yang dipindah grup TERKECIL yang menyumbang kelas itu, supaya rasionya
+    # terganggu sesedikit mungkin. Dan tidak pernah memindah grup yang
+    # membuat split ASALNYA kehilangan sebuah kelas: menutup satu lubang
+    # dengan menggali lubang lain bukan perbaikan.
+    if urut_kelas and len(grup) >= len(aktif):
+        def _aman(gi: int, dari: str) -> bool:
+            """Pindah ini tidak mengosongkan kelas apa pun dari `dari`."""
+            return all(punya[dari].get(k, 0) > n
+                       for k, n in kc[gi].items() if n > 0)
+
+        # Memindah bisa membuka lubang baru di tempat lain, jadi diulang.
+        # Batasnya jumlah kelas: tiap putaran menutup sekurangnya satu lubang
+        # atau berhenti, jadi ia tidak bisa berputar selamanya.
+        for _ in range(len(urut_kelas) + 1):
+            berubah = False
+            for s in aktif:
+                for k in urut_kelas:
+                    if punya[s].get(k, 0) > 0 or semua.get(k, 0) <= 0:
+                        continue
+                    calon = [gi for gi in range(len(grup))
+                             if kc[gi].get(k, 0) > 0 and milik[gi] != s
+                             and _aman(gi, milik[gi])]
+                    if not calon:
+                        continue
+                    gi = min(calon, key=lambda g: (len(grup[g]),
+                                                   -kc[g].get(k, 0)))
+                    lama = milik[gi]
+                    jml[lama] -= len(grup[gi])
+                    punya[lama].subtract(kc[gi])
+                    milik[gi] = s
+                    jml[s] += len(grup[gi])
+                    punya[s].update(kc[gi])
+                    berubah = True
+            if not berubah:
+                break
+
     for gi, s in milik.items():
         hasil[s].extend(grup[gi])
     return hasil
@@ -900,6 +954,22 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
     # akibat pemindahan akan dilaporkan seolah salah pembagian sesi — dan
     # pengguna mencari-cari sebab di tempat yang salah.
     sebelum = {s: len(hasil[s]) for s in SPLIT}
+    # Kelas yang ADA di tiap split sebelum kembaran dipindahkan. Dipakai di
+    # akhir untuk membedakan dua sebab yang perbaikannya berbeda jauh:
+    # pembagian yang memang tidak bisa menjangkaunya (sesi kelas itu terlalu
+    # sedikit), lawan kelas yang tadinya ada lalu hilang karena gambarnya
+    # ternyata kembaran gambar di train.
+    kelas_sebelum = {s: {k for k in sum((_kelas_item(items[i])
+                                         for i in hasil[s]), Counter())}
+                     for s in SPLIT}
+    # Berapa SESI yang memuat tiap kelas. Inilah batas kerasnya: kelas yang
+    # cuma ada di satu sesi tidak mungkin muncul di tiga split, sebab sesi
+    # tidak boleh dipecah dan memecahnya persis kebocoran yang dihindari.
+    # Angka ini yang bisa ditindaklanjuti orang, bukan "kelasnya tidak ada".
+    sesi_kelas: dict[str, set[str]] = defaultdict(set)
+    for i, it in enumerate(items):
+        for k in _kelas_item(it):
+            sesi_kelas[k].add(sesi[i])
     cek()
 
     # -- 3. dHash, kalibrasi, lalu pindahkan kembaran keluar dari valid/test
@@ -1027,6 +1097,8 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
 
     n_objek = {s: sum(_kelas_item(items[i]).total() for i in hasil[s])
                for s in SPLIT}
+    r_kelas = {s: dict(sum((_kelas_item(items[i]) for i in hasil[s]),
+                           Counter())) for s in SPLIT}
 
     # Satu peringatan per split, sebab yang paling menjelaskan saja. Versi
     # sebelumnya mengeluarkan sampai sembilan baris untuk dataset empat gambar
@@ -1118,6 +1190,47 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
                     f"{100 * porsi:.0f}% dataset. Jenis sumber itu jadi tidak "
                     f"terwakili di situ.")
 
+    # CAKUPAN KELAS: split yang tidak memuat sebuah kelas tidak bisa
+    # mengukur kelas itu sama sekali. Dilaporkan terpisah dari jumlah gambar,
+    # sebab split yang gemuk pun bisa buta terhadap satu kelas.
+    semua_kelas = set()
+    for s in SPLIT:
+        semua_kelas |= set(r_kelas[s])
+    kurang: dict[str, list[str]] = {}
+    for si, split in enumerate(SPLIT):
+        if rasio[si] <= 0 or not semua_kelas:
+            continue
+        hilang = sorted(semua_kelas - set(r_kelas[split]))
+        if not hilang:
+            continue
+        kurang[split] = hilang
+        # Sebabnya disebut menurut apa yang benar-benar terjadi.
+        oleh_dhash = sorted(k for k in hilang if k in kelas_sebelum[split])
+        if oleh_dhash:
+            peringatan.append(
+                f"{split} kehilangan kelas {', '.join(oleh_dhash[:5])}"
+                f"{' dan lainnya' if len(oleh_dhash) > 5 else ''} karena "
+                f"gambarnya ternyata kembaran gambar di train dan dipindahkan "
+                f"ke sana. AP kelas itu tidak terdefinisi, jadi mAP dihitung "
+                f"tanpa mereka dan angkanya tampak wajar padahal ada yang "
+                f"tidak terukur sama sekali.")
+        sisa = [k for k in hilang if k not in kelas_sebelum[split]]
+        if sisa:
+            butuh = sum(1 for r2 in rasio if r2 > 0)
+            # Disebut berikut jumlah sesinya: itu angka yang bisa
+            # ditindaklanjuti. "Kelasnya tidak ada" hanya menyuruh orang
+            # menambah gambar, dan menambah gambar di sesi yang SAMA tidak
+            # mengubah apa pun.
+            rinci = ", ".join(
+                f"{k} ({len(sesi_kelas.get(k, ()))} sesi)" for k in sisa[:4])
+            peringatan.append(
+                f"{split} tidak memuat kelas {rinci}"
+                f"{f' dan {len(sisa) - 4} kelas lain' if len(sisa) > 4 else ''}. "
+                f"Sesi tidak boleh dipecah, jadi sebuah kelas butuh sekurangnya "
+                f"{butuh} sesi berbeda untuk bisa muncul di {butuh} split. "
+                f"Perbaikannya memotret kelas itu di sesi yang berbeda, bukan "
+                f"menambah gambar di sesi yang sudah ada.")
+
     peta = {}
     for split in SPLIT:
         for i in hasil[split]:
@@ -1146,8 +1259,9 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
         "kemandirian": mandiri,
         "jumlah": {s: len(hasil[s]) for s in SPLIT},
         "persen": {s: 100.0 * len(hasil[s]) / tot for s in SPLIT},
-        "kelas": {s: dict(sum((_kelas_item(items[i]) for i in hasil[s]),
-                              Counter())) for s in SPLIT},
+        "kelas": r_kelas,
+        "kelas_kurang": kurang,
+        "sesi_per_kelas": {k: len(v) for k, v in sorted(sesi_kelas.items())},
         "peringatan": peringatan,
         "total": n,
     }
