@@ -1005,13 +1005,6 @@ def isi_ulang_rasio(hasil: dict[str, list[int]], sidik: dict[int, np.ndarray],
     def _kurang(s: str) -> float:
         return target[s] - len(hasil[s])
 
-    def _nilai(gi: int, s: str, k: float) -> tuple:
-        """Sesi yang paling menolong dulu, lalu yang ukurannya paling pas."""
-        belum = sum(1 for kk, v in kelas_grup[gi].items()
-                    if v > 0 and not punya_tujuan[s].get(kk, 0)
-                    and semua_kelas.get(kk, 0) > 0)
-        return (-belum, abs(len(grup[gi]) - k), gi)
-
     # Dihitung sekali per sesi, bukan tiap putaran pemilihan.
     kelas_grup = {}
     for gi in sisa:
@@ -1019,6 +1012,13 @@ def isi_ulang_rasio(hasil: dict[str, list[int]], sidik: dict[int, np.ndarray],
         for i in grup[gi]:
             c.update(kelas[i])
         kelas_grup[gi] = c
+
+    def _nilai(gi: int, tujuan: str, k: float) -> tuple:
+        """Sesi yang paling menolong dulu, lalu yang ukurannya paling pas."""
+        belum = sum(1 for kk, v in kelas_grup[gi].items()
+                    if v > 0 and not punya_tujuan[tujuan].get(kk, 0)
+                    and semua_kelas.get(kk, 0) > 0)
+        return (-belum, abs(len(grup[gi]) - k), gi)
 
     while coba < maks_coba:
         # Yang paling tertinggal dilayani lebih dulu, dan hanya selama
