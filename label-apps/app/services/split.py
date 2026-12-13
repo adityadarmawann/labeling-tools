@@ -475,6 +475,49 @@ def _varian(im: np.ndarray) -> list[np.ndarray]:
     return [o for o in out if o is not None]
 
 
+# Berapa BAGIAN valid yang masih boleh hilang hanya karena salah tangkap.
+#
+# Di atas ini, tahap pemindahan kembaran tidak dijalankan: ia merugikan lebih
+# banyak daripada yang dilindunginya.
+MAKS_PORSI_SALAH = 0.25
+
+
+def porsi_salah_pindah(laju: float | None, n_acuan: int) -> float | None:
+    """Perkiraan bagian gambar valid yang dipindahkan karena KEKELIRUAN.
+
+    KENAPA INI ADA
+    --------------
+    Ambang dikalibrasi dari pemisahan PER PASANGAN, lalu dipakai sebagai uji
+    tetangga terdekat terhadap SELURUH train. Dua hal yang jauh berbeda, dan
+    perbedaannya tidak pernah dihitung.
+
+    Terukur pada projek coca-cola: pada ambang 41 bit, 2,2% pasangan foto
+    berbeda sudah masuk ambang. Kecil, dan dari situ tampak tak berbahaya.
+    Tetapi tiap gambar valid diuji terhadap sekitar 28.000 gambar train, jadi
+    peluangnya menemukan SESUATU yang di bawah ambang menjadi
+
+        1 - (1 - 0,022) ** 28.000  ~  1,0
+
+    yaitu kepastian. Dan begitulah yang terjadi: 4.912 dari 5.127 gambar
+    valid dipindahkan ke train, valid tinggal 1,0% dari yang diminta 10%, dan
+    tak satu pun di antaranya benar-benar kembaran.
+
+    Alasan lama untuk tetap memindahkan ditulis di `kalibrasi_ambang`: "foto
+    berbeda yang salah tertangkap cuma pindah ke train, tidak ada yang
+    hilang". Itu benar untuk SATU gambar. Kalau yang salah tertangkap hampir
+    semuanya, yang hilang valid-nya sendiri, beserta seluruh kemampuan
+    mengukur model.
+    """
+    if laju is None or n_acuan <= 0:
+        return None
+    if laju <= 0:
+        return 0.0
+    if laju >= 1:
+        return 1.0
+    # Dihitung di ruang log supaya tidak mendasar-nolkan pada n yang besar.
+    return float(-np.expm1(n_acuan * np.log1p(-laju)))
+
+
 def kalibrasi_ambang(items: list[dict], sidik: dict[int, np.ndarray],
                      sesi: list[str], contoh: int = 60) -> tuple[int, dict]:
     """
@@ -534,8 +577,18 @@ def kalibrasi_ambang(items: list[dict], sidik: dict[int, np.ndarray],
         # yang salah tertangkap cuma pindah ke train, tidak ada yang hilang.
         usul, terpisah = int(t_pos), False
     ambang = max(1, min(AMBANG_MAKS, usul))
+    # Berapa BAGIAN pasangan foto berbeda yang sudah masuk ambang ini.
+    #
+    # Inilah angka yang dulu tidak pernah dihitung, dan ketiadaannya yang
+    # membuat tahap pemindahan menghukum nyaris seluruh valid. Persentil 1
+    # saja tidak cukup: ia menjawab "seberapa dekat yang paling dekat",
+    # bukan "seberapa sering keliru", dan yang kedua itu yang menentukan
+    # akibatnya saat tiap gambar valid diuji terhadap puluhan ribu gambar
+    # train.
+    laju_salah = (float(np.mean(np.asarray(neg) <= ambang)) if neg else None)
     return ambang, {
         "dipotong": usul > AMBANG_MAKS,
+        "laju_salah": laju_salah,
         "contoh": dipakai, "pasangan": len(pos), "pasangan_beda": len(neg),
         "kembaran_p99": t_pos, "kembaran_maks": int(max(pos)),
         "beda_p1": t_neg, "terpisah": terpisah,
@@ -1250,8 +1303,48 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
                 f"Foto dataset ini terlalu mirip satu sama lain untuk dipisahkan "
                 f"dengan pasti: jarak antar-foto dari sesi berbeda sudah sedekat "
                 f"jarak antara satu foto dan hasil olah ulangnya sendiri. Ambang "
-                f"{ambang} bit dipilih untuk mendahulukan menangkap kembaran, "
-                f"jadi sebagian foto yang sebenarnya berbeda ikut pindah ke train.")
+                f"{ambang} bit dipilih untuk mendahulukan menangkap kembaran.")
+        cek()
+
+        # Apakah ambang ini masih layak dipakai MEMINDAHKAN gambar.
+        #
+        # Ambangnya dikalibrasi dari pemisahan per pasangan, tetapi dipakai
+        # sebagai uji tetangga terdekat terhadap seluruh train. Lihat
+        # porsi_salah_pindah: pada coca-cola laju salah 2,2% per pasangan
+        # berarti kepastian salah ketika dikali 28.000 perbandingan, dan
+        # valid terkuras jadi 1,0% tanpa satu pun kembaran sungguhan
+        # tertangkap.
+        #
+        # Kalau begitu keadaannya, tahap ini DILEWATI. Yang menjaga tinggal
+        # pengelompokan sesi, dan itu perlindungan yang nyata: satu sesi tak
+        # pernah terbelah, jadi seluruh varian satu foto tetap sepaket.
+        # Melewatinya bukan melonggarkan penjagaan demi angka; memindahkan
+        # dengan alat yang tidak bisa membedakan bukan penjagaan, cuma
+        # kerusakan yang kebetulan berwujud aman.
+        porsi_salah = porsi_salah_pindah(kalib.get("laju_salah"),
+                                         len(hasil["train"]))
+        kalib["porsi_salah"] = porsi_salah
+        layak_pindah = porsi_salah is None or porsi_salah <= MAKS_PORSI_SALAH
+        kalib["dipakai_memindah"] = bool(layak_pindah)
+        if not layak_pindah:
+            log.warning("pemindahan kembaran DILEWATI: pada ambang %s bit, "
+                        "%.1f%% pasangan foto berbeda sudah masuk ambang, dan "
+                        "terhadap %s gambar train itu berarti sekitar %.0f%% "
+                        "gambar valid akan dipindahkan karena keliru",
+                        ambang, 100 * (kalib.get("laju_salah") or 0),
+                        f"{len(hasil['train']):,}", 100 * porsi_salah)
+            peringatan.append(
+                f"Pemeriksaan kembaran lewat isi gambar DILEWATI pada dataset "
+                f"ini. Pada ambang {ambang} bit, "
+                f"{100 * (kalib.get('laju_salah') or 0):.1f}% pasangan foto "
+                f"yang BERBEDA sudah masuk ambang, dan karena tiap gambar "
+                f"valid diuji terhadap {len(hasil['train']):,} gambar train, "
+                f"sekitar {100 * porsi_salah:.0f}% gambar valid akan "
+                f"dipindahkan hanya karena keliru. Yang menjaga pembagian ini "
+                f"pengelompokan sesi: satu sesi tidak pernah terbelah, jadi "
+                f"seluruh varian dari satu foto tetap berada di split yang "
+                f"sama. Perbaikan sungguhannya foto dengan latar atau sudut "
+                f"yang lebih beragam, supaya isi gambar bisa dibedakan.")
         cek()
 
         catat_maju(kunci, fase="bersih", persen=80.0)
@@ -1259,7 +1352,7 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
         # baru pindah ke train ikut jadi acuan, dan bisa menarik gambar lain
         # yang tadinya aman.
         putaran = 0
-        while putaran < MAKS_PUTARAN:
+        while layak_pindah and putaran < MAKS_PUTARAN:
             putaran += 1
             acuan = {i: H[i] for i in hasil["train"] if i in H}
             pindah_kali_ini = 0
@@ -1281,18 +1374,30 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
             if not pindah_kali_ini:
                 break
         else:
-            peringatan.append(
-                f"Pemindahan kembaran belum tenang setelah {MAKS_PUTARAN} "
-                f"putaran, jadi mungkin masih ada sisa kembaran di valid/test. "
-                f"Laporkan ini, seharusnya tidak terjadi.")
+            # Hanya berarti kalau loopnya memang berjalan. Saat ambangnya tak
+            # layak, loop itu tidak pernah masuk putaran pertama, dan "belum
+            # tenang" akan jadi peringatan tentang pekerjaan yang tak pernah
+            # dikerjakan.
+            if layak_pindah:
+                peringatan.append(
+                    f"Pemindahan kembaran belum tenang setelah "
+                    f"{MAKS_PUTARAN} putaran, jadi mungkin masih ada sisa "
+                    f"kembaran di valid/test. Laporkan ini, seharusnya tidak "
+                    f"terjadi.")
 
         # -- 3c. isi ulang: rasio yang diminta harus DIDEKATI, bukan cuma
         #        diterangkan sesudah meleset. Baru bisa dikerjakan di sini,
         #        sebab syaratnya "bukan kembaran train" dan train yang
         #        dimaksud adalah train SESUDAH pencabutan tenang.
         catat_maju(kunci, fase="isi-ulang", persen=95.0)
+        # Penyaringannya memakai ambang yang sama, jadi kalau ambang itu tak
+        # layak memindahkan, ia juga tak layak menyaring. Tanpa penjaga ini
+        # pengisian ulang akan menolak hampir semua calon dengan alasan yang
+        # keliru, lalu melaporkan "dataset tidak punya sesi mandiri" --
+        # kesimpulan yang persis salah dan yang sudah sempat saya sampaikan.
         kelas_item = [_kelas_item(it) for it in items]
-        isi = isi_ulang_rasio(hasil, H, grup, kelas_item, rasio, ambang)
+        isi = (isi_ulang_rasio(hasil, H, grup, kelas_item, rasio, ambang)
+               if layak_pindah else isi)
         if isi["valid"] or isi["test"]:
             log.info("isi ulang: valid +%s, test +%s dari %s sesi utuh di "
                      "train (%s dicoba, %s ditolak kembaran, %s ditolak "
