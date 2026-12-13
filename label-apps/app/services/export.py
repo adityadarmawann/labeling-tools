@@ -447,7 +447,8 @@ def toleransi_rasio(bagian: float) -> float:
     return max(0.03, min(0.06, bagian / 3.0))
 
 
-def bandingkan_rasio(minta, jumlah: dict, rencana: dict | None = None) -> dict:
+def bandingkan_rasio(minta, jumlah: dict, rencana: dict | None = None,
+                     disaring: int = 0) -> dict:
     """Seberapa jauh pembagian yang BENAR-BENAR terjadi dari yang diminta.
 
     KENAPA INI ADA
@@ -491,6 +492,18 @@ def bandingkan_rasio(minta, jumlah: dict, rencana: dict | None = None) -> dict:
             pesan += (f" Sebabnya {' dan '.join(sebab)} ternyata kembaran "
                       f"gambar di train dan dipindahkan ke sana, supaya model "
                       f"tidak dinilai memakai foto yang sudah dihafalnya.")
+        elif disaring and rencana:
+            # Rencana split dijalankan atas seluruh isi dataset, sedangkan
+            # filter sumber dipilih SESUDAHNYA di wizard. Keduanya memang
+            # dipisah: pembelahan membaca isi tiap gambar dan memakan
+            # menit-menit CPU, jadi ia tidak bisa diulang tiap kali filternya
+            # diubah. Akibatnya porsi yang tersisa bisa bergeser dari rencana,
+            # dan selama ini pergeseran itu tidak pernah disebut.
+            pesan += (f" Rencana pembelahan dijalankan atas seluruh isi "
+                      f"dataset, lalu filter sumber membuang {disaring} "
+                      f"gambar sesudahnya, jadi porsi yang tersisa bergeser "
+                      f"dari rencana itu. Jalankan pembelahan ulang kalau "
+                      f"filter ini mau dipakai.")
         elif (rencana or {}).get("n_sesi"):
             pesan += (f" Sesi pemotretan tidak boleh dipecah, dan dataset ini "
                       f"hanya punya {rencana['n_sesi']} sesi.")

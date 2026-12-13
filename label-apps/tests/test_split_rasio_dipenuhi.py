@@ -303,3 +303,40 @@ def test_yang_dipindahkan_tidak_punya_kembaran_di_train():
     for s in ("valid", "test"):
         uji = {i: sidik[i] for i in hasil[s]}
         assert not split.cari_kembar(acuan, uji, 8), s
+
+
+# ------------------------------------------------------------------
+# filter sumber: sebab yang sebelumnya tak pernah disebut
+# ------------------------------------------------------------------
+
+def test_filter_sumber_disebut_sebagai_sebab():
+    """Rencana dijalankan atas seluruh dataset, filter dipilih sesudahnya.
+
+    Keduanya memang dipisah: pembelahan membaca isi tiap gambar dan memakan
+    menit-menit CPU, jadi tidak bisa diulang tiap kali filter diubah. Tapi
+    akibatnya porsi yang tersisa bergeser dari rencana, dan pergeseran itu
+    tidak pernah disebut di layar mana pun.
+    """
+    b = export.bandingkan_rasio((0.8, 0.1, 0.1),
+                                {"train": 900, "valid": 50, "test": 50},
+                                {"n_sesi": 400}, disaring=1200)
+    assert "filter sumber membuang 1200 gambar" in b["pesan"]
+    assert "Jalankan pembelahan ulang" in b["pesan"]
+
+
+def test_kembaran_tetap_sebab_yang_lebih_kuat_daripada_filter():
+    """Kalau dua-duanya terjadi, yang disebut yang paling menerangkan."""
+    b = export.bandingkan_rasio(
+        (0.8, 0.1, 0.1), {"train": 900, "valid": 50, "test": 50},
+        {"dipindah": {"valid": 4000, "test": 3000}, "n_sesi": 400},
+        disaring=1200)
+    assert "kembaran" in b["pesan"]
+
+
+def test_filter_tanpa_rencana_tidak_menyalahkan_rencana():
+    """Tanpa pembelahan anti-bocor tidak ada rencana yang bisa bergeser."""
+    b = export.bandingkan_rasio((0.8, 0.1, 0.1),
+                                {"train": 900, "valid": 50, "test": 50},
+                                None, disaring=1200)
+    assert "filter sumber" not in b["pesan"]
+    assert "pembelahan" not in b["pesan"]

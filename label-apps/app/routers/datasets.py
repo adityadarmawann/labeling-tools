@@ -408,7 +408,8 @@ async def versi_estimasi(request: Request, split: str = "", belah: str = "",
     # tidak berlaku sama sekali.
     rasio_banding = export.bandingkan_rasio(
         export.baca_rasio(rasio),
-        {s: len(bagian.get(s) or []) for s in export.SPLIT}, rencana)
+        {s: len(bagian.get(s) or []) for s in export.SPLIT}, rencana,
+        disaring=dibuang_saring)
     e = await asyncio.to_thread(buatversi.perkirakan, items, names, resep, peta)
 
     # Daftar kelas FINAL (hasil) persis seperti yang akan ditulis ke data.yaml:
