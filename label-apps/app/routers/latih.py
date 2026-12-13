@@ -20,6 +20,7 @@ from ..deps import bodi_json, current_session, current_session_api
 from ..log import catat
 from ..services import latih as svc
 from ..services import latih_kaggle as svc_kaggle
+from ..services import latih_server as svc_server
 from ..services import projek, tugas as svc_tugas, versi as svc_versi
 from ..security import is_admin, load_users
 from ..session import Session
@@ -587,15 +588,27 @@ async def batal(nomor: int = 0, sess: Session = Depends(current_session_api),
     # Baca rekaman DULU (untuk info kernel Kaggle), lalu hentikan poller lokal.
     rek = await asyncio.to_thread(svc.baca, d, nomor)
     await asyncio.to_thread(svc.batalkan, d, nomor)
-    # Training Kaggle: poller lokal mati tak menghentikan kernel yang telanjur
-    # jalan di Kaggle — maka batalkan remote-nya juga supaya kuota GPU berhenti.
-    # Best-effort: kegagalan di sini tak membatalkan pembatalan lokal.
+    # Backend offload: mematikan penarik lokal TIDAK menghentikan yang sudah
+    # telanjur jalan di sana. Best-effort, dan kegagalannya tak pernah
+    # membatalkan pembatalan lokal yang sudah berlaku di atas.
+    catatan = ""
     if rek and rek.get("backend") == "kaggle":
         kag = rek.get("kaggle") or {}
         if kag.get("kernel"):
             await asyncio.to_thread(svc_kaggle.batalkan_remote, settings,
                                     kag["kernel"], kag.get("akun"))
-    return {"ok": True}
+    # Jalur server dulu luput dari sini, dan luputnya tidak kelihatan dari
+    # layar sebab GPU yang terus terpakai bukan milik mesin ini. Training
+    # coca-cola v2 akan memegang GPU remote 38 hari sesudah orang menekan
+    # Hentikan, dan run server berikutnya hanya akan menunggu kunci GPU lalu
+    # gagal sesudah TUNGGU_LOCK.
+    elif rek and rek.get("backend") == "server":
+        ok, pesan = await asyncio.to_thread(svc_server.batalkan_remote,
+                                            settings, rek)
+        catatan = pesan
+        (_log.info if ok else _log.warning)("batal L%s di remote: %s",
+                                            nomor, pesan)
+    return {"ok": True, "catatan": catatan}
 
 
 # ============================================================

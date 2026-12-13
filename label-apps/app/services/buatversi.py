@@ -41,6 +41,17 @@ from . import (export, olah, olah_gpu, scanner, tag, tugas, mode_warna,
 log = catat("labelapp.buatversi")
 
 MUTU_JPEG = 92
+
+# Luas ternormalkan terkecil yang masih masuk katalog fase skala
+# (MIN_OBJ_AREA_ABS v14 f:1504). Diberi nama supaya bisa dirujuk, bukan
+# tertanam sebagai 0.004 di tengah pengulangan.
+#
+# DIUKUR dan BUKAN sebab: pernah diduga ambang inilah yang membuat perkiraan
+# fase skala melampaui kenyataan 78,9% pada versi logo coca-cola. Bukan.
+# Yang lolos ambang ini 20.908 dari 20.909 gambar train berobjek, jadi
+# selisihnya nol. Sebab yang sebenarnya penjaga keterbacaan di dalam
+# _varian_skala, yang menolak sekitar 44% sapuan pada objek sekecil logo.
+MIN_LUAS_SKALA = 0.004
 SPLIT = ("train", "valid", "test")
 
 # Fase dan bobotnya pada bilah kemajuan. Angkanya perkiraan porsi waktu, dan
@@ -1016,7 +1027,7 @@ class Pekerjaan:
             lab = olah.baca_label(self.dirv / "train" / "labels" / f"{stem}.txt")
             for c, poli in lab:
                 luas = olah.luas_poligon(poli)
-                if luas >= 0.004:            # MIN_OBJ_AREA_ABS v14 f:1504
+                if luas >= MIN_LUAS_SKALA:   # MIN_OBJ_AREA_ABS v14 f:1504
                     kat.append((stem, c, luas))
         return kat
 
@@ -1341,8 +1352,29 @@ class Pekerjaan:
         Fase-fase sebelumnya hanya memperbanyak gambar BERONJEK: crop/zoom,
         skala, dan balans kelas semuanya melewati gambar kosong. Akibatnya
         porsi negatif yang dirancang menyusut — terukur di v14 dari 17,8%
-        menjadi 7,0% (komentar f:2433-2439). Fase ini mengembalikannya ke
-        porsi dataset ASLI.
+        menjadi 7,0% (komentar f:2433-2439). Fase ini mengembalikannya.
+
+        PORSI YANG MANA, TEPATNYA
+        -------------------------
+        Porsi negatif di train SESUDAH Modify Classes, bukan porsi dataset
+        sumber. Dua angka itu bisa berbeda sangat jauh, dan yang dipakai di
+        sini memang yang kedua: `self.asli["train"]` dibaca dari label yang
+        sudah ditulis ke folder versi, jadi gambar yang objeknya habis
+        terbuang oleh "buang kelas" sudah terhitung negatif di situ.
+
+        Terukur pada projek coca-cola: hanya 2,8% gambar sumber yang benar
+        benar tak berlabel, tetapi 30,2% tidak punya satu pun objek `pet_*`
+        dan 39,7% tidak punya satu pun `logo_*`. Versi pet memulihkan ke
+        30,6% dan versi logo ke 40,3%, keduanya cocok dengan angka sesudah
+        pembuangan kelas, bukan dengan 2,8%.
+
+        Kalimat lama di sini berbunyi "porsi dataset ASLI", dan dari situ
+        59.769 salinan negatif di satu versi tampak seperti kekeliruan besar
+        padahal perilakunya benar. Yang keliru kalimatnya.
+
+        Kalau yang diinginkan memang porsi dataset sumber, itu diatur lewat
+        `fase.porsi_negatif.porsi` secara eksplisit, atau dimatikan lewat
+        `volume.aug_negatif`.
         """
         par = (self.resep.get("fase") or {}).get("porsi_negatif") or {}
         if not par.get("aktif", True):
@@ -1771,6 +1803,67 @@ def kelas_tak_bisa_poligon(items: list[dict], names: dict, resep: dict) -> list[
     return blok
 
 
+# Berapa contoh gambar diukur untuk menaksir ukuran berkas keluaran.
+# 24 cukup: yang menentukan taksirannya keramaian isi foto, dan keramaian itu
+# seragam dalam satu projek jauh lebih sering daripada tidak.
+CONTOH_BYTE = 24
+
+# Patokan kalau tak satu pun contoh bisa dibaca: ~43 KB untuk JPEG 640x640
+# mutu 92, diukur dari 265.401 berkas versi v2 projek coca-cola.
+BYTE_PATOKAN = 43_000
+
+
+def _byte_per_gambar(items: list[dict], sisi_hw, sisi: int,
+                     contoh: int = CONTOH_BYTE) -> float:
+    """Rata-rata byte satu gambar keluaran, DIUKUR, bukan dikonstankan.
+
+    KENAPA DIUKUR
+    -------------
+    Dulu angkanya tetap: 70 KB untuk 640x640, diskalakan kuadratik. Satu
+    konstanta untuk semua projek, dan ongkos kekeliruannya ditanggung orang
+    yang disuruh menyiapkan ruang disk. Terukur pada coca-cola: perkiraan
+    melampaui kenyataan 53% di v2 dan 94% di v3, sebab isi fotonya (satu
+    objek di latar rata) jauh lebih sepi daripada foto yang melahirkan angka
+    70 KB itu. Yang nyata 43.344 dan 45.640 byte per gambar.
+
+    Jadi di sini sejumlah kecil gambar sumber benar-benar dibaca, diubah ke
+    ukuran keluaran, dan dikodekan pada mutu yang sama dengan yang dipakai
+    membangun versi. Contohnya diambil merata sepanjang daftar, bukan dari
+    depan saja: dataset sering tersusun per batch, dan 24 gambar pertama bisa
+    saja satu batch yang tidak mewakili apa pun.
+
+    Kalau tak satu pun contoh terbaca (gambar belum terunduh, izin, berkas
+    rusak), jatuh ke `BYTE_PATOKAN` yang juga hasil pengukuran, bukan ke
+    konstanta lama.
+    """
+    import cv2
+
+    if not items:
+        return BYTE_PATOKAN * (sisi / 640.0) ** 2
+    langkah = max(1, len(items) // max(contoh, 1))
+    ukur: list[int] = []
+    for it in items[::langkah][:contoh]:
+        try:
+            im = cv2.imread(str(it["img"]))
+        except Exception:
+            im = None
+        if im is None:
+            continue
+        if sisi_hw:
+            im = cv2.resize(im, (sisi_hw[1], sisi_hw[0]),
+                            interpolation=cv2.INTER_AREA)
+        ok, buf = cv2.imencode(".jpg", im,
+                               [int(cv2.IMWRITE_JPEG_QUALITY), MUTU_JPEG])
+        if ok:
+            ukur.append(int(buf.size))
+    if not ukur:
+        return BYTE_PATOKAN * (sisi / 640.0) ** 2
+    # Rata-rata, bukan median: yang ditanya total byte, dan total memang
+    # dijumlah -- median membuang justru berkas besar yang paling menentukan
+    # cukup atau tidaknya disk.
+    return sum(ukur) / len(ukur)
+
+
 def perkirakan(items: list[dict], names: dict, resep: dict, peta: dict) -> dict:
     """
     Perkirakan jumlah gambar, objek, dan ukuran SEBELUM apa pun ditulis.
@@ -1859,14 +1952,33 @@ def perkirakan(items: list[dict], names: dict, resep: dict, peta: dict) -> dict:
     # dengan fase_aug + fase_negatif di build). Perkiraan harus ikut, kalau
     # tidak angkanya tetap menggelembung meski saklar sudah dimatikan.
     aug_neg = bool(volume.get("aug_negatif", True))
+    # Sumbangan TIAP fase disimpan terpisah, bukan cuma jumlahnya.
+    #
+    # Tanpa ini, perkiraan yang meleset tidak bisa ditelusuri: yang terlihat
+    # hanya satu angka total, dan fase mana yang salah hitung cuma bisa
+    # diduga. Terukur pada coca-cola, perkiraan v3 melampaui kenyataan 26,5%
+    # sementara v2 hanya 5,0% dengan resep yang hampir sama, dan tanpa
+    # rincian tidak ada cara memeriksa di mana selisihnya.
+    rincian: dict[str, int] = {}
+
+    def _tambah(nama: str, berapa: int) -> None:
+        nonlocal tambah
+        berapa = max(0, int(berapa))
+        if berapa:
+            rincian[nama] = rincian.get(nama, 0) + berapa
+            tambah += berapa
+
     if volume.get("per_gambar", 1) and punya_aug:
         basis = train_obj + (train_neg if aug_neg else 0)
-        tambah += basis * int(volume.get("per_gambar", 1))
+        _tambah("aug", basis * int(volume.get("per_gambar", 1)))
     if (fase.get("crop_zoom") or {}).get("aktif", True):
-        tambah += int(train_obj * float((fase.get("crop_zoom") or {}).get("porsi", 0.20)))
+        _tambah("crop_zoom",
+                train_obj * float((fase.get("crop_zoom") or {}).get("porsi", 0.20)))
     if (fase.get("balans_skala") or {}).get("aktif", True):
         p = fase.get("balans_skala") or {}
-        tambah += train_obj * (int(p.get("sapu_kecil", 2)) + int(p.get("sapu_besar", 1)))
+        _tambah("balans_skala",
+                train_obj * (int(p.get("sapu_kecil", 2))
+                             + int(p.get("sapu_besar", 1))))
     if (fase.get("balans_kelas") or {}).get("aktif", True) and len(per_kelas) > 1 \
             and punya_aug:
         nilai = sorted(per_kelas.values())
@@ -1874,21 +1986,25 @@ def perkirakan(items: list[dict], names: dict, resep: dict, peta: dict) -> dict:
         # Dikalikan lipatan fase sebelumnya: kekurangan dihitung dari keadaan
         # SESUDAH fase-fase itu, bukan dari gambar asli.
         lipat = (n + tambah) / max(n, 1)
-        tambah += int(sum(max(sasaran - v, 0) for v in per_kelas.values()) * lipat)
+        _tambah("balans_kelas",
+                sum(max(sasaran - v, 0) for v in per_kelas.values()) * lipat)
     if (fase.get("porsi_negatif") or {}).get("aktif", True) and train_neg and punya_aug \
             and aug_neg:
         porsi0 = train_neg / max(train_obj + train_neg, 1)
         pos_akhir = (train_obj / max(train_obj + train_neg, 1)) * (n + tambah)
-        tambah += max(0, int(porsi0 * pos_akhir / max(1 - porsi0, 1e-9)) - train_neg)
+        _tambah("negatif",
+                int(porsi0 * pos_akhir / max(1 - porsi0, 1e-9)) - train_neg)
 
     total = n + tambah
     # Lewat ukuran_keluaran, bukan membaca `lebar` mentah: resize yang
     # DIMATIKAN tetapi masih menyimpan lebar 416 dulu ikut terhitung 416.
     sisi_hw = olah.ukuran_keluaran(resep)
     sisi = sisi_hw[1] if sisi_hw else olah.TARGET_SIZE
-    # ~70 KB untuk JPEG 640x640 mutu 92; diskalakan kuadratik terhadap sisi.
-    byte = int(total * 70_000 * (sisi / 640.0) ** 2)
+    byte = int(total * _byte_per_gambar(items, sisi_hw, sisi))
     return {"n_sumber": n, "n": total, "tambahan": tambah,
+            # Sumbangan per fase, supaya perkiraan yang meleset bisa
+            # ditelusuri sampai fasenya, bukan cuma disebut meleset.
+            "rincian": rincian,
             "jumlah": n_split, "byte": byte,
             # Supaya langkah Buat bisa mengatakannya, bukan membiarkan orang
             # menemukan sendiri bahwa tiga fase yang tampak menyala diam saja.

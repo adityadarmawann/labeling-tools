@@ -1201,7 +1201,14 @@ const Progres = (() => {
       // pun layar menyebutkannya.
       const keluhanRasio = j.rasio_pesan
         ? `<span class="split-warn">${j.rasio_pesan}</span><br>` : '';
-      info.innerHTML = keluhanRasio +
+      // Panel ini sudah menampilkan rasio nyata, tapi tidak pernah
+      // mengatakan apakah angka itu memenuhi yang diminta atau jauh dari
+      // situ. Pada split bawaan dataset, rasio yang diketik memang tidak
+      // dipakai, jadi tidak ada yang perlu dipertanggungjawabkan.
+      const bandingRasio = (!j.split_bawaan && j.rasio_banding
+        && j.rasio_banding.pesan)
+        ? `<span class="split-warn">${j.rasio_banding.pesan}</span><br>` : '';
+      info.innerHTML = keluhanRasio + bandingRasio +
         (j.split_bawaan
           ? '<b>memakai split asli dataset</b><br>'
           : `<b>nyata: ${n(pc.train)}% : ${n(pc.valid)}% : ${n(pc.test)}%</b><br>`)

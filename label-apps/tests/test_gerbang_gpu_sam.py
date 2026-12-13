@@ -34,6 +34,20 @@ import pytest
 
 from app.services import autolabel, gpu_sinyal
 
+# Uji di berkas ini MENAMBAL torch.cuda, jadi yang dibutuhkannya modul torch,
+# bukan GPU yang sungguhan. Di .venv pengembangan torch SENGAJA tidak dipasang
+# (alasannya ditulis di requirements-gpu.txt: suite yang hijau di sana
+# membuktikan aplikasi benar-benar hidup tanpa torch), jadi di situ uji ini
+# DILEWATI, bukan digagalkan.
+#
+# Bedanya bukan kosmetik. Enam baris FAILED yang sebabnya "memang begitu
+# rancangannya" melatih orang mengabaikan warna merah, dan suite yang
+# merahnya dianggap wajar berhenti jadi alat ukur. Yang menjaga jalur ini
+# tetap .venv-gpu, tempat uji ini benar-benar berjalan.
+torch = pytest.importorskip(
+    "torch",
+    reason="jalur VRAM SAM menambal torch.cuda; jalankan di .venv-gpu")
+
 
 @pytest.fixture
 def gpu(monkeypatch):
@@ -47,7 +61,6 @@ def gpu(monkeypatch):
 
 def _vram(monkeypatch, urutan):
     """torch.cuda.mem_get_info palsu yang menjawab berurutan tiap dipanggil."""
-    import torch
     sisa = list(urutan)
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(

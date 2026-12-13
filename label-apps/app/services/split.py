@@ -57,6 +57,9 @@ import cv2
 import numpy as np
 
 from . import olah_gpu
+# Ambang "mendekati rasio" dipinjam dari export, bukan disalin: yang menilai
+# dan yang memperbaiki harus memakai angka yang sama persis.
+from .export import toleransi_rasio
 from ..log import catat
 
 log = catat("labelapp.split")
@@ -166,6 +169,25 @@ class Dibatalkan(Exception):
 _RF = re.compile(r"\.rf\.")
 _AUG = re.compile(r"_(aug|bal|p5[a-z]*|sw[a-z]*)\d*.*$", re.I)
 
+# RUNTUN BERNOMOR: banyak berkas memakai satu prefiks yang sama lalu nomor
+# urut. Penghasil utamanya ekstraksi video di aplikasi ini sendiri
+# (`ekstraksi._nama_bebas`: `<slug nama video>-NNN.jpg`, lebar angka mengikuti
+# jumlah frame dengan minimum 3, dan `-<k>` ditambahkan kalau namanya sudah
+# terpakai), tapi polanya sengaja tidak mengikat ke situ: prefiksnya apa saja,
+# dan pemisahnya `-` atau `_` supaya frame dari alat lain (`rekaman_0042.jpg`)
+# ikut terbaca.
+#
+# Nama "runtun", bukan "video", karena yang benar-benar dikenali cuma
+# runtunnya. Satu seri foto beruntun dari kamera juga runtun, dan
+# mengelompokkannya memang perilaku anti-bocor yang benar: satu seri itu satu
+# sesi. Jadi aturan ini tidak terikat pada satu projek atau satu alat.
+_FRAME = re.compile(r"^(.+?)[-_](\d{3,})(?:-(\d+))?$")
+
+# Sebuah prefiks baru dianggap runtun frame kalau sekurangnya sekian frame
+# memakainya. Di bawah ini kemungkinan besar kebetulan: satu foto yang
+# namanya memang berakhir angka bukan runtun video.
+MIN_RUNTUN = 8
+
 
 def stem_asli(nama: str) -> str:
     """Nama foto aslinya: hash Roboflow, sufiks augmentasi, dan penanda
@@ -196,7 +218,69 @@ def _stempel(s: str) -> tuple[str, str, str] | None:
     return None
 
 
-def kunci_sesi(nama: str, gran: str = "menit") -> str:
+def prefiks_runtun(nama: list[str]) -> frozenset[str]:
+    """Prefiks nama berkas yang benar-benar satu runtun frame video.
+
+    KENAPA INI ADA
+    --------------
+    Frame video tidak punya jam di namanya, hanya tanggal, jadi `_stempel`
+    hanya menemukan tanggalnya dan `kunci_sesi` memulangkan `ts:<tanggal>`
+    untuk SEMUA frame dari SEMUA video yang direkam hari itu. Sepuluh video
+    yang berbeda runtuh jadi satu grup tak-terpisahkan.
+
+    Terukur pada projek coca-cola: 800 frame dari 10 video jadi satu sesi
+    `ts:20261113`. Grup itu memenuhi kuota valid sendirian, sehingga train
+    berisi 99,9% foto katalog dan valid 96,7% frame video. Model dilatih pada
+    satu jenis sumber lalu dinilai pada jenis yang lain: loss latih turun
+    rapi (cls 4,100 ke 0,897) sementara mAP validasi 0,000 selama delapan
+    epoch berturut.
+
+    Satu video adalah satuan anti-bocor yang BENAR: frame-frame di dalamnya
+    satu ruangan, satu cahaya, satu sesi. Yang salah adalah menyatukan video
+    yang berbeda hanya karena tanggalnya sama.
+
+    KENAPA DIBATASI PADA NAMA TANPA JAM
+    -----------------------------------
+    Nama yang memuat jam sudah ditangani stempel waktu, dan itu mekanisme
+    yang dirancang untuk foto. Kalau runtun diterapkan di situ juga, nama
+    foto katalog seperti `ades-1500ml_g20261207-133721-312` (angka terakhir
+    itu milidetik, bukan nomor frame) bisa ikut tertangkap. Dibatasi begini,
+    aturan ini hanya menyentuh kasus yang memang rusak dan tidak mengubah
+    apa pun pada dataset yang namanya berstempel waktu lengkap.
+
+    Runtun yang terlalu besar tidak perlu dijaga di sini: `rencanakan` sudah
+    membubarkan grup mana pun yang melebihi MAKS_GRUP menjadi per-gambar,
+    lalu menyerahkan perlindungannya ke pemeriksaan isi gambar.
+    """
+    kandidat: dict[str, set[int]] = defaultdict(set)
+    for x in nama:
+        s = stem_asli(x)
+        t = _stempel(s)
+        if t and t[1]:                  # ada jam -> stempel waktu per-foto
+            continue
+        m = _FRAME.match(s)
+        if m:
+            kandidat[m.group(1)].add(int(m.group(2)))
+    return frozenset(p for p, no in kandidat.items() if len(no) >= MIN_RUNTUN)
+
+
+def dari_runtun(nama: str, runtun: frozenset[str]) -> bool:
+    """Apakah berkas ini anggota runtun bernomor yang dikenali.
+
+    Dipisahkan dari `kunci_sesi` dengan sengaja: kunci sesi bisa BERUBAH
+    (runtun yang melebihi MAKS_GRUP dibubarkan jadi per-gambar), sementara
+    jenis sumbernya tidak berubah. Kalau jenis dibaca dari kunci sesi, runtun
+    yang dibubarkan jadi tidak terhitung sama sekali, dan justru di keadaan
+    itulah peringatan tukar-domain paling dibutuhkan.
+    """
+    if not runtun:
+        return False
+    m = _FRAME.match(stem_asli(nama))
+    return bool(m) and m.group(1) in runtun
+
+
+def kunci_sesi(nama: str, gran: str = "menit",
+               runtun: frozenset[str] = frozenset()) -> str:
     """
     Kunci sesi pemotretan. Gambar sesesi tidak pernah terpisah split.
 
@@ -212,6 +296,13 @@ def kunci_sesi(nama: str, gran: str = "menit") -> str:
     """
     s = stem_asli(nama)
     t = _stempel(s)
+    # Runtun frame menang atas stempel TANGGAL-SAJA: prefiks videonya lebih
+    # khusus daripada tanggalnya, dan satu video itulah sesi yang sebenarnya.
+    # Ia TIDAK menang atas stempel waktu lengkap; lihat prefiks_runtun().
+    if runtun and not (t and t[1]):
+        m = _FRAME.match(s)
+        if m and m.group(1) in runtun:
+            return "vid:" + m.group(1)
     if not t:
         return "file:" + s
     tgl, jam, menit = t
@@ -222,7 +313,8 @@ def kunci_sesi(nama: str, gran: str = "menit") -> str:
     return f"ts:{tgl}_{jam}{menit}"
 
 
-def pilih_granularitas(nama: list[str], rasio=(0.8, 0.1, 0.1)) -> tuple[str, dict]:
+def pilih_granularitas(nama: list[str], rasio=(0.8, 0.1, 0.1),
+                       runtun: frozenset[str] = frozenset()) -> tuple[str, dict]:
     """
     Granularitas paling KASAR yang grup terbesarnya masih muat di split
     terkecil yang diminta.
@@ -250,7 +342,7 @@ def pilih_granularitas(nama: list[str], rasio=(0.8, 0.1, 0.1)) -> tuple[str, dic
     muat = min(aktif) * n if aktif else n
     laporan = {}
     for g in ("hari", "jam", "menit"):
-        c = Counter(kunci_sesi(n2, g) for n2 in nama)
+        c = Counter(kunci_sesi(n2, g, runtun) for n2 in nama)
         besar = max(c.values()) if c else 0
         laporan[g] = {"sesi": len(c), "terbesar": besar, "pct": besar / n}
         if besar <= muat:
@@ -629,12 +721,67 @@ def _bagikan_kolam(grup: list[list[int]], kc: list[Counter], rasio,
             jml[s] += len(grup[gi])
             punya[s].update(kc[gi])
 
+    # TIAP KELAS HARUS MUNCUL DI TIAP SPLIT YANG DIMINTA
+    # ---------------------------------------------------
+    # Komposisi kelas sudah ikut dinilai `penalti()`, tapi itu dorongan
+    # lunak: ia menimbang selisih proporsi, dan selisih untuk kelas yang
+    # jumlahnya kecil hampir tidak terasa di samping selisih ukuran split.
+    # Jadi kelas kecil tetap bisa habis di satu sisi tanpa satu pun langkah
+    # yang melanggar aturan.
+    #
+    # Terukur pada projek coca-cola: valid tidak memuat satu pun
+    # `pet_coca-cola`, kelas yang justru jadi nama projeknya. AP kelas itu
+    # tidak terdefinisi, jadi mAP dihitung tanpa dia dan angkanya tampak
+    # wajar: tidak ada yang kelihatan salah dari layar.
+    #
+    # Di sini syaratnya dijadikan KERAS, bukan ditimbang. Sebuah split yang
+    # tidak memuat kelas K tidak bisa mengukur K sama sekali, berapa pun
+    # gambar yang ia punya, dan itu kerugian yang tidak sebanding dengan
+    # rasio yang meleset beberapa persen.
+    #
+    # Yang dipindah grup TERKECIL yang menyumbang kelas itu, supaya rasionya
+    # terganggu sesedikit mungkin. Dan tidak pernah memindah grup yang
+    # membuat split ASALNYA kehilangan sebuah kelas: menutup satu lubang
+    # dengan menggali lubang lain bukan perbaikan.
+    if urut_kelas and len(grup) >= len(aktif):
+        def _aman(gi: int, dari: str) -> bool:
+            """Pindah ini tidak mengosongkan kelas apa pun dari `dari`."""
+            return all(punya[dari].get(k, 0) > n
+                       for k, n in kc[gi].items() if n > 0)
+
+        # Memindah bisa membuka lubang baru di tempat lain, jadi diulang.
+        # Batasnya jumlah kelas: tiap putaran menutup sekurangnya satu lubang
+        # atau berhenti, jadi ia tidak bisa berputar selamanya.
+        for _ in range(len(urut_kelas) + 1):
+            berubah = False
+            for s in aktif:
+                for k in urut_kelas:
+                    if punya[s].get(k, 0) > 0 or semua.get(k, 0) <= 0:
+                        continue
+                    calon = [gi for gi in range(len(grup))
+                             if kc[gi].get(k, 0) > 0 and milik[gi] != s
+                             and _aman(gi, milik[gi])]
+                    if not calon:
+                        continue
+                    gi = min(calon, key=lambda g: (len(grup[g]),
+                                                   -kc[g].get(k, 0)))
+                    lama = milik[gi]
+                    jml[lama] -= len(grup[gi])
+                    punya[lama].subtract(kc[gi])
+                    milik[gi] = s
+                    jml[s] += len(grup[gi])
+                    punya[s].update(kc[gi])
+                    berubah = True
+            if not berubah:
+                break
+
     for gi, s in milik.items():
         hasil[s].extend(grup[gi])
     return hasil
 
 
-def _bagikan(grup: list[list[int]], item: list[dict], rasio) -> dict[str, list[int]]:
+def _bagikan(grup: list[list[int]], item: list[dict], rasio,
+             dari_vid: list[bool] | None = None) -> dict[str, list[int]]:
     """
     Bagikan grup sesi, dengan contoh negatif dibagi sebagai kolam TERPISAH.
 
@@ -649,23 +796,280 @@ def _bagikan(grup: list[list[int]], item: list[dict], rasio) -> dict[str, list[i
     menjaga porsi contoh negatif tetap seragam di ketiga split — yang memang
     harus dijaga, karena label kosong di sini disengaja, bukan pekerjaan
     yang belum selesai.
+
+    JENIS SUMBER DIBELAH SEBAGAI KOLAM TERPISAH JUGA
+    ------------------------------------------------
+    Alasannya sama bentuknya, akibatnya lebih parah. Satu runtun direkam
+    sekali jalan, di satu tempat, dengan satu cahaya. Kalau SELURUH runtun
+    jatuh ke satu sisi, yang dihasilkan bukan "train dan valid tanpa bocor"
+    melainkan TUKAR DOMAIN: model belajar satu keadaan lalu dinilai di
+    keadaan yang lain.
+
+    Terukur pada projek coca-cola v2: train 99,93% foto non-runtun, valid
+    96,68% gambar runtun. Loss latih turun bersih sementara mAP validasi
+    0,000 selama delapan epoch berturut. Angka itu tidak mengukur mutu model,
+    ia mengukur jarak antar-keadaan.
+
+    Catatan penting supaya tidak salah dibaca kemudian: di projek itu yang
+    runtun JUSTRU bukan domain produksi. Foto non-runtunnya diambil di dalam
+    ruang detektor (lampu LED ungu, talang merah, 640x640), sedangkan
+    runtunnya direkam di rak swalayan dan di lantai (478x850). Jadi modelnya
+    dilatih di keadaan yang benar lalu DINILAI di keadaan yang salah. Arahnya
+    bisa terbalik di projek lain, dan pemisahan di sini memang tidak
+    menebak-nebak arah: ia hanya menjaga kedua keadaan terwakili di ketiga
+    split, dan membiarkan orangnya yang memutuskan mana yang jadi penggaris.
+
+    Membelahnya per kolam menjamin tiap split kebagian porsi yang sama dari
+    kedua keadaan, tanpa satu pun sesi menyeberang split.
+
+    `dari_vid` kosong berarti tidak ada runtun frame yang dikenali, dan
+    kolamnya kembali persis seperti sebelum ini ada.
     """
     kc = [Counter() for _ in grup]
     for gi, g in enumerate(grup):
         for i in g:
             kc[gi].update(_kelas_item(item[i]))
 
-    berobjek = [gi for gi in range(len(grup)) if kc[gi]]
-    negatif = [gi for gi in range(len(grup)) if not kc[gi]]
+    dv = dari_vid or [False] * len(item)
+    kolam: dict[tuple[bool, bool], list[int]] = defaultdict(list)
+    for gi, g in enumerate(grup):
+        # Grup ikut JENIS MAYORITAS anggotanya. Grup campuran hampir tidak
+        # ada (frame video punya kunci sesinya sendiri), tapi bisa muncul
+        # kalau sebuah video terlalu sedikit frame-nya untuk dikenali runtun
+        # dan ikut terkelompok ke stempel tanggal bersama foto biasa.
+        vid = sum(1 for i in g if dv[i]) * 2 > len(g)
+        kolam[(bool(kc[gi]), vid)].append(gi)
 
     hasil: dict[str, list[int]] = {k: [] for k in SPLIT}
-    for kolam in (berobjek, negatif):
-        bagian = _bagikan_kolam([grup[gi] for gi in kolam],
-                                [kc[gi] for gi in kolam], rasio)
+    # Urutan kolam dipatok supaya hasilnya bisa diulang persis.
+    for kunci in sorted(kolam):
+        isi = kolam[kunci]
+        bagian = _bagikan_kolam([grup[gi] for gi in isi],
+                                [kc[gi] for gi in isi], rasio)
         for s in SPLIT:
             hasil[s].extend(bagian[s])
     return hasil
 
+
+# Sebanyak apa gambar calon diperiksa sekaligus saat penyaringan.
+#
+# Penyaringan adalah satu perkalian matriks per petak, jadi yang menentukan
+# ongkosnya jumlah petak, bukan jumlah sesi: 5.966 sesi diperiksa satu-satu
+# memakan 250 detik, diperiksa dalam petak 4.000 gambar memakan 6 detik.
+ISI_PER_PETAK = 4000
+
+# Batas sesi yang boleh benar-benar DIPINDAHKAN sesudah lolos penyaringan.
+# Bukan batas pemeriksaan: seluruh calon selalu disaring, supaya laporan
+# "tidak ada sesi yang bebas kembaran" hanya diucapkan kalau memang seluruh
+# sesi sudah diperiksa.
+ISI_MAKS_COBA = 4000
+
+
+def _calon_bersih(train: list[int], sidik: dict[int, np.ndarray],
+                  grup: list[list[int]], calon: list[int], ambang: int,
+                  per_petak: int = ISI_PER_PETAK) -> tuple[list[int], dict]:
+    """Calon yang tak punya kembaran di train DI LUAR petaknya sendiri.
+
+    Dihitung per petak, bukan per sesi. Sesi diperiksa satu-satu kalau tiap
+    pemeriksaannya |sesi| x |train|, dan 5.966 sesi berarti 250 detik; dalam
+    petak, seluruhnya satu lintasan atas |calon| x |train| dan selesai dalam
+    hitungan detik. Yang tersisa belum terperiksa cuma kembaran ANTAR-calon
+    di petak yang sama, dan itu diperiksa persis sebelum tiap pemindahan,
+    petak demi petak, dengan acuan yang kecil.
+
+    Mengembalikan daftar indeks grup yang lolos, dan peta grup -> isi petaknya
+    (dipakai pemeriksaan pamungkas itu).
+    """
+    bersih: list[int] = []
+    petak_isi: dict[int, set[int]] = {}
+    # Dihitung SEKALI. Versi pertama menulis `if k in set(train) - set_isi`
+    # di dalam pemahaman dict, dan Python menghitung ulang seluruh himpunan
+    # itu untuk setiap gambar: 35.874 gambar x 35.000 anggota per petak.
+    sidik_train = {i: sidik[i] for i in train if i in sidik}
+    i = 0
+    while i < len(calon):
+        petak: list[int] = []
+        isi: list[int] = []
+        while i < len(calon) and (not petak or len(isi) < per_petak):
+            petak.append(calon[i])
+            isi.extend(grup[calon[i]])
+            i += 1
+        set_isi = set(isi)
+        luar = {k: v for k, v in sidik_train.items() if k not in set_isi}
+        kena = cari_kembar(luar, {k: sidik[k] for k in isi if k in sidik},
+                           ambang)
+        for gi in petak:
+            if any(k in kena for k in grup[gi]):
+                continue
+            bersih.append(gi)
+            petak_isi[gi] = set_isi
+    return bersih, petak_isi
+
+
+def isi_ulang_rasio(hasil: dict[str, list[int]], sidik: dict[int, np.ndarray],
+                    grup: list[list[int]], kelas: list[Counter], rasio,
+                    ambang: int, maks_coba: int = ISI_MAKS_COBA) -> dict:
+    """
+    Kembalikan sesi dari train ke valid/test sampai rasionya mendekati minta.
+
+    KENAPA INI ADA
+    --------------
+    Pembagian di `_bagikan` memilih sesi tanpa tahu isi gambarnya. Sesudah
+    itu pemeriksaan sidik jari mencabut setiap gambar valid/test yang ternyata
+    kembaran gambar di train. Dua tahap itu benar sendiri-sendiri, tapi
+    gabungannya tidak pernah membereskan akibatnya: valid yang diminta 10%
+    bisa tinggal 0,4%, dan yang dilakukan sistem cuma menerangkannya.
+
+    Terukur pada projek coca-cola, 35.874 gambar, diminta 80:10:10: yang
+    terjadi 99,1 : 0,4 : 0,4, karena 4.738 dari 4.897 gambar valid dan 4.379
+    dari 4.535 gambar test dipindahkan ke train. Padahal pencabutan itu hanya
+    menyatakan "sesi INI kembaran train" -- bukan "tidak ada sesi lain yang
+    bisa dipakai". Di sini sesi lain itu dicari.
+
+    SYARAT YANG DIPEGANG
+    --------------------
+    Satu sesi hanya dipindahkan kalau ketiganya terpenuhi:
+
+    1. Sesinya UTUH di train. Memindahkan sebagian sesi memecah sesi, dan
+       sesi yang terpecah antar-split persis kebocoran yang dihindari.
+    2. Tiap gambarnya punya sidik jari dan tak satu pun berkembaran dengan
+       gambar yang TETAP di train. Gambar yang sidik jarinya tak terbaca
+       ditolak: tidak terperiksa bukan sama dengan aman.
+    3. Train tidak kehilangan kelas terakhirnya. Kelas yang hilang dari train
+       berarti model tidak pernah melihatnya, dan itu lebih merusak daripada
+       rasio yang meleset.
+
+    Jadi tahap ini tidak pernah bisa menambah kebocoran: yang masuk valid/test
+    justru gambar yang sudah dibuktikan bukan kembaran train. Kalau dataset
+    memang tidak punya sesi mandiri, tak ada yang dipindahkan dan angkanya
+    dilaporkan apa adanya -- itu jawaban yang benar, bukan kegagalan.
+
+    SELURUH CALON DISARING, BUKAN SEBAGIANNYA
+    -----------------------------------------
+    Rancangan pertama memeriksa sesi satu-satu dengan jatah 400 percobaan.
+    Pada coca-cola jatah itu habis sesudah menyentuh 400 dari 5.966 sesi, dan
+    laporannya tetap berbunyi "tidak ada sesi yang bebas kembaran" -- kalimat
+    yang belum diperiksa untuk 94% datanya. Sekarang penyaringannya menyeluruh
+    dan `mentok` menyatakan terang-terangan kalau yang berhenti itu jatah
+    pemindahannya, bukan datanya.
+    """
+    n = sum(len(hasil[s]) for s in SPLIT)
+    lap = {"valid": 0, "test": 0, "dicoba": 0, "tolak_kembar": 0,
+           "tolak_kelas": 0, "tolak_sidik": 0, "calon": 0, "bersih": 0,
+           "mentok": False}
+    if not n or not sidik:
+        return lap
+
+    di = {i: s for s in SPLIT for i in hasil[s]}
+    # Hanya sesi yang UTUH di train. Sesi yang sebagian sudah di valid/test
+    # (akibat pencabutan kembaran) dilewati: memindahkan sisanya tidak
+    # menyatukannya kembali, hanya memindah belahannya.
+    calon = [gi for gi, g in enumerate(grup)
+             if g and all(di.get(i) == "train" for i in g)]
+    lap["calon"] = len(calon)
+    # Sidik jari yang tak terbaca ditolak di sini, sebelum penyaringan:
+    # ketiadaannya bukan sesuatu yang bisa dibuktikan aman.
+    utuh = [gi for gi in calon if all(i in sidik for i in grup[gi])]
+    lap["tolak_sidik"] = len(calon) - len(utuh)
+    if not utuh:
+        return lap
+
+    bersih, petak_isi = _calon_bersih(hasil["train"], sidik, grup, utuh,
+                                      ambang)
+    lap["bersih"] = len(bersih)
+    lap["tolak_kembar"] = len(utuh) - len(bersih)
+    if not bersih:
+        return lap
+
+    punya_train = Counter()
+    for i in hasil["train"]:
+        punya_train.update(kelas[i])
+
+    target = {s: rasio[si] * n for si, s in enumerate(SPLIT)}
+    sisa = set(bersih)
+    coba = 0
+    # Kelas apa saja yang ADA di dataset, dan apa saja yang sudah dipunyai
+    # tiap split. Dipakai memilih sesi mana yang dipulangkan: kalau valid
+    # belum memuat sebuah kelas, sesi yang membawanya lebih berharga daripada
+    # sesi yang cuma menambah jumlah. Kelas yang tidak ada di valid membuat AP
+    # kelas itu tidak terdefinisi, jadi mAP dihitung tanpa dia dan angkanya
+    # tampak wajar padahal ada yang tidak terukur sama sekali.
+    semua_kelas = Counter()
+    for k in kelas:
+        semua_kelas.update(k)
+    punya_tujuan = {s: Counter() for s in SPLIT}
+    for s in SPLIT:
+        for i in hasil[s]:
+            punya_tujuan[s].update(kelas[i])
+
+    def _kurang(s: str) -> float:
+        return target[s] - len(hasil[s])
+
+    # Dihitung sekali per sesi, bukan tiap putaran pemilihan.
+    kelas_grup = {}
+    for gi in sisa:
+        c = Counter()
+        for i in grup[gi]:
+            c.update(kelas[i])
+        kelas_grup[gi] = c
+
+    def _nilai(gi: int, tujuan: str, k: float) -> tuple:
+        """Sesi yang paling menolong dulu, lalu yang ukurannya paling pas."""
+        belum = sum(1 for kk, v in kelas_grup[gi].items()
+                    if v > 0 and not punya_tujuan[tujuan].get(kk, 0)
+                    and semua_kelas.get(kk, 0) > 0)
+        return (-belum, abs(len(grup[gi]) - k), gi)
+
+    while coba < maks_coba:
+        # Yang paling tertinggal dilayani lebih dulu, dan hanya selama
+        # ketertinggalannya masih di luar toleransi.
+        butuh = [s for s in ("valid", "test")
+                 if rasio[SPLIT.index(s)] > 0
+                 and _kurang(s) > toleransi_rasio(rasio[SPLIT.index(s)]) * n]
+        if not butuh or not sisa:
+            break
+        s = max(butuh, key=_kurang)
+        k = _kurang(s)
+        # Yang membawa kelas yang belum ada di tujuan lebih dulu, lalu yang
+        # ukurannya paling dekat dengan kekurangannya supaya tidak melewati
+        # target lalu merusak rasio dari arah sebaliknya.
+        gi = min(sisa, key=lambda g: _nilai(g, s, k))
+        sisa.discard(gi)
+        coba += 1
+        lap["dicoba"] = coba
+        g = grup[gi]
+        sg = set(g)
+
+        # Train tidak boleh kehilangan kelas terakhirnya.
+        isi_g = Counter()
+        for i in g:
+            isi_g.update(kelas[i])
+        if any(punya_train.get(kk, 0) <= v for kk, v in isi_g.items() if v > 0):
+            lap["tolak_kelas"] += 1
+            continue
+        # Pemeriksaan pamungkas, dan satu-satunya yang menentukan boleh atau
+        # tidak: kembaran ANTAR-calon di petak yang sama, yang penyaringan
+        # tadi memang tidak menjangkaunya. Acuannya sekecil satu petak, dan
+        # dibatasi yang masih benar-benar di train, sebab calon yang sudah
+        # pindah bukan lagi sumber kebocoran.
+        tetap = {i: sidik[i] for i in petak_isi.get(gi, ())
+                 if i not in sg and di.get(i) == "train" and i in sidik}
+        if cari_kembar(tetap, {i: sidik[i] for i in g}, ambang):
+            lap["tolak_kembar"] += 1
+            continue
+
+        hasil["train"] = [i for i in hasil["train"] if i not in sg]
+        hasil[s].extend(sorted(g))
+        for i in g:
+            di[i] = s
+        punya_train.subtract(isi_g)
+        punya_tujuan[s].update(isi_g)
+        lap[s] += len(g)
+    else:
+        lap["mentok"] = bool(sisa)
+    for s in SPLIT:
+        hasil[s].sort()
+    return lap
 
 def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
                kunci: str = "", batal=None, pakai_dhash: bool = True) -> dict:
@@ -692,8 +1096,12 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
 
     # -- 1. sesi
     catat_maju(kunci, fase="sesi", persen=5.0)
-    gran, laporan = pilih_granularitas(nama, rasio)
-    sesi = [kunci_sesi(x, gran) for x in nama]
+    runtun = prefiks_runtun(nama)
+    gran, laporan = pilih_granularitas(nama, rasio, runtun)
+    sesi = [kunci_sesi(x, gran, runtun) for x in nama]
+    # Dicatat SEBELUM grup apa pun dibubarkan; lihat dari_runtun().
+    frame_vid = [dari_runtun(x, runtun) for x in nama]
+    gbr_vid = sum(frame_vid)
     tanpa_stempel = sum(1 for s in sesi if s.startswith("file:"))
 
     peta_sesi: dict[str, list[int]] = defaultdict(list)
@@ -719,18 +1127,32 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
             for i in peta_sesi.pop(k):
                 sesi[i] = f"file:{items[i]['img'].name}"
                 peta_sesi[sesi[i]].append(i)
-        peringatan.append(
-            f"{n_batch} gambar memakai satu stempel waktu yang sama persis. "
-            f"Itu ciri berkas hasil unduhan atau penamaan massal, bukan sesi "
-            f"pemotretan, jadi stempelnya diabaikan dan yang menjaga "
-            f"seluruhnya pemeriksaan isi gambar.")
+        vid_batch = [k for k in batch if k.startswith("vid:")]
+        if vid_batch:
+            peringatan.append(
+                f"{n_batch} gambar berasal dari {len(vid_batch)} runtun bernomor "
+                f"(biasanya satu video) yang masing-masing memuat lebih dari "
+                f"{100 * MAKS_GRUP:.0f}% dataset. Runtun sebesar itu tidak bisa "
+                f"dijaga utuh tanpa membuat rasio mustahil, jadi anggotanya "
+                f"dipisah dan yang menjaga seluruhnya pemeriksaan isi gambar. "
+                f"Perbaikan sungguhannya: rekam video yang lebih banyak dan "
+                f"lebih pendek, atau pecah serinya.")
+        else:
+            peringatan.append(
+                f"{n_batch} gambar memakai satu stempel waktu yang sama persis. "
+                f"Itu ciri berkas hasil unduhan atau penamaan massal, bukan sesi "
+                f"pemotretan, jadi stempelnya diabaikan dan yang menjaga "
+                f"seluruhnya pemeriksaan isi gambar.")
 
     grup = list(peta_sesi.values())
     besar = max((len(g) for g in grup), default=0)
 
+    n_vid = sum(1 for k in peta_sesi if k.startswith("vid:"))
     log.info("sesi: granularitas %s, %s sesi, terbesar %s (%.1f%%), "
-             "%s tanpa stempel waktu", gran, f"{len(peta_sesi):,}", f"{besar:,}",
-             100.0 * besar / max(n, 1), f"{tanpa_stempel:,}")
+             "%s tanpa stempel waktu, %s runtun dikenali (%s gambar, %s grup utuh)",
+             gran, f"{len(peta_sesi):,}", f"{besar:,}",
+             100.0 * besar / max(n, 1), f"{tanpa_stempel:,}",
+             len(runtun), f"{gbr_vid:,}", n_vid)
     if len(peta_sesi) < MIN_SESI:
         peringatan.append(
             f"Hanya {len(peta_sesi)} sesi foto untuk {n} gambar. Train dan valid "
@@ -750,15 +1172,33 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
 
     # -- 2. bagikan
     catat_maju(kunci, fase="bagi", persen=10.0)
-    hasil = _bagikan(grup, items, rasio)
+    hasil = _bagikan(grup, items, rasio, frame_vid)
     # Ukuran SEBELUM kembaran dipindahkan. Tanpa ini, rasio yang meleset
     # akibat pemindahan akan dilaporkan seolah salah pembagian sesi — dan
     # pengguna mencari-cari sebab di tempat yang salah.
     sebelum = {s: len(hasil[s]) for s in SPLIT}
+    # Kelas yang ADA di tiap split sebelum kembaran dipindahkan. Dipakai di
+    # akhir untuk membedakan dua sebab yang perbaikannya berbeda jauh:
+    # pembagian yang memang tidak bisa menjangkaunya (sesi kelas itu terlalu
+    # sedikit), lawan kelas yang tadinya ada lalu hilang karena gambarnya
+    # ternyata kembaran gambar di train.
+    kelas_sebelum = {s: {k for k in sum((_kelas_item(items[i])
+                                         for i in hasil[s]), Counter())}
+                     for s in SPLIT}
+    # Berapa SESI yang memuat tiap kelas. Inilah batas kerasnya: kelas yang
+    # cuma ada di satu sesi tidak mungkin muncul di tiga split, sebab sesi
+    # tidak boleh dipecah dan memecahnya persis kebocoran yang dihindari.
+    # Angka ini yang bisa ditindaklanjuti orang, bukan "kelasnya tidak ada".
+    sesi_kelas: dict[str, set[str]] = defaultdict(set)
+    for i, it in enumerate(items):
+        for k in _kelas_item(it):
+            sesi_kelas[k].add(sesi[i])
     cek()
 
     # -- 3. dHash, kalibrasi, lalu pindahkan kembaran keluar dari valid/test
     dipindah = {"valid": 0, "test": 0}
+    isi = {"valid": 0, "test": 0, "dicoba": 0, "tolak_kembar": 0,
+           "tolak_kelas": 0, "tolak_sidik": 0, "calon": 0, "mentok": False}
     terbaca = 0
     kalib: dict = {}
     mandiri: dict = {}
@@ -846,6 +1286,26 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
                 f"putaran, jadi mungkin masih ada sisa kembaran di valid/test. "
                 f"Laporkan ini, seharusnya tidak terjadi.")
 
+        # -- 3c. isi ulang: rasio yang diminta harus DIDEKATI, bukan cuma
+        #        diterangkan sesudah meleset. Baru bisa dikerjakan di sini,
+        #        sebab syaratnya "bukan kembaran train" dan train yang
+        #        dimaksud adalah train SESUDAH pencabutan tenang.
+        catat_maju(kunci, fase="isi-ulang", persen=95.0)
+        kelas_item = [_kelas_item(it) for it in items]
+        isi = isi_ulang_rasio(hasil, H, grup, kelas_item, rasio, ambang)
+        if isi["valid"] or isi["test"]:
+            log.info("isi ulang: valid +%s, test +%s dari %s sesi utuh di "
+                     "train (%s dicoba, %s ditolak kembaran, %s ditolak "
+                     "cakupan kelas, %s ditolak sidik tak terbaca)",
+                     f"{isi['valid']:,}", f"{isi['test']:,}",
+                     f"{isi['calon']:,}", isi["dicoba"], isi["tolak_kembar"],
+                     isi["tolak_kelas"], isi["tolak_sidik"])
+        elif isi["dicoba"]:
+            log.info("isi ulang: tak ada yang bisa dipindahkan dari %s sesi "
+                     "utuh di train (%s dicoba, %s ditolak kembaran)",
+                     f"{isi['calon']:,}", isi["dicoba"], isi["tolak_kembar"])
+        cek()
+
         # -- 3b. seberapa mandiri valid/test setelah semuanya bersih
         catat_maju(kunci, fase="nilai", persen=96.0)
         mandiri = nilai_kemandirian(H, hasil, sesi)
@@ -882,6 +1342,8 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
 
     n_objek = {s: sum(_kelas_item(items[i]).total() for i in hasil[s])
                for s in SPLIT}
+    r_kelas = {s: dict(sum((_kelas_item(items[i]) for i in hasil[s]),
+                           Counter())) for s in SPLIT}
 
     # Satu peringatan per split, sebab yang paling menjelaskan saja. Versi
     # sebelumnya mengeluarkan sampai sembilan baris untuk dataset empat gambar
@@ -930,17 +1392,115 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
         # meleset karena kembaran dipindahkan bukan soal pembagian sesi, dan
         # menyalahkan sesi hanya menyuruh orang mencari di tempat yang salah.
         if dipindah.get(split):
+            # Kenapa sebabnya disebut BERDUA: pencabutan kembaran menjelaskan
+            # kenapa porsinya turun, tapi tidak menjelaskan kenapa tidak
+            # dipulihkan. Yang kedua itu yang bisa ditindaklanjuti orang.
+            if isi[split]:
+                pulih = (f" Sesudah itu {isi[split]} gambar dari sesi lain di "
+                         f"train dipulihkan ke sini, dan sisanya tetap tidak "
+                         f"tertutup: dari {isi['calon']} sesi yang utuh di "
+                         f"train, {isi['tolak_kembar']} ternyata kembaran "
+                         f"train juga.")
+            elif isi["calon"] and not isi["bersih"]:
+                pulih = (f" Sudah diperiksa SELURUH {isi['calon']} sesi yang "
+                         f"utuh di train untuk dipulihkan ke sini, dan "
+                         f"{isi['tolak_kembar']} di antaranya kembaran train "
+                         f"juga. Dataset ini memang tidak punya sesi yang "
+                         f"belum pernah dilihat model.")
+            elif isi["calon"]:
+                # Ada sesi bebas kembaran, tapi tak satu pun mendarat di
+                # split INI. Mengatakan "dataset tidak punya sesi mandiri" di
+                # sini keliru, dan keliru ke arah yang membuat orang berhenti
+                # mencari padahal ada yang bisa dilakukan.
+                pulih = (f" Dari {isi['calon']} sesi yang utuh di train, "
+                         f"{isi['bersih']} bebas kembaran, tetapi semuanya "
+                         f"terpakai di split lain atau tidak bisa dipindahkan "
+                         f"tanpa mencabut kelas terakhir train.")
+            else:
+                pulih = ""
             peringatan.append(
                 f"{split} jadi {100 * nyata:.0f}% padahal diminta "
                 f"{100 * rasio[si]:.0f}%, karena {dipindah[split]} dari "
                 f"{sebelum[split]} gambarnya kembaran gambar di train dan "
-                f"dipindahkan ke sana. Itu memang tujuannya.")
+                f"dipindahkan ke sana." + pulih)
         else:
             peringatan.append(
                 f"{split} jadi {100 * nyata:.0f}% padahal diminta "
                 f"{100 * rasio[si]:.0f}%. Sesi tidak boleh dipecah, dan dataset "
                 f"ini hanya punya {len(peta_sesi)} sesi, jadi rasio persis memang "
                 f"tidak tercapai.")
+
+    # Keseimbangan JENIS SUMBER, dilaporkan terpisah dari keseimbangan kelas.
+    #
+    # Inilah angka yang dulu tidak ada, dan ketiadaannya membuat projek
+    # coca-cola berlatih 38 hari mengejar metrik yang mengukur jarak
+    # antar-dunia, bukan mutu model: valid 96,68% frame video sementara frame
+    # video hanya 1,9% dataset. Tidak satu pun peringatan menyebutnya, sebab
+    # pembagian sesinya sendiri memang sah dan rasio totalnya tampak wajar.
+    jenis = {}
+    for split in SPLIT:
+        nv = sum(1 for i in hasil[split] if frame_vid[i])
+        jenis[split] = {"runtun": nv, "lepas": len(hasil[split]) - nv}
+    if gbr_vid and n:
+        porsi = gbr_vid / n
+        for si, split in enumerate(SPLIT):
+            if rasio[si] <= 0 or not hasil[split]:
+                continue
+            p_s = jenis[split]["runtun"] / len(hasil[split])
+            if p_s > 0.8 and porsi < 0.5:
+                peringatan.append(
+                    f"{split} berisi {100 * p_s:.0f}% gambar dari runtun bernomor "
+                    f"(frame video atau satu seri foto) padahal runtun hanya "
+                    f"{100 * porsi:.0f}% dataset. Model akan dilatih pada satu "
+                    f"jenis sumber lalu dinilai pada jenis yang lain, dan angka "
+                    f"yang keluar mengukur jarak antar-keduanya, bukan mutu "
+                    f"modelnya.")
+            elif porsi >= 0.1 and not jenis[split]["runtun"]:
+                peringatan.append(
+                    f"{split} tidak memuat satu gambar runtun pun padahal runtun "
+                    f"{100 * porsi:.0f}% dataset. Jenis sumber itu jadi tidak "
+                    f"terwakili di situ.")
+
+    # CAKUPAN KELAS: split yang tidak memuat sebuah kelas tidak bisa
+    # mengukur kelas itu sama sekali. Dilaporkan terpisah dari jumlah gambar,
+    # sebab split yang gemuk pun bisa buta terhadap satu kelas.
+    semua_kelas = set()
+    for s in SPLIT:
+        semua_kelas |= set(r_kelas[s])
+    kurang: dict[str, list[str]] = {}
+    for si, split in enumerate(SPLIT):
+        if rasio[si] <= 0 or not semua_kelas:
+            continue
+        hilang = sorted(semua_kelas - set(r_kelas[split]))
+        if not hilang:
+            continue
+        kurang[split] = hilang
+        # Sebabnya disebut menurut apa yang benar-benar terjadi.
+        oleh_dhash = sorted(k for k in hilang if k in kelas_sebelum[split])
+        if oleh_dhash:
+            peringatan.append(
+                f"{split} kehilangan kelas {', '.join(oleh_dhash[:5])}"
+                f"{' dan lainnya' if len(oleh_dhash) > 5 else ''} karena "
+                f"gambarnya ternyata kembaran gambar di train dan dipindahkan "
+                f"ke sana. AP kelas itu tidak terdefinisi, jadi mAP dihitung "
+                f"tanpa mereka dan angkanya tampak wajar padahal ada yang "
+                f"tidak terukur sama sekali.")
+        sisa = [k for k in hilang if k not in kelas_sebelum[split]]
+        if sisa:
+            butuh = sum(1 for r2 in rasio if r2 > 0)
+            # Disebut berikut jumlah sesinya: itu angka yang bisa
+            # ditindaklanjuti. "Kelasnya tidak ada" hanya menyuruh orang
+            # menambah gambar, dan menambah gambar di sesi yang SAMA tidak
+            # mengubah apa pun.
+            rinci = ", ".join(
+                f"{k} ({len(sesi_kelas.get(k, ()))} sesi)" for k in sisa[:4])
+            peringatan.append(
+                f"{split} tidak memuat kelas {rinci}"
+                f"{f' dan {len(sisa) - 4} kelas lain' if len(sisa) > 4 else ''}. "
+                f"Sesi tidak boleh dipecah, jadi sebuah kelas butuh sekurangnya "
+                f"{butuh} sesi berbeda untuk bisa muncul di {butuh} split. "
+                f"Perbaikannya memotret kelas itu di sesi yang berbeda, bukan "
+                f"menambah gambar di sesi yang sudah ada.")
 
     peta = {}
     for split in SPLIT:
@@ -953,18 +1513,27 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
         "granularitas": gran,
         "laporan_granularitas": laporan,
         "n_sesi": len(peta_sesi),
+        # Jumlah runtun yang DIKENALI, bukan yang grupnya selamat: runtun
+        # yang dibubarkan MAKS_GRUP tetap terhitung di sini, sebab jenis
+        # sumbernya tidak berubah hanya karena grupnya dipecah.
+        "n_runtun": len(runtun),
+        "runtun_utuh": n_vid,
+        "gambar_runtun": gbr_vid,
+        "jenis": jenis,
         "grup_terbesar": besar,
         "grup_terbesar_pct": 100.0 * besar / max(n, 1),
         "tanpa_stempel": tanpa_stempel,
         "dipindah": dipindah,
+        "isi_ulang": isi,
         "dhash_terbaca": terbaca,
         "ambang": ambang,
         "kalibrasi": kalib,
         "kemandirian": mandiri,
         "jumlah": {s: len(hasil[s]) for s in SPLIT},
         "persen": {s: 100.0 * len(hasil[s]) / tot for s in SPLIT},
-        "kelas": {s: dict(sum((_kelas_item(items[i]) for i in hasil[s]),
-                              Counter())) for s in SPLIT},
+        "kelas": r_kelas,
+        "kelas_kurang": kurang,
+        "sesi_per_kelas": {k: len(v) for k, v in sorted(sesi_kelas.items())},
         "peringatan": peringatan,
         "total": n,
     }
