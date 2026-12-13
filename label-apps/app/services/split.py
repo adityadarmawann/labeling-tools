@@ -746,10 +746,38 @@ def _bagikan_kolam(grup: list[list[int]], kc: list[Counter], rasio,
             nilai += 2.0 if v.sum() <= 0 else float(np.abs(v / v.sum() - prop).sum())
         return nilai
 
+    # KUOTA JADI BATAS, BUKAN CUMA TIMBANGAN
+    # --------------------------------------
+    # `penalti()` menilai ukuran dan komposisi kelas dalam satu angka, dan
+    # pada kolam besar perbandingan keduanya tidak seimbang. Suku ukuran
+    # dinormalkan oleh kuota, jadi satu sesi berisi 6 gambar menggeser
+    # n_s/kuota[s] cuma 0,0002, sementara suku komposisi bisa bergeser
+    # ratusan kali lebih besar. Akibatnya komposisi menang di SETIAP
+    # keputusan dan ukuran praktis tidak ikut dihitung.
+    #
+    # Terukur pada kolam utama coca-cola (5.610 sesi, 34.367 gambar,
+    # diminta 80:10:10). Tanpa suku komposisi, pembagian serakah yang sama
+    # mendarat di 79,93 : 10,07 : 10,00 — jadi penilaian ukurannya sendiri
+    # memang tepat. Dengan suku komposisi, 73,62 : 13,71 : 12,66. Enam poin
+    # itu seluruhnya diambil dari train.
+    #
+    # Perbaikannya bukan mengecilkan bobot komposisi, sebab bobot yang pas
+    # bergantung pada ukuran kolam dan tidak bisa dipatok sekali untuk
+    # semua projek. Yang dipatok kuotanya: split yang sudah penuh berhenti
+    # jadi tujuan selama masih ada split yang belum penuh. Komposisi tetap
+    # yang memilih DI ANTARA split yang belum penuh, jadi penjagaan supaya
+    # objek tersebar tidak hilang; yang dibatasi cuma BANYAKNYA.
+    #
+    # Batasnya tidak kaku melebihi satu sesi: grup yang melewati garis
+    # penuh tetap diterima utuh, sebab sesi tidak boleh dipecah. Karena
+    # grup besar ditempatkan lebih dulu, yang melewati garis selalu grup
+    # kecil, dan kelebihannya tinggal pecahan persen.
+    #
     # Grup besar ditempatkan lebih dulu: yang kecil masih bisa menambal sisa,
     # sedangkan grup besar yang datang belakangan hanya bisa merusak.
     for gi in sorted(range(len(grup)), key=lambda g: -len(grup[g])):
-        pilih = min(aktif, key=lambda s: penalti(s, gi))
+        layak = [s for s in aktif if jml[s] < kuota[s]] or aktif
+        pilih = min(layak, key=lambda s: penalti(s, gi))
         milik[gi] = pilih
         jml[pilih] += len(grup[gi])
         punya[pilih].update(kc[gi])

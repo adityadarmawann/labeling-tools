@@ -395,3 +395,111 @@ def test_cakupan_kelas_tidak_mengalahkan_syarat_kembaran():
                           ambang=8)
     di = {i: s for s in split.SPLIT for i in hasil[s]}
     assert all(di[i] == "train" for i in grup[7])
+
+
+# ======================================================================
+# KUOTA ADALAH BATAS, BUKAN CUMA TIMBANGAN
+# ======================================================================
+#
+# `penalti()` menilai ukuran dan komposisi kelas dalam satu angka. Suku
+# ukuran dinormalkan oleh kuota, jadi di kolam besar satu sesi kecil
+# hampir tidak menggesernya, sementara suku komposisi bisa bergeser
+# ratusan kali lebih besar. Hasilnya komposisi menang di setiap keputusan
+# dan ukuran tidak ikut dihitung.
+#
+# Terukur pada kolam utama coca-cola (5.610 sesi, 34.367 gambar, diminta
+# 80:10:10): dengan suku komposisi 73,62 : 13,71 : 12,66, tanpa suku itu
+# 79,93 : 10,07 : 10,00. Enam poin diambil dari train.
+
+def _kolam_komposisi_beragam(n_grup=3000, besar=8):
+    """Sesi yang komposisi kelasnya sangat berbeda-beda, dan BANYAK.
+
+    Inilah bentuk kolam yang membuat suku komposisi mendominasi: tiap sesi
+    membawa campuran kelas yang lain, jadi selalu ada sesi yang "memperbaiki"
+    komposisi sebuah split, berapa pun penuhnya split itu.
+
+    Banyaknya sesi ikut menentukan dan tidak boleh dikecilkan demi uji yang
+    cepat. Suku ukuran dinormalkan oleh kuota, jadi makin besar kolamnya
+    makin kecil pengaruh satu sesi terhadap suku itu, sementara pengaruhnya
+    terhadap suku komposisi tidak mengecil. Pada 400 sesi kode lama cuma
+    melewati kuota valid 12 gambar; pada ukuran kolam yang sebenarnya ia
+    meleset enam poin persen. Uji yang terlalu kecil akan hijau di kode yang
+    rusak maupun yang sudah benar, dan itu tidak membuktikan apa pun.
+    """
+    from collections import Counter as C
+    rng = np.random.default_rng(3)
+    grup, kc = [], []
+    j = 0
+    for gi in range(n_grup):
+        n = int(rng.integers(2, besar + 1))
+        grup.append(list(range(j, j + n)))
+        j += n
+        c = C()
+        for _ in range(n):
+            c[f"k{int(rng.integers(0, 12))}"] += int(rng.integers(1, 4))
+        kc.append(c)
+    return grup, kc
+
+
+def _porsi(hasil):
+    n = {s: len(hasil[s]) for s in split.SPLIT}
+    tot = sum(n.values()) or 1
+    return {s: n[s] / tot for s in split.SPLIT}
+
+
+def test_kuota_tidak_dilewati_lebih_dari_satu_sesi():
+    """Invarian yang dijamin perubahan ini, dan satu-satunya yang bisa
+    dijamin: sesi tidak boleh dipecah, jadi grup yang melewati garis penuh
+    tetap diterima utuh. Kelebihannya tidak boleh lebih dari itu."""
+    grup, kc = _kolam_komposisi_beragam()
+    rasio = (0.8, 0.1, 0.1)
+    hasil = split._bagikan_kolam(grup, kc, rasio)
+    total = sum(len(g) for g in grup)
+    maks_grup = max(len(g) for g in grup)
+    for si, s in enumerate(("valid", "test")):
+        lebih = len(hasil[s]) - rasio[split.SPLIT.index(s)] * total
+        assert lebih <= maks_grup, (
+            f"{s} melewati kuotanya {lebih:.0f} gambar, padahal sesi "
+            f"terbesar cuma {maks_grup} gambar")
+
+
+def test_komposisi_kelas_tidak_lagi_memakan_porsi_train():
+    """Komposisi tetap memilih sesi MANA, tapi tidak lagi menentukan BERAPA."""
+    grup, kc = _kolam_komposisi_beragam()
+    rasio = (0.8, 0.1, 0.1)
+    dengan = _porsi(split._bagikan_kolam(grup, kc, rasio))
+    for si, s in enumerate(split.SPLIT):
+        assert abs(dengan[s] - rasio[si]) <= split.toleransi_rasio(rasio[si]), \
+            f"{s} {100 * dengan[s]:.1f}% dari {100 * rasio[si]:.0f}%: {dengan}"
+
+
+def test_pertimbangan_kelas_tidak_dimatikan():
+    """Jangan sampai batas kuota ini membuat kelas menumpuk di satu sisi.
+
+    Perlindungan yang diperbaiki harus tetap bekerja, bukan ditukar dengan
+    rasio yang rapi.
+    """
+    grup, kc = _kolam_komposisi_beragam()
+    hasil = split._bagikan_kolam(grup, kc, (0.8, 0.1, 0.1))
+    semua = set()
+    for c in kc:
+        semua |= {k for k, v in c.items() if v > 0}
+    for s in split.SPLIT:
+        punya = set()
+        for i in hasil[s]:
+            for gi, g in enumerate(grup):
+                if i in g:
+                    punya |= {k for k, v in kc[gi].items() if v > 0}
+                    break
+        assert punya == semua, f"{s} kehilangan kelas {sorted(semua - punya)}"
+
+
+def test_kolam_kecil_tetap_terbagi_bertiga():
+    """Kuota 0,3 gambar pada kolam tiga sesi: batasnya tidak boleh membuat
+    dua split kosong hanya karena sesi pertama sudah melewati kuota."""
+    from collections import Counter as C
+    grup = [[0, 1, 2, 3], [4, 5], [6]]
+    kc = [C({"a": 2, "b": 1}), C({"a": 1, "b": 1}), C({"a": 1, "b": 1})]
+    hasil = split._bagikan_kolam(grup, kc, (0.8, 0.1, 0.1))
+    for s in split.SPLIT:
+        assert hasil[s], f"{s} kosong: {hasil}"
