@@ -742,20 +742,28 @@ def _bagikan(grup: list[list[int]], item: list[dict], rasio,
 
     JENIS SUMBER DIBELAH SEBAGAI KOLAM TERPISAH JUGA
     ------------------------------------------------
-    Alasannya sama bentuknya, akibatnya lebih parah. Frame video dan foto
-    katalog itu dua dunia: satu ruang detektor dengan cahayanya sendiri, satu
-    lagi meja studio. Pembagian yang tidak membedakannya bisa menaruh
-    seluruh frame video di satu sisi, dan yang dihasilkan bukan "train dan
-    valid tanpa bocor" melainkan TUKAR DOMAIN: model belajar satu dunia lalu
-    dinilai di dunia yang lain.
+    Alasannya sama bentuknya, akibatnya lebih parah. Satu runtun direkam
+    sekali jalan, di satu tempat, dengan satu cahaya. Kalau SELURUH runtun
+    jatuh ke satu sisi, yang dihasilkan bukan "train dan valid tanpa bocor"
+    melainkan TUKAR DOMAIN: model belajar satu keadaan lalu dinilai di
+    keadaan yang lain.
 
-    Terukur pada projek coca-cola v2: train 99,93% foto katalog, valid 96,68%
-    frame video. Loss latih turun bersih sementara mAP validasi 0,000 selama
-    delapan epoch berturut. Angka itu tidak mengukur mutu model, ia mengukur
-    jarak antar-dunia.
+    Terukur pada projek coca-cola v2: train 99,93% foto non-runtun, valid
+    96,68% gambar runtun. Loss latih turun bersih sementara mAP validasi
+    0,000 selama delapan epoch berturut. Angka itu tidak mengukur mutu model,
+    ia mengukur jarak antar-keadaan.
+
+    Catatan penting supaya tidak salah dibaca kemudian: di projek itu yang
+    runtun JUSTRU bukan domain produksi. Foto non-runtunnya diambil di dalam
+    ruang detektor (lampu LED ungu, talang merah, 640x640), sedangkan
+    runtunnya direkam di rak swalayan dan di lantai (478x850). Jadi modelnya
+    dilatih di keadaan yang benar lalu DINILAI di keadaan yang salah. Arahnya
+    bisa terbalik di projek lain, dan pemisahan di sini memang tidak
+    menebak-nebak arah: ia hanya menjaga kedua keadaan terwakili di ketiga
+    split, dan membiarkan orangnya yang memutuskan mana yang jadi penggaris.
 
     Membelahnya per kolam menjamin tiap split kebagian porsi yang sama dari
-    kedua dunia, tanpa satu pun sesi menyeberang split.
+    kedua keadaan, tanpa satu pun sesi menyeberang split.
 
     `dari_vid` kosong berarti tidak ada runtun frame yang dikenali, dan
     kolamnya kembali persis seperti sebelum ini ada.
