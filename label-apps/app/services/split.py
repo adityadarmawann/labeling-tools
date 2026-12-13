@@ -57,6 +57,9 @@ import cv2
 import numpy as np
 
 from . import olah_gpu
+# Ambang "mendekati rasio" dipinjam dari export, bukan disalin: yang menilai
+# dan yang memperbaiki harus memakai angka yang sama persis.
+from .export import toleransi_rasio
 from ..log import catat
 
 log = catat("labelapp.split")
@@ -848,6 +851,196 @@ def _bagikan(grup: list[list[int]], item: list[dict], rasio,
     return hasil
 
 
+# Sebanyak apa gambar calon diperiksa sekaligus saat penyaringan.
+#
+# Penyaringan adalah satu perkalian matriks per petak, jadi yang menentukan
+# ongkosnya jumlah petak, bukan jumlah sesi: 5.966 sesi diperiksa satu-satu
+# memakan 250 detik, diperiksa dalam petak 4.000 gambar memakan 6 detik.
+ISI_PER_PETAK = 4000
+
+# Batas sesi yang boleh benar-benar DIPINDAHKAN sesudah lolos penyaringan.
+# Bukan batas pemeriksaan: seluruh calon selalu disaring, supaya laporan
+# "tidak ada sesi yang bebas kembaran" hanya diucapkan kalau memang seluruh
+# sesi sudah diperiksa.
+ISI_MAKS_COBA = 4000
+
+
+def _calon_bersih(train: list[int], sidik: dict[int, np.ndarray],
+                  grup: list[list[int]], calon: list[int], ambang: int,
+                  per_petak: int = ISI_PER_PETAK) -> tuple[list[int], dict]:
+    """Calon yang tak punya kembaran di train DI LUAR petaknya sendiri.
+
+    Dihitung per petak, bukan per sesi. Sesi diperiksa satu-satu kalau tiap
+    pemeriksaannya |sesi| x |train|, dan 5.966 sesi berarti 250 detik; dalam
+    petak, seluruhnya satu lintasan atas |calon| x |train| dan selesai dalam
+    hitungan detik. Yang tersisa belum terperiksa cuma kembaran ANTAR-calon
+    di petak yang sama, dan itu diperiksa persis sebelum tiap pemindahan,
+    petak demi petak, dengan acuan yang kecil.
+
+    Mengembalikan daftar indeks grup yang lolos, dan peta grup -> isi petaknya
+    (dipakai pemeriksaan pamungkas itu).
+    """
+    bersih: list[int] = []
+    petak_isi: dict[int, set[int]] = {}
+    # Dihitung SEKALI. Versi pertama menulis `if k in set(train) - set_isi`
+    # di dalam pemahaman dict, dan Python menghitung ulang seluruh himpunan
+    # itu untuk setiap gambar: 35.874 gambar x 35.000 anggota per petak.
+    sidik_train = {i: sidik[i] for i in train if i in sidik}
+    i = 0
+    while i < len(calon):
+        petak: list[int] = []
+        isi: list[int] = []
+        while i < len(calon) and (not petak or len(isi) < per_petak):
+            petak.append(calon[i])
+            isi.extend(grup[calon[i]])
+            i += 1
+        set_isi = set(isi)
+        luar = {k: v for k, v in sidik_train.items() if k not in set_isi}
+        kena = cari_kembar(luar, {k: sidik[k] for k in isi if k in sidik},
+                           ambang)
+        for gi in petak:
+            if any(k in kena for k in grup[gi]):
+                continue
+            bersih.append(gi)
+            petak_isi[gi] = set_isi
+    return bersih, petak_isi
+
+
+def isi_ulang_rasio(hasil: dict[str, list[int]], sidik: dict[int, np.ndarray],
+                    grup: list[list[int]], kelas: list[Counter], rasio,
+                    ambang: int, maks_coba: int = ISI_MAKS_COBA) -> dict:
+    """
+    Kembalikan sesi dari train ke valid/test sampai rasionya mendekati minta.
+
+    KENAPA INI ADA
+    --------------
+    Pembagian di `_bagikan` memilih sesi tanpa tahu isi gambarnya. Sesudah
+    itu pemeriksaan sidik jari mencabut setiap gambar valid/test yang ternyata
+    kembaran gambar di train. Dua tahap itu benar sendiri-sendiri, tapi
+    gabungannya tidak pernah membereskan akibatnya: valid yang diminta 10%
+    bisa tinggal 0,4%, dan yang dilakukan sistem cuma menerangkannya.
+
+    Terukur pada projek coca-cola, 35.874 gambar, diminta 80:10:10: yang
+    terjadi 99,1 : 0,4 : 0,4, karena 4.738 dari 4.897 gambar valid dan 4.379
+    dari 4.535 gambar test dipindahkan ke train. Padahal pencabutan itu hanya
+    menyatakan "sesi INI kembaran train" -- bukan "tidak ada sesi lain yang
+    bisa dipakai". Di sini sesi lain itu dicari.
+
+    SYARAT YANG DIPEGANG
+    --------------------
+    Satu sesi hanya dipindahkan kalau ketiganya terpenuhi:
+
+    1. Sesinya UTUH di train. Memindahkan sebagian sesi memecah sesi, dan
+       sesi yang terpecah antar-split persis kebocoran yang dihindari.
+    2. Tiap gambarnya punya sidik jari dan tak satu pun berkembaran dengan
+       gambar yang TETAP di train. Gambar yang sidik jarinya tak terbaca
+       ditolak: tidak terperiksa bukan sama dengan aman.
+    3. Train tidak kehilangan kelas terakhirnya. Kelas yang hilang dari train
+       berarti model tidak pernah melihatnya, dan itu lebih merusak daripada
+       rasio yang meleset.
+
+    Jadi tahap ini tidak pernah bisa menambah kebocoran: yang masuk valid/test
+    justru gambar yang sudah dibuktikan bukan kembaran train. Kalau dataset
+    memang tidak punya sesi mandiri, tak ada yang dipindahkan dan angkanya
+    dilaporkan apa adanya -- itu jawaban yang benar, bukan kegagalan.
+
+    SELURUH CALON DISARING, BUKAN SEBAGIANNYA
+    -----------------------------------------
+    Rancangan pertama memeriksa sesi satu-satu dengan jatah 400 percobaan.
+    Pada coca-cola jatah itu habis sesudah menyentuh 400 dari 5.966 sesi, dan
+    laporannya tetap berbunyi "tidak ada sesi yang bebas kembaran" -- kalimat
+    yang belum diperiksa untuk 94% datanya. Sekarang penyaringannya menyeluruh
+    dan `mentok` menyatakan terang-terangan kalau yang berhenti itu jatah
+    pemindahannya, bukan datanya.
+    """
+    n = sum(len(hasil[s]) for s in SPLIT)
+    lap = {"valid": 0, "test": 0, "dicoba": 0, "tolak_kembar": 0,
+           "tolak_kelas": 0, "tolak_sidik": 0, "calon": 0, "bersih": 0,
+           "mentok": False}
+    if not n or not sidik:
+        return lap
+
+    di = {i: s for s in SPLIT for i in hasil[s]}
+    # Hanya sesi yang UTUH di train. Sesi yang sebagian sudah di valid/test
+    # (akibat pencabutan kembaran) dilewati: memindahkan sisanya tidak
+    # menyatukannya kembali, hanya memindah belahannya.
+    calon = [gi for gi, g in enumerate(grup)
+             if g and all(di.get(i) == "train" for i in g)]
+    lap["calon"] = len(calon)
+    # Sidik jari yang tak terbaca ditolak di sini, sebelum penyaringan:
+    # ketiadaannya bukan sesuatu yang bisa dibuktikan aman.
+    utuh = [gi for gi in calon if all(i in sidik for i in grup[gi])]
+    lap["tolak_sidik"] = len(calon) - len(utuh)
+    if not utuh:
+        return lap
+
+    bersih, petak_isi = _calon_bersih(hasil["train"], sidik, grup, utuh,
+                                      ambang)
+    lap["bersih"] = len(bersih)
+    lap["tolak_kembar"] = len(utuh) - len(bersih)
+    if not bersih:
+        return lap
+
+    punya_train = Counter()
+    for i in hasil["train"]:
+        punya_train.update(kelas[i])
+
+    target = {s: rasio[si] * n for si, s in enumerate(SPLIT)}
+    sisa = set(bersih)
+    coba = 0
+
+    def _kurang(s: str) -> float:
+        return target[s] - len(hasil[s])
+
+    while coba < maks_coba:
+        # Yang paling tertinggal dilayani lebih dulu, dan hanya selama
+        # ketertinggalannya masih di luar toleransi.
+        butuh = [s for s in ("valid", "test")
+                 if rasio[SPLIT.index(s)] > 0
+                 and _kurang(s) > toleransi_rasio(rasio[SPLIT.index(s)]) * n]
+        if not butuh or not sisa:
+            break
+        s = max(butuh, key=_kurang)
+        k = _kurang(s)
+        # Sesi yang ukurannya paling dekat dengan kekurangannya, supaya tidak
+        # melewati target lalu merusak rasio dari arah sebaliknya.
+        gi = min(sisa, key=lambda g: (abs(len(grup[g]) - k), g))
+        sisa.discard(gi)
+        coba += 1
+        lap["dicoba"] = coba
+        g = grup[gi]
+        sg = set(g)
+
+        # Train tidak boleh kehilangan kelas terakhirnya.
+        isi_g = Counter()
+        for i in g:
+            isi_g.update(kelas[i])
+        if any(punya_train.get(kk, 0) <= v for kk, v in isi_g.items() if v > 0):
+            lap["tolak_kelas"] += 1
+            continue
+        # Pemeriksaan pamungkas, dan satu-satunya yang menentukan boleh atau
+        # tidak: kembaran ANTAR-calon di petak yang sama, yang penyaringan
+        # tadi memang tidak menjangkaunya. Acuannya sekecil satu petak, dan
+        # dibatasi yang masih benar-benar di train, sebab calon yang sudah
+        # pindah bukan lagi sumber kebocoran.
+        tetap = {i: sidik[i] for i in petak_isi.get(gi, ())
+                 if i not in sg and di.get(i) == "train" and i in sidik}
+        if cari_kembar(tetap, {i: sidik[i] for i in g}, ambang):
+            lap["tolak_kembar"] += 1
+            continue
+
+        hasil["train"] = [i for i in hasil["train"] if i not in sg]
+        hasil[s].extend(sorted(g))
+        for i in g:
+            di[i] = s
+        punya_train.subtract(isi_g)
+        lap[s] += len(g)
+    else:
+        lap["mentok"] = bool(sisa)
+    for s in SPLIT:
+        hasil[s].sort()
+    return lap
+
 def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
                kunci: str = "", batal=None, pakai_dhash: bool = True) -> dict:
     """
@@ -974,6 +1167,8 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
 
     # -- 3. dHash, kalibrasi, lalu pindahkan kembaran keluar dari valid/test
     dipindah = {"valid": 0, "test": 0}
+    isi = {"valid": 0, "test": 0, "dicoba": 0, "tolak_kembar": 0,
+           "tolak_kelas": 0, "tolak_sidik": 0, "calon": 0, "mentok": False}
     terbaca = 0
     kalib: dict = {}
     mandiri: dict = {}
@@ -1061,6 +1256,26 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
                 f"putaran, jadi mungkin masih ada sisa kembaran di valid/test. "
                 f"Laporkan ini, seharusnya tidak terjadi.")
 
+        # -- 3c. isi ulang: rasio yang diminta harus DIDEKATI, bukan cuma
+        #        diterangkan sesudah meleset. Baru bisa dikerjakan di sini,
+        #        sebab syaratnya "bukan kembaran train" dan train yang
+        #        dimaksud adalah train SESUDAH pencabutan tenang.
+        catat_maju(kunci, fase="isi-ulang", persen=95.0)
+        kelas_item = [_kelas_item(it) for it in items]
+        isi = isi_ulang_rasio(hasil, H, grup, kelas_item, rasio, ambang)
+        if isi["valid"] or isi["test"]:
+            log.info("isi ulang: valid +%s, test +%s dari %s sesi utuh di "
+                     "train (%s dicoba, %s ditolak kembaran, %s ditolak "
+                     "cakupan kelas, %s ditolak sidik tak terbaca)",
+                     f"{isi['valid']:,}", f"{isi['test']:,}",
+                     f"{isi['calon']:,}", isi["dicoba"], isi["tolak_kembar"],
+                     isi["tolak_kelas"], isi["tolak_sidik"])
+        elif isi["dicoba"]:
+            log.info("isi ulang: tak ada yang bisa dipindahkan dari %s sesi "
+                     "utuh di train (%s dicoba, %s ditolak kembaran)",
+                     f"{isi['calon']:,}", isi["dicoba"], isi["tolak_kembar"])
+        cek()
+
         # -- 3b. seberapa mandiri valid/test setelah semuanya bersih
         catat_maju(kunci, fase="nilai", persen=96.0)
         mandiri = nilai_kemandirian(H, hasil, sesi)
@@ -1147,11 +1362,28 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
         # meleset karena kembaran dipindahkan bukan soal pembagian sesi, dan
         # menyalahkan sesi hanya menyuruh orang mencari di tempat yang salah.
         if dipindah.get(split):
+            # Kenapa sebabnya disebut BERDUA: pencabutan kembaran menjelaskan
+            # kenapa porsinya turun, tapi tidak menjelaskan kenapa tidak
+            # dipulihkan. Yang kedua itu yang bisa ditindaklanjuti orang.
+            if isi[split]:
+                pulih = (f" Sesudah itu {isi[split]} gambar dari sesi lain di "
+                         f"train dipulihkan ke sini, dan sisanya tetap tidak "
+                         f"tertutup: dari {isi['calon']} sesi yang utuh di "
+                         f"train, {isi['tolak_kembar']} ternyata kembaran "
+                         f"train juga.")
+            elif isi["calon"]:
+                pulih = (f" Sudah diperiksa SELURUH {isi['calon']} sesi yang "
+                         f"utuh di train untuk dipulihkan ke sini, dan "
+                         f"{isi['tolak_kembar']} di antaranya kembaran train "
+                         f"juga. Dataset ini memang tidak punya sesi yang "
+                         f"belum pernah dilihat model.")
+            else:
+                pulih = ""
             peringatan.append(
                 f"{split} jadi {100 * nyata:.0f}% padahal diminta "
                 f"{100 * rasio[si]:.0f}%, karena {dipindah[split]} dari "
                 f"{sebelum[split]} gambarnya kembaran gambar di train dan "
-                f"dipindahkan ke sana. Itu memang tujuannya.")
+                f"dipindahkan ke sana." + pulih)
         else:
             peringatan.append(
                 f"{split} jadi {100 * nyata:.0f}% padahal diminta "
@@ -1253,6 +1485,7 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
         "grup_terbesar_pct": 100.0 * besar / max(n, 1),
         "tanpa_stempel": tanpa_stempel,
         "dipindah": dipindah,
+        "isi_ulang": isi,
         "dhash_terbaca": terbaca,
         "ambang": ambang,
         "kalibrasi": kalib,
