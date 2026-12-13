@@ -166,6 +166,17 @@ class Dibatalkan(Exception):
 _RF = re.compile(r"\.rf\.")
 _AUG = re.compile(r"_(aug|bal|p5[a-z]*|sw[a-z]*)\d*.*$", re.I)
 
+# Frame hasil ekstraksi video, menurut konvensi penamaan aplikasi ini sendiri
+# (`ekstraksi._nama_bebas`): `<slug nama video>-NNN.jpg`, lebar angka
+# mengikuti jumlah frame (sekurangnya 3), dan `-<k>` ditambahkan kalau
+# namanya sudah terpakai.
+_FRAME = re.compile(r"^(.+?)-(\d{3,})(?:-(\d+))?$")
+
+# Sebuah prefiks baru dianggap runtun frame kalau sekurangnya sekian frame
+# memakainya. Di bawah ini kemungkinan besar kebetulan: satu foto yang
+# namanya memang berakhir angka bukan runtun video.
+MIN_RUNTUN = 8
+
 
 def stem_asli(nama: str) -> str:
     """Nama foto aslinya: hash Roboflow, sufiks augmentasi, dan penanda
@@ -196,7 +207,54 @@ def _stempel(s: str) -> tuple[str, str, str] | None:
     return None
 
 
-def kunci_sesi(nama: str, gran: str = "menit") -> str:
+def prefiks_runtun(nama: list[str]) -> frozenset[str]:
+    """Prefiks nama berkas yang benar-benar satu runtun frame video.
+
+    KENAPA INI ADA
+    --------------
+    Frame video tidak punya jam di namanya, hanya tanggal, jadi `_stempel`
+    hanya menemukan tanggalnya dan `kunci_sesi` memulangkan `ts:<tanggal>`
+    untuk SEMUA frame dari SEMUA video yang direkam hari itu. Sepuluh video
+    yang berbeda runtuh jadi satu grup tak-terpisahkan.
+
+    Terukur pada projek coca-cola: 800 frame dari 10 video jadi satu sesi
+    `ts:20261113`. Grup itu memenuhi kuota valid sendirian, sehingga train
+    berisi 99,9% foto katalog dan valid 96,7% frame video. Model dilatih pada
+    satu jenis sumber lalu dinilai pada jenis yang lain: loss latih turun
+    rapi (cls 4,100 ke 0,897) sementara mAP validasi 0,000 selama delapan
+    epoch berturut.
+
+    Satu video adalah satuan anti-bocor yang BENAR: frame-frame di dalamnya
+    satu ruangan, satu cahaya, satu sesi. Yang salah adalah menyatukan video
+    yang berbeda hanya karena tanggalnya sama.
+
+    KENAPA DIBATASI PADA NAMA TANPA JAM
+    -----------------------------------
+    Nama yang memuat jam sudah ditangani stempel waktu, dan itu mekanisme
+    yang dirancang untuk foto. Kalau runtun diterapkan di situ juga, nama
+    foto katalog seperti `ades-1500ml_g20261207-133721-312` (angka terakhir
+    itu milidetik, bukan nomor frame) bisa ikut tertangkap. Dibatasi begini,
+    aturan ini hanya menyentuh kasus yang memang rusak dan tidak mengubah
+    apa pun pada dataset yang namanya berstempel waktu lengkap.
+
+    Runtun yang terlalu besar tidak perlu dijaga di sini: `rencanakan` sudah
+    membubarkan grup mana pun yang melebihi MAKS_GRUP menjadi per-gambar,
+    lalu menyerahkan perlindungannya ke pemeriksaan isi gambar.
+    """
+    kandidat: dict[str, set[int]] = defaultdict(set)
+    for x in nama:
+        s = stem_asli(x)
+        t = _stempel(s)
+        if t and t[1]:                  # ada jam -> stempel waktu per-foto
+            continue
+        m = _FRAME.match(s)
+        if m:
+            kandidat[m.group(1)].add(int(m.group(2)))
+    return frozenset(p for p, no in kandidat.items() if len(no) >= MIN_RUNTUN)
+
+
+def kunci_sesi(nama: str, gran: str = "menit",
+               runtun: frozenset[str] = frozenset()) -> str:
     """
     Kunci sesi pemotretan. Gambar sesesi tidak pernah terpisah split.
 
@@ -212,6 +270,13 @@ def kunci_sesi(nama: str, gran: str = "menit") -> str:
     """
     s = stem_asli(nama)
     t = _stempel(s)
+    # Runtun frame menang atas stempel TANGGAL-SAJA: prefiks videonya lebih
+    # khusus daripada tanggalnya, dan satu video itulah sesi yang sebenarnya.
+    # Ia TIDAK menang atas stempel waktu lengkap; lihat prefiks_runtun().
+    if runtun and not (t and t[1]):
+        m = _FRAME.match(s)
+        if m and m.group(1) in runtun:
+            return "vid:" + m.group(1)
     if not t:
         return "file:" + s
     tgl, jam, menit = t
@@ -222,7 +287,8 @@ def kunci_sesi(nama: str, gran: str = "menit") -> str:
     return f"ts:{tgl}_{jam}{menit}"
 
 
-def pilih_granularitas(nama: list[str], rasio=(0.8, 0.1, 0.1)) -> tuple[str, dict]:
+def pilih_granularitas(nama: list[str], rasio=(0.8, 0.1, 0.1),
+                       runtun: frozenset[str] = frozenset()) -> tuple[str, dict]:
     """
     Granularitas paling KASAR yang grup terbesarnya masih muat di split
     terkecil yang diminta.
@@ -250,7 +316,7 @@ def pilih_granularitas(nama: list[str], rasio=(0.8, 0.1, 0.1)) -> tuple[str, dic
     muat = min(aktif) * n if aktif else n
     laporan = {}
     for g in ("hari", "jam", "menit"):
-        c = Counter(kunci_sesi(n2, g) for n2 in nama)
+        c = Counter(kunci_sesi(n2, g, runtun) for n2 in nama)
         besar = max(c.values()) if c else 0
         laporan[g] = {"sesi": len(c), "terbesar": besar, "pct": besar / n}
         if besar <= muat:
@@ -692,8 +758,9 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
 
     # -- 1. sesi
     catat_maju(kunci, fase="sesi", persen=5.0)
-    gran, laporan = pilih_granularitas(nama, rasio)
-    sesi = [kunci_sesi(x, gran) for x in nama]
+    runtun = prefiks_runtun(nama)
+    gran, laporan = pilih_granularitas(nama, rasio, runtun)
+    sesi = [kunci_sesi(x, gran, runtun) for x in nama]
     tanpa_stempel = sum(1 for s in sesi if s.startswith("file:"))
 
     peta_sesi: dict[str, list[int]] = defaultdict(list)
@@ -728,9 +795,13 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
     grup = list(peta_sesi.values())
     besar = max((len(g) for g in grup), default=0)
 
+    n_vid = sum(1 for k in peta_sesi if k.startswith("vid:"))
+    gbr_vid = sum(len(v) for k, v in peta_sesi.items() if k.startswith("vid:"))
     log.info("sesi: granularitas %s, %s sesi, terbesar %s (%.1f%%), "
-             "%s tanpa stempel waktu", gran, f"{len(peta_sesi):,}", f"{besar:,}",
-             100.0 * besar / max(n, 1), f"{tanpa_stempel:,}")
+             "%s tanpa stempel waktu, %s runtun frame video (%s gambar)",
+             gran, f"{len(peta_sesi):,}", f"{besar:,}",
+             100.0 * besar / max(n, 1), f"{tanpa_stempel:,}",
+             n_vid, f"{gbr_vid:,}")
     if len(peta_sesi) < MIN_SESI:
         peringatan.append(
             f"Hanya {len(peta_sesi)} sesi foto untuk {n} gambar. Train dan valid "
