@@ -429,6 +429,75 @@ def periksa_rasio(teks: str | None) -> str:
     return ""
 
 
+# Seberapa jauh porsi boleh meleset sebelum dianggap tidak memenuhi
+# permintaan. Sepertiga dari porsi yang diminta, dijepit antara 3 dan 6 poin
+# persen.
+#
+# Kenapa dijepit DI ATAS: tanpa itu porsi besar dapat kelonggaran yang besar
+# pula, dan train yang diminta 80% lalu jadi 98% tidak dikeluhkan sama sekali
+# karena 18 poin masih di bawah seperempat dari 80. Kenapa dijepit DI BAWAH:
+# sesi pemotretan tidak boleh dipecah, jadi rasio tidak mungkin pas, dan
+# mengeluhkan 10% yang jadi 9% hanya melatih orang mengabaikan peringatan.
+#
+# Dipakai BERSAMA oleh pembanding di sini dan pengisian ulang di split.py:
+# ambang yang dipakai menilai harus sama dengan ambang yang dipakai
+# memperbaiki, kalau tidak sistemnya berhenti memperbaiki persis sebelum
+# berhenti mengeluh -- atau sesudahnya.
+def toleransi_rasio(bagian: float) -> float:
+    return max(0.03, min(0.06, bagian / 3.0))
+
+
+def bandingkan_rasio(minta, jumlah: dict, rencana: dict | None = None) -> dict:
+    """Seberapa jauh pembagian yang BENAR-BENAR terjadi dari yang diminta.
+
+    KENAPA INI ADA
+    --------------
+    Rasio yang diketik orang di wizard adalah janji, dan janji itu harus bisa
+    dipertanggungjawabkan. Selama ini angka train/valid/test ditampilkan apa
+    adanya lalu diterangkan dengan satu kalimat tetap: "augmentasi hanya
+    menyentuh train, jadi porsi train memang lebih besar daripada rasio yang
+    diketik". Kalimat itu benar untuk angka SESUDAH augmentasi, tetapi angka
+    yang ditampilkan di situ gambar SUMBER, yang tidak disentuh augmentasi
+    sama sekali.
+
+    Jadi kalimat itu menerangkan selisih apa pun, termasuk selisih yang
+    sebabnya sama sekali lain. Terukur pada projek coca-cola: diminta
+    80:10:10, yang terjadi 99,1 : 0,4 : 0,4, dan sebabnya 4.738 dari 4.897
+    gambar valid ternyata kembaran gambar di train lalu dipindahkan ke sana.
+    Di layar itu tampak sebagai "wajar, kan augmentasi".
+
+    Di sini selisihnya dihitung terhadap gambar SUMBER dan sebabnya diambil
+    dari rencana split yang memang sudah mencatatnya, bukan ditebak.
+    """
+    tot = sum(jumlah.get(s, 0) for s in SPLIT)
+    nyata = {s: (jumlah.get(s, 0) / tot if tot else 0.0) for s in SPLIT}
+    minta = {s: float(minta[i]) for i, s in enumerate(SPLIT)}
+    meleset = [s for s in SPLIT
+               if minta[s] > 0
+               and abs(nyata[s] - minta[s]) > toleransi_rasio(minta[s])]
+    pesan = ""
+    if meleset:
+        rinci = ", ".join(f"{s} {100 * nyata[s]:.1f}".replace(".", ",")
+                          + f"% (diminta {100 * minta[s]:.0f}%)"
+                          for s in meleset)
+        pesan = (f"Pembagian gambar sumber tidak mendekati rasio yang diminta: "
+                 f"{rinci}.")
+        # Sebabnya dari rencana, bukan dari tebakan. dipindah = kembaran yang
+        # dikeluarkan dari valid/test, dan itu sebab yang paling sering.
+        dip = (rencana or {}).get("dipindah") or {}
+        sebab = [f"{dip[s]} gambar {s}" for s in ("valid", "test")
+                 if dip.get(s)]
+        if sebab:
+            pesan += (f" Sebabnya {' dan '.join(sebab)} ternyata kembaran "
+                      f"gambar di train dan dipindahkan ke sana, supaya model "
+                      f"tidak dinilai memakai foto yang sudah dihafalnya.")
+        elif (rencana or {}).get("n_sesi"):
+            pesan += (f" Sesi pemotretan tidak boleh dipecah, dan dataset ini "
+                      f"hanya punya {rencana['n_sesi']} sesi.")
+    return {"minta": minta, "nyata": nyata, "jumlah": dict(jumlah),
+            "meleset": meleset, "pesan": pesan}
+
+
 def _rasio_teks(r) -> str:
     return "/".join(str(int(round(x * 100))) for x in r)
 
