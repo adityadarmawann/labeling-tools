@@ -988,9 +988,37 @@ def isi_ulang_rasio(hasil: dict[str, list[int]], sidik: dict[int, np.ndarray],
     target = {s: rasio[si] * n for si, s in enumerate(SPLIT)}
     sisa = set(bersih)
     coba = 0
+    # Kelas apa saja yang ADA di dataset, dan apa saja yang sudah dipunyai
+    # tiap split. Dipakai memilih sesi mana yang dipulangkan: kalau valid
+    # belum memuat sebuah kelas, sesi yang membawanya lebih berharga daripada
+    # sesi yang cuma menambah jumlah. Kelas yang tidak ada di valid membuat AP
+    # kelas itu tidak terdefinisi, jadi mAP dihitung tanpa dia dan angkanya
+    # tampak wajar padahal ada yang tidak terukur sama sekali.
+    semua_kelas = Counter()
+    for k in kelas:
+        semua_kelas.update(k)
+    punya_tujuan = {s: Counter() for s in SPLIT}
+    for s in SPLIT:
+        for i in hasil[s]:
+            punya_tujuan[s].update(kelas[i])
 
     def _kurang(s: str) -> float:
         return target[s] - len(hasil[s])
+
+    def _nilai(gi: int, s: str, k: float) -> tuple:
+        """Sesi yang paling menolong dulu, lalu yang ukurannya paling pas."""
+        belum = sum(1 for kk, v in kelas_grup[gi].items()
+                    if v > 0 and not punya_tujuan[s].get(kk, 0)
+                    and semua_kelas.get(kk, 0) > 0)
+        return (-belum, abs(len(grup[gi]) - k), gi)
+
+    # Dihitung sekali per sesi, bukan tiap putaran pemilihan.
+    kelas_grup = {}
+    for gi in sisa:
+        c = Counter()
+        for i in grup[gi]:
+            c.update(kelas[i])
+        kelas_grup[gi] = c
 
     while coba < maks_coba:
         # Yang paling tertinggal dilayani lebih dulu, dan hanya selama
@@ -1002,9 +1030,10 @@ def isi_ulang_rasio(hasil: dict[str, list[int]], sidik: dict[int, np.ndarray],
             break
         s = max(butuh, key=_kurang)
         k = _kurang(s)
-        # Sesi yang ukurannya paling dekat dengan kekurangannya, supaya tidak
-        # melewati target lalu merusak rasio dari arah sebaliknya.
-        gi = min(sisa, key=lambda g: (abs(len(grup[g]) - k), g))
+        # Yang membawa kelas yang belum ada di tujuan lebih dulu, lalu yang
+        # ukurannya paling dekat dengan kekurangannya supaya tidak melewati
+        # target lalu merusak rasio dari arah sebaliknya.
+        gi = min(sisa, key=lambda g: _nilai(g, s, k))
         sisa.discard(gi)
         coba += 1
         lap["dicoba"] = coba
@@ -1034,6 +1063,7 @@ def isi_ulang_rasio(hasil: dict[str, list[int]], sidik: dict[int, np.ndarray],
         for i in g:
             di[i] = s
         punya_train.subtract(isi_g)
+        punya_tujuan[s].update(isi_g)
         lap[s] += len(g)
     else:
         lap["mentok"] = bool(sisa)

@@ -340,3 +340,58 @@ def test_filter_tanpa_rencana_tidak_menyalahkan_rencana():
                                 None, disaring=1200)
     assert "filter sumber" not in b["pesan"]
     assert "pembelahan" not in b["pesan"]
+
+
+# ------------------------------------------------------------------
+# sesi mana yang dipulangkan: yang paling menolong, bukan asal ukuran
+# ------------------------------------------------------------------
+
+def test_mendahulukan_sesi_yang_menambah_kelas_yang_belum_ada():
+    """Valid yang tak memuat sebuah kelas membuat AP kelas itu tak terdefinisi.
+
+    mAP lalu dihitung TANPA kelas itu dan angkanya tampak wajar, padahal ada
+    yang sama sekali tidak terukur. Jadi sesi yang membawa kelas yang belum
+    ada di tujuan lebih berharga daripada sesi yang cuma menambah jumlah.
+    """
+    besar = 10
+    grup = [list(range(gi * besar, (gi + 1) * besar)) for gi in range(20)]
+    sidik = {}
+    for gi, g in enumerate(grup):
+        dasar = _acak(gi + 1)
+        for i in g:
+            sidik[i] = dasar
+    kelas = [Counter({"umum": 1}) for _ in range(200)]
+    # Satu sesi, dan hanya satu, membawa kelas "langka".
+    for i in grup[7]:
+        kelas[i] = Counter({"langka": 1})
+    # Ditaruh di train supaya "langka" tidak hilang dari train kalau grup 7
+    # pindah: syarat kelas terakhir train tidak boleh dilanggar.
+    kelas[grup[0][0]] = Counter({"langka": 1})
+    hasil = {"train": [i for g in grup for i in g], "valid": [], "test": []}
+    split.isi_ulang_rasio(hasil, sidik, grup, kelas, (0.8, 0.1, 0.1),
+                          ambang=8)
+    isi_valid = Counter()
+    for i in hasil["valid"]:
+        isi_valid.update(kelas[i])
+    assert isi_valid["langka"] > 0
+
+
+def test_cakupan_kelas_tidak_mengalahkan_syarat_kembaran():
+    """Kelas yang menolong pun tidak boleh masuk kalau ia kembaran train."""
+    besar = 10
+    grup = [list(range(gi * besar, (gi + 1) * besar)) for gi in range(20)]
+    sidik = {}
+    for gi, g in enumerate(grup):
+        # Grup 7 kembaran grup 0, dan grup 0 tetap di train.
+        dasar = _acak(1) if gi in (0, 7) else _acak(gi + 10)
+        for i in g:
+            sidik[i] = dasar
+    kelas = [Counter({"umum": 1}) for _ in range(200)]
+    for i in grup[7]:
+        kelas[i] = Counter({"langka": 1})
+    kelas[grup[0][0]] = Counter({"langka": 1})
+    hasil = {"train": [i for g in grup for i in g], "valid": [], "test": []}
+    split.isi_ulang_rasio(hasil, sidik, grup, kelas, (0.8, 0.1, 0.1),
+                          ambang=8)
+    di = {i: s for s in split.SPLIT for i in hasil[s]}
+    assert all(di[i] == "train" for i in grup[7])
