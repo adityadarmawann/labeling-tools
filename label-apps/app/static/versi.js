@@ -237,8 +237,8 @@
           <div class="vs-kotak vs-k-test"><span>TEST</span><b>${(j.test || 0).toLocaleString('id')}</b>
             <em>${tot ? Math.round((j.test || 0) / tot * 100) : 0}%</em></div>
         </div>
-        <p class="halus">Angka di atas gambar SUMBER, bukan hasil
-          augmentasi. Rasio yang diminta
+        <p class="halus">Angka di atas jumlah gambar SUMBER, bukan jumlah
+          hasil augmentasi. Rasio yang diminta
           <b>${(v.rasio || '').replace(/,/g, ' / ')}</b>, yang terjadi
           <b>${bandingTeks}</b>.${banding && banding.pesan
             ? ` <span class="split-warn">${banding.pesan}</span>` : ''}</p>
@@ -248,7 +248,7 @@
           ${(hj.valid || 0).toLocaleString('id')}, test
           ${(hj.test || 0).toLocaleString('id')}. Augmentasi hanya menyentuh
           train, jadi selisih di baris ini memang wajar. Selisih di baris
-          atasnya tidak.</p>` : ''}
+          atasnya tidak wajar, dan sebabnya disebut di situ.</p>` : ''}
         <p class="halus">${v.berencana
           ? 'Dibelah dengan pemeriksaan isi gambar (anti-bocor): foto yang sama tidak berada di train sekaligus di valid.'
           : 'Dibelah cepat berdasarkan nama berkas; isi gambarnya tidak diperiksa.'}</p>
