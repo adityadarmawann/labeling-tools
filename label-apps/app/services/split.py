@@ -166,11 +166,19 @@ class Dibatalkan(Exception):
 _RF = re.compile(r"\.rf\.")
 _AUG = re.compile(r"_(aug|bal|p5[a-z]*|sw[a-z]*)\d*.*$", re.I)
 
-# Frame hasil ekstraksi video, menurut konvensi penamaan aplikasi ini sendiri
-# (`ekstraksi._nama_bebas`): `<slug nama video>-NNN.jpg`, lebar angka
-# mengikuti jumlah frame (sekurangnya 3), dan `-<k>` ditambahkan kalau
-# namanya sudah terpakai.
-_FRAME = re.compile(r"^(.+?)-(\d{3,})(?:-(\d+))?$")
+# RUNTUN BERNOMOR: banyak berkas memakai satu prefiks yang sama lalu nomor
+# urut. Penghasil utamanya ekstraksi video di aplikasi ini sendiri
+# (`ekstraksi._nama_bebas`: `<slug nama video>-NNN.jpg`, lebar angka mengikuti
+# jumlah frame dengan minimum 3, dan `-<k>` ditambahkan kalau namanya sudah
+# terpakai), tapi polanya sengaja tidak mengikat ke situ: prefiksnya apa saja,
+# dan pemisahnya `-` atau `_` supaya frame dari alat lain (`rekaman_0042.jpg`)
+# ikut terbaca.
+#
+# Nama "runtun", bukan "video", karena yang benar-benar dikenali cuma
+# runtunnya. Satu seri foto beruntun dari kamera juga runtun, dan
+# mengelompokkannya memang perilaku anti-bocor yang benar: satu seri itu satu
+# sesi. Jadi aturan ini tidak terikat pada satu projek atau satu alat.
+_FRAME = re.compile(r"^(.+?)[-_](\d{3,})(?:-(\d+))?$")
 
 # Sebuah prefiks baru dianggap runtun frame kalau sekurangnya sekian frame
 # memakainya. Di bawah ini kemungkinan besar kebetulan: satu foto yang
@@ -251,6 +259,21 @@ def prefiks_runtun(nama: list[str]) -> frozenset[str]:
         if m:
             kandidat[m.group(1)].add(int(m.group(2)))
     return frozenset(p for p, no in kandidat.items() if len(no) >= MIN_RUNTUN)
+
+
+def dari_runtun(nama: str, runtun: frozenset[str]) -> bool:
+    """Apakah berkas ini anggota runtun bernomor yang dikenali.
+
+    Dipisahkan dari `kunci_sesi` dengan sengaja: kunci sesi bisa BERUBAH
+    (runtun yang melebihi MAKS_GRUP dibubarkan jadi per-gambar), sementara
+    jenis sumbernya tidak berubah. Kalau jenis dibaca dari kunci sesi, runtun
+    yang dibubarkan jadi tidak terhitung sama sekali, dan justru di keadaan
+    itulah peringatan tukar-domain paling dibutuhkan.
+    """
+    if not runtun:
+        return False
+    m = _FRAME.match(stem_asli(nama))
+    return bool(m) and m.group(1) in runtun
 
 
 def kunci_sesi(nama: str, gran: str = "menit",
@@ -700,7 +723,8 @@ def _bagikan_kolam(grup: list[list[int]], kc: list[Counter], rasio,
     return hasil
 
 
-def _bagikan(grup: list[list[int]], item: list[dict], rasio) -> dict[str, list[int]]:
+def _bagikan(grup: list[list[int]], item: list[dict], rasio,
+             dari_vid: list[bool] | None = None) -> dict[str, list[int]]:
     """
     Bagikan grup sesi, dengan contoh negatif dibagi sebagai kolam TERPISAH.
 
@@ -715,19 +739,48 @@ def _bagikan(grup: list[list[int]], item: list[dict], rasio) -> dict[str, list[i
     menjaga porsi contoh negatif tetap seragam di ketiga split — yang memang
     harus dijaga, karena label kosong di sini disengaja, bukan pekerjaan
     yang belum selesai.
+
+    JENIS SUMBER DIBELAH SEBAGAI KOLAM TERPISAH JUGA
+    ------------------------------------------------
+    Alasannya sama bentuknya, akibatnya lebih parah. Frame video dan foto
+    katalog itu dua dunia: satu ruang detektor dengan cahayanya sendiri, satu
+    lagi meja studio. Pembagian yang tidak membedakannya bisa menaruh
+    seluruh frame video di satu sisi, dan yang dihasilkan bukan "train dan
+    valid tanpa bocor" melainkan TUKAR DOMAIN: model belajar satu dunia lalu
+    dinilai di dunia yang lain.
+
+    Terukur pada projek coca-cola v2: train 99,93% foto katalog, valid 96,68%
+    frame video. Loss latih turun bersih sementara mAP validasi 0,000 selama
+    delapan epoch berturut. Angka itu tidak mengukur mutu model, ia mengukur
+    jarak antar-dunia.
+
+    Membelahnya per kolam menjamin tiap split kebagian porsi yang sama dari
+    kedua dunia, tanpa satu pun sesi menyeberang split.
+
+    `dari_vid` kosong berarti tidak ada runtun frame yang dikenali, dan
+    kolamnya kembali persis seperti sebelum ini ada.
     """
     kc = [Counter() for _ in grup]
     for gi, g in enumerate(grup):
         for i in g:
             kc[gi].update(_kelas_item(item[i]))
 
-    berobjek = [gi for gi in range(len(grup)) if kc[gi]]
-    negatif = [gi for gi in range(len(grup)) if not kc[gi]]
+    dv = dari_vid or [False] * len(item)
+    kolam: dict[tuple[bool, bool], list[int]] = defaultdict(list)
+    for gi, g in enumerate(grup):
+        # Grup ikut JENIS MAYORITAS anggotanya. Grup campuran hampir tidak
+        # ada (frame video punya kunci sesinya sendiri), tapi bisa muncul
+        # kalau sebuah video terlalu sedikit frame-nya untuk dikenali runtun
+        # dan ikut terkelompok ke stempel tanggal bersama foto biasa.
+        vid = sum(1 for i in g if dv[i]) * 2 > len(g)
+        kolam[(bool(kc[gi]), vid)].append(gi)
 
     hasil: dict[str, list[int]] = {k: [] for k in SPLIT}
-    for kolam in (berobjek, negatif):
-        bagian = _bagikan_kolam([grup[gi] for gi in kolam],
-                                [kc[gi] for gi in kolam], rasio)
+    # Urutan kolam dipatok supaya hasilnya bisa diulang persis.
+    for kunci in sorted(kolam):
+        isi = kolam[kunci]
+        bagian = _bagikan_kolam([grup[gi] for gi in isi],
+                                [kc[gi] for gi in isi], rasio)
         for s in SPLIT:
             hasil[s].extend(bagian[s])
     return hasil
@@ -761,6 +814,9 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
     runtun = prefiks_runtun(nama)
     gran, laporan = pilih_granularitas(nama, rasio, runtun)
     sesi = [kunci_sesi(x, gran, runtun) for x in nama]
+    # Dicatat SEBELUM grup apa pun dibubarkan; lihat dari_runtun().
+    frame_vid = [dari_runtun(x, runtun) for x in nama]
+    gbr_vid = sum(frame_vid)
     tanpa_stempel = sum(1 for s in sesi if s.startswith("file:"))
 
     peta_sesi: dict[str, list[int]] = defaultdict(list)
@@ -786,22 +842,32 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
             for i in peta_sesi.pop(k):
                 sesi[i] = f"file:{items[i]['img'].name}"
                 peta_sesi[sesi[i]].append(i)
-        peringatan.append(
-            f"{n_batch} gambar memakai satu stempel waktu yang sama persis. "
-            f"Itu ciri berkas hasil unduhan atau penamaan massal, bukan sesi "
-            f"pemotretan, jadi stempelnya diabaikan dan yang menjaga "
-            f"seluruhnya pemeriksaan isi gambar.")
+        vid_batch = [k for k in batch if k.startswith("vid:")]
+        if vid_batch:
+            peringatan.append(
+                f"{n_batch} gambar berasal dari {len(vid_batch)} runtun bernomor "
+                f"(biasanya satu video) yang masing-masing memuat lebih dari "
+                f"{100 * MAKS_GRUP:.0f}% dataset. Runtun sebesar itu tidak bisa "
+                f"dijaga utuh tanpa membuat rasio mustahil, jadi anggotanya "
+                f"dipisah dan yang menjaga seluruhnya pemeriksaan isi gambar. "
+                f"Perbaikan sungguhannya: rekam video yang lebih banyak dan "
+                f"lebih pendek, atau pecah serinya.")
+        else:
+            peringatan.append(
+                f"{n_batch} gambar memakai satu stempel waktu yang sama persis. "
+                f"Itu ciri berkas hasil unduhan atau penamaan massal, bukan sesi "
+                f"pemotretan, jadi stempelnya diabaikan dan yang menjaga "
+                f"seluruhnya pemeriksaan isi gambar.")
 
     grup = list(peta_sesi.values())
     besar = max((len(g) for g in grup), default=0)
 
     n_vid = sum(1 for k in peta_sesi if k.startswith("vid:"))
-    gbr_vid = sum(len(v) for k, v in peta_sesi.items() if k.startswith("vid:"))
     log.info("sesi: granularitas %s, %s sesi, terbesar %s (%.1f%%), "
-             "%s tanpa stempel waktu, %s runtun frame video (%s gambar)",
+             "%s tanpa stempel waktu, %s runtun dikenali (%s gambar, %s grup utuh)",
              gran, f"{len(peta_sesi):,}", f"{besar:,}",
              100.0 * besar / max(n, 1), f"{tanpa_stempel:,}",
-             n_vid, f"{gbr_vid:,}")
+             len(runtun), f"{gbr_vid:,}", n_vid)
     if len(peta_sesi) < MIN_SESI:
         peringatan.append(
             f"Hanya {len(peta_sesi)} sesi foto untuk {n} gambar. Train dan valid "
@@ -821,7 +887,7 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
 
     # -- 2. bagikan
     catat_maju(kunci, fase="bagi", persen=10.0)
-    hasil = _bagikan(grup, items, rasio)
+    hasil = _bagikan(grup, items, rasio, frame_vid)
     # Ukuran SEBELUM kembaran dipindahkan. Tanpa ini, rasio yang meleset
     # akibat pemindahan akan dilaporkan seolah salah pembagian sesi — dan
     # pengguna mencari-cari sebab di tempat yang salah.
@@ -1013,6 +1079,37 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
                 f"ini hanya punya {len(peta_sesi)} sesi, jadi rasio persis memang "
                 f"tidak tercapai.")
 
+    # Keseimbangan JENIS SUMBER, dilaporkan terpisah dari keseimbangan kelas.
+    #
+    # Inilah angka yang dulu tidak ada, dan ketiadaannya membuat projek
+    # coca-cola berlatih 38 hari mengejar metrik yang mengukur jarak
+    # antar-dunia, bukan mutu model: valid 96,68% frame video sementara frame
+    # video hanya 1,9% dataset. Tidak satu pun peringatan menyebutnya, sebab
+    # pembagian sesinya sendiri memang sah dan rasio totalnya tampak wajar.
+    jenis = {}
+    for split in SPLIT:
+        nv = sum(1 for i in hasil[split] if frame_vid[i])
+        jenis[split] = {"runtun": nv, "lepas": len(hasil[split]) - nv}
+    if gbr_vid and n:
+        porsi = gbr_vid / n
+        for si, split in enumerate(SPLIT):
+            if rasio[si] <= 0 or not hasil[split]:
+                continue
+            p_s = jenis[split]["runtun"] / len(hasil[split])
+            if p_s > 0.8 and porsi < 0.5:
+                peringatan.append(
+                    f"{split} berisi {100 * p_s:.0f}% gambar dari runtun bernomor "
+                    f"(frame video atau satu seri foto) padahal runtun hanya "
+                    f"{100 * porsi:.0f}% dataset. Model akan dilatih pada satu "
+                    f"jenis sumber lalu dinilai pada jenis yang lain, dan angka "
+                    f"yang keluar mengukur jarak antar-keduanya, bukan mutu "
+                    f"modelnya.")
+            elif porsi >= 0.1 and not jenis[split]["runtun"]:
+                peringatan.append(
+                    f"{split} tidak memuat satu gambar runtun pun padahal runtun "
+                    f"{100 * porsi:.0f}% dataset. Jenis sumber itu jadi tidak "
+                    f"terwakili di situ.")
+
     peta = {}
     for split in SPLIT:
         for i in hasil[split]:
@@ -1024,6 +1121,13 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
         "granularitas": gran,
         "laporan_granularitas": laporan,
         "n_sesi": len(peta_sesi),
+        # Jumlah runtun yang DIKENALI, bukan yang grupnya selamat: runtun
+        # yang dibubarkan MAKS_GRUP tetap terhitung di sini, sebab jenis
+        # sumbernya tidak berubah hanya karena grupnya dipecah.
+        "n_runtun": len(runtun),
+        "runtun_utuh": n_vid,
+        "gambar_runtun": gbr_vid,
+        "jenis": jenis,
         "grup_terbesar": besar,
         "grup_terbesar_pct": 100.0 * besar / max(n, 1),
         "tanpa_stempel": tanpa_stempel,
