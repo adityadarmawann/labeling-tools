@@ -1401,12 +1401,21 @@ def rencanakan(items: list[dict], rasio=(0.8, 0.1, 0.1), *,
                          f"tertutup: dari {isi['calon']} sesi yang utuh di "
                          f"train, {isi['tolak_kembar']} ternyata kembaran "
                          f"train juga.")
-            elif isi["calon"]:
+            elif isi["calon"] and not isi["bersih"]:
                 pulih = (f" Sudah diperiksa SELURUH {isi['calon']} sesi yang "
                          f"utuh di train untuk dipulihkan ke sini, dan "
                          f"{isi['tolak_kembar']} di antaranya kembaran train "
                          f"juga. Dataset ini memang tidak punya sesi yang "
                          f"belum pernah dilihat model.")
+            elif isi["calon"]:
+                # Ada sesi bebas kembaran, tapi tak satu pun mendarat di
+                # split INI. Mengatakan "dataset tidak punya sesi mandiri" di
+                # sini keliru, dan keliru ke arah yang membuat orang berhenti
+                # mencari padahal ada yang bisa dilakukan.
+                pulih = (f" Dari {isi['calon']} sesi yang utuh di train, "
+                         f"{isi['bersih']} bebas kembaran, tetapi semuanya "
+                         f"terpakai di split lain atau tidak bisa dipindahkan "
+                         f"tanpa mencabut kelas terakhir train.")
             else:
                 pulih = ""
             peringatan.append(
