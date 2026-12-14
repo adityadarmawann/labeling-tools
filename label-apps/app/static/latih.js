@@ -835,6 +835,24 @@
     const pj = Math.max(0, Math.min(100,
       dalamEpoch ? t.persen_epoch : (t.persen || 0)));
     const epNo = t.epoch_berjalan != null ? t.epoch_berjalan : t.epoch;
+    /* Kaggle: kernel yang MENGANTRE belum melatih apa pun.
+     *
+     * Angka epoch di sini `epochs_done + 1`, maksudnya "sedang menuju epoch
+     * ini". Untuk training lokal itu benar, sebab prosesnya memang sudah
+     * mengiterasi. Untuk Kaggle tidak: kernel bisa duduk berjam-jam di antrean
+     * Kaggle sebelum menyentuh satu gambar pun, dan selama itu kartu menulis
+     * "epoch 1 dari 250 - berjalan".
+     *
+     * Terlihat pada L6 "logo-v1-1", 14 Desember 2026: layar HIGOLAB menulis
+     * epoch 1 berjalan, sementara halaman Kaggle berbunyi "Queued" dan
+     * `epochs_done` masih 0. User membuka Kaggle justru karena curiga.
+     *
+     * Jadi keadaan antre dikatakan apa adanya. Hanya kalau Kaggle MEMANG
+     * bilang queued: status yang tidak terbaca tidak boleh membuat kartu
+     * menebak-nebak ke arah sebaliknya. */
+    const antreKaggle = t.backend === 'kaggle'
+      && /queued/i.test(String((t.kaggle || {}).remote || ''))
+      && !((t.kaggle || {}).epochs_done > 0);
     const m = t.metrik || {};
     const mk = Object.keys(m).slice(0, 2);
     const rf = t.arsitektur === 'rfdetr';   // RF-DETR tak punya last.pt
@@ -857,7 +875,9 @@
         <div class="tr-skor">
           ${ep1
             ? `<b class="tr-skor-jam">${durasi(t.berlalu_epoch)}</b>
-               <i>epoch ${angka(epNo)} dari ${angka(t.epochs)} · berjalan</i>`
+               <i>${antreKaggle
+                     ? `mengantre di Kaggle, belum melatih`
+                     : `epoch ${angka(epNo)} dari ${angka(t.epochs)} · berjalan`}</i>`
             : `<b>${angka(pj, 0)}<span>%</span></b>
                <i>epoch ${angka(epNo)} dari ${angka(t.epochs)}${dalamEpoch ? ' (epoch ini)' : ''}</i>`}
         </div>
