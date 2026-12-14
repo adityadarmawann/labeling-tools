@@ -135,6 +135,35 @@ def test_sam_tetap_di_gpu_saat_vram_cukup(monkeypatch):
     assert boleh is True and kata == ""
 
 
+def test_training_yang_sudah_jalan_tidak_dihitung_dua_kali(monkeypatch):
+    """CACAT NYATA, TERTANGKAP DI PROD 14 Desember 2026 pukul 17:33.
+
+    Versi pertama penjaga ini menuntut sebesar PUNCAK training (3.600 MiB)
+    tetap bebas, padahal training yang sedang berjalan SUDAH memegang
+    memorinya dan angka sisa-bebas sudah memperhitungkannya. Hitungannya
+    ganda.
+
+    Keadaan nyata saat itu: SAM 3 memegang 3.776 MiB, training batch 8
+    memegang 1.566 MiB, total 5.570 dari 8.192 MiB, sisa 2.622 MiB. Keduanya
+    berdampingan dengan BAIK. Tetapi penjaganya menolak klik SAM terus-
+    menerus dengan alasan "VRAM tinggal 2622 MiB, perlu 3600" -- menghalangi
+    persis keadaan yang ingin dicapai.
+    """
+    monkeypatch.setattr(g, "vram_bebas_mib", lambda: 2622)
+    monkeypatch.setattr(g, "latih_aktif", lambda: True)
+    boleh, kata = g.sam_boleh_gpu(butuh_mib=0)
+    assert boleh is True, f"keadaan sehat ditolak: {kata}"
+
+
+def test_sesi_yang_sudah_termuat_tidak_meminta_vram_baru(monkeypatch):
+    """`butuh_mib` itu VRAM TAMBAHAN, bukan ukuran model. Sesi SAM yang sudah
+    termuat tidak meminta apa-apa lagi."""
+    monkeypatch.setattr(g, "vram_bebas_mib", lambda: 900)
+    monkeypatch.setattr(g, "latih_aktif", lambda: True)
+    assert g.sam_boleh_gpu(butuh_mib=0)[0] is True
+    assert g.sam_boleh_gpu(butuh_mib=3800)[0] is False
+
+
 def test_sam_ditolak_bukan_diturunkan_ke_cpu(monkeypatch):
     """Kalau VRAM memang tidak cukup, permintaannya DITOLAK dan training
     didahulukan. Jawabannya tidak pernah 'pakai CPU saja': SAM di CPU memakan
@@ -143,7 +172,7 @@ def test_sam_ditolak_bukan_diturunkan_ke_cpu(monkeypatch):
     monkeypatch.setattr(g, "latih_aktif", lambda: True)
     boleh, kata = g.sam_boleh_gpu(butuh_mib=0)
     assert boleh is False
-    assert "Training didahulukan" in kata
+    assert "didahulukan" in kata
     assert "cpu" not in kata.lower(), "jangan pernah menyarankan CPU"
 
 
