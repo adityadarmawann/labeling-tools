@@ -223,8 +223,21 @@ def test_hidup_mengenali_proses_latih_server():
 def test_status_offload_pid_mati_bukan_selesai_palsu(tmp_path, monkeypatch):
     # REGRESI: backend offload (server/kaggle) menarik best.pt PARSIAL tiap poll.
     # Dulu status() lihat best.pt ada + pid mati -> "selesai" PALSU walau remote
-    # putus di tengah / proses dibaca mati. Kini offload -> "hilang"; hanya lokal
-    # yang boleh menyimpulkan selesai dari best.pt.
+    # putus di tengah / proses dibaca mati. Kini offload -> "hilang".
+    #
+    # DIPERBAIKI 14 Desember 2026: uji ini DULU menegaskan "hanya lokal yang
+    # boleh menyimpulkan selesai dari best.pt". Kalimat itu keliru, dan
+    # kekeliruannya terbukti di prod. Ultralytics menulis best.pt sejak
+    # epoch-epoch awal, bukan saat training tuntas. Pada coca-cola L5
+    # "coca-cola-v2-paul" mesin paul reboot di tengah training; run itu baru 36
+    # dari 350 epoch, best.pt-nya bertanggal 33 menit sesudah run dimulai, dan
+    # ia ditandai "selesai" justru karena best.pt-nya ada. Model 36 epoch
+    # tersaji sebagai hasil akhir.
+    #
+    # Jadi sekarang best.pt BUKAN bukti selesai untuk backend mana pun,
+    # termasuk lokal. Yang jadi bukti pernyataan orkestratornya sendiri:
+    # detik_total, yang ditulis dalam panggilan perbarui() yang SAMA dengan
+    # keadaan="selesai". Lihat tests/test_latih_selesai_jujur.py.
     from app.services import latih as L
     monkeypatch.setattr(L, "beritahu_hasil", lambda *a, **k: None, raising=False)
 
@@ -242,8 +255,16 @@ def test_status_offload_pid_mati_bukan_selesai_palsu(tmp_path, monkeypatch):
     assert L.baca(tmp_path / "server", 1)["keadaan"] == "hilang"
     L.status(_mk("kaggle"), 1)
     assert L.baca(tmp_path / "kaggle", 1)["keadaan"] == "hilang"
-    L.status(_mk("lokal"), 1)                       # lokal: best.pt = tuntas
-    assert L.baca(tmp_path / "lokal", 1)["keadaan"] == "selesai"
+    # Lokal + best.pt + TANPA detik_total = run yang mati di tengah jalan.
+    L.status(_mk("lokal"), 1)
+    assert L.baca(tmp_path / "lokal", 1)["keadaan"] == "hilang"
+
+    # Lokal yang orkestratornya BENAR-BENAR menyatakan selesai tetap selesai,
+    # supaya perbaikan ini tidak menukar satu laporan palsu dengan yang lain.
+    ds = _mk("tuntas")
+    L.perbarui(ds, 1, keadaan="jalan", detik_total=137195.4)
+    L.status(ds, 1)
+    assert L.baca(ds, 1)["keadaan"] == "selesai"
 
 
 def test_siapkan_terima_backend_server(tmp_path, monkeypatch):
