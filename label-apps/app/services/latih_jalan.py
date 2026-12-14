@@ -211,7 +211,6 @@ def main() -> int:
         # dibunuh kernel, yang tidak menyisakan apa pun.
         def _jaga_ram(trainer):
             try:
-                from . import gpu_sinyal
                 kritis, kata = gpu_sinyal.ram_kritis()
             except Exception:                           # noqa: BLE001
                 return
@@ -256,8 +255,15 @@ def main() -> int:
         # segment v4 83.490 -> 0,83 GB), jadi 8 worker pada 83 ribu gambar
         # berarti sekitar 8 GB hanya untuk label. Itulah setelan yang jalan
         # saat server hang.
+        # CATATAN YANG DIBAYAR MAHAL: JANGAN mengimpor gpu_sinyal di sini.
+        #
+        # `from . import gpu_sinyal` di dalam main() membuat Python
+        # memperlakukan nama itu sebagai variabel LOKAL untuk seluruh fungsi,
+        # termasuk pemakaian di baris-baris jauh di atasnya. Akibatnya
+        # `gpu_sinyal.tandai_latih()` di awal main() mati dengan
+        # UnboundLocalError, dan training lokal gagal SEBELUM mulai. Modul ini
+        # sudah mengimpornya di tingkat modul (baris 45); pakai yang itu.
         try:
-            from . import gpu_sinyal
             _n = sum(1 for _ in (Path(yaml).parent / "train" / "images").iterdir()) \
                 if (Path(yaml).parent / "train" / "images").is_dir() else 0
             _minta = int(par.get("workers") or 8)
