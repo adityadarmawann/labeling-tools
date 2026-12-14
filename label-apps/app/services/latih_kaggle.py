@@ -669,6 +669,79 @@ def _meta_kernel(user: str, slug: str, code_file: str,
 # bentrok. Guard augmentasi pose MENYALIN latih_jalan.py: flip vertikal mati,
 # flip horizontal hanya kalau flip_idx bukan identitas, mosaic dijepit <=0.5.
 # Stop wall-clock lewat callback: training berhenti rapi sebelum batas Kaggle.
+_SNIPPET_SIAPKAN = '''# --- SALIN DATASET KE DISK LOKAL SEBELUM MELATIH ---------------------------
+# /kaggle/input itu filesystem jaringan read-only, dan biayanya LATENSI per
+# berkas, bukan lebar pita. Ultralytics memindai tiap gambar+label satu per satu
+# dengan kolam utas sebesar jumlah CPU (di Kaggle cuma 4), jadi pada dataset
+# berisi ratusan ribu berkas kecil pemindaiannya merangkak.
+#
+# Terukur pada coca-cola L2 "logo-v1": 183.338 gambar latih dipindai dengan laju
+# 5,3 berkas/detik, baru 69% sesudah 6 jam 57 menit, dan epoch pertama tidak
+# pernah tercapai. Tiga percubaan menghabiskan 11 jam 31 menit kuota GPU untuk
+# NOL bobot, dengan GPU menganggur sepanjang waktu itu.
+#
+# Karena hambatannya latensi, menaikkan jumlah utas menolong jauh lebih banyak
+# daripada mengurangi pekerjaan per berkas. Maka dataset disalin dulu ke disk
+# lokal dengan kolam utas besar, lalu Ultralytics memindai dari disk lokal.
+#
+# ABORT-NYA TIDAK MEMAKAI BATAS WAKTU KARANGAN
+# --------------------------------------------
+# Penyiapan yang lama belum tentu salah: dataset besar memang perlu waktu. Yang
+# dibandingkan proyeksi penyalinan dengan SISA JATAH kernel ini sendiri. Selama
+# masih menyisakan ruang untuk melatih, ia diteruskan berapa pun lamanya. Yang
+# dihentikan hanya yang secara aritmetika tidak mungkin sempat, dan dihentikan
+# AWAL -- sesudah mencicipi beberapa ribu berkas, bukan sesudah berjam-jam.
+def _salin_ke_lokal(src, sisa_detik, utas=64, cicip=2000):
+    import concurrent.futures as _cf
+    if not src.startswith("/kaggle/input"):
+        return src                       # sudah di disk lokal (mis. hasil unzip)
+    tujuan = "/kaggle/working/ds-lokal"
+    pasang = []
+    for akar, _d, nama in os.walk(src):
+        rel = os.path.relpath(akar, src)
+        os.makedirs(os.path.join(tujuan, rel), exist_ok=True)
+        for n in nama:
+            pasang.append((os.path.join(akar, n), os.path.join(tujuan, rel, n)))
+    n_tot = len(pasang)
+    if not n_tot:
+        return src
+    bebas = shutil.disk_usage("/kaggle/working").free
+    print("SIAPKAN_LOKAL", n_tot, "berkas, ruang bebas",
+          round(bebas / 1024 ** 3, 1), "GB", flush=True)
+    t_salin = time.time()
+
+    def _satu(ab):
+        shutil.copyfile(ab[0], ab[1])
+
+    with _cf.ThreadPoolExecutor(max_workers=utas) as ex:
+        tugas = [ex.submit(_satu, ab) for ab in pasang]
+        diperiksa = False
+        for i, f in enumerate(_cf.as_completed(tugas), 1):
+            f.result()                   # lempar kalau ada yang gagal
+            if not diperiksa and i >= min(cicip, n_tot):
+                diperiksa = True
+                laju = i / max(time.time() - t_salin, 1e-6)
+                proyeksi = n_tot / max(laju, 1e-6)
+                print("SIAPKAN_LAJU", round(laju, 1), "berkas/dtk, proyeksi",
+                      round(proyeksi / 3600, 2), "jam, sisa jatah",
+                      round(sisa_detik / 3600, 2), "jam", flush=True)
+                if proyeksi > sisa_detik:
+                    for t in tugas:
+                        t.cancel()
+                    raise RuntimeError(
+                        "menyiapkan dataset butuh sekitar %.1f jam pada laju %.1f "
+                        "berkas/detik, sedangkan sisa jatah kernel ini cuma %.1f "
+                        "jam. Dihentikan sekarang supaya jam GPU tidak terbakar "
+                        "tanpa menghasilkan satu epoch pun. Perkecil jumlah gambar "
+                        "versi ini, atau latih di backend lain."
+                        % (proyeksi / 3600, laju, sisa_detik / 3600))
+            if i % 20000 == 0:
+                print("SIAPKAN", i, "/", n_tot, flush=True)
+    print("SIAPKAN_SELESAI", n_tot, "berkas dalam",
+          round(time.time() - t_salin, 1), "dtk", flush=True)
+    return tujuan'''
+
+
 _SKRIP_TEMPLAT = '''
 import os, sys, glob, subprocess, zipfile, json, time, shutil
 print("== pasang ultralytics ==", flush=True)
@@ -751,78 +824,7 @@ assert ys, "data.yaml tak ketemu di /kaggle/input"
 SRC = os.path.dirname(sorted(ys, key=len)[0])
 print("DATASET_DI", SRC, flush=True)
 
-# --- SALIN DATASET KE DISK LOKAL SEBELUM MELATIH ---------------------------
-# /kaggle/input itu filesystem jaringan read-only, dan biayanya LATENSI per
-# berkas, bukan lebar pita. Ultralytics memindai tiap gambar+label satu per satu
-# dengan kolam utas sebesar jumlah CPU (di Kaggle cuma 4), jadi pada dataset
-# berisi ratusan ribu berkas kecil pemindaiannya merangkak.
-#
-# Terukur pada coca-cola L2 "logo-v1": 183.338 gambar latih dipindai dengan laju
-# 5,3 berkas/detik, baru 69% sesudah 6 jam 57 menit, dan epoch pertama tidak
-# pernah tercapai. Tiga percubaan menghabiskan 11 jam 31 menit kuota GPU untuk
-# NOL bobot, dengan GPU menganggur sepanjang waktu itu.
-#
-# Karena hambatannya latensi, menaikkan jumlah utas menolong jauh lebih banyak
-# daripada mengurangi pekerjaan per berkas. Maka dataset disalin dulu ke disk
-# lokal dengan kolam utas besar, lalu Ultralytics memindai dari disk lokal.
-#
-# ABORT-NYA TIDAK MEMAKAI BATAS WAKTU KARANGAN
-# --------------------------------------------
-# Penyiapan yang lama belum tentu salah: dataset besar memang perlu waktu. Yang
-# dibandingkan proyeksi penyalinan dengan SISA JATAH kernel ini sendiri. Selama
-# masih menyisakan ruang untuk melatih, ia diteruskan berapa pun lamanya. Yang
-# dihentikan hanya yang secara aritmetika tidak mungkin sempat, dan dihentikan
-# AWAL -- sesudah mencicipi beberapa ribu berkas, bukan sesudah berjam-jam.
-def _salin_ke_lokal(src, sisa_detik, utas=64, cicip=2000):
-    import concurrent.futures as _cf
-    if not src.startswith("/kaggle/input"):
-        return src                       # sudah di disk lokal (mis. hasil unzip)
-    tujuan = "/kaggle/working/ds-lokal"
-    pasang = []
-    for akar, _d, nama in os.walk(src):
-        rel = os.path.relpath(akar, src)
-        os.makedirs(os.path.join(tujuan, rel), exist_ok=True)
-        for n in nama:
-            pasang.append((os.path.join(akar, n), os.path.join(tujuan, rel, n)))
-    n_tot = len(pasang)
-    if not n_tot:
-        return src
-    bebas = shutil.disk_usage("/kaggle/working").free
-    print("SIAPKAN_LOKAL", n_tot, "berkas, ruang bebas",
-          round(bebas / 1024 ** 3, 1), "GB", flush=True)
-    t_salin = time.time()
-
-    def _satu(ab):
-        shutil.copyfile(ab[0], ab[1])
-
-    with _cf.ThreadPoolExecutor(max_workers=utas) as ex:
-        tugas = [ex.submit(_satu, ab) for ab in pasang]
-        diperiksa = False
-        for i, f in enumerate(_cf.as_completed(tugas), 1):
-            f.result()                   # lempar kalau ada yang gagal
-            if not diperiksa and i >= min(cicip, n_tot):
-                diperiksa = True
-                laju = i / max(time.time() - t_salin, 1e-6)
-                proyeksi = n_tot / max(laju, 1e-6)
-                print("SIAPKAN_LAJU", round(laju, 1), "berkas/dtk, proyeksi",
-                      round(proyeksi / 3600, 2), "jam, sisa jatah",
-                      round(sisa_detik / 3600, 2), "jam", flush=True)
-                if proyeksi > sisa_detik:
-                    for t in tugas:
-                        t.cancel()
-                    raise RuntimeError(
-                        "menyiapkan dataset butuh sekitar %.1f jam pada laju %.1f "
-                        "berkas/detik, sedangkan sisa jatah kernel ini cuma %.1f "
-                        "jam. Dihentikan sekarang supaya jam GPU tidak terbakar "
-                        "tanpa menghasilkan satu epoch pun. Perkecil jumlah gambar "
-                        "versi ini, atau latih di backend lain."
-                        % (proyeksi / 3600, laju, sisa_detik / 3600))
-            if i % 20000 == 0:
-                print("SIAPKAN", i, "/", n_tot, flush=True)
-    print("SIAPKAN_SELESAI", n_tot, "berkas dalam",
-          round(time.time() - t_salin, 1), "dtk", flush=True)
-    return tujuan
-
+__SIAPKAN__
 
 SRC = _salin_ke_lokal(SRC, BATAS_DETIK - (time.time() - T_MULAI))
 print("DATASET_DIPAKAI", SRC, flush=True)
@@ -898,6 +900,7 @@ def skrip_latih(tugas: str, bobot: str, par: dict, *, run: str,
     prog_id (user/slug dataset progres) mengaktifkan penerbitan epoch-live +
     unduh bobot. Kosong = fitur mati, skrip identik perilaku lamanya."""
     return (_SKRIP_TEMPLAT
+            .replace("__SIAPKAN__", _SNIPPET_SIAPKAN)
             .replace("__PAR_JSON__", json.dumps(par))
             .replace("__TUGAS__", str(tugas))
             .replace("__BOBOT__", str(bobot))
@@ -927,6 +930,10 @@ print("== pasang rfdetr ==", flush=True)
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "rfdetr[train]"], check=True)
 import torch
 print("CUDA_TERSEDIA", torch.cuda.is_available(), "N_GPU", torch.cuda.device_count(), flush=True)
+
+# Waktu mulai KERNEL. Lihat catatan di templat YOLO: Kaggle membunuh kernel
+# terhitung sejak ia menyala, jadi menyiapkan dataset memakan jatah yang sama.
+T_MULAI = time.time()
 PAR = json.loads(r"""__PAR_JSON__""")
 MODEL = "__MODEL__"
 RUN = "__RUN__"
@@ -940,7 +947,9 @@ import pytorch_lightning as pl
 from pytorch_lightning.callbacks import Callback
 class _StopJam(Callback):
     def on_fit_start(self, trainer, pl_module):
-        self._t0 = time.time()
+        # Sejak KERNEL menyala, bukan sejak fit mulai: menyiapkan dataset sudah
+        # memakan jatah, dan Kaggle membunuh kernel terhitung dari awal.
+        self._t0 = T_MULAI
     def on_train_epoch_end(self, trainer, pl_module):
         if time.time() - getattr(self, "_t0", time.time()) > BATAS_DETIK:
             print("STOP_WAKTU epoch", trainer.current_epoch, flush=True)
@@ -957,6 +966,11 @@ cand = glob.glob("/kaggle/input/**/train/_annotations.coco.json", recursive=True
 assert cand, "dataset COCO (train/_annotations.coco.json) tak ketemu di input"
 DS = os.path.dirname(os.path.dirname(sorted(cand, key=len)[0]))
 print("DATASET_DI", DS, flush=True)
+
+__SIAPKAN__
+
+DS = _salin_ke_lokal(DS, BATAS_DETIK - (time.time() - T_MULAI))
+print("DATASET_DIPAKAI", DS, flush=True)
 import rfdetr
 KELAS = {"nano": "RFDETRNano", "small": "RFDETRSmall", "medium": "RFDETRMedium", "large": "RFDETRLarge"}
 Model = getattr(rfdetr, KELAS.get(MODEL, "RFDETRNano"))
@@ -1034,6 +1048,7 @@ def skrip_rfdetr(model: str, par: dict, *, run: str, resume: bool = False,
     Lightning, strategy "ddp" + guard __main__), grad_accum dibagi jumlah GPU
     agar batch efektif tetap 16. Default False (1-GPU terbukti)."""
     return (_SKRIP_RFDETR
+            .replace("__SIAPKAN__", _SNIPPET_SIAPKAN)
             .replace("__PAR_JSON__", json.dumps(par))
             .replace("__MODEL__", str(model))
             .replace("__RUN__", str(run))

@@ -164,3 +164,43 @@ def test_batas_training_dihitung_sejak_kernel_menyala():
     assert "t0 = time.time()" not in skrip, "jam training dimulai ulang lagi"
     # Sisa jatah yang dikirim ke penyiapan memang sisa, bukan jatah penuh.
     assert "_salin_ke_lokal(SRC, BATAS_DETIK - (time.time() - T_MULAI))" in skrip
+
+
+# ------------------------------------------------------------------
+# kedua jalur memakai penyiapan yang SAMA
+# ------------------------------------------------------------------
+
+def test_rfdetr_juga_menyiapkan_ke_disk_lokal():
+    """RF-DETR dulu melatih langsung dari /kaggle/input juga. Dataset COCO
+    punya satu berkas gambar per sampel persis seperti YOLO, jadi hambatan
+    latensinya sama."""
+    sk = k.skrip_rfdetr("nano", {"epochs": 1}, run="r", resume=False,
+                        batas_jam=11.0, multigpu=False)
+    assert "_salin_ke_lokal" in sk
+    assert "DS = _salin_ke_lokal(DS, BATAS_DETIK - (time.time() - T_MULAI))" in sk
+    assert "self._t0 = T_MULAI" in sk, "jam stop RF-DETR masih mulai saat fit"
+
+
+def test_dua_jalur_memakai_sumber_penyiapan_yang_SAMA():
+    """Disuntik dari satu konstanta, bukan disalin dua kali. Dua salinan akan
+    menyimpang, dan yang satu diperbaiki sementara yang lain tidak."""
+    y = k.skrip_latih("detect", "yolo11n.pt", {"epochs": 1}, run="r",
+                      batas_jam=11.0, resume=False, prog_id="")
+    r = k.skrip_rfdetr("nano", {"epochs": 1}, run="r", resume=False,
+                       batas_jam=11.0, multigpu=False)
+    fy = _ambil_fungsi("_salin_ke_lokal", y)
+    fr = _ambil_fungsi("_salin_ke_lokal", r)
+    assert fy == fr and fy.strip(), "sumber penyiapan kedua jalur berbeda"
+    assert k._SNIPPET_SIAPKAN.count("def _salin_ke_lokal(") == 1
+
+
+def test_tidak_ada_token_templat_yang_tertinggal():
+    """Token yang lupa diganti akan jadi NameError di tengah kernel, sesudah
+    jam GPU terpakai."""
+    import re
+    for sk in (k.skrip_latih("detect", "yolo11n.pt", {"epochs": 1}, run="r",
+                             batas_jam=11.0, resume=False, prog_id=""),
+               k.skrip_rfdetr("nano", {"epochs": 1}, run="r", resume=False,
+                              batas_jam=11.0, multigpu=False)):
+        sisa = [t for t in re.findall(r"__[A-Z_]{3,}__", sk)]
+        assert not sisa, sisa
