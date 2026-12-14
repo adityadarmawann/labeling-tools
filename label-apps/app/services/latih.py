@@ -974,6 +974,22 @@ def _mulai_epoch_pertama(d: Path, ds, isi: dict) -> float:
     return time.time()
 
 
+def _log_bilang_selesai(d: Path) -> bool:
+    """Orkestrator mencetak baris SELESAI hanya sesudah training kembali
+    dengan selamat, jadi baris itu pernyataannya sendiri, bukan tebakan dari
+    berkas sampingan. Dibaca dari ekor log saja supaya log 25 MB tidak ikut
+    masuk memori."""
+    lg = Path(d).parent / f"{Path(d).name}.log"
+    try:
+        with lg.open("rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 4096))
+            ekor = f.read().decode("utf-8", errors="replace")
+    except OSError:
+        return False
+    return any(b.strip().startswith("SELESAI") for b in ekor.splitlines())
+
+
 def status(ds, nomor: int) -> dict:
     """Keadaan satu training SEKARANG, disusun dari disk."""
     isi = baca(ds, nomor)
@@ -982,14 +998,32 @@ def status(ds, nomor: int) -> dict:
     d = dir_latih(ds, nomor)
     keadaan = isi.get("keadaan") or "antre"
     if keadaan in BERJALAN and not hidup(isi.get("pid")):
-        # Prosesnya lenyap. best.pt sbg bukti "selesai" HANYA sah utk backend
-        # lokal: di sana best.pt baru muncul saat training tuntas. Backend offload
-        # (kaggle/server) menarik best.pt PARSIAL tiap poll, jadi keberadaannya
-        # BUKAN bukti selesai -- "selesai" yang sah cuma yang ditulis orkestrator
-        # sendiri (dgn detik_total). pid mati + record masih "berjalan" di offload
-        # = orkestrator putus di tengah -> "hilang", JANGAN "selesai" palsu.
-        offload = isi.get("backend") in ("kaggle", "server")
-        selesai_wajar = (not offload) and (d / "weights" / "best.pt").exists()
+        # "SELESAI" YANG SAH CUMA YANG DINYATAKAN ORKESTRATORNYA SENDIRI
+        # --------------------------------------------------------------
+        # Dulu di sini adanya best.pt dipakai sebagai bukti run LOKAL tuntas,
+        # dengan alasan "di sana best.pt baru muncul saat training tuntas".
+        # Alasan itu KELIRU: ultralytics menulis best.pt sejak epoch-epoch
+        # awal dan memperbaruinya tiap kali mAP naik.
+        #
+        # Terukur pada coca-cola L5 "coca-cola-v2-paul". Mesin reboot di
+        # tengah training, run itu baru 36 dari 350 epoch, dan ia ditandai
+        # "selesai" karena best.pt-nya ada -- padahal best.pt itu bertanggal
+        # 33 menit sesudah run dimulai. Dengan patience 70, berhenti wajar di
+        # epoch 36 juga mustahil. Jadi model 36 epoch tersaji sebagai hasil
+        # akhir, dan tidak ada apa pun di layar yang menandakan sebaliknya.
+        #
+        # Yang dipakai sekarang pernyataan orkestratornya sendiri, dan itu
+        # berlaku untuk SEMUA backend: `detik_total` ditulis dalam panggilan
+        # `perbarui` yang SAMA dengan keadaan="selesai" (latih_jalan.py dan
+        # latih_server.py), jadi tidak ada celah antara keduanya. Cacah epoch
+        # TIDAK bisa jadi ukuran: frisian-flag L1 berhenti di 194 dari 300
+        # epoch karena patience dan itu selesai yang sah.
+        #
+        # Baris "SELESAI" di log dipakai sebagai cadangan, sebab ia juga
+        # pernyataan orkestrator: ia dicetak hanya sesudah training kembali
+        # dengan selamat. Gunanya untuk run yang tuntas tapi tulisan
+        # recordnya yang terakhir tidak sempat mendarat.
+        selesai_wajar = bool(isi.get("detik_total")) or _log_bilang_selesai(d)
         keadaan = "selesai" if selesai_wajar else "hilang"
         isi = perbarui(ds, nomor, keadaan=keadaan,
                        selesai_pada=isi.get("selesai_pada")
