@@ -123,9 +123,21 @@ def latih_aktif() -> bool:
 # Jadi ~11 KB per gambar, hampir sama untuk kedua tugas.
 KB_LABEL_PER_GAMBAR = float(
     os.environ.get("LABELAPP_KB_LABEL_PER_GAMBAR", "11") or 11)
-# Puncak VRAM training terbesar yang terukur (segment batch 32), dibulatkan ke
-# atas sebagai cadangan.
-VRAM_TRAINING_MIB = int(os.environ.get("LABELAPP_VRAM_TRAINING_MIB", "3600") or 3600)
+# Sisa VRAM yang harus tetap ada sesudah SAM mendapat bagiannya.
+#
+# BUKAN puncak training. Itu kekeliruan yang terbukti di prod: versi pertama
+# penjaga ini menuntut sebesar PUNCAK training (3.600 MiB) tetap bebas,
+# padahal training yang sudah berjalan SUDAH memegang memorinya sendiri dan
+# sisa-bebas yang dibaca nvidia-smi sudah memperhitungkannya. Hitungannya jadi
+# ganda. Akibatnya, 14 Desember 17:33, klik SAM ditolak terus-menerus
+# ("VRAM tinggal 2622 MiB, perlu 3600") padahal SAM 3 dan training sedang
+# berdampingan dengan baik: SAM 3.776 MiB, training 1.566 MiB, total 5.570
+# dari 8.192 MiB. Penjaganya menghalangi keadaan yang justru ingin dicapai.
+#
+# Yang disisakan sekarang hanya penyangga untuk lonjakan sesaat, terutama
+# validasi di akhir epoch yang sebentar memakai lebih banyak daripada
+# langkah latih biasa.
+VRAM_SISA_MIB = int(os.environ.get("LABELAPP_VRAM_SISA_MIB", "800") or 800)
 # Porsi RAM tersedia yang boleh dipakai training. Sisanya untuk aplikasi, SAM,
 # dan sistem. Mesin yang kehabisan RAM tidak cuma menggagalkan training, ia
 # menghentikan seluruh server.
@@ -272,14 +284,23 @@ def sam_boleh_gpu(butuh_mib: int = 0) -> tuple[bool, str]:
     150% CPU dan berebut dengan worker dataloader, jadi ia justru menyeret
     mesin yang sedang melatih. Kalau VRAM memang tidak cukup, permintaannya
     DITOLAK dengan alasan, dan trainingnya yang didahulukan.
+
+    `butuh_mib` adalah VRAM TAMBAHAN yang diperlukan permintaan ini, bukan
+    ukuran modelnya. Sesi SAM yang sudah termuat tidak meminta apa-apa lagi,
+    jadi 0 adalah nilai yang benar untuknya.
+
+    Yang dituntut hanya menyisakan `VRAM_SISA_MIB` sebagai penyangga lonjakan
+    sesaat. Training yang sedang berjalan TIDAK dihitung lagi di sini: ia
+    sudah memegang memorinya, dan sisa-bebas yang dibaca sudah
+    memperhitungkannya. Menghitungnya dua kali pernah membuat penjaga ini
+    menolak klik SAM pada keadaan yang justru sehat.
     """
     bebas = vram_bebas_mib()
     if bebas is None:
         return True, ""                       # tak terukur, jangan menghalangi
-    sisa_untuk_latih = VRAM_TRAINING_MIB if latih_aktif() else 0
-    if bebas - butuh_mib >= sisa_untuk_latih:
+    if bebas - butuh_mib >= VRAM_SISA_MIB:
         return True, ""
     return False, (
-        f"VRAM tinggal {bebas} MiB dan training yang sedang berjalan perlu "
-        f"sekitar {sisa_untuk_latih} MiB. Training didahulukan. Coba lagi "
-        f"sesudah training selesai.")
+        f"VRAM tinggal {bebas} MiB, dan menyisakan {VRAM_SISA_MIB} MiB untuk "
+        f"lonjakan sesaat membuatnya tidak cukup. Training yang sedang "
+        f"berjalan didahulukan. Coba lagi sesudah training selesai.")
