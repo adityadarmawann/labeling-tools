@@ -45,6 +45,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import tarfile
 import time
 from pathlib import Path
@@ -239,3 +240,141 @@ def sebab_dari_log(teks: str) -> str:
     if salah:
         return salah[-1][:300]
     return " | ".join(baris[-2:])[:300]
+
+
+# ============================================================
+# SKRIP YANG BENAR-BENAR MELATIH DI SISI LIGHTNING
+# ============================================================
+# Dibuat dari templat dengan penggantian token (bukan .format) supaya kurung
+# di dalam kode Python tidak bentrok -- sama seperti jalur Kaggle.
+_TEMPLAT = '''
+import json, os, glob, shutil, subprocess, sys, tarfile, time
+
+T_MULAI = time.time()
+PAR    = json.loads(r"""__PAR_JSON__""")
+TUGAS  = "__TUGAS__"
+BOBOT  = "__BOBOT__"
+RUN    = "__RUN__"
+ARKIP  = "__ARKIP__"
+HASIL  = "__HASIL__"
+BATAS_DETIK = float(__BATAS_JAM__) * 3600.0
+
+print("MULAI", time.strftime("%Y-%m-%d %H:%M:%S"), flush=True)
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "ultralytics"],
+               check=True)
+import torch
+print("GPU", torch.cuda.is_available(), torch.cuda.device_count(), flush=True)
+
+# --- BONGKAR ARKIP KE DISK LOKAL ---------------------------------------
+# Satu berkas .tar, dibongkar sekali. Inilah yang membedakannya dari jalur
+# Kaggle, di mana Ultralytics memindai ratusan ribu berkas langsung dari mount
+# jaringan 5,3 berkas/detik dan tidak pernah sampai ke epoch pertama.
+KERJA = "/tmp/higolab-ds"
+if not os.path.isdir(KERJA):
+    t0 = time.time()
+    os.makedirs(KERJA, exist_ok=True)
+    with tarfile.open(ARKIP) as t:
+        t.extractall(KERJA)
+    print("BONGKAR selesai %.1f dtk" % (time.time() - t0), flush=True)
+
+ys = glob.glob(KERJA + "/**/data.yaml", recursive=True)
+assert ys, "data.yaml tak ketemu di dalam arkip"
+SRC = os.path.dirname(sorted(ys, key=len)[0])
+print("DATASET_DI", SRC, flush=True)
+
+import yaml
+y = yaml.safe_load(open(os.path.join(SRC, "data.yaml")))
+y["path"] = SRC
+for k in ("train", "val", "test"):
+    sub = {"val": "valid/images"}.get(k, k + "/images")
+    if os.path.isdir(os.path.join(SRC, os.path.dirname(sub))):
+        y[k] = sub
+DATA_YAML = "/tmp/data.yaml"
+yaml.safe_dump(y, open(DATA_YAML, "w"), sort_keys=False, allow_unicode=True)
+
+os.makedirs(HASIL, exist_ok=True)
+
+def _salin_hasil():
+    """Salin results.csv + bobot ke folder HASIL (teamspace drive).
+
+    Dipanggil TIAP epoch, supaya job yang mati mendadak paling banyak
+    kehilangan satu epoch. Di jalur Kaggle pelajaran ini dibayar mahal:
+    kegagalan di tengah berarti leg itu tidak meninggalkan apa pun.
+    """
+    base = os.path.join("/tmp/runs", RUN)
+    try:
+        if os.path.exists(base + "/results.csv"):
+            shutil.copy(base + "/results.csv", HASIL + "/results.csv")
+        for w in ("last.pt", "best.pt"):
+            p = base + "/weights/" + w
+            if os.path.exists(p):
+                shutil.copy(p, HASIL + "/" + w)
+    except Exception as e:
+        print("SALIN_SKIP", str(e)[:80], flush=True)
+
+from ultralytics import YOLO
+
+# Jangan mulai epoch yang tidak akan muat: syaratnya bukan "belum lewat batas"
+# melainkan "masih cukup untuk SATU EPOCH LAGI", memakai lama epoch yang baru
+# saja terukur. Sisa waktu sesudah batas itulah cadangan menyimpan.
+_ep = [time.time()]
+
+def _awal_epoch(trainer):
+    _ep[0] = time.time()
+
+def _tiap_epoch(trainer):
+    _salin_hasil()
+    kini = time.time()
+    lama = max(0.0, kini - _ep[0])
+    sisa = BATAS_DETIK - (kini - T_MULAI)
+    if sisa <= 0 or sisa < lama:
+        print("BATAS_WAKTU berhenti rapi: sisa %.1f mnt, satu epoch %.1f mnt"
+              % (sisa / 60.0, lama / 60.0), flush=True)
+        trainer.stop = True
+
+model = YOLO(BOBOT)
+model.add_callback("on_train_epoch_start", _awal_epoch)
+model.add_callback("on_fit_epoch_end", _tiap_epoch)
+model.train(data=DATA_YAML, task=TUGAS, project="/tmp/runs", name=RUN,
+            exist_ok=True, **PAR)
+_salin_hasil()
+print("SELESAI dalam %d detik" % int(time.time() - T_MULAI), flush=True)
+'''
+
+
+def skrip_latih(tugas: str, bobot: str, par: dict, *, run: str, arkip: str,
+                hasil: str, batas_jam: float = BATAS_JAM) -> str:
+    """Rakit skrip yang dijalankan job. Murni -> diuji tanpa jaringan."""
+    return (_TEMPLAT
+            .replace("__PAR_JSON__", json.dumps(par))
+            .replace("__TUGAS__", str(tugas))
+            .replace("__BOBOT__", str(bobot))
+            .replace("__RUN__", str(run))
+            .replace("__ARKIP__", str(arkip))
+            .replace("__HASIL__", str(hasil))
+            .replace("__BATAS_JAM__", repr(float(batas_jam))))
+
+
+def serap_hasil(unduhan: Path, tujuan: Path) -> int:
+    """Pindahkan results.csv + bobot dari hasil unduhan ke .latih/L<n>/.
+
+    Dicari REKURSIF menurut NAMA, bukan menurut jalur yang ditebak: tata letak
+    artefak Lightning belum pernah saya verifikasi langsung, dan menebaknya
+    berarti menaruh seluruh rantai penyelamatan bobot di atas asumsi.
+    Kembalikan jumlah epoch menurut results.csv (0 kalau tidak ada).
+    """
+    unduhan, tujuan = Path(unduhan), Path(tujuan)
+    (tujuan / "weights").mkdir(parents=True, exist_ok=True)
+    ep = 0
+    rc = next(iter(sorted(unduhan.rglob("results.csv"))), None)
+    if rc is not None:
+        shutil.copy2(rc, tujuan / "results.csv")
+        try:
+            ep = max(0, sum(1 for _ in rc.open()) - 1)
+        except OSError:
+            ep = 0
+    for w in ("last.pt", "best.pt"):
+        p = next(iter(sorted(unduhan.rglob(w))), None)
+        if p is not None:
+            shutil.copy2(p, tujuan / "weights" / w)
+    return ep
