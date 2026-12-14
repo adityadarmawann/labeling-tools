@@ -178,3 +178,45 @@ def test_gagal_cepat_tetap_diulang(jalankan):
     assert rc == 1
     assert kg.push == k.MAKS_COBA_LEG, f"hanya {kg.push} dorongan"
     assert "gagal" in (isi.get("galat") or "").lower()
+
+
+# ======================================================================
+# C. Peringatan bawaan kaggle CLI tidak boleh menyamar jadi status
+# ======================================================================
+#
+# `kernels status` SELALU diawali "Looks like you're using an outdated
+# `kaggle` version", dan `lapor(out.strip()[:200])` menaruh potongan itu apa
+# adanya ke rekaman. Layar lalu menampilkan peringatan versi di tempat yang
+# seharusnya berbunyi RUNNING atau ERROR. Pada kegagalan logo-v1 pesan
+# galatnya pun jadi peringatan itu, sedangkan sebab sungguhannya tidak
+# kelihatan sama sekali.
+
+KELUARAN_NYATA = (
+    "Warning: Looks like you're using an outdated `kaggle` version "
+    "(installed: 2.2.4), please consider upgrading to the latest version "
+    "(2.2.5)\n"
+    'darmaditya/higolab-coca-cola-l6-leg0 has status '
+    '"KernelWorkerStatus.RUNNING"'
+)
+
+
+def test_peringatan_versi_dibuang_dari_keluaran():
+    bersih = k._tanpa_bising(KELUARAN_NYATA)
+    assert bersih == ('darmaditya/higolab-coca-cola-l6-leg0 has status '
+                      '"KernelWorkerStatus.RUNNING"')
+    assert "outdated" not in bersih
+
+
+def test_yang_bukan_bising_tidak_disentuh():
+    """Jangan sampai penyaring ini ikut memakan keterangan yang berguna."""
+    for t in ("ready", "", "404 - Not Found",
+              'has status "KernelWorkerStatus.ERROR" GPU quota exceeded'):
+        assert k._tanpa_bising(t) == t.strip()
+
+
+def test_status_masih_terbaca_sesudah_disaring():
+    """Penyaringan tidak boleh merusak pembacaan status yang dipakai memutuskan."""
+    assert k._sedang_jalan(k._tanpa_bising(KELUARAN_NYATA)) is True
+    kuota = ("Warning: Looks like you're using an outdated `kaggle` version\n"
+             'has status "KernelWorkerStatus.ERROR" GPU quota exceeded')
+    assert k._galat_kuota(k._tanpa_bising(kuota)) is True

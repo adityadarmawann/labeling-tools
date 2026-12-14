@@ -515,12 +515,32 @@
     if ($('tr-jalankan')) $('tr-jalankan').disabled = (siap === false);
     if ($('tr-tambah')) $('tr-tambah').disabled = (siap === false);
     galat(siap === false ? (alasan || 'backend ini belum siap') : '');
+  /* Teks sisa kuota GPU satu akun Kaggle.
+   *
+   * `sumber` menyebut ASAL angkanya: "kaggle" berarti dibaca langsung dari
+   * `kaggle quota`, "perkiraan" berarti tebakan ledger HIGOLAB karena Kaggle
+   * tidak bisa ditanya saat itu. Dulu semua angka ditulis "sisa ~Xj" dengan
+   * tilde, padahal semuanya memang tebakan: ledger menjumlahkan lama tiap leg
+   * lalu menguranginya dari 28 jam.
+   *
+   * Selisihnya besar. Terukur 14 Desember 2026: untuk adityadarmawannn ledger
+   * bilang 20,03 jam terpakai sedangkan Kaggle bilang 11,51; untuk
+   * babangboboboy ledger bilang 3,86 jam padahal kernelnya cuma hidup 36
+   * detik. Angka nyata ditulis tanpa tilde, perkiraan tetap dengan tilde dan
+   * diberi keterangan, supaya keduanya tidak tertukar saat orang memutuskan
+   * akun mana yang dipakai. */
+  function sisaKuota(a) {
+    if (a.habis) return 'kuota habis';
+    const n = String(Math.round((a.sisa_jam || 0) * 10) / 10).replace('.', ',');
+    return a.sumber === 'kaggle' ? `sisa ${n}j` : `sisa ~${n}j (perkiraan)`;
+  }
+
     const ket = $('tr-backend-ket');
     if (ket) {
       // kaggle_akun = [{user, pakai_jam, sisa_jam, kuota_jam, habis}] — tunjukkan
       // sisa jatah minggu ini tiap akun, supaya terlihat mana yang masih bisa.
       const akun = (BAHAN.kaggle_akun || []).map((a) =>
-        a.habis ? `${a.user} (kuota habis)` : `${a.user} (sisa ~${a.sisa_jam}j)`
+        `${a.user} (${sisaKuota(a)})`
       ).join(' · ') || '-';
       ket.textContent = b === 'kaggle'
         ? `akun: ${akun} · di luar PC ini, boleh berbarengan dengan training `
@@ -554,7 +574,7 @@
       daftar.innerHTML = akun.map((a) => `
         <div class="tr-akun-baris">
           <span class="tr-akun-nama">${esc(a.user)}${a.utama ? ' <b>(utama)</b>' : ''}</span>
-          <span class="tr-akun-stat">${a.habis ? 'kuota habis' : 'sisa ~' + a.sisa_jam + 'j'}</span>
+          <span class="tr-akun-stat">${sisaKuota(a)}</span>
           <span class="spacer"></span>
           ${a.utama ? '' : `<button class="chip" type="button" data-utama="${esc(a.user)}">Jadikan utama</button>`}
           <button class="chip tr-akun-hapus" type="button" data-hapus="${esc(a.user)}">Hapus</button>
@@ -835,6 +855,30 @@
     const pj = Math.max(0, Math.min(100,
       dalamEpoch ? t.persen_epoch : (t.persen || 0)));
     const epNo = t.epoch_berjalan != null ? t.epoch_berjalan : t.epoch;
+    /* Kaggle: kernel yang MENGANTRE belum melatih apa pun.
+     *
+     * Angka epoch di sini `epochs_done + 1`, maksudnya "sedang menuju epoch
+     * ini". Untuk training lokal itu benar, sebab prosesnya memang sudah
+     * mengiterasi. Untuk Kaggle tidak: kernel bisa duduk berjam-jam di antrean
+     * Kaggle sebelum menyentuh satu gambar pun, dan selama itu kartu menulis
+     * "epoch 1 dari 250 - berjalan".
+     *
+     * Terlihat pada L6 "logo-v1-1", 14 Desember 2026: layar HIGOLAB menulis
+     * epoch 1 berjalan, sementara halaman Kaggle berbunyi "Queued" dan
+     * `epochs_done` masih 0. User membuka Kaggle justru karena curiga.
+     *
+     * Jadi keadaan antre dikatakan apa adanya. Hanya kalau Kaggle MEMANG
+     * bilang queued: status yang tidak terbaca tidak boleh membuat kartu
+     * menebak-nebak ke arah sebaliknya.
+     *
+     * MESINNYA HARUS DISEBUT. HIGOLAB punya tiga tempat training berjalan
+     * (GPU server ini, GPU clvision lewat SSH, GPU Kaggle) dan dua di
+     * antaranya punya antreannya sendiri. "Mengantre" tanpa menyebut di mana
+     * membuat orang mengira trainingnya tertahan di server sendiri, lalu
+     * mencari masalah di tempat yang salah. */
+    const antreKaggle = t.backend === 'kaggle'
+      && /queued/i.test(String((t.kaggle || {}).remote || ''))
+      && !((t.kaggle || {}).epochs_done > 0);
     const m = t.metrik || {};
     const mk = Object.keys(m).slice(0, 2);
     const rf = t.arsitektur === 'rfdetr';   // RF-DETR tak punya last.pt
@@ -857,7 +901,9 @@
         <div class="tr-skor">
           ${ep1
             ? `<b class="tr-skor-jam">${durasi(t.berlalu_epoch)}</b>
-               <i>epoch ${angka(epNo)} dari ${angka(t.epochs)} · berjalan</i>`
+               <i>${antreKaggle
+                     ? `dalam antrean GPU Kaggle, belum melatih`
+                     : `epoch ${angka(epNo)} dari ${angka(t.epochs)} · berjalan`}</i>`
             : `<b>${angka(pj, 0)}<span>%</span></b>
                <i>epoch ${angka(epNo)} dari ${angka(t.epochs)}${dalamEpoch ? ' (epoch ini)' : ''}</i>`}
         </div>
@@ -1011,8 +1057,8 @@
     akun.forEach((a) => {
       const sisa = Math.round((a.sisa_jam || 0) * 10) / 10;
       const cukup = !a.habis && sisa >= 11;        // muat satu leg 11 jam
-      baris.push(opt(a.user, `${a.user} — sisa ${sisa}j`
-        + (cukup ? '' : ' (penuh)'), cukup,
+      baris.push(opt(a.user, `${a.user} — ${sisaKuota(a)}`
+        + (cukup ? '' : ' (tak cukup)'), cukup,
         cukup ? '' : 'kuota tak cukup untuk satu leg 11 jam'));
     });
     baris.push(opt('', 'Otomatis (akun pertama berkuota)', true, ''));

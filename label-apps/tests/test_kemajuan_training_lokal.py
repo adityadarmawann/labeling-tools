@@ -52,7 +52,33 @@ def test_pembersih_tahap_terpisah_dari_pelapor_epoch():
     tak menyeret yang lain, dan tugasnya terbaca dari namanya."""
     i = SRC.index("def _tahap_bersih(")
     assert "try:" in SRC[i:i + 400], "kegagalannya harus ditelan"
-    assert SRC.count('add_callback("on_fit_epoch_end"') == 2
+    # Yang dijaga maksudnya, bukan jumlahnya: tiap urusan dipasang sebagai
+    # callback SENDIRI. Dulu di sini dipatok "tepat 2", lalu penjaga RAM
+    # ditambahkan sebagai callback ketiga dan uji ini memerah padahal
+    # perubahannya justru sesuai maksud aslinya.
+    for nama in ("_lapor_epoch", "_tahap_bersih", "_jaga_ram"):
+        assert f'add_callback("on_fit_epoch_end", {nama})' in SRC, nama
+    assert SRC.count('add_callback("on_fit_epoch_end"') >= 3
+
+
+def test_penjaga_ram_berhenti_rapi_bukan_dibunuh():
+    """Pemakaian memori training merayap naik berjam-jam sementara orang masih
+    memakai HIGOLAB. Pada 14 Desember 2026 kombinasi itu memicu `global_oom`
+    jam 09:32:31: proses ber-RSS 10,6 GB dibunuh kernel dan SELURUH server
+    tidak bisa diakses. Berhenti sendiri menyisakan bobot; dibunuh tidak."""
+    i = SRC.index("def _jaga_ram(")
+    blok = SRC[i:i + 700]
+    assert "ram_kritis" in blok, "tidak memeriksa RAM yang sebenarnya"
+    assert "trainer.stop = True" in blok, "tidak berhenti rapi"
+    assert "except Exception" in blok, "kegagalan penjaga tak boleh menyeret training"
+
+
+def test_worker_dipilih_dari_ram():
+    """8 worker pada 83 ribu gambar berarti sekitar 8 GB hanya untuk label.
+    Itulah setelan yang jalan saat server hang."""
+    assert "workers_muat" in SRC
+    i = SRC.index("workers_muat")
+    assert 'par["workers"]' in SRC[i - 400:i + 400]
 
 
 def test_kaggle_tak_disentuh_dan_tetap_punya_pelaporannya():

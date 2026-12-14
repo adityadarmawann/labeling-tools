@@ -988,6 +988,68 @@ let samSibuk = false;
 
 async function mintaSam(muatan) {
   if (samSibuk) return null;
+  /* Popup saat klik SAM ditolak karena training sedang memakai GPU.
+   *
+   * Ini BUKAN galat, melainkan keadaan yang bisa dimengerti dan ada jalan
+   * keluarnya, jadi ia tidak ditampilkan sebagai pesan merah sekilas.
+   *
+   * Dulu keadaan ini tidak pernah terlihat sama sekali: SAM diam-diam
+   * diturunkan ke CPU, dan yang dirasakan orang cuma klik yang tiba-tiba
+   * memakan 20 sampai 35 detik tanpa tahu sebabnya. Lebih buruk lagi,
+   * inferensi di CPU itu memakan lebih dari 150% CPU di atas beban training,
+   * dan pada 14 Desember 2026 kombinasi itu menghabiskan RAM mesin sampai
+   * seluruh server tidak bisa diakses. Maka sekarang SAM tidak pernah
+   * diturunkan ke CPU: kalau VRAM memang tidak cukup, permintaannya ditolak
+   * dan orangnya diberi tahu apa adanya. */
+  function popupGpuPenuh(alasan) {
+    document.querySelector('.lb-gpu-tirai')?.remove();
+    const tirai = document.createElement('div');
+    tirai.className = 'lb-gpu-tirai';
+    tirai.innerHTML = `
+      <div class="lb-gpu-kartu" role="alertdialog" aria-modal="true"
+           aria-labelledby="lb-gpu-judul">
+        <div class="lb-gpu-atas">
+          <div class="lb-gpu-ikon" aria-hidden="true">!</div>
+          <div>
+            <h3 class="lb-gpu-judul" id="lb-gpu-judul">GPU sedang dipakai training</h3>
+            <p class="lb-gpu-sub">Pelabelan dengan SAM ditunda sebentar</p>
+          </div>
+        </div>
+        <div class="lb-gpu-isi">
+          <p>Ada training berjalan di GPU server ini, dan sisa memorinya
+             sedang tidak cukup untuk SAM. Training didahulukan supaya tidak
+             gagal di tengah jalan.</p>
+          <p><b>SAM sengaja tidak dipindahkan ke CPU.</b> Di CPU satu klik
+             bisa memakan 20 sampai 35 detik, dan bebannya justru membuat
+             seluruh server melambat.</p>
+          <p>Yang bisa dilakukan:</p>
+          <ul class="lb-gpu-daftar">
+            <li>Tunggu sampai trainingnya selesai, lalu klik lagi.</li>
+            <li>Atau hentikan training itu dari halaman Training kalau memang
+                bisa ditunda.</li>
+            <li>Melabeli dengan kotak atau poligon manual tetap bisa
+                dilakukan sekarang.</li>
+          </ul>
+          <div class="lb-gpu-teknis"></div>
+        </div>
+        <div class="lb-gpu-bawah">
+          <button type="button" class="lb-gpu-ok">Mengerti</button>
+        </div>
+      </div>`;
+    // Alasan teknis disisipkan sebagai TEKS, bukan HTML: isinya datang dari
+    // server dan tidak boleh bisa menyuntik markup.
+    tirai.querySelector('.lb-gpu-teknis').textContent =
+      alasan || 'VRAM tidak cukup untuk SAM saat ini.';
+    const tutup = () => tirai.remove();
+    tirai.querySelector('.lb-gpu-ok').addEventListener('click', tutup);
+    tirai.addEventListener('click', (e) => { if (e.target === tirai) tutup(); });
+    document.addEventListener('keydown', function esc(e) {
+      if (e.key === 'Escape') { tutup(); document.removeEventListener('keydown', esc); }
+    });
+    document.body.appendChild(tirai);
+    tirai.querySelector('.lb-gpu-ok').focus();
+  }
+
   samSibuk = true;
   el('busy').setAttribute('data-on', '');
   const t0 = performance.now();
@@ -1004,6 +1066,7 @@ async function mintaSam(muatan) {
     });
     const j = await r.json();
     if (r.status === 401) { toast('Sesi habis, masuk lagi'); location.href = '/login'; return null; }
+    if (!j.ok && j.gpu_penuh) { popupGpuPenuh(j.error); return null; }
     if (!j.ok) { pesan('SAM: ' + (j.error || j.detail || 'gagal')); return null; }
     pesan(`Selesai · ${j.points.length} titik · ${Math.round(performance.now() - t0)} ms`
           + (j.dari_cache ? '' : ' (encoder jalan)') + '. Periksa hasilnya, lalu Finish Object (F)');
@@ -1857,6 +1920,7 @@ const KUNCI_LIPAT = 'labelapp_panel_lipat';
           path: D.path, teks, model: pilih.value,
           ambang: parseFloat(el('teks-ambang').value) || 0.1 }),
       });
+      if (!j.ok && j.gpu_penuh) { info.textContent = ''; popupGpuPenuh(j.error); return; }
       if (!j.ok) { info.textContent = ''; toast(j.error); return; }
       if (!j.bentuk.length) { info.textContent = ''; toast('Tidak ada yang cocok'); return; }
 

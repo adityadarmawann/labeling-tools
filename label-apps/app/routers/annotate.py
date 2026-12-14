@@ -25,7 +25,7 @@ from ..config import Settings, get_settings
 from ..deps import current_session, current_session_api, is_local, bodi_json
 from ..services import (annotations, autolabel, konteks_kisi, scanner, tag,
                         tugas)
-from ..services.autolabel import TidakAdaObjek
+from ..services.autolabel import GpuPenuh, TidakAdaObjek
 from ..session import Session
 from ..log import catat
 from ..templating import templates
@@ -608,6 +608,11 @@ async def api_sam(request: Request, sess: Session = Depends(current_session_api)
                                          model, eps)
         else:
             return {"ok": False, "error": "tidak ada prompt"}
+    except GpuPenuh as e:
+        # Ditandai tersendiri supaya layar bisa menjelaskannya sebagai
+        # keadaan yang bisa dimengerti ("training sedang memakai GPU"),
+        # bukan sebagai galat teknis yang membingungkan.
+        return {"ok": False, "gpu_penuh": True, "error": str(e)}
     except TidakAdaObjek as e:
         return {"ok": False, "error": str(e)}
     except Exception as e:
@@ -679,6 +684,8 @@ async def api_deteksi(request: Request, sess: Session = Depends(current_session_
                                           model, ambang, maks, eps)
     except TidakAdaObjek as e:
         return {"ok": False, "error": str(e)}
+    except GpuPenuh as e:
+        return {"ok": False, "gpu_penuh": True, "error": str(e)}
     except Exception as e:                       # unduhan gagal, model rusak, dst.
         return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:160]}"}
 

@@ -1420,16 +1420,26 @@ def jalankan(ds, nomor: int, sambung: bool = False) -> dict:
         modul = "app.services.latih_jalan"
     lokal_gpu = modul not in ("app.services.latih_kaggle",
                               "app.services.latih_server")
-    if lokal_gpu:
-        # Bebaskan VRAM yang ditahan sesi SAM di proses app SEBELUM training mulai
-        # -- di GPU 8 GB, sesi sam2:small (~4 GB) yang residen bisa membuat
-        # training OOM. Sesi SAM dimuat ulang (ke CPU) pada klik berikutnya.
-        try:
-            from . import autolabel
-            autolabel.bebaskan_gpu()
-        except Exception:                      # noqa: BLE001
-            log.warning("gagal membebaskan VRAM SAM sebelum training",
-                        exc_info=True)
+    # SESI SAM TIDAK LAGI DIBEBASKAN SEBELUM TRAINING.
+    #
+    # Dulu VRAM sesi SAM dibebaskan sebelum training mulai, supaya training
+    # tidak OOM. Diukur 14 Desember 2026 di RTX 3060 Ti 8 GB dengan sesi
+    # SAM 3 tetap penuh (3.798 MiB): training detect batch 32 memuncak
+    # 3.422 MiB, segment batch 32 memuncak 3.410 MiB. Total ~4,6 dari 8,2
+    # GB, sisa ~3,5 GB. Jadi pembebasan itu menyelesaikan masalah yang
+    # tidak ada.
+    #
+    # Lebih buruk: sesudah dibebaskan, klik SAM berikutnya jatuh ke CPU,
+    # dan inferensi SAM di CPU memakan lebih dari 150% CPU serta beberapa
+    # GB RAM di atas beban training. Jam 09:32:31 hari itu kombinasi
+    # training + SAM-di-CPU menghabiskan RAM mesin (`global_oom`),
+    # membunuh proses ber-RSS 10,6 GB, dan membuat SELURUH server tidak
+    # bisa diakses. Yang dimaksud melindungi justru yang merusak.
+    #
+    # Penanda di bawah tetap dipasang, tetapi artinya berubah: ia bukan
+    # lagi perintah "SAM menyingkir", melainkan keterangan "ada training
+    # yang perlu disisakan VRAM-nya" yang dipakai gpu_sinyal.sam_boleh_gpu
+    # untuk memutuskan dari sisa VRAM yang SEBENARNYA.
 
     perintah = [sys.executable, "-m", modul,
                 str(Path(ds).resolve()), str(nomor)]
@@ -1452,10 +1462,14 @@ def jalankan(ds, nomor: int, sambung: bool = False) -> dict:
                              # ulang. Itu seluruh alasan memakai subproses.
                              start_new_session=True)
     if lokal_gpu:
-        # Tandai sejak SPAWN (pakai pid anak) supaya tak ada celah: antara app
-        # membebaskan VRAM dan subproses sempat memasang penandanya sendiri, klik
-        # SAM bisa menyelinap naik GPU lagi. Subproses menegaskan ulang penanda
-        # ini saat memegang flock, dan melepasnya di finally.
+        # Ditandai sejak SPAWN (pakai pid anak), bukan menunggu subprosesnya
+        # memasang sendiri: di sela itu `sam_boleh_gpu` tidak akan tahu ada
+        # training yang perlu disisakan VRAM-nya. Subproses menegaskan ulang
+        # penanda ini saat memegang flock, dan melepasnya di finally.
+        #
+        # Artinya penanda ini KETERANGAN, bukan perintah. Ia tidak lagi
+        # menyuruh SAM menyingkir ke CPU; ia memberi tahu bahwa ada yang perlu
+        # disisakan, dan keputusannya diambil dari sisa VRAM yang sebenarnya.
         from . import gpu_sinyal
         gpu_sinyal.tandai_latih(p.pid)
     log.info("training L%s dimulai di %s (pid %s)", nomor, Path(ds).name, p.pid)

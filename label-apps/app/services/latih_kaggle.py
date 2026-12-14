@@ -49,8 +49,22 @@ BATAS_JAM = float(os.environ.get("LABELAPP_KAGGLE_BATAS_JAM", "11") or 11)
 # Anggaran kuota GPU per akun per 7 hari (jam). Akun dilewati kalau pemakaian
 # 7-harinya + satu leg akan menembus ini. Konservatif terhadap batas resmi ~30.
 KUOTA_MINGGU_JAM = float(os.environ.get("LABELAPP_KAGGLE_KUOTA_JAM", "28") or 28)
-# GPU yang diminta. T4 x2 sama seperti kernel paragon yang sudah terbukti.
-AKSELERATOR = os.environ.get("LABELAPP_KAGGLE_GPU", "nvidiaTeslaT4") or "nvidiaTeslaT4"
+# GPU yang diminta, ditulis ke medan `machine_shape` di kernel-metadata.json.
+#
+# "NvidiaTeslaT4" adalah T4 x2: Kaggle hanya menyediakan satu opsi T4, dan opsi
+# itu memberi dua kartu. Nilainya bukan tebakan -- ia dibaca balik dari server
+# lewat `kernels pull -m` pada kernel yang sedang berjalan, dan server menjawab
+# persis string ini. Huruf N-nya besar; konstanta lama menulis "nvidiaTeslaT4"
+# dengan n kecil.
+#
+# Dulu konstanta ini MATI: didefinisikan tapi tidak pernah dipakai, dan
+# metadata hanya mengirim `enable_gpu: True` sehingga jenis akselerator
+# diserahkan ke bawaan Kaggle. Kebetulan bawaannya sama dengan yang
+# diinginkan, jadi tidak ada yang rusak. Tetapi menggantungkan pilihan
+# perangkat pada bawaan pihak lain berarti ia bisa berubah sepihak tanpa satu
+# baris pun di sini ikut berubah, dan tidak ada cara menyetelnya kalau nanti
+# perlu perangkat lain.
+AKSELERATOR = os.environ.get("LABELAPP_KAGGLE_GPU", "NvidiaTeslaT4") or "NvidiaTeslaT4"
 # Kernel Kaggle sesekali ERROR karena sebab sesaat (blip infra, init DDP di
 # T4x2) lalu sukses saat diulang dengan konfigurasi yang SAMA — terbukti saat
 # uji. Maka satu leg yang gagal TANPA kemajuan dan BUKAN karena kuota dicoba
@@ -191,7 +205,30 @@ def _kg(args: list[str], token: str, timeout: int = 1800,
                            capture_output=True, text=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired as e:
         return 124, f"timeout: {e}"
-    return p.returncode, (p.stdout or "") + (p.stderr or "")
+    return p.returncode, _tanpa_bising((p.stdout or "") + (p.stderr or ""))
+
+
+# Baris yang SELALU dicetak kaggle CLI dan tidak pernah berhubungan dengan
+# perintah yang dijalankan. Dibuang di satu tempat, yaitu tepat di mulut CLI,
+# supaya ia tidak ikut mengalir ke pesan galat maupun ke medan "Status remote"
+# di layar.
+#
+# Kenapa ini bukan sekadar kerapian: keluaran `kernels status` dimulai dengan
+# peringatan ini, lalu `lapor(out.strip()[:200])` menaruh potongan itu apa
+# adanya ke rekaman. Akibatnya layar menampilkan "Looks like you're using an
+# outdated kaggle version" di tempat yang seharusnya berbunyi RUNNING atau
+# ERROR. Pada kegagalan logo-v1 (12 Des 2026) pesan galatnya pun jadi
+# peringatan versi itu, sedangkan sebab sungguhannya tidak kelihatan sama
+# sekali -- dan itu memakan waktu user sehari penuh.
+_BISING_CLI = ("outdated `kaggle` version", "please consider upgrading")
+
+
+def _tanpa_bising(teks: str) -> str:
+    if not teks:
+        return teks
+    sisa = [b for b in teks.splitlines()
+            if not any(x in b for x in _BISING_CLI)]
+    return "\n".join(sisa).strip()
 
 
 def _tidur(detik: float) -> None:
@@ -232,6 +269,74 @@ def _tulis_ledger(basis, data: dict) -> None:
     tmp = p.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(data, indent=1))
     os.replace(tmp, p)
+
+
+# ============================================================
+# KUOTA NYATA DARI KAGGLE
+# ============================================================
+#
+# Ledger di bawah ini tebakan HIGOLAB sendiri: ia menjumlahkan lama tiap leg
+# yang pernah dijalankannya. Itu TIDAK sama dengan yang dihitung Kaggle, dan
+# selisihnya besar. Terukur 14 Desember 2026:
+#
+#   akun               Kaggle   ledger HIGOLAB   kelebihan
+#   adityadarmawannn   11,51j   20,03j           +8,52j
+#   babangboboboy       0,01j    3,86j           +3,85j
+#
+# babangboboboy cuma terpakai 36 DETIK (kernelnya mati di detik 14,65), tapi
+# ledger menagihnya 3,86 jam, lalu `_pilih_akun` memensiunkan akun itu. Jadi
+# tebakan yang meleset bukan sekadar angka salah di layar: ia membuang akun
+# yang sebenarnya masih penuh jatahnya.
+#
+# `kaggle quota` memberi angka sebenarnya, jadi itulah yang dipakai. Ledger
+# tetap ada sebagai cadangan kalau panggilannya gagal, sebab kehilangan akses
+# ke angka kuota tidak boleh membuat training berhenti sama sekali.
+_CACHE_KUOTA: dict[str, tuple[float, dict]] = {}
+UMUR_CACHE_KUOTA = float(os.environ.get("LABELAPP_KAGGLE_KUOTA_CACHE", "120") or 120)
+
+
+def _jam(nilai) -> float | None:
+    """'11.51h' -> 11.51. None kalau tidak terbaca."""
+    try:
+        return float(str(nilai).strip().rstrip("hH"))
+    except (TypeError, ValueError):
+        return None
+
+
+def kuota_gpu(akun: dict, paksa: bool = False) -> dict | None:
+    """Kuota GPU SEBENARNYA dari Kaggle untuk satu akun, atau None.
+
+    {"pakai": jam, "sisa": jam, "total": jam, "segar": unix}. None berarti
+    tidak bisa ditanyakan sekarang (jaringan, token, versi CLI tanpa perintah
+    `quota`) -- pemanggil harus jatuh ke tebakan ledger, BUKAN menganggap
+    kuotanya nol.
+    """
+    user = str(akun.get("user") or "")
+    if not user:
+        return None
+    simpan = _CACHE_KUOTA.get(user)
+    if simpan and not paksa and time.time() - simpan[0] < UMUR_CACHE_KUOTA:
+        return simpan[1]
+    rc, out = _kg(["quota", "--format", "json"], akun.get("token") or "",
+                  timeout=60)
+    if rc != 0:
+        return None
+    try:
+        baris = json.loads(out)
+        gpu = next(b for b in baris
+                   if str(b.get("resource", "")).upper() == "GPU")
+    except (ValueError, StopIteration, TypeError):
+        return None
+    pakai, sisa, total = (_jam(gpu.get("used")), _jam(gpu.get("remaining")),
+                          _jam(gpu.get("total")))
+    if sisa is None and None not in (total, pakai):
+        sisa = max(0.0, total - pakai)
+    if sisa is None:
+        return None
+    hasil = {"pakai": pakai, "sisa": sisa, "total": total,
+             "segar": time.time(), "refresh": gpu.get("refreshAt") or ""}
+    _CACHE_KUOTA[user] = (time.time(), hasil)
+    return hasil
 
 
 def _pakai_7hari(ledger: dict, user: str) -> float:
@@ -282,15 +387,57 @@ def reset_habis(basis) -> None:
 
 
 def _pilih_akun(basis, pool: list[dict]) -> dict | None:
-    """Akun pertama yang (a) tidak ditandai habis dan (b) pemakaian 7-harinya
-    masih menyisakan ruang untuk satu leg. None kalau semua mentok."""
+    """Akun pertama yang (a) tidak ditandai habis dan (b) masih menyisakan
+    ruang untuk satu leg. None kalau semua mentok.
+
+    Yang menentukan SISA NYATA dari Kaggle. Tebakan ledger hanya dipakai kalau
+    kuotanya tidak bisa ditanyakan, sebab kehilangan akses ke angka itu tidak
+    boleh membuat training berhenti sama sekali. Lihat `kuota_gpu`: tebakan
+    ledger pernah memensiunkan akun yang sebenarnya baru terpakai 36 detik.
+    """
     led = _baca_ledger(basis)
     for a in pool:
         if _akun_habis(basis, a["user"]):
             continue
+        q = kuota_gpu(a)
+        if q is not None:
+            if q["sisa"] >= BATAS_JAM:
+                return a
+            continue                      # angka nyata bilang tidak muat
         if _pakai_7hari(led, a["user"]) + BATAS_JAM <= KUOTA_MINGGU_JAM:
             return a
     return None
+
+
+def _baris_kuota(a: dict, led: dict, basis) -> dict:
+    """Satu baris status kuota untuk UI, dengan ASAL ANGKANYA disebutkan.
+
+    `sumber` "kaggle" berarti angka sebenarnya; "perkiraan" berarti tebakan
+    ledger HIGOLAB karena Kaggle tidak bisa ditanya saat itu. Dua angka yang
+    tampil mirip tapi artinya berbeda jauh harus bisa dibedakan di layar,
+    kalau tidak orang mengambil keputusan dari angka yang salah.
+    """
+    q = kuota_gpu(a)
+    if q is not None:
+        return {
+            "user": a["user"],
+            "pakai_jam": round(q["pakai"] if q["pakai"] is not None else 0.0, 2),
+            "kuota_jam": round(q["total"] or 0.0, 2) or KUOTA_MINGGU_JAM,
+            "sisa_jam": round(q["sisa"], 2),
+            "habis": _akun_habis(basis, a["user"]),
+            "sumber": "kaggle",
+            "kuota_segar": q.get("refresh") or "",
+        }
+    pakai = round(_pakai_7hari(led, a["user"]), 1)
+    return {
+        "user": a["user"],
+        "pakai_jam": pakai,
+        "kuota_jam": KUOTA_MINGGU_JAM,
+        "sisa_jam": round(max(0.0, KUOTA_MINGGU_JAM - pakai), 1),
+        "habis": _akun_habis(basis, a["user"]),
+        "sumber": "perkiraan",
+        "kuota_segar": "",
+    }
 
 
 def ringkas_akun(settings) -> list[dict]:
@@ -299,17 +446,7 @@ def ringkas_akun(settings) -> list[dict]:
     masih punya jatah minggu ini — inti dari rotasi multi-akun."""
     basis = basis_ledger(settings)
     led = _baca_ledger(basis)
-    out = []
-    for a in akun_pool(settings):
-        pakai = round(_pakai_7hari(led, a["user"]), 1)
-        out.append({
-            "user": a["user"],
-            "pakai_jam": pakai,
-            "kuota_jam": KUOTA_MINGGU_JAM,
-            "sisa_jam": round(max(0.0, KUOTA_MINGGU_JAM - pakai), 1),
-            "habis": _akun_habis(basis, a["user"]),
-        })
-    return out
+    return [_baris_kuota(a, led, basis) for a in akun_pool(settings)]
 
 
 # ============================================================
@@ -408,13 +545,9 @@ def ringkas_akun_user(settings, u: str) -> list[dict]:
     spec = {s["user"]: s for s in _spec_list_user(basis, u)}
     out = []
     for i, a in enumerate(akun_pool_user(settings, u)):
-        pakai = round(_pakai_7hari(led, a["user"]), 1)
+        baris = _baris_kuota(a, led, basis)
         out.append({
-            "user": a["user"],
-            "pakai_jam": pakai,
-            "kuota_jam": KUOTA_MINGGU_JAM,
-            "sisa_jam": round(max(0.0, KUOTA_MINGGU_JAM - pakai), 1),
-            "habis": _akun_habis(basis, a["user"]),
+            **baris,
             "utama": i == 0,
             # TOKEN TIDAK PERNAH keluar ke klien — cukup username. Dulu sempat
             # ada prefix ter-mask; itu pun bocoran, jadi dibuang total.
@@ -515,6 +648,7 @@ def verif_akun(kaggle_user: str, token: str, *, batas_detik: float = 360.0) -> t
     meta = {"id": kid, "title": slug[:50], "code_file": "main.py",
             "language": "python", "kernel_type": "script", "is_private": True,
             "enable_gpu": True, "enable_tpu": False, "enable_internet": True,
+            "machine_shape": AKSELERATOR,
             "keywords": [], "dataset_sources": [], "kernel_sources": [],
             "competition_sources": [], "model_sources": []}
     with tempfile.TemporaryDirectory() as tmp:
@@ -659,6 +793,8 @@ def _meta_kernel(user: str, slug: str, code_file: str,
         "id": f"{user}/{slug}", "title": slug[:50], "code_file": code_file,
         "language": "python", "kernel_type": "script", "is_private": True,
         "enable_gpu": True, "enable_tpu": False, "enable_internet": True,
+        # Diminta EKSPLISIT, tidak diserahkan ke bawaan Kaggle.
+        "machine_shape": AKSELERATOR,
         "keywords": [], "dataset_sources": list(dataset_sources),
         "kernel_sources": [], "competition_sources": [], "model_sources": [],
     }
@@ -866,16 +1002,44 @@ print("DEVICE", DEV, "BATAS_JAM", __BATAS_JAM__, "RESUME", RESUME, flush=True)
 # menyala. Tanpa ini, penyiapan yang lama membuat penghentian rapi datang
 # terlambat dan bobot akhir hilang karena keburu dibunuh.
 t0 = T_MULAI
+
+# JANGAN MULAI EPOCH YANG TIDAK AKAN MUAT
+# ---------------------------------------
+# Kaggle membatasi satu sesi 12 jam dan membunuh kernel di situ. HIGOLAB
+# mendorong kernel dengan --timeout 11,5 jam dan menyuruh training berhenti
+# rapi di 11 jam, supaya ada setengah jam untuk validasi akhir, menyimpan
+# bobot, dan membiarkan Kaggle meng-commit keluarannya.
+#
+# Pemeriksaan lama hanya membandingkan waktu BERJALAN dengan 11 jam, di akhir
+# tiap epoch. Jadi epoch yang berakhir di jam ke-10:55 lolos, lalu epoch baru
+# dimulai; kalau satu epoch makan 40 menit ia berakhir di jam ke-11:35,
+# melewati batas keras, dan kernel dibunuh SEBELUM sempat menyimpan. Bobot
+# leg itu hilang.
+#
+# Maka syaratnya bukan "belum lewat 11 jam", melainkan "masih cukup untuk SATU
+# EPOCH LAGI", memakai lama epoch yang BARU SAJA terukur. Tidak ada margin
+# karangan: sisa waktu antara 11 jam dan batas keras itulah cadangan untuk
+# menyimpan.
+_ep_mulai = [time.time()]
+
+def _awal_epoch(trainer):
+    _ep_mulai[0] = time.time()
+
 def _tiap_epoch(trainer):
     # Terbitkan progres DULU (results.csv + bobot terbaru sudah ditulis
     # Ultralytics untuk epoch ini) supaya epoch yang baru selesai langsung bisa
     # dilihat/diunduh dari HIGOLAB, lalu periksa batas waktu.
     _terbitkan()
-    if time.time() - t0 >= BATAS_DETIK:
-        print("BATAS_WAKTU tercapai -> berhenti rapi", flush=True)
+    kini = time.time()
+    lama_epoch = max(0.0, kini - _ep_mulai[0])
+    sisa = BATAS_DETIK - (kini - t0)
+    if sisa <= 0 or sisa < lama_epoch:
+        print("BATAS_WAKTU berhenti rapi: sisa %.1f mnt, satu epoch %.1f mnt"
+              % (sisa / 60.0, lama_epoch / 60.0), flush=True)
         trainer.stop = True
 
 model = YOLO(mula)
+model.add_callback("on_train_epoch_start", _awal_epoch)
 model.add_callback("on_fit_epoch_end", _tiap_epoch)
 model.train(data=DATA_YAML, task=TUGAS, project="/kaggle/working", name=RUN,
             exist_ok=True, device=DEV, **PAR)
@@ -946,13 +1110,25 @@ BATAS_DETIK = float(__BATAS_JAM__) * 3600.0
 import pytorch_lightning as pl
 from pytorch_lightning.callbacks import Callback
 class _StopJam(Callback):
+    # Lihat catatan panjang di templat YOLO: syaratnya bukan "belum lewat 11
+    # jam", melainkan "masih cukup untuk SATU EPOCH LAGI", memakai lama epoch
+    # yang baru saja terukur. Epoch yang dimulai padahal tidak muat membuat
+    # kernel dibunuh Kaggle sebelum sempat menyimpan bobot.
     def on_fit_start(self, trainer, pl_module):
         # Sejak KERNEL menyala, bukan sejak fit mulai: menyiapkan dataset sudah
         # memakan jatah, dan Kaggle membunuh kernel terhitung dari awal.
         self._t0 = T_MULAI
+        self._ep = time.time()
+    def on_train_epoch_start(self, trainer, pl_module):
+        self._ep = time.time()
     def on_train_epoch_end(self, trainer, pl_module):
-        if time.time() - getattr(self, "_t0", time.time()) > BATAS_DETIK:
-            print("STOP_WAKTU epoch", trainer.current_epoch, flush=True)
+        kini = time.time()
+        lama_epoch = max(0.0, kini - getattr(self, "_ep", kini))
+        sisa = BATAS_DETIK - (kini - getattr(self, "_t0", kini))
+        if sisa <= 0 or sisa < lama_epoch:
+            print("STOP_WAKTU epoch %s: sisa %.1f mnt, satu epoch %.1f mnt"
+                  % (trainer.current_epoch, sisa / 60.0, lama_epoch / 60.0),
+                  flush=True)
             trainer.should_stop = True
 _orig_init = pl.Trainer.__init__
 def _init(self, *a, **k):
