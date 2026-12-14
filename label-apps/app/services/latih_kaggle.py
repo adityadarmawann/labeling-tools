@@ -57,6 +57,12 @@ AKSELERATOR = os.environ.get("LABELAPP_KAGGLE_GPU", "nvidiaTeslaT4") or "nvidiaT
 # ulang beberapa kali dulu sebelum dinyatakan gagal. (Kegagalan kuota tidak
 # ikut dihitung di sini — itu memicu rotasi akun, bukan coba-ulang.)
 MAKS_COBA_LEG = max(1, int(os.environ.get("LABELAPP_KAGGLE_COBA", "3") or 3))
+# Batas "gagal cepat". Leg yang BERJALAN lebih lama dari ini lalu tetap nol
+# epoch tidak dianggap kegagalan sesaat, jadi tidak diulang: ulangan hanya
+# membakar jam GPU untuk hasil yang sama. Dihitung dari waktu RUNNING, bukan
+# waktu mengantre.
+MAKS_SIA_SIA_DETIK = int(
+    os.environ.get("LABELAPP_KAGGLE_MAKS_SIA_SIA", "1800") or 1800)
 # Batas KERAS durasi run kernel (detik), dipasang di `kernels push --timeout`.
 # Jaring pengaman: kalau kernel MACET sebelum/di luar training (mis. pip install
 # menggantung, dataset tak terbaca), Kaggle memaksa berhenti — jadi tak ada
@@ -663,12 +669,91 @@ def _meta_kernel(user: str, slug: str, code_file: str,
 # bentrok. Guard augmentasi pose MENYALIN latih_jalan.py: flip vertikal mati,
 # flip horizontal hanya kalau flip_idx bukan identitas, mosaic dijepit <=0.5.
 # Stop wall-clock lewat callback: training berhenti rapi sebelum batas Kaggle.
+_SNIPPET_SIAPKAN = '''# --- SALIN DATASET KE DISK LOKAL SEBELUM MELATIH ---------------------------
+# /kaggle/input itu filesystem jaringan read-only, dan biayanya LATENSI per
+# berkas, bukan lebar pita. Ultralytics memindai tiap gambar+label satu per satu
+# dengan kolam utas sebesar jumlah CPU (di Kaggle cuma 4), jadi pada dataset
+# berisi ratusan ribu berkas kecil pemindaiannya merangkak.
+#
+# Terukur pada coca-cola L2 "logo-v1": 183.338 gambar latih dipindai dengan laju
+# 5,3 berkas/detik, baru 69% sesudah 6 jam 57 menit, dan epoch pertama tidak
+# pernah tercapai. Tiga percubaan menghabiskan 11 jam 31 menit kuota GPU untuk
+# NOL bobot, dengan GPU menganggur sepanjang waktu itu.
+#
+# Karena hambatannya latensi, menaikkan jumlah utas menolong jauh lebih banyak
+# daripada mengurangi pekerjaan per berkas. Maka dataset disalin dulu ke disk
+# lokal dengan kolam utas besar, lalu Ultralytics memindai dari disk lokal.
+#
+# ABORT-NYA TIDAK MEMAKAI BATAS WAKTU KARANGAN
+# --------------------------------------------
+# Penyiapan yang lama belum tentu salah: dataset besar memang perlu waktu. Yang
+# dibandingkan proyeksi penyalinan dengan SISA JATAH kernel ini sendiri. Selama
+# masih menyisakan ruang untuk melatih, ia diteruskan berapa pun lamanya. Yang
+# dihentikan hanya yang secara aritmetika tidak mungkin sempat, dan dihentikan
+# AWAL -- sesudah mencicipi beberapa ribu berkas, bukan sesudah berjam-jam.
+def _salin_ke_lokal(src, sisa_detik, utas=64, cicip=2000):
+    import concurrent.futures as _cf
+    if not src.startswith("/kaggle/input"):
+        return src                       # sudah di disk lokal (mis. hasil unzip)
+    tujuan = "/kaggle/working/ds-lokal"
+    pasang = []
+    for akar, _d, nama in os.walk(src):
+        rel = os.path.relpath(akar, src)
+        os.makedirs(os.path.join(tujuan, rel), exist_ok=True)
+        for n in nama:
+            pasang.append((os.path.join(akar, n), os.path.join(tujuan, rel, n)))
+    n_tot = len(pasang)
+    if not n_tot:
+        return src
+    bebas = shutil.disk_usage("/kaggle/working").free
+    print("SIAPKAN_LOKAL", n_tot, "berkas, ruang bebas",
+          round(bebas / 1024 ** 3, 1), "GB", flush=True)
+    t_salin = time.time()
+
+    def _satu(ab):
+        shutil.copyfile(ab[0], ab[1])
+
+    with _cf.ThreadPoolExecutor(max_workers=utas) as ex:
+        tugas = [ex.submit(_satu, ab) for ab in pasang]
+        diperiksa = False
+        for i, f in enumerate(_cf.as_completed(tugas), 1):
+            f.result()                   # lempar kalau ada yang gagal
+            if not diperiksa and i >= min(cicip, n_tot):
+                diperiksa = True
+                laju = i / max(time.time() - t_salin, 1e-6)
+                proyeksi = n_tot / max(laju, 1e-6)
+                print("SIAPKAN_LAJU", round(laju, 1), "berkas/dtk, proyeksi",
+                      round(proyeksi / 3600, 2), "jam, sisa jatah",
+                      round(sisa_detik / 3600, 2), "jam", flush=True)
+                if proyeksi > sisa_detik:
+                    for t in tugas:
+                        t.cancel()
+                    raise RuntimeError(
+                        "menyiapkan dataset butuh sekitar %.1f jam pada laju %.1f "
+                        "berkas/detik, sedangkan sisa jatah kernel ini cuma %.1f "
+                        "jam. Dihentikan sekarang supaya jam GPU tidak terbakar "
+                        "tanpa menghasilkan satu epoch pun. Perkecil jumlah gambar "
+                        "versi ini, atau latih di backend lain."
+                        % (proyeksi / 3600, laju, sisa_detik / 3600))
+            if i % 20000 == 0:
+                print("SIAPKAN", i, "/", n_tot, flush=True)
+    print("SIAPKAN_SELESAI", n_tot, "berkas dalam",
+          round(time.time() - t_salin, 1), "dtk", flush=True)
+    return tujuan'''
+
+
 _SKRIP_TEMPLAT = '''
 import os, sys, glob, subprocess, zipfile, json, time, shutil
 print("== pasang ultralytics ==", flush=True)
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "ultralytics"], check=True)
 import torch
 print("CUDA_TERSEDIA", torch.cuda.is_available(), "N_GPU", torch.cuda.device_count(), flush=True)
+
+# Waktu mulai KERNEL, bukan waktu mulai training. Kaggle membunuh kernel pada
+# batas kerasnya terhitung sejak kernel menyala, jadi segala yang terjadi
+# sebelum epoch pertama (menyiapkan dataset, memindai label) memakan jatah yang
+# sama.
+T_MULAI = time.time()
 
 PAR   = json.loads(r"""__PAR_JSON__""")
 TUGAS = "__TUGAS__"
@@ -739,6 +824,11 @@ assert ys, "data.yaml tak ketemu di /kaggle/input"
 SRC = os.path.dirname(sorted(ys, key=len)[0])
 print("DATASET_DI", SRC, flush=True)
 
+__SIAPKAN__
+
+SRC = _salin_ke_lokal(SRC, BATAS_DETIK - (time.time() - T_MULAI))
+print("DATASET_DIPAKAI", SRC, flush=True)
+
 import yaml
 y = yaml.safe_load(open(os.path.join(SRC, "data.yaml")))
 y["path"] = SRC
@@ -771,7 +861,11 @@ from ultralytics import YOLO
 DEV = "0,1" if torch.cuda.device_count() >= 2 else 0
 print("DEVICE", DEV, "BATAS_JAM", __BATAS_JAM__, "RESUME", RESUME, flush=True)
 
-t0 = time.time()
+# Diukur sejak KERNEL menyala, bukan sejak training mulai: menyiapkan dataset
+# memakan jatah yang sama, dan Kaggle membunuh kernel terhitung sejak ia
+# menyala. Tanpa ini, penyiapan yang lama membuat penghentian rapi datang
+# terlambat dan bobot akhir hilang karena keburu dibunuh.
+t0 = T_MULAI
 def _tiap_epoch(trainer):
     # Terbitkan progres DULU (results.csv + bobot terbaru sudah ditulis
     # Ultralytics untuk epoch ini) supaya epoch yang baru selesai langsung bisa
@@ -806,6 +900,7 @@ def skrip_latih(tugas: str, bobot: str, par: dict, *, run: str,
     prog_id (user/slug dataset progres) mengaktifkan penerbitan epoch-live +
     unduh bobot. Kosong = fitur mati, skrip identik perilaku lamanya."""
     return (_SKRIP_TEMPLAT
+            .replace("__SIAPKAN__", _SNIPPET_SIAPKAN)
             .replace("__PAR_JSON__", json.dumps(par))
             .replace("__TUGAS__", str(tugas))
             .replace("__BOBOT__", str(bobot))
@@ -835,6 +930,10 @@ print("== pasang rfdetr ==", flush=True)
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "rfdetr[train]"], check=True)
 import torch
 print("CUDA_TERSEDIA", torch.cuda.is_available(), "N_GPU", torch.cuda.device_count(), flush=True)
+
+# Waktu mulai KERNEL. Lihat catatan di templat YOLO: Kaggle membunuh kernel
+# terhitung sejak ia menyala, jadi menyiapkan dataset memakan jatah yang sama.
+T_MULAI = time.time()
 PAR = json.loads(r"""__PAR_JSON__""")
 MODEL = "__MODEL__"
 RUN = "__RUN__"
@@ -848,7 +947,9 @@ import pytorch_lightning as pl
 from pytorch_lightning.callbacks import Callback
 class _StopJam(Callback):
     def on_fit_start(self, trainer, pl_module):
-        self._t0 = time.time()
+        # Sejak KERNEL menyala, bukan sejak fit mulai: menyiapkan dataset sudah
+        # memakan jatah, dan Kaggle membunuh kernel terhitung dari awal.
+        self._t0 = T_MULAI
     def on_train_epoch_end(self, trainer, pl_module):
         if time.time() - getattr(self, "_t0", time.time()) > BATAS_DETIK:
             print("STOP_WAKTU epoch", trainer.current_epoch, flush=True)
@@ -865,6 +966,11 @@ cand = glob.glob("/kaggle/input/**/train/_annotations.coco.json", recursive=True
 assert cand, "dataset COCO (train/_annotations.coco.json) tak ketemu di input"
 DS = os.path.dirname(os.path.dirname(sorted(cand, key=len)[0]))
 print("DATASET_DI", DS, flush=True)
+
+__SIAPKAN__
+
+DS = _salin_ke_lokal(DS, BATAS_DETIK - (time.time() - T_MULAI))
+print("DATASET_DIPAKAI", DS, flush=True)
 import rfdetr
 KELAS = {"nano": "RFDETRNano", "small": "RFDETRSmall", "medium": "RFDETRMedium", "large": "RFDETRLarge"}
 Model = getattr(rfdetr, KELAS.get(MODEL, "RFDETRNano"))
@@ -942,6 +1048,7 @@ def skrip_rfdetr(model: str, par: dict, *, run: str, resume: bool = False,
     Lightning, strategy "ddp" + guard __main__), grad_accum dibagi jumlah GPU
     agar batch efektif tetap 16. Default False (1-GPU terbukti)."""
     return (_SKRIP_RFDETR
+            .replace("__SIAPKAN__", _SNIPPET_SIAPKAN)
             .replace("__PAR_JSON__", json.dumps(par))
             .replace("__MODEL__", str(model))
             .replace("__RUN__", str(run))
@@ -1278,18 +1385,39 @@ def _push_kernel(akun: dict, slug: str, skrip: str,
 _KATA_KUOTA = ("quota", "exceeded", "limit", "no gpu", "gpu is not available")
 
 
-def _poll_kernel(akun: dict, kid: str, lapor) -> tuple[str, str]:
+def _sedang_jalan(status: str) -> bool:
+    """Kernel benar-benar memakai mesin, bukan sedang mengantre."""
+    return "running" in (status or "").lower()
+
+
+def _poll_kernel(akun: dict, kid: str, lapor, ukur: dict | None = None
+                 ) -> tuple[str, str]:
     """Poll status sampai selesai. `lapor(status)` dipanggil tiap perubahan.
     Kembalikan (hasil, teks_status_terakhir) di mana hasil ∈ {complete, error,
-    timeout}."""
+    timeout}.
+
+    `ukur` (kalau diberikan) diisi `detik_jalan`: berapa lama kernel berada di
+    keadaan RUNNING. Itu yang mendekati jam GPU yang ditagih Kaggle; waktu
+    mengantre TIDAK ditagih. Lihat `_catat_pakai`.
+    """
     token = akun["token"]
     t0 = time.time()
     batas = BATAS_JAM * 3600 + 3600         # beri kelonggaran di atas batas leg
     terakhir = ""
+    jalan = 0.0
+    t_akhir = t0
     while time.time() - t0 < batas:
         _tidur(20)
         rc, out = _kg(["kernels", "status", kid], token, timeout=120)
         low = out.lower()
+        kini = time.time()
+        # Selang ini dihitung memakai mesin kalau pada AKHIR selang statusnya
+        # running. Perkiraan, tapi kesalahannya paling besar satu selang poll.
+        if _sedang_jalan(low):
+            jalan += kini - t_akhir
+        t_akhir = kini
+        if ukur is not None:
+            ukur["detik_jalan"] = jalan
         if low != terakhir:
             terakhir = low
             lapor(out.strip()[:200])
@@ -1301,7 +1429,8 @@ def _poll_kernel(akun: dict, kid: str, lapor) -> tuple[str, str]:
 
 
 def _poll_progres(akun: dict, kid: str, prog_id: str, dl: Path, run: str,
-                  base_ep: int, target: int, lapor) -> tuple[str, str, int]:
+                  base_ep: int, target: int, lapor,
+                  ukur: dict | None = None) -> tuple[str, str, int]:
     """Seperti _poll_kernel, tapi tiap ~60 dtk juga menarik dataset progres:
     epoch dilaporkan LIVE (base_ep + epoch leg ini) dan bobot terbaru di-cache ke
     .latih. Kembalikan (hasil, teks, live_ep) — live_ep = epoch leg ini yang
@@ -1313,14 +1442,21 @@ def _poll_progres(akun: dict, kid: str, prog_id: str, dl: Path, run: str,
     terakhir = ""
     t_prog = 0.0
     live_ep = 0
+    jalan = 0.0
+    t_akhir = t0
     while time.time() - t0 < batas:
         _tidur(20)
         rc, out = _kg(["kernels", "status", kid], token, timeout=120)
         low = out.lower()
+        now = time.time()
+        if _sedang_jalan(low):                        # antre tidak ditagih
+            jalan += now - t_akhir
+        t_akhir = now
+        if ukur is not None:
+            ukur["detik_jalan"] = jalan
         if low != terakhir:
             terakhir = low
             lapor(remote=out.strip()[:200])
-        now = time.time()
         if now - t_prog >= 60.0:                      # tarik progres tiap ~1 mnt
             t_prog = now
             ep = _serap_progres(akun, prog_id, dl, run)
@@ -1602,8 +1738,11 @@ def _rfdetr_kaggle(ds: Path, nomor: int, isi: dict, settings, basis, pool) -> in
                   pesan=f"RF-DETR {model} leg {leg+1} di Kaggle ({akun['user']})")
 
             t0 = time.time()
-            hasil, teks = _poll_kernel(akun, kid, lambda s: lapor(remote=s))
-            _catat_pakai(basis, akun["user"], (time.time() - t0) / 3600.0)
+            ukur: dict = {}
+            hasil, teks = _poll_kernel(akun, kid, lambda s: lapor(remote=s),
+                                       ukur)
+            _catat_pakai(basis, akun["user"],
+                         float(ukur.get("detik_jalan") or 0.0) / 3600.0)
 
             # Tarik hasil leg; _serap_rfdetr -> epoch GLOBAL + simpan last.ckpt
             # ke dl/rfdetr/ untuk leg berikutnya, best.pt ke weights/.
@@ -1775,13 +1914,17 @@ def main() -> int:
                       pesan=f"leg {leg+1} berjalan di Kaggle (akun {akun['user']})")
 
                 t0 = time.time()
+                ukur: dict = {}
                 live_ep = 0
                 if prog_id:
                     hasil, teks, live_ep = _poll_progres(
-                        akun, kid, prog_id, dl, run, epochs_done, target, lapor)
+                        akun, kid, prog_id, dl, run, epochs_done, target,
+                        lapor, ukur)
                 else:
-                    hasil, teks = _poll_kernel(akun, kid, lambda s: lapor(remote=s))
-                _catat_pakai(basis, akun["user"], (time.time() - t0) / 3600.0)
+                    hasil, teks = _poll_kernel(
+                        akun, kid, lambda s: lapor(remote=s), ukur)
+                detik_jalan = float(ukur.get("detik_jalan") or 0.0)
+                _catat_pakai(basis, akun["user"], detik_jalan / 3600.0)
 
                 # Tarik hasil leg ini. ep_leg = epoch yang DISELESAIKAN leg ini
                 # (penomoran leg sendiri), ditambahkan ke kumulatif. best.pt/
@@ -1819,6 +1962,28 @@ def main() -> int:
                 lapor(pesan=f"akun {akun['user']} kehabisan kuota. "
                             "Rotasi ke akun berikutnya")
                 continue
+            # COBA-ULANG CUMA UNTUK KEGAGALAN YANG MASUK AKAL SESAAT
+            # -------------------------------------------------------
+            # Kernel Kaggle sesekali gagal karena blip infra, dan itu gagal
+            # CEPAT: beberapa menit, lalu sukses saat diulang. Kegagalan yang
+            # datang sesudah kernel BERJALAN berjam-jam tanpa menghasilkan satu
+            # epoch pun bukan hal sesaat, melainkan tanda ada yang salah di
+            # susunan pekerjaannya sendiri. Mengulangnya cuma membakar jam GPU
+            # lagi untuk hasil yang sama.
+            #
+            # Terukur pada coca-cola L2 "logo-v1": tiap percubaan menghabiskan
+            # berjam-jam memindai 183.338 label dari /kaggle/input (5,3
+            # berkas/detik, 69% sesudah 6 jam 57 menit), tidak pernah mencapai
+            # epoch pertama, lalu diulang. Tiga percubaan menghabiskan 11 jam
+            # 31 menit kuota GPU dan menghasilkan NOL bobot.
+            if detik_jalan > MAKS_SIA_SIA_DETIK:
+                sebab = sebab_dari_log(dl)
+                raise RuntimeError(
+                    f"leg {leg+1} berjalan {detik_jalan / 3600:.1f} jam di "
+                    f"Kaggle tanpa menyelesaikan satu epoch pun, jadi TIDAK "
+                    f"diulang: mengulangnya hanya membakar jam GPU lagi untuk "
+                    f"hasil yang sama. "
+                    + (sebab or teks[-200:]))
             # Selain kuota: anggap sesaat, coba ulang leg yang SAMA beberapa kali.
             percubaan += 1
             if percubaan >= MAKS_COBA_LEG:
