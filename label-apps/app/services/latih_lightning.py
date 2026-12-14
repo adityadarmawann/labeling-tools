@@ -1,14 +1,24 @@
 """
 Backend training KEEMPAT: Lightning AI (GPU awan, SDK Python).
 
-KENAPA ADA
-----------
+KENAPA ADA, DAN APA YANG BUKAN
+------------------------------
 HIGOLAB sudah punya tiga tempat melatih: GPU server ini, GPU mesin lain lewat
-SSH, dan Kaggle. Kaggle tier gratisnya paling murah hati (30 jam/minggu, sesi
-12 jam) tetapi kuotanya habis, dan saat habis tidak ada ke mana-mana. Lightning
-AI memberi hibah awal sekitar 80 jam GPU sekali saja plus kredit bulanan, jadi
-ia cadangan yang masuk akal: bukan pengganti Kaggle, melainkan tempat lari
-ketika Kaggle mentok.
+SSH, dan Kaggle. Kaggle tier gratisnya paling murah hati yang ada (30
+jam/minggu, sesi 12 jam) tetapi kuotanya habis, dan saat habis tidak ada ke
+mana-mana.
+
+BACA INI SEBELUM MENGANGGAPNYA CADANGAN GRATIS. Lightning AI BUKAN pengganti
+gratis Kaggle. Dibaca dari halaman harga resminya (lightning.ai/pricing, 14
+Desember 2026): paket Free seharga $0 memberi SATU Studio CPU yang harus
+di-restart tiap 4 jam, dan akses GPU-nya bayar sesuai pemakaian, ditagih per
+detik. Tidak ada jam GPU gratis di paket itu. Pro $50/bulan (240 kredit per
+tahun), Teams $140/bulan.
+
+Angka "80 jam GPU gratis" yang beredar di artikel pihak ketiga tidak ada di
+halaman resminya; yang mendekati itu program akademik yang butuh verifikasi
+kampus. Jadi backend ini berguna kalau memang berlangganan atau punya kredit,
+BUKAN sebagai tempat lari saat kuota Kaggle habis.
 
 PELAJARAN DARI KAGGLE YANG DIBAWA KE SINI SEJAK AWAL
 ----------------------------------------------------
