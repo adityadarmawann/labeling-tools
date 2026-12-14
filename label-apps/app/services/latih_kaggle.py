@@ -191,7 +191,30 @@ def _kg(args: list[str], token: str, timeout: int = 1800,
                            capture_output=True, text=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired as e:
         return 124, f"timeout: {e}"
-    return p.returncode, (p.stdout or "") + (p.stderr or "")
+    return p.returncode, _tanpa_bising((p.stdout or "") + (p.stderr or ""))
+
+
+# Baris yang SELALU dicetak kaggle CLI dan tidak pernah berhubungan dengan
+# perintah yang dijalankan. Dibuang di satu tempat, yaitu tepat di mulut CLI,
+# supaya ia tidak ikut mengalir ke pesan galat maupun ke medan "Status remote"
+# di layar.
+#
+# Kenapa ini bukan sekadar kerapian: keluaran `kernels status` dimulai dengan
+# peringatan ini, lalu `lapor(out.strip()[:200])` menaruh potongan itu apa
+# adanya ke rekaman. Akibatnya layar menampilkan "Looks like you're using an
+# outdated kaggle version" di tempat yang seharusnya berbunyi RUNNING atau
+# ERROR. Pada kegagalan logo-v1 (12 Des 2026) pesan galatnya pun jadi
+# peringatan versi itu, sedangkan sebab sungguhannya tidak kelihatan sama
+# sekali -- dan itu memakan waktu user sehari penuh.
+_BISING_CLI = ("outdated `kaggle` version", "please consider upgrading")
+
+
+def _tanpa_bising(teks: str) -> str:
+    if not teks:
+        return teks
+    sisa = [b for b in teks.splitlines()
+            if not any(x in b for x in _BISING_CLI)]
+    return "\n".join(sisa).strip()
 
 
 def _tidur(detik: float) -> None:
