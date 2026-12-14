@@ -684,6 +684,8 @@ async def api_deteksi(request: Request, sess: Session = Depends(current_session_
                                           model, ambang, maks, eps)
     except TidakAdaObjek as e:
         return {"ok": False, "error": str(e)}
+    except GpuPenuh as e:
+        return {"ok": False, "gpu_penuh": True, "error": str(e)}
     except Exception as e:                       # unduhan gagal, model rusak, dst.
         return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:160]}"}
 
