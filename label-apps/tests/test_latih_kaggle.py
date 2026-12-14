@@ -349,16 +349,24 @@ def siapkan_main(tmp_path, monkeypatch):
 def test_push_kernel_pasang_timeout(monkeypatch):
     """Jaring pengaman: push kernel membawa --timeout (batas keras run) supaya
     kernel yang macet tak membakar kuota tanpa progres."""
-    rekam = {}
+    panggil = []
 
     def fake_kg(args, token, timeout=0, inp=None, masuk=None):
-        rekam["args"] = list(args)
+        panggil.append(list(args))
+        # Verifikasi sesudah push menarik metadata kernel; sajikan yang sehat
+        # supaya uji ini menguji --timeout, bukan verifikasinya.
+        if args[:2] == ["kernels", "pull"]:
+            d = Path(args[args.index("-p") + 1])
+            (d / "kernel-metadata.json").write_text(
+                json.dumps({"dataset_sources": ["u/ds"]}))
         return 0, "ok"
 
     monkeypatch.setattr(k, "_kg", fake_kg)
     kid, url = k._push_kernel({"user": "u", "token": "t"}, "slugku", "print()", ["u/ds"])
     assert kid == "u/slugku" and url.endswith("u/slugku")
-    args = rekam["args"]
+    dorong = [a for a in panggil if a[:2] == ["kernels", "push"]]
+    assert len(dorong) == 1, f"push sekali, bukan {len(dorong)}: {panggil}"
+    args = dorong[0]
     assert "--timeout" in args
     val = int(args[args.index("--timeout") + 1])
     assert val >= k.BATAS_JAM * 3600, "timeout harus >= batas leg"

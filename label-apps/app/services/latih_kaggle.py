@@ -64,6 +64,15 @@ MAKS_COBA_LEG = max(1, int(os.environ.get("LABELAPP_KAGGLE_COBA", "3") or 3))
 # untuk pip install + scan dataset + validasi/simpan setelah stop wall-clock;
 # Kaggle sendiri tak akan melewati batas globalnya (~12 jam).
 TIMEOUT_KERNEL = int(BATAS_JAM * 3600 + 1800)
+# Kaggle memproses dataset yang baru diunggah secara ASINKRON: `datasets create`
+# balik begitu byte-nya terkirim, sesudah itu Kaggle masih membongkar dan
+# mengindeks isinya, dan selama itu dataset BELUM bisa dilampirkan ke kernel.
+# Lamanya sebanding ukuran: versi coca-cola v3 berukuran 7,7 GB. Jadi anggaran
+# tunggunya ikut ukuran paket, bukan angka tetap.
+TUNGGU_SIAP_DASAR = int(os.environ.get("LABELAPP_KAGGLE_TUNGGU_DASAR", "600") or 600)
+# Per GB paket. 7,7 GB -> 600 + 7,7*900 = sekitar 2 jam.
+TUNGGU_SIAP_PER_GB = int(os.environ.get("LABELAPP_KAGGLE_TUNGGU_PER_GB", "900") or 900)
+TUNGGU_SIAP_MAKS = int(os.environ.get("LABELAPP_KAGGLE_TUNGGU_MAKS", "14400") or 14400)
 
 
 def _sekarang() -> str:
@@ -1039,19 +1048,80 @@ def _serap_rfdetr(out_dir: Path, dir_latih: Path) -> int:
 # OPERASI JARINGAN (tipis di atas _kg)
 # ============================================================
 
+def _anggaran_siap(versi_dir: Path) -> int:
+    """Berapa lama boleh menunggu Kaggle selesai memproses paket sebesar ini."""
+    try:
+        byte = sum(f.stat().st_size for f in versi_dir.rglob("*") if f.is_file())
+    except OSError:
+        byte = 0
+    gb = byte / 1024 ** 3
+    return int(min(TUNGGU_SIAP_MAKS, TUNGGU_SIAP_DASAR + gb * TUNGGU_SIAP_PER_GB))
+
+
+def _siap_dataset(akun: dict, dsid: str, batas: int, lapor=None) -> bool:
+    """True hanya kalau Kaggle MENYATAKAN dataset ini 'ready'.
+
+    `datasets status` mengembalikan rc 0 untuk dataset yang ADA tapi masih
+    diproses, jadi rc saja bukan jawaban: yang menentukan teks statusnya.
+    """
+    token = akun["token"]
+    jeda = 20.0
+    # Dua batas sekaligus, dan yang mana pun habis duluan menghentikan: jam
+    # dinding supaya penantiannya sepanjang yang dijanjikan, dan cacah poll
+    # supaya ia tetap berhingga kalau `_tidur` tidak benar-benar menidurkan
+    # (di uji) atau jam sistem melompat. Cacahnya dilonggarkan sedikit supaya
+    # bukan dia yang biasanya mengikat.
+    maks_poll = max(2, int(batas / jeda) + 5)
+    t0 = time.time()
+    for _ in range(maks_poll):
+        rc, out = _kg(["datasets", "status", dsid], token, timeout=120)
+        low = (out or "").lower()
+        if rc == 0 and "ready" in low:
+            return True
+        if rc == 0 and "error" in low:
+            return False                     # tak akan berubah, jangan ditunggu
+        sisa = batas - (time.time() - t0)
+        if sisa <= 0:
+            return False
+        if lapor:
+            lapor(pesan=f"menunggu Kaggle memproses dataset "
+                        f"({int(time.time() - t0) // 60} dari "
+                        f"{int(batas) // 60} menit)…")
+        _tidur(min(jeda, max(5.0, sisa)))
+    return False
+
+
 def _unggah_dataset(basis, versi_dir: Path, akun: dict, slug: str,
-                    judul: str) -> str:
-    """Pastikan versi ada sebagai dataset milik akun ini; kembalikan 'user/slug'.
-    Reuse: versi itu beku, jadi kalau dataset sudah ada di akun ini ia dipakai
-    ulang tanpa unggah lagi (ditandai di ledger global per akun)."""
+                    judul: str, lapor=None) -> str:
+    """Pastikan versi ada sebagai dataset milik akun ini DAN sudah 'ready';
+    kembalikan 'user/slug'. Reuse: versi itu beku, jadi kalau dataset sudah ada
+    di akun ini ia dipakai ulang tanpa unggah lagi (ditandai di ledger global
+    per akun).
+
+    SIAP ITU SYARAT, BUKAN HARAPAN
+    ------------------------------
+    Kaggle memproses unggahan secara asinkron, dan dataset yang belum selesai
+    diproses TIDAK bisa dilampirkan ke kernel. Yang terjadi bukan penolakan
+    push: Kaggle menerima kernelnya lalu MENGOSONGKAN daftar sumber datanya,
+    jadi kernel menyala tanpa dataset apa pun dan gagal di tempat lain.
+
+    Terukur pada coca-cola L2 "logo-v1" (12 Desember 2026): kernel
+    `higolab-coca-cola-l2-leg0` jalan dengan `dataset_sources: ['']` dan mati
+    di `AssertionError: data.yaml tak ketemu di /kaggle/input`, sedangkan
+    kernel yang berhasil menyimpan slug aslinya
+    (`['darmaditya/higolab-frisian-flag-v6']`). Datasetnya 7,7 GB, dan
+    penantian lama di sini cuma 40 x 6 detik = 4 menit lalu JATUH TEMBUS tanpa
+    mengeluh. Lebih buruk lagi, ledger tetap ditulis sesudah penantian yang
+    gagal itu, jadi dua percubaan ulang berikutnya mengambil jalur reuse,
+    tidak memeriksa apa pun, dan mendorong kernel yang sama rusaknya.
+    """
     user, token = akun["user"], akun["token"]
     dsid = f"{user}/{slug}"
+    batas = _anggaran_siap(versi_dir)
     led = _baca_ledger(basis)
     sudah = (led.get("dataset") or {}).get(f"{user}:{slug}")
-    if sudah:
-        rc, _ = _kg(["datasets", "status", dsid], token, timeout=120)
-        if rc == 0:
-            return dsid                      # sudah ada & milik kita -> reuse
+    if sudah and _siap_dataset(akun, dsid, batas, lapor):
+        return dsid                          # sudah ada, milik kita, DAN siap
     with tempfile.TemporaryDirectory() as tmp:
         paket = Path(tmp) / "ds"
         shutil.copytree(versi_dir, paket)
@@ -1066,12 +1136,15 @@ def _unggah_dataset(basis, versi_dir: Path, akun: dict, slug: str,
                           token, timeout=3600)
         if rc != 0:
             raise RuntimeError(f"unggah dataset gagal: {out[-300:]}")
-    # tunggu diproses sampai 'ready'
-    for _ in range(40):
-        _tidur(6)
-        rc, out = _kg(["datasets", "status", dsid], token, timeout=120)
-        if "ready" in out.lower():
-            break
+    if not _siap_dataset(akun, dsid, batas, lapor):
+        # Ledger SENGAJA tidak ditulis: dataset yang tak pernah dinyatakan siap
+        # bukan dataset yang boleh dipakai ulang tanpa diperiksa lagi.
+        raise RuntimeError(
+            f"Kaggle belum selesai memproses dataset {dsid} sesudah "
+            f"{batas // 60} menit, jadi ia belum bisa dilampirkan ke kernel. "
+            f"Training tidak dijalankan supaya kuota GPU tidak terbakar "
+            f"percuma. Coba lagi nanti, atau naikkan "
+            f"LABELAPP_KAGGLE_TUNGGU_MAKS.")
     led = _baca_ledger(basis)
     led.setdefault("dataset", {})[f"{user}:{slug}"] = dsid
     _tulis_ledger(basis, led)
@@ -1141,6 +1214,46 @@ def _unggah_checkpoint_rfdetr(ds, dir_latih: Path, akun: dict, slug: str) -> str
     return dsid
 
 
+def _pastikan_sumber_terpasang(akun: dict, kid: str, diminta: list[str]) -> None:
+    """Pastikan kernel yang BARU didorong benar-benar membawa dataset latihnya.
+
+    Push yang sukses bukan jaminan. Kaggle menerima kernel yang menyebut
+    dataset yang belum bisa dilampirkan, lalu menyimpannya dengan daftar sumber
+    KOSONG, dan kernelnya menyala tanpa data. Yang dilihat orang cuma galat di
+    tempat lain: "data.yaml tak ketemu di /kaggle/input".
+
+    Pemeriksaan ini sengaja tidak menuduh kalau ia tidak bisa memastikan:
+    tarikan metadata yang gagal atau tanpa medan `dataset_sources` dianggap
+    "tak terperiksa" dan dibiarkan lewat. Yang digagalkan hanya daftar yang
+    JELAS ada tapi tidak memuat dataset yang diminta, sebab di situ kernelnya
+    pasti gagal dan membakar antrean GPU tanpa guna.
+    """
+    inti = [d for d in (diminta or []) if d]
+    if not inti:
+        return
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            rc, _ = _kg(["kernels", "pull", kid, "-p", tmp, "-m"],
+                        akun["token"], timeout=300)
+            f = Path(tmp) / "kernel-metadata.json"
+            if rc != 0 or not f.exists():
+                return                       # tak terperiksa, bukan tertuduh
+            meta = json.loads(f.read_text(encoding="utf-8"))
+    except Exception:                        # noqa: BLE001
+        return                               # tak terperiksa, bukan tertuduh
+    if "dataset_sources" not in meta:
+        return
+    punya = {str(x).strip() for x in (meta.get("dataset_sources") or []) if str(x).strip()}
+    kurang = [d for d in inti if d not in punya]
+    if kurang:
+        raise RuntimeError(
+            f"Kaggle menerima kernel {kid} tetapi TIDAK melampirkan dataset "
+            f"{', '.join(kurang)} (sumber yang tercatat: "
+            f"{sorted(punya) or 'kosong'}). Kernel tanpa dataset pasti gagal "
+            f"dengan 'data.yaml tak ketemu', jadi ia tidak dijalankan. "
+            f"Biasanya ini berarti dataset belum selesai diproses Kaggle.")
+
+
 def _push_kernel(akun: dict, slug: str, skrip: str,
                  dataset_sources: list[str]) -> tuple[str, str]:
     """Push satu kernel GPU; kembalikan (kernel_id, url)."""
@@ -1158,6 +1271,7 @@ def _push_kernel(akun: dict, slug: str, skrip: str,
     if rc != 0:
         raise RuntimeError(f"push kernel gagal: {out[-300:]}")
     kid = f"{user}/{slug}"
+    _pastikan_sumber_terpasang(akun, kid, dataset_sources)
     return kid, f"https://www.kaggle.com/code/{kid}"
 
 
@@ -1219,6 +1333,52 @@ def _poll_progres(akun: dict, kid: str, prog_id: str, dl: Path, run: str,
         if "error" in low or "cancel" in low:
             return "error", out, live_ep
     return "timeout", terakhir, live_ep
+
+
+def sebab_dari_log(dl: Path) -> str:
+    """Baris galat SUNGGUHAN dari log kernel Kaggle, kalau ada.
+
+    Kenapa ini perlu. Status yang dikembalikan `kernels status` cuma
+    "KernelWorkerStatus.ERROR", dan teks CLI-nya diawali peringatan yang sama
+    sekali tak ada hubungannya ("Looks like you're using an outdated `kaggle`
+    version"). Pesan gagal lama memotong 200 karakter terakhir dari teks itu,
+    jadi yang sampai ke layar persis dua hal yang tidak menjelaskan apa pun,
+    sementara sebab aslinya duduk di log kernel.
+
+    Terukur pada coca-cola L2 "logo-v1": yang terbaca orang adalah soal versi
+    `kaggle` yang usang, padahal log kernelnya berbunyi "AssertionError:
+    data.yaml tak ketemu di /kaggle/input". Sehari penuh habis untuk pesan
+    yang menunjuk ke arah yang salah.
+
+    Log kernel Kaggle berbentuk senarai JSON {stream_name, time, data}. Yang
+    diambil baris stderr terakhir yang bukan peringatan bawaan Kaggle.
+    """
+    buang = ("nbconvertapp", "syntaxwarning", "deprecationwarning",
+             "userwarning", "futurewarning", "invalid escape sequence",
+             "outdated `kaggle`", "warning:")
+    try:
+        log = max(Path(dl).glob("*.log"), key=lambda f: f.stat().st_mtime)
+        butir = json.loads(log.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, ValueError):
+        return ""
+    baris = []
+    for b in butir if isinstance(butir, list) else []:
+        if not isinstance(b, dict) or b.get("stream_name") != "stderr":
+            continue
+        baku = str(b.get("data") or "")
+        t = baku.strip()
+        # Baris berindentasi itu bingkai traceback dan gema kode sumber, dan
+        # baris sesudah sebuah peringatan adalah gema sumber peringatan itu —
+        # dua-duanya tidak menyebut APA yang salah.
+        if not t or baku[:1].isspace() or any(x in t.lower() for x in buang):
+            continue
+        baris.append(t)
+    # Yang paling menjelaskan: baris pengecualian Python yang terakhir.
+    salah = [t for t in baris
+             if re.match(r"^[A-Za-z_][\w.]*(Error|Exception|Interrupt)\b", t)]
+    if salah:
+        return salah[-1][:300]
+    return " | ".join(baris[-2:])[:300]
 
 
 def _tarik_keluaran(akun: dict, kid: str, tujuan: Path) -> Path:
@@ -1427,7 +1587,8 @@ def _rfdetr_kaggle(ds: Path, nomor: int, isi: dict, settings, basis, pool) -> in
             lapor(akun=akun["user"], leg=leg,
                   pesan=f"unggah dataset COCO ke {akun['user']}…")
 
-            dsid = _unggah_dataset(basis, sumber_coco, akun, ds_slug, judul)
+            dsid = _unggah_dataset(basis, sumber_coco, akun, ds_slug, judul,
+                                   lapor)
             sumber = [dsid]
             if resume:
                 ck_slug = _slug(f"higolab-ckdetr-l{nomor}")
@@ -1581,7 +1742,8 @@ def main() -> int:
             lapor(akun=akun["user"], leg=leg,
                   pesan=f"unggah dataset ke akun {akun['user']}…")
 
-            dsid = _unggah_dataset(basis, versi_dir, akun, ds_slug, judul_ds)
+            dsid = _unggah_dataset(basis, versi_dir, akun, ds_slug, judul_ds,
+                                   lapor)
             sumber = [dsid]
             if resume:
                 ck_slug = _slug(f"higolab-ck-l{nomor}")
@@ -1660,8 +1822,10 @@ def main() -> int:
             # Selain kuota: anggap sesaat, coba ulang leg yang SAMA beberapa kali.
             percubaan += 1
             if percubaan >= MAKS_COBA_LEG:
+                sebab = sebab_dari_log(dl)
                 raise RuntimeError(
-                    f"leg {leg+1} gagal {percubaan}x berturut di Kaggle: {teks[-200:]}")
+                    f"leg {leg+1} gagal {percubaan}x berturut di Kaggle: "
+                    + (sebab or teks[-200:]))
             lapor(pesan=f"leg {leg+1} gagal (mungkin sesaat). Coba ulang "
                         f"{percubaan}/{MAKS_COBA_LEG-1}")
             continue
