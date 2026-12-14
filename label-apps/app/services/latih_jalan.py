@@ -197,8 +197,36 @@ def main() -> int:
             except Exception:                           # noqa: BLE001
                 pass
 
+        # PENJAGA RAM, DIPERIKSA TIAP EPOCH
+        # ---------------------------------
+        # Pemakaian memori training merayap naik berjam-jam, dan orang masih
+        # memakai HIGOLAB selagi ia berjalan. Pada 14 Desember 2026 kombinasi
+        # itu menghabiskan RAM mesin: kernel mencatat `global_oom` jam
+        # 09:32:31, membunuh proses ber-RSS 10,6 GB, dan SELURUH server tidak
+        # bisa diakses -- bukan cuma trainingnya yang mati.
+        #
+        # Perkiraan di awal tidak bisa menangkap ini; satu-satunya cara jujur
+        # adalah melihat RAM yang benar-benar tersisa, berulang. Berhenti
+        # sendiri selagi masih sempat menyimpan bobot jauh lebih baik daripada
+        # dibunuh kernel, yang tidak menyisakan apa pun.
+        def _jaga_ram(trainer):
+            try:
+                from . import gpu_sinyal
+                kritis, kata = gpu_sinyal.ram_kritis()
+            except Exception:                           # noqa: BLE001
+                return
+            if not kritis:
+                return
+            print(f"\n  BERHENTI RAPI: {kata}", flush=True)
+            try:
+                latih.perbarui(ds, nomor, tahap=kata, terdengar=_sekarang())
+            except Exception:                           # noqa: BLE001
+                pass
+            trainer.stop = True
+
         model.add_callback("on_fit_epoch_end", _lapor_epoch)
         model.add_callback("on_fit_epoch_end", _tahap_bersih)
+        model.add_callback("on_fit_epoch_end", _jaga_ram)
         if isi["tugas"] == "pose":
             # Augmentasi aman-pose. flip VERTIKAL tak pernah aman untuk keypoint
             # (tak ada padanan flip_idx vertikal) -> DIPAKSA mati. PRESET_V14
@@ -220,6 +248,27 @@ def main() -> int:
             # 0.5, biarkan — tapi jangan biarkan melebihi 0.5 kalau disetel.
             if par.get("mosaic", 0.0) > 0.5:
                 par["mosaic"] = 0.5
+        # JUMLAH WORKER DIPILIH DARI RAM, BUKAN DIPATOK
+        # ---------------------------------------------
+        # Tiap worker dataloader PyTorch adalah proses sendiri, dan
+        # refcounting Python mewujudkan salinan copy-on-write label induknya.
+        # Label diukur ~11 KB per gambar (detect v5 61.749 gambar -> 0,71 GB;
+        # segment v4 83.490 -> 0,83 GB), jadi 8 worker pada 83 ribu gambar
+        # berarti sekitar 8 GB hanya untuk label. Itulah setelan yang jalan
+        # saat server hang.
+        try:
+            from . import gpu_sinyal
+            _n = sum(1 for _ in (Path(yaml).parent / "train" / "images").iterdir()) \
+                if (Path(yaml).parent / "train" / "images").is_dir() else 0
+            _minta = int(par.get("workers") or 8)
+            _muat = gpu_sinyal.workers_muat(_n, _minta)
+            if _muat < _minta:
+                print(f"  workers {_minta} -> {_muat} (menyesuaikan RAM "
+                      f"tersedia untuk {_n:,} gambar)", flush=True)
+                par["workers"] = _muat
+        except Exception:                               # noqa: BLE001
+            pass                                        # ragu -> biarkan apa adanya
+
         model.train(
             data=str(yaml),
             task=isi["tugas"],

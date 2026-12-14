@@ -245,6 +245,21 @@ class TidakAdaObjek(Exception):
     """SAM tidak menemukan apa pun pada prompt itu, atau prompt tidak sah."""
 
 
+class GpuPenuh(Exception):
+    """VRAM tidak cukup untuk SAM karena training sedang berjalan.
+
+    DILEMPAR, BUKAN DIAM-DIAM TURUN KE CPU. Menurunkan SAM ke CPU dulu
+    dianggap jalan aman, padahal ia justru yang merusak: inferensi SAM di CPU
+    memakan lebih dari 150% CPU dan beberapa GB RAM, di atas beban training
+    yang sedang jalan. Pada 14 Desember 2026 kombinasi itu menghabiskan RAM
+    mesin (`global_oom` jam 09:32:31), membunuh proses ber-RSS 10,6 GB, dan
+    membuat seluruh server tidak bisa diakses -- bukan cuma trainingnya.
+
+    Jadi kalau VRAM memang tidak cukup, permintaannya ditolak dan orangnya
+    diberi tahu. Training didahulukan.
+    """
+
+
 class Sibuk(Exception):
     """Mesin SAM sedang dipakai orang lain, dan pemanggilnya memilih mengalah.
 
@@ -302,11 +317,12 @@ class MobileSam:
         # dipakai, padahal saklarnya jelas-jelas berkata cpu. Saklar yang
         # menentukan; ketersediaan paket cuma syarat tambahan.
         penyedia = ort.get_available_providers()
-        # Selama training memegang GPU, MobileSAM pun diload di CPU supaya tak
-        # ikut merebut VRAM (walau kecil, menjaga satu aturan untuk semua SAM).
+        # Satu aturan untuk semua SAM, dan aturannya kini DIUKUR: selama VRAM
+        # masih cukup untuk training yang berjalan, SAM tetap di GPU. Lihat
+        # catatan panjang di _boleh_gpu_osam.
         pakai_gpu = (olah_gpu.MODE == "gpu"
                      and "CUDAExecutionProvider" in penyedia
-                     and not gpu_sinyal.latih_aktif())
+                     and gpu_sinyal.sam_boleh_gpu()[0])
         pilih = (["CUDAExecutionProvider", "CPUExecutionProvider"]
                  if pakai_gpu else ["CPUExecutionProvider"])
         self.encoder = ort.InferenceSession(str(encoder), opsi, providers=pilih)
@@ -592,13 +608,23 @@ def _boleh_gpu_osam(model) -> bool:
         log.warning("SAM %s ke CPU: tak ada di daftar model yang boleh naik "
                     "GPU (OSAM_GPU_KECIL)", model)
         return False
-    # Training sedang memegang GPU -> SAM ke CPU, apa pun sisa VRAM-nya. Ini lebih
-    # tegas daripada ambang VRAM semata: di awal training (muat data, sebelum
-    # model naik GPU) VRAM sempat terlihat longgar, dan tanpa penjaga ini SAM bisa
-    # menyelinap naik GPU lalu training OOM saat modelnya menyusul.
-    if gpu_sinyal.latih_aktif():
-        log.info("SAM %s ke CPU: ada training yang sedang memegang GPU", model)
-        return False
+    # Training sedang memegang GPU: DIUKUR, bukan diasumsikan.
+    #
+    # Dulu di sini SAM langsung diturunkan ke CPU apa pun sisa VRAM-nya.
+    # Alasannya masuk akal di atas kertas dan salah di kenyataan. Diukur 14
+    # Desember 2026 di RTX 3060 Ti 8 GB dengan sesi SAM 3 tetap penuh di GPU
+    # (3.798 MiB): training detect batch 32 memuncak 3.422 MiB dan segment
+    # batch 32 memuncak 3.410 MiB, jadi total terpakai cuma ~4,6 dari 8,2 GB.
+    # Keduanya muat dengan sisa ~3,5 GB.
+    #
+    # Dan penurunan ke CPU bukan cuma sia-sia, ia yang merusak: inferensi SAM
+    # di CPU memakan lebih dari 150% CPU dan beberapa GB RAM di atas beban
+    # training. Jam 09:32:31 hari itu kernel mencatat `global_oom`, membunuh
+    # proses ber-RSS 10,6 GB, dan seluruh server tidak bisa diakses.
+    boleh, alasan = gpu_sinyal.sam_boleh_gpu()
+    if not boleh:
+        log.warning("SAM %s DITOLAK: %s", model, alasan)
+        raise GpuPenuh(alasan)
     try:
         import torch
         if not torch.cuda.is_available():
@@ -935,7 +961,7 @@ def panaskan(img: Path, model: str = MODEL_DEFAULT) -> bool:
         _segment(img, [[1.0, 1.0]], [1], model, EPSILON_ANYLABELING, tunggu=False)
     except TidakAdaObjek:
         pass                     # tak menemukan objek di titik umpan: wajar
-    except Sibuk:
+    except (Sibuk, GpuPenuh):
         return False
     return _kunci_cache(img, model) in (_panas if osam_api.baru() else _cache)
 
