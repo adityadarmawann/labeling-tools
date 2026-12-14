@@ -168,11 +168,36 @@ def test_paksa_tak_pernah_jatuh_ke_cpu(gpu, monkeypatch):
 
 def test_training_tetap_menang_atas_saklar_paksa(monkeypatch, tmp_path):
     """Merebut VRAM dari training yang sudah berjam-jam lebih mahal daripada
-    klik yang lambat. Saklar paksa TIDAK boleh melewati penjaga ini."""
+    klik yang lambat. Saklar paksa TIDAK boleh melewati penjaga ini.
+
+    Maksudnya tetap, caranya berubah. Dulu penjaga ini mewujudkan diri dengan
+    menurunkan SAM ke CPU. Itu keliru: terukur 14 Desember 2026, SAM 3 dan
+    training muat bersama di GPU 8 GB (total ~4,6 dari 8,2 GB), sedangkan
+    SAM di CPU memakan lebih dari 150% CPU dan ikut menjatuhkan mesin lewat
+    `global_oom`. Sekarang penjaganya menolak permintaan SAM, bukan
+    memindahkannya ke CPU.
+    """
     monkeypatch.setattr(autolabel.olah_gpu, "MODE", "gpu", raising=False)
     monkeypatch.setattr(autolabel, "OSAM_GPU", True, raising=False)
     monkeypatch.setattr(gpu_sinyal, "latih_aktif", lambda: True)
-    assert autolabel._boleh_gpu_osam("sam2:small") is False
+    monkeypatch.setattr(gpu_sinyal, "vram_bebas_mib", lambda: 400)
+    with pytest.raises(autolabel.GpuPenuh):
+        autolabel._boleh_gpu_osam("sam2:small")
+
+
+def test_sam_dan_training_berdampingan_saat_vram_cukup(monkeypatch):
+    """Dan inilah keadaan yang SEHARUSNYA biasa terjadi: keduanya jalan."""
+    import sys
+    kelas = type("T", (), {})
+    t = kelas(); t.cuda = kelas()
+    t.cuda.is_available = staticmethod(lambda: True)
+    t.cuda.mem_get_info = staticmethod(lambda: (4_200_000_000, 8_200_000_000))
+    monkeypatch.setitem(sys.modules, "torch", t)
+    monkeypatch.setattr(autolabel.olah_gpu, "MODE", "gpu", raising=False)
+    monkeypatch.setattr(autolabel, "OSAM_GPU", True, raising=False)
+    monkeypatch.setattr(gpu_sinyal, "latih_aktif", lambda: True)
+    monkeypatch.setattr(gpu_sinyal, "vram_bebas_mib", lambda: 4026)
+    assert autolabel._boleh_gpu_osam("sam2:small") is True
 
 
 def test_prod_menyalakan_saklarnya():

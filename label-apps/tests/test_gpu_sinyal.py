@@ -104,14 +104,51 @@ def test_bebaskan_gpu_melepas_sesi_mobilesam():
     assert autolabel.bebaskan_gpu() is False
 
 
-def test_osam_ke_cpu_saat_training_aktif(monkeypatch):
+def test_sam_tetap_di_gpu_saat_training_aktif_dan_vram_cukup(monkeypatch):
+    """KEBIJAKANNYA BERUBAH, DAN INI UJI YANG DULU MENJAGA YANG LAMA.
+
+    Dulu di sini ditegaskan: training aktif -> SAM ke CPU, apa pun sisa
+    VRAM-nya. Anggapan di baliknya (VRAM 8 GB tak muat untuk keduanya) tidak
+    pernah diukur. Diukur 14 Desember 2026 di RTX 3060 Ti 8 GB dengan sesi
+    SAM 3 tetap penuh (3.798 MiB): training detect batch 32 memuncak 3.422
+    MiB dan segment batch 32 memuncak 3.410 MiB, total ~4,6 dari 8,2 GB.
+    Keduanya muat dengan sisa ~3,5 GB.
+
+    Dan penurunan ke CPU itu sendiri yang merusak: inferensi SAM di CPU
+    memakan lebih dari 150% CPU dan beberapa GB RAM di atas beban training.
+    Jam 09:32:31 hari itu kernel mencatat `global_oom`, membunuh proses
+    ber-RSS 10,6 GB, dan seluruh server tidak bisa diakses.
+    """
     _bersihkan()
-    # Paksa seolah mode GPU supaya yang memutus hanyalah penanda training.
+    # torch ditiru: venv CPU memang tidak memasangnya, dan yang diuji di sini
+    # keputusan berdampingannya, bukan ketersediaan paket.
+    import sys
+    kelas = type("T", (), {})
+    t = kelas(); t.cuda = kelas()
+    t.cuda.is_available = staticmethod(lambda: True)
+    t.cuda.mem_get_info = staticmethod(lambda: (4_200_000_000, 8_200_000_000))
+    monkeypatch.setitem(sys.modules, "torch", t)
     monkeypatch.setattr(autolabel.olah_gpu, "MODE", "gpu", raising=False)
+    monkeypatch.setattr(autolabel.gpu_sinyal, "vram_bebas_mib", lambda: 4026)
     gpu_sinyal.tandai_latih(os.getpid())
     try:
-        # Model kecil yang normalnya boleh GPU -> harus False karena training aktif.
-        assert autolabel._boleh_gpu_osam("sam2:small") is False
+        assert autolabel._boleh_gpu_osam("sam2:small") is True
+    finally:
+        _bersihkan()
+
+
+def test_sam_ditolak_bukan_diturunkan_saat_vram_sesak(monkeypatch):
+    """Maksud lama tetap dijaga: jangan merebut VRAM dari training yang sudah
+    berjalan berjam-jam. Yang berubah cuma CARANYA. Dulu SAM diturunkan ke
+    CPU; sekarang permintaannya DITOLAK, sebab CPU justru menyeret mesinnya."""
+    _bersihkan()
+    monkeypatch.setattr(autolabel.olah_gpu, "MODE", "gpu", raising=False)
+    monkeypatch.setattr(autolabel.gpu_sinyal, "vram_bebas_mib", lambda: 400)
+    gpu_sinyal.tandai_latih(os.getpid())
+    try:
+        with pytest.raises(autolabel.GpuPenuh) as e:
+            autolabel._boleh_gpu_osam("sam2:small")
+        assert "cpu" not in str(e.value).lower(), "jangan pernah menyarankan CPU"
     finally:
         _bersihkan()
 
@@ -227,9 +264,13 @@ def test_saklar_paksa_benar_benar_memaksa(monkeypatch):
     assert autolabel._boleh_gpu_osam("sam3:latest") is True, \
         "VRAM sesak pun, saklar paksa harus tetap GPU"
 
+    # Saklar paksa tidak boleh MEREBUT VRAM dari training. Dulu itu diwujudkan
+    # dengan menurunkan SAM ke CPU; sekarang dengan menolak permintaannya,
+    # sebab CPU justru menyeret mesin yang sedang melatih.
     monkeypatch.setattr(autolabel.gpu_sinyal, "latih_aktif", lambda: True)
-    assert autolabel._boleh_gpu_osam("sam3:latest") is False, \
-        "training yang sedang jalan tetap menang atas saklar paksa"
+    monkeypatch.setattr(autolabel.gpu_sinyal, "vram_bebas_mib", lambda: 400)
+    with pytest.raises(autolabel.GpuPenuh):
+        autolabel._boleh_gpu_osam("sam3:latest")
 
 
 def test_model_lain_dilepas_sebelum_menyerah_ke_cpu(monkeypatch):
@@ -341,13 +382,20 @@ def test_tiap_jalan_ke_cpu_menyebut_alasannya(monkeypatch, caplog):
         monkeypatch.setattr(autolabel.gpu_sinyal, "latih_aktif", lambda: False)
     assert "LABELAPP_OLAH" in sebab(mode_bukan_gpu)
 
-    def training_jalan():
+    # Jalur "training aktif" TIDAK LAGI menuju CPU: ia menolak permintaannya.
+    # Alasannya tetap wajib disebut, cuma lewat pengecualian, bukan log CPU.
+    def training_sesak():
         monkeypatch.setattr(autolabel.olah_gpu, "MODE", "gpu")
         monkeypatch.setattr(autolabel.gpu_sinyal, "latih_aktif", lambda: True)
-    assert "training" in sebab(training_jalan)
+        monkeypatch.setattr(autolabel.gpu_sinyal, "vram_bebas_mib", lambda: 400)
+    training_sesak()
+    with pytest.raises(autolabel.GpuPenuh) as e:
+        autolabel._boleh_gpu_osam("sam2:small")
+    assert "training" in str(e.value).lower()
 
     def cuda_hilang():
         monkeypatch.setattr(autolabel.gpu_sinyal, "latih_aktif", lambda: False)
+        monkeypatch.setattr(autolabel.gpu_sinyal, "vram_bebas_mib", lambda: 8000)
         t.cuda.is_available = staticmethod(lambda: False)
     assert "CUDA tak tersedia" in sebab(cuda_hilang)
 
