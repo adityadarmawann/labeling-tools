@@ -985,16 +985,44 @@ print("DEVICE", DEV, "BATAS_JAM", __BATAS_JAM__, "RESUME", RESUME, flush=True)
 # menyala. Tanpa ini, penyiapan yang lama membuat penghentian rapi datang
 # terlambat dan bobot akhir hilang karena keburu dibunuh.
 t0 = T_MULAI
+
+# JANGAN MULAI EPOCH YANG TIDAK AKAN MUAT
+# ---------------------------------------
+# Kaggle membatasi satu sesi 12 jam dan membunuh kernel di situ. HIGOLAB
+# mendorong kernel dengan --timeout 11,5 jam dan menyuruh training berhenti
+# rapi di 11 jam, supaya ada setengah jam untuk validasi akhir, menyimpan
+# bobot, dan membiarkan Kaggle meng-commit keluarannya.
+#
+# Pemeriksaan lama hanya membandingkan waktu BERJALAN dengan 11 jam, di akhir
+# tiap epoch. Jadi epoch yang berakhir di jam ke-10:55 lolos, lalu epoch baru
+# dimulai; kalau satu epoch makan 40 menit ia berakhir di jam ke-11:35,
+# melewati batas keras, dan kernel dibunuh SEBELUM sempat menyimpan. Bobot
+# leg itu hilang.
+#
+# Maka syaratnya bukan "belum lewat 11 jam", melainkan "masih cukup untuk SATU
+# EPOCH LAGI", memakai lama epoch yang BARU SAJA terukur. Tidak ada margin
+# karangan: sisa waktu antara 11 jam dan batas keras itulah cadangan untuk
+# menyimpan.
+_ep_mulai = [time.time()]
+
+def _awal_epoch(trainer):
+    _ep_mulai[0] = time.time()
+
 def _tiap_epoch(trainer):
     # Terbitkan progres DULU (results.csv + bobot terbaru sudah ditulis
     # Ultralytics untuk epoch ini) supaya epoch yang baru selesai langsung bisa
     # dilihat/diunduh dari HIGOLAB, lalu periksa batas waktu.
     _terbitkan()
-    if time.time() - t0 >= BATAS_DETIK:
-        print("BATAS_WAKTU tercapai -> berhenti rapi", flush=True)
+    kini = time.time()
+    lama_epoch = max(0.0, kini - _ep_mulai[0])
+    sisa = BATAS_DETIK - (kini - t0)
+    if sisa <= 0 or sisa < lama_epoch:
+        print("BATAS_WAKTU berhenti rapi: sisa %.1f mnt, satu epoch %.1f mnt"
+              % (sisa / 60.0, lama_epoch / 60.0), flush=True)
         trainer.stop = True
 
 model = YOLO(mula)
+model.add_callback("on_train_epoch_start", _awal_epoch)
 model.add_callback("on_fit_epoch_end", _tiap_epoch)
 model.train(data=DATA_YAML, task=TUGAS, project="/kaggle/working", name=RUN,
             exist_ok=True, device=DEV, **PAR)
@@ -1065,13 +1093,25 @@ BATAS_DETIK = float(__BATAS_JAM__) * 3600.0
 import pytorch_lightning as pl
 from pytorch_lightning.callbacks import Callback
 class _StopJam(Callback):
+    # Lihat catatan panjang di templat YOLO: syaratnya bukan "belum lewat 11
+    # jam", melainkan "masih cukup untuk SATU EPOCH LAGI", memakai lama epoch
+    # yang baru saja terukur. Epoch yang dimulai padahal tidak muat membuat
+    # kernel dibunuh Kaggle sebelum sempat menyimpan bobot.
     def on_fit_start(self, trainer, pl_module):
         # Sejak KERNEL menyala, bukan sejak fit mulai: menyiapkan dataset sudah
         # memakan jatah, dan Kaggle membunuh kernel terhitung dari awal.
         self._t0 = T_MULAI
+        self._ep = time.time()
+    def on_train_epoch_start(self, trainer, pl_module):
+        self._ep = time.time()
     def on_train_epoch_end(self, trainer, pl_module):
-        if time.time() - getattr(self, "_t0", time.time()) > BATAS_DETIK:
-            print("STOP_WAKTU epoch", trainer.current_epoch, flush=True)
+        kini = time.time()
+        lama_epoch = max(0.0, kini - getattr(self, "_ep", kini))
+        sisa = BATAS_DETIK - (kini - getattr(self, "_t0", kini))
+        if sisa <= 0 or sisa < lama_epoch:
+            print("STOP_WAKTU epoch %s: sisa %.1f mnt, satu epoch %.1f mnt"
+                  % (trainer.current_epoch, sisa / 60.0, lama_epoch / 60.0),
+                  flush=True)
             trainer.should_stop = True
 _orig_init = pl.Trainer.__init__
 def _init(self, *a, **k):
