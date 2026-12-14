@@ -2222,7 +2222,10 @@ const Progres = (() => {
     box.innerHTML = semua.map(u =>
       `<div class="akun-kaggle-baris"><b>${esc(u.pemilik)}</b>: `
       + (u.akun || []).map(a =>
-        `${esc(a.user)}${a.utama ? ' (utama)' : ''} (${a.habis ? 'kuota habis' : 'sisa ~' + a.sisa_jam + 'j'})`
+        `${esc(a.user)}${a.utama ? ' (utama)' : ''} (${a.habis ? 'kuota habis'
+          : (a.sumber === 'kaggle' ? 'sisa ' : 'sisa ~')
+            + String(Math.round((a.sisa_jam || 0) * 10) / 10).replace('.', ',') + 'j'
+            + (a.sumber === 'kaggle' ? '' : ' (perkiraan)')})`
       ).join(', ')
       + '</div>').join('');
   })();

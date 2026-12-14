@@ -515,12 +515,32 @@
     if ($('tr-jalankan')) $('tr-jalankan').disabled = (siap === false);
     if ($('tr-tambah')) $('tr-tambah').disabled = (siap === false);
     galat(siap === false ? (alasan || 'backend ini belum siap') : '');
+  /* Teks sisa kuota GPU satu akun Kaggle.
+   *
+   * `sumber` menyebut ASAL angkanya: "kaggle" berarti dibaca langsung dari
+   * `kaggle quota`, "perkiraan" berarti tebakan ledger HIGOLAB karena Kaggle
+   * tidak bisa ditanya saat itu. Dulu semua angka ditulis "sisa ~Xj" dengan
+   * tilde, padahal semuanya memang tebakan: ledger menjumlahkan lama tiap leg
+   * lalu menguranginya dari 28 jam.
+   *
+   * Selisihnya besar. Terukur 14 Desember 2026: untuk adityadarmawannn ledger
+   * bilang 20,03 jam terpakai sedangkan Kaggle bilang 11,51; untuk
+   * babangboboboy ledger bilang 3,86 jam padahal kernelnya cuma hidup 36
+   * detik. Angka nyata ditulis tanpa tilde, perkiraan tetap dengan tilde dan
+   * diberi keterangan, supaya keduanya tidak tertukar saat orang memutuskan
+   * akun mana yang dipakai. */
+  function sisaKuota(a) {
+    if (a.habis) return 'kuota habis';
+    const n = String(Math.round((a.sisa_jam || 0) * 10) / 10).replace('.', ',');
+    return a.sumber === 'kaggle' ? `sisa ${n}j` : `sisa ~${n}j (perkiraan)`;
+  }
+
     const ket = $('tr-backend-ket');
     if (ket) {
       // kaggle_akun = [{user, pakai_jam, sisa_jam, kuota_jam, habis}] — tunjukkan
       // sisa jatah minggu ini tiap akun, supaya terlihat mana yang masih bisa.
       const akun = (BAHAN.kaggle_akun || []).map((a) =>
-        a.habis ? `${a.user} (kuota habis)` : `${a.user} (sisa ~${a.sisa_jam}j)`
+        `${a.user} (${sisaKuota(a)})`
       ).join(' · ') || '-';
       ket.textContent = b === 'kaggle'
         ? `akun: ${akun} · di luar PC ini, boleh berbarengan dengan training `
@@ -554,7 +574,7 @@
       daftar.innerHTML = akun.map((a) => `
         <div class="tr-akun-baris">
           <span class="tr-akun-nama">${esc(a.user)}${a.utama ? ' <b>(utama)</b>' : ''}</span>
-          <span class="tr-akun-stat">${a.habis ? 'kuota habis' : 'sisa ~' + a.sisa_jam + 'j'}</span>
+          <span class="tr-akun-stat">${sisaKuota(a)}</span>
           <span class="spacer"></span>
           ${a.utama ? '' : `<button class="chip" type="button" data-utama="${esc(a.user)}">Jadikan utama</button>`}
           <button class="chip tr-akun-hapus" type="button" data-hapus="${esc(a.user)}">Hapus</button>
@@ -1037,8 +1057,8 @@
     akun.forEach((a) => {
       const sisa = Math.round((a.sisa_jam || 0) * 10) / 10;
       const cukup = !a.habis && sisa >= 11;        // muat satu leg 11 jam
-      baris.push(opt(a.user, `${a.user} — sisa ${sisa}j`
-        + (cukup ? '' : ' (penuh)'), cukup,
+      baris.push(opt(a.user, `${a.user} — ${sisaKuota(a)}`
+        + (cukup ? '' : ' (tak cukup)'), cukup,
         cukup ? '' : 'kuota tak cukup untuk satu leg 11 jam'));
     });
     baris.push(opt('', 'Otomatis (akun pertama berkuota)', true, ''));

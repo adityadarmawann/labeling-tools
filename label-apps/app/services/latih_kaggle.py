@@ -257,6 +257,74 @@ def _tulis_ledger(basis, data: dict) -> None:
     os.replace(tmp, p)
 
 
+# ============================================================
+# KUOTA NYATA DARI KAGGLE
+# ============================================================
+#
+# Ledger di bawah ini tebakan HIGOLAB sendiri: ia menjumlahkan lama tiap leg
+# yang pernah dijalankannya. Itu TIDAK sama dengan yang dihitung Kaggle, dan
+# selisihnya besar. Terukur 14 Desember 2026:
+#
+#   akun               Kaggle   ledger HIGOLAB   kelebihan
+#   adityadarmawannn   11,51j   20,03j           +8,52j
+#   babangboboboy       0,01j    3,86j           +3,85j
+#
+# babangboboboy cuma terpakai 36 DETIK (kernelnya mati di detik 14,65), tapi
+# ledger menagihnya 3,86 jam, lalu `_pilih_akun` memensiunkan akun itu. Jadi
+# tebakan yang meleset bukan sekadar angka salah di layar: ia membuang akun
+# yang sebenarnya masih penuh jatahnya.
+#
+# `kaggle quota` memberi angka sebenarnya, jadi itulah yang dipakai. Ledger
+# tetap ada sebagai cadangan kalau panggilannya gagal, sebab kehilangan akses
+# ke angka kuota tidak boleh membuat training berhenti sama sekali.
+_CACHE_KUOTA: dict[str, tuple[float, dict]] = {}
+UMUR_CACHE_KUOTA = float(os.environ.get("LABELAPP_KAGGLE_KUOTA_CACHE", "120") or 120)
+
+
+def _jam(nilai) -> float | None:
+    """'11.51h' -> 11.51. None kalau tidak terbaca."""
+    try:
+        return float(str(nilai).strip().rstrip("hH"))
+    except (TypeError, ValueError):
+        return None
+
+
+def kuota_gpu(akun: dict, paksa: bool = False) -> dict | None:
+    """Kuota GPU SEBENARNYA dari Kaggle untuk satu akun, atau None.
+
+    {"pakai": jam, "sisa": jam, "total": jam, "segar": unix}. None berarti
+    tidak bisa ditanyakan sekarang (jaringan, token, versi CLI tanpa perintah
+    `quota`) -- pemanggil harus jatuh ke tebakan ledger, BUKAN menganggap
+    kuotanya nol.
+    """
+    user = str(akun.get("user") or "")
+    if not user:
+        return None
+    simpan = _CACHE_KUOTA.get(user)
+    if simpan and not paksa and time.time() - simpan[0] < UMUR_CACHE_KUOTA:
+        return simpan[1]
+    rc, out = _kg(["quota", "--format", "json"], akun.get("token") or "",
+                  timeout=60)
+    if rc != 0:
+        return None
+    try:
+        baris = json.loads(out)
+        gpu = next(b for b in baris
+                   if str(b.get("resource", "")).upper() == "GPU")
+    except (ValueError, StopIteration, TypeError):
+        return None
+    pakai, sisa, total = (_jam(gpu.get("used")), _jam(gpu.get("remaining")),
+                          _jam(gpu.get("total")))
+    if sisa is None and None not in (total, pakai):
+        sisa = max(0.0, total - pakai)
+    if sisa is None:
+        return None
+    hasil = {"pakai": pakai, "sisa": sisa, "total": total,
+             "segar": time.time(), "refresh": gpu.get("refreshAt") or ""}
+    _CACHE_KUOTA[user] = (time.time(), hasil)
+    return hasil
+
+
 def _pakai_7hari(ledger: dict, user: str) -> float:
     """Jumlah jam GPU yang terpakai akun ini dalam 7 hari terakhir."""
     now = time.time()
@@ -305,15 +373,57 @@ def reset_habis(basis) -> None:
 
 
 def _pilih_akun(basis, pool: list[dict]) -> dict | None:
-    """Akun pertama yang (a) tidak ditandai habis dan (b) pemakaian 7-harinya
-    masih menyisakan ruang untuk satu leg. None kalau semua mentok."""
+    """Akun pertama yang (a) tidak ditandai habis dan (b) masih menyisakan
+    ruang untuk satu leg. None kalau semua mentok.
+
+    Yang menentukan SISA NYATA dari Kaggle. Tebakan ledger hanya dipakai kalau
+    kuotanya tidak bisa ditanyakan, sebab kehilangan akses ke angka itu tidak
+    boleh membuat training berhenti sama sekali. Lihat `kuota_gpu`: tebakan
+    ledger pernah memensiunkan akun yang sebenarnya baru terpakai 36 detik.
+    """
     led = _baca_ledger(basis)
     for a in pool:
         if _akun_habis(basis, a["user"]):
             continue
+        q = kuota_gpu(a)
+        if q is not None:
+            if q["sisa"] >= BATAS_JAM:
+                return a
+            continue                      # angka nyata bilang tidak muat
         if _pakai_7hari(led, a["user"]) + BATAS_JAM <= KUOTA_MINGGU_JAM:
             return a
     return None
+
+
+def _baris_kuota(a: dict, led: dict, basis) -> dict:
+    """Satu baris status kuota untuk UI, dengan ASAL ANGKANYA disebutkan.
+
+    `sumber` "kaggle" berarti angka sebenarnya; "perkiraan" berarti tebakan
+    ledger HIGOLAB karena Kaggle tidak bisa ditanya saat itu. Dua angka yang
+    tampil mirip tapi artinya berbeda jauh harus bisa dibedakan di layar,
+    kalau tidak orang mengambil keputusan dari angka yang salah.
+    """
+    q = kuota_gpu(a)
+    if q is not None:
+        return {
+            "user": a["user"],
+            "pakai_jam": round(q["pakai"] if q["pakai"] is not None else 0.0, 2),
+            "kuota_jam": round(q["total"] or 0.0, 2) or KUOTA_MINGGU_JAM,
+            "sisa_jam": round(q["sisa"], 2),
+            "habis": _akun_habis(basis, a["user"]),
+            "sumber": "kaggle",
+            "kuota_segar": q.get("refresh") or "",
+        }
+    pakai = round(_pakai_7hari(led, a["user"]), 1)
+    return {
+        "user": a["user"],
+        "pakai_jam": pakai,
+        "kuota_jam": KUOTA_MINGGU_JAM,
+        "sisa_jam": round(max(0.0, KUOTA_MINGGU_JAM - pakai), 1),
+        "habis": _akun_habis(basis, a["user"]),
+        "sumber": "perkiraan",
+        "kuota_segar": "",
+    }
 
 
 def ringkas_akun(settings) -> list[dict]:
@@ -322,17 +432,7 @@ def ringkas_akun(settings) -> list[dict]:
     masih punya jatah minggu ini — inti dari rotasi multi-akun."""
     basis = basis_ledger(settings)
     led = _baca_ledger(basis)
-    out = []
-    for a in akun_pool(settings):
-        pakai = round(_pakai_7hari(led, a["user"]), 1)
-        out.append({
-            "user": a["user"],
-            "pakai_jam": pakai,
-            "kuota_jam": KUOTA_MINGGU_JAM,
-            "sisa_jam": round(max(0.0, KUOTA_MINGGU_JAM - pakai), 1),
-            "habis": _akun_habis(basis, a["user"]),
-        })
-    return out
+    return [_baris_kuota(a, led, basis) for a in akun_pool(settings)]
 
 
 # ============================================================
@@ -431,13 +531,9 @@ def ringkas_akun_user(settings, u: str) -> list[dict]:
     spec = {s["user"]: s for s in _spec_list_user(basis, u)}
     out = []
     for i, a in enumerate(akun_pool_user(settings, u)):
-        pakai = round(_pakai_7hari(led, a["user"]), 1)
+        baris = _baris_kuota(a, led, basis)
         out.append({
-            "user": a["user"],
-            "pakai_jam": pakai,
-            "kuota_jam": KUOTA_MINGGU_JAM,
-            "sisa_jam": round(max(0.0, KUOTA_MINGGU_JAM - pakai), 1),
-            "habis": _akun_habis(basis, a["user"]),
+            **baris,
             "utama": i == 0,
             # TOKEN TIDAK PERNAH keluar ke klien — cukup username. Dulu sempat
             # ada prefix ter-mask; itu pun bocoran, jadi dibuang total.
