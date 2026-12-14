@@ -49,8 +49,22 @@ BATAS_JAM = float(os.environ.get("LABELAPP_KAGGLE_BATAS_JAM", "11") or 11)
 # Anggaran kuota GPU per akun per 7 hari (jam). Akun dilewati kalau pemakaian
 # 7-harinya + satu leg akan menembus ini. Konservatif terhadap batas resmi ~30.
 KUOTA_MINGGU_JAM = float(os.environ.get("LABELAPP_KAGGLE_KUOTA_JAM", "28") or 28)
-# GPU yang diminta. T4 x2 sama seperti kernel paragon yang sudah terbukti.
-AKSELERATOR = os.environ.get("LABELAPP_KAGGLE_GPU", "nvidiaTeslaT4") or "nvidiaTeslaT4"
+# GPU yang diminta, ditulis ke medan `machine_shape` di kernel-metadata.json.
+#
+# "NvidiaTeslaT4" adalah T4 x2: Kaggle hanya menyediakan satu opsi T4, dan opsi
+# itu memberi dua kartu. Nilainya bukan tebakan -- ia dibaca balik dari server
+# lewat `kernels pull -m` pada kernel yang sedang berjalan, dan server menjawab
+# persis string ini. Huruf N-nya besar; konstanta lama menulis "nvidiaTeslaT4"
+# dengan n kecil.
+#
+# Dulu konstanta ini MATI: didefinisikan tapi tidak pernah dipakai, dan
+# metadata hanya mengirim `enable_gpu: True` sehingga jenis akselerator
+# diserahkan ke bawaan Kaggle. Kebetulan bawaannya sama dengan yang
+# diinginkan, jadi tidak ada yang rusak. Tetapi menggantungkan pilihan
+# perangkat pada bawaan pihak lain berarti ia bisa berubah sepihak tanpa satu
+# baris pun di sini ikut berubah, dan tidak ada cara menyetelnya kalau nanti
+# perlu perangkat lain.
+AKSELERATOR = os.environ.get("LABELAPP_KAGGLE_GPU", "NvidiaTeslaT4") or "NvidiaTeslaT4"
 # Kernel Kaggle sesekali ERROR karena sebab sesaat (blip infra, init DDP di
 # T4x2) lalu sukses saat diulang dengan konfigurasi yang SAMA — terbukti saat
 # uji. Maka satu leg yang gagal TANPA kemajuan dan BUKAN karena kuota dicoba
@@ -634,6 +648,7 @@ def verif_akun(kaggle_user: str, token: str, *, batas_detik: float = 360.0) -> t
     meta = {"id": kid, "title": slug[:50], "code_file": "main.py",
             "language": "python", "kernel_type": "script", "is_private": True,
             "enable_gpu": True, "enable_tpu": False, "enable_internet": True,
+            "machine_shape": AKSELERATOR,
             "keywords": [], "dataset_sources": [], "kernel_sources": [],
             "competition_sources": [], "model_sources": []}
     with tempfile.TemporaryDirectory() as tmp:
@@ -778,6 +793,8 @@ def _meta_kernel(user: str, slug: str, code_file: str,
         "id": f"{user}/{slug}", "title": slug[:50], "code_file": code_file,
         "language": "python", "kernel_type": "script", "is_private": True,
         "enable_gpu": True, "enable_tpu": False, "enable_internet": True,
+        # Diminta EKSPLISIT, tidak diserahkan ke bawaan Kaggle.
+        "machine_shape": AKSELERATOR,
         "keywords": [], "dataset_sources": list(dataset_sources),
         "kernel_sources": [], "competition_sources": [], "model_sources": [],
     }
