@@ -40,8 +40,23 @@ def test_hanya_berlaku_kalau_belum_ada_epoch():
     assert "epochs_done > 0" in JS[i:i + 300]
 
 
+def test_teks_antre_menyebut_mesinnya():
+    """HIGOLAB melatih di tiga tempat (GPU server ini, clvision, Kaggle) dan
+    dua di antaranya punya antreannya sendiri. "Mengantre" tanpa menyebut di
+    mana membuat orang mencari masalah di mesin yang salah."""
+    i = JS.index("dalam antrean GPU Kaggle")
+    assert "belum melatih" in JS[i:i + 60]
+
+    # Antrean GPU lokal juga harus menyebut mesinnya, supaya tidak tertukar.
+    LJ = (pathlib.Path(__file__).resolve().parents[1]
+          / "app" / "services" / "latih_jalan.py").read_text(encoding="utf-8")
+    j = LJ.index('keadaan="antre"')
+    blok = LJ[j:j + 300].replace("\n", " ")
+    assert "server ini" in blok, blok[:200]
+
+
 def test_teks_berjalan_diganti_saat_antre():
-    i = JS.index("mengantre di Kaggle")
+    i = JS.index("dalam antrean GPU Kaggle")
     blok = JS[max(0, i - 260):i + 160]
     assert "epoch ${angka(epNo)} dari ${angka(t.epochs)} · berjalan" in blok, \
         "cabang 'berjalan' tidak lagi bersebelahan dengan cabang antre"

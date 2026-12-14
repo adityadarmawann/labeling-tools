@@ -849,7 +849,13 @@
      *
      * Jadi keadaan antre dikatakan apa adanya. Hanya kalau Kaggle MEMANG
      * bilang queued: status yang tidak terbaca tidak boleh membuat kartu
-     * menebak-nebak ke arah sebaliknya. */
+     * menebak-nebak ke arah sebaliknya.
+     *
+     * MESINNYA HARUS DISEBUT. HIGOLAB punya tiga tempat training berjalan
+     * (GPU server ini, GPU clvision lewat SSH, GPU Kaggle) dan dua di
+     * antaranya punya antreannya sendiri. "Mengantre" tanpa menyebut di mana
+     * membuat orang mengira trainingnya tertahan di server sendiri, lalu
+     * mencari masalah di tempat yang salah. */
     const antreKaggle = t.backend === 'kaggle'
       && /queued/i.test(String((t.kaggle || {}).remote || ''))
       && !((t.kaggle || {}).epochs_done > 0);
@@ -876,7 +882,7 @@
           ${ep1
             ? `<b class="tr-skor-jam">${durasi(t.berlalu_epoch)}</b>
                <i>${antreKaggle
-                     ? `mengantre di Kaggle, belum melatih`
+                     ? `dalam antrean GPU Kaggle, belum melatih`
                      : `epoch ${angka(epNo)} dari ${angka(t.epochs)} · berjalan`}</i>`
             : `<b>${angka(pj, 0)}<span>%</span></b>
                <i>epoch ${angka(epNo)} dari ${angka(t.epochs)}${dalamEpoch ? ' (epoch ini)' : ''}</i>`}

@@ -95,8 +95,14 @@ def main() -> int:
         # Keadaan "antre" sudah terlihat di layar sebagai lencana sendiri,
         # tetapi tidak menyebut SEBAB antrenya. "Antre" yang tak berkesudahan
         # tanpa alasan sama membingungkannya dengan bilah 0% yang diam.
+        #
+        # MESINNYA IKUT DISEBUT. HIGOLAB menjalankan training di tiga tempat
+        # (GPU server ini, GPU clvision lewat SSH, GPU Kaggle) dan dua di
+        # antaranya punya antreannya sendiri. "Menunggu giliran GPU" tanpa
+        # menyebut yang mana membuat orang mencari masalah di mesin yang salah.
         latih.perbarui(ds, nomor, keadaan="antre",
-                       tahap="menunggu training lain selesai memakai GPU",
+                       tahap="menunggu training lain selesai memakai GPU "
+                             "server ini",
                        terdengar=_sekarang())
         fcntl.flock(f, fcntl.LOCK_EX)            # menunggu sampai dapat
         print("  giliran didapat")
