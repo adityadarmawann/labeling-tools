@@ -21,6 +21,7 @@ from ..log import catat
 from ..services import latih as svc
 from ..services import latih_kaggle as svc_kaggle
 from ..services import latih_server as svc_server
+from ..services import nama_bobot
 from ..services import projek, tugas as svc_tugas, versi as svc_versi
 from ..security import is_admin, load_users
 from ..session import Session
@@ -799,7 +800,22 @@ async def unduh_bobot(nomor: int = 0, jenis: str = "best",
     if not p.exists():
         return Response(status_code=404)
     isi = await asyncio.to_thread(p.read_bytes)
+    # Nama yang membawa keterangannya sendiri: mesin, nama training, epoch,
+    # dan apakah ia potret di tengah jalan. Lihat services/nama_bobot.py.
+    #
+    # Dibungkus try: penamaan ini KENYAMANAN, sedangkan unduhannya yang
+    # penting. Kalau membaca results.csv atau rekamannya gagal karena apa pun,
+    # berkasnya tetap turun dengan nama lama, bukan gagal diunduh.
     nama = f"L{nomor}-{jenis}.pt"
+    try:
+        rekam = await asyncio.to_thread(svc.baca, Path(sess.src), nomor)
+        nama = nama_bobot.nama_unduhan(
+            rekam or {}, jenis, nomor,
+            svc.dir_latih(Path(sess.src), nomor), get_settings())
+    except Exception:                               # noqa: BLE001
+        catat("labelapp.latih").warning(
+            "gagal menyusun nama unduhan L%s, memakai nama lama",
+            nomor, exc_info=True)
     return Response(isi, media_type="application/octet-stream",
                     headers={"Content-Disposition":
                              f'attachment; filename="{nama}"'})
