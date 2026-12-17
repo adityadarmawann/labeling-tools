@@ -652,7 +652,19 @@
       "Sudah dilabeli" -- tak terbedakan dari pekerjaan manusia yang sudah
       diperiksa, bahkan di dalam saringan "Belum diverifikasi" itu sendiri. -#}
   {%- if it.perlu_dicek %}{% set sev_kata = 'Hasil AI, belum diverifikasi' %}{% endif %}
-  <div class="card" data-s="{{ sev }}" title="{{ it.img.name }}">
+  {#- Keadaan disebut dengan KATA di title dan aria-label kartu.
+      Dulu kata itu hanya hidup di titik berwarna kiri-bawah gambar, dan saat
+      titiknya dibuang (17 Des 2026, membingungkan tanpa keterangan) satu-
+      satunya keterangan untuk pembaca layar ikut hilang. Ditangkap
+      test_kartu_kisi_melencanai_hasil_ai. Di sini ia tetap ada, tetapi
+      sebagai kata yang bisa dibaca, bukan warna yang harus ditebak.
+
+      HANYA di aria-label, TIDAK di title. `title` kartu adalah penanda
+      identitasnya: delapan tes mencari kartu dengan title="namaberkas", dan
+      menambahkan apa pun ke sana membuat semuanya tak menemukan kartunya
+      lagi. Pembaca layar membaca aria-label, jadi tak ada yang hilang. -#}
+  <div class="card" data-s="{{ sev }}" title="{{ it.img.name }}"
+       aria-label="{{ it.img.name }}, {{ sev_kata }}">
     {#- Thumbnail jadi tokoh utama (gaya Roboflow): sudut membulat, dan SEMUA
         hamparan (kotak centang + lencana keadaan) menumpang di bingkai gambar
         INI, bukan di kartu -- supaya "kiri-bawah gambar" tetap di gambar walau
@@ -666,12 +678,12 @@
         <input type="checkbox" class="kp-in" data-path="{{ p }}"
                aria-label="Pilih {{ p.split('/')[-1] }}"></label>
       {%- endif %}
-      <a href="/view?path={{ p }}{{ ctx() }}" aria-label="Lihat {{ p.split('/')[-1] }}"><img loading="lazy" src="/thumb?path={{ p }}&s=320" alt="{{ p.split('/')[-1] }}"></a>
-      {#- Lencana keadaan: chip kecil di kiri-bawah gambar (gaya Roboflow),
-          menggantikan rel warna di tepi kiri. Titiknya berwarna menurut
-          severity; kata-katanya di title & aria agar tetap terbaca pembaca
-          layar -- rel lama tak punya teks sama sekali. -#}
-      <span class="rail" role="img" title="{{ sev_kata }}" aria-label="Keadaan: {{ sev_kata }}"></span>
+      <a href="/view?path={{ p }}{{ ctx() }}" aria-label="Lihat {{ p.split('/')[-1] }}"><img loading="lazy" src="/thumb?path={{ p }}&s=320&v={{ it | thumbv }}" alt="{{ p.split('/')[-1] }}"></a>
+      {#- Titik keadaan DIBUANG 17 Desember 2026 atas permintaan pemakai:
+          sebuah titik berwarna tanpa keterangan di sebelahnya lebih sering
+          membingungkan daripada memberi tahu. Keadaannya tetap terbaca dari
+          chip kelas dan tombolnya ("Labeli" vs "Edit label"), dan `sev`
+          sendiri masih dipakai untuk data-s di kartu. -#}
       {#- Lencana "AI" terbaca mata, bukan cuma tersimpan di title: saat
           memverifikasi 150 gambar, yang dibutuhkan adalah tahu mana yang sudah
           selesai diperiksa tanpa membuka satu-satu. Hilang sendiri begitu
@@ -718,10 +730,12 @@
           >+{{ kelas | length - 2 }}</span>
         {%- endif %}
       </div>
-      {%- if it.issues %}
-      <div class="iss{% if sev == 'stop' %} stop{% endif %}"
-           title="{{ it.issues | join(' · ') }}">{{ it.issues | join(' · ') }}</div>
-      {%- endif %}
+      {#- Baris temuan ("rectangle di dataset poligon" dan sejenisnya)
+          DIBUANG 17 Desember 2026 atas permintaan pemakai: istilahnya teknis
+          dan muncul di tiap kartu, sehingga terbaca seperti peringatan yang
+          tak bisa ditindaklanjuti. Temuannya sendiri TIDAK hilang -- ia tetap
+          dihitung di `it.issues` dan dipakai saringan keadaan di bilah atas.
+          Yang dibuang hanya tampilannya di kartu. -#}
       {#- Jejak edit: siapa yang terakhir menyimpan anotasi kartu ini & kapan.
           Kecil, satu baris, hanya muncul kalau ada jejaknya. -#}
       {%- if it.meta and (it.meta.disunting or it.meta.pelabel) %}

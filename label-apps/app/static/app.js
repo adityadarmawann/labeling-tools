@@ -780,7 +780,7 @@ const pilihProjek = (() => {
  * Escape juga menutupnya, sebagai jalan keluar kalau sesuatu tersangkut.
  */
 const TiraiBuka = (() => {
-  let el = null, judul = null, lama = null, pewaktu = null;
+  let el = null, judul = null, lama = null, pewaktu = null, tunda = null;
 
   function bangun() {
     if (el) return;
@@ -807,7 +807,7 @@ const TiraiBuka = (() => {
 
   function tampil(nama) {
     bangun();
-    judul.textContent = nama ? 'Membuka projek ' + nama : 'Membuka projek';
+    judul.textContent = 'Membuka ' + (nama || 'projek');
     lama.hidden = true;
     el.hidden = false;
     clearTimeout(pewaktu);
@@ -818,23 +818,79 @@ const TiraiBuka = (() => {
 
   function sembunyi() {
     clearTimeout(pewaktu);
+    clearTimeout(tunda);
     if (el) el.hidden = true;
   }
 
-  return {tampil, sembunyi};
+  // Ditunda sebentar, bukan langsung. Pindah tab yang cepat (Anotasi 1,6
+  // sampai 3,6 detik) akan membuat tirai BERKEDIP kalau ia muncul seketika,
+  // dan kedipan itu lebih mengganggu daripada menunggu diam. Perpindahan
+  // halaman membongkar halaman ini, jadi yang cepat tak pernah sampai ke
+  // pewaktunya; yang lambat barulah ia tampil.
+  function tampilNanti(nama, jeda) {
+    clearTimeout(tunda);
+    tunda = setTimeout(() => tampil(nama), jeda || 400);
+  }
+
+  return {tampil, tampilNanti, sembunyi};
 })();
 
 // Kartu projek tamu memakai tautan biasa (href="/?ds=..."), jadi ia tak
 // lewat penangan [data-buka] di papan. Perpindahannya sama lamanya, jadi
 // tirainya dipasang di sini.
-document.addEventListener('click', (ev) => {
-  const a = ev.target.closest
-    && ev.target.closest('a[href^="/?ds="]');
-  if (!a || ev.defaultPrevented || ev.metaKey || ev.ctrlKey
-      || ev.shiftKey || a.target === '_blank') return;
+function namaTujuanTirai(a) {
+  // Kartu projek: sebut nama projeknya.
   const kartu = a.closest('.pcard');
-  const nm = kartu && kartu.querySelector('.pnama');
-  TiraiBuka.tampil(nm ? nm.textContent.trim() : '');
+  if (kartu) {
+    const nm = kartu.querySelector('.pnama');
+    return nm ? 'projek ' + nm.textContent.trim() : 'projek';
+  }
+  // Bilah sisi: sebut nama tabnya. Ikon dan angka hitungan dibuang dulu,
+  // kalau tidak judulnya jadi "Membuka Dataset 12345".
+  if (a.classList.contains('sisi-item')) {
+    const k = a.cloneNode(true);
+    k.querySelectorAll('.sisi-ikon, .sisi-angka').forEach(x => x.remove());
+    const t = k.textContent.replace(/\s+/g, ' ').trim();
+    return t ? 'tab ' + t : 'halaman';
+  }
+  // Tautan lain: pakai tulisannya sendiri, dipendekkan.
+  const t = (a.textContent || '').replace(/\s+/g, ' ').trim();
+  return t && t.length <= 28 ? t : 'halaman';
+}
+
+/*
+ * SETIAP perpindahan halaman ke alamat kita sendiri memasang tirai.
+ *
+ * Mulanya hanya tautan "/?ds=..." yang ikut, dan akibatnya langsung terasa:
+ * menekan tab Training (href "/latih?ds=...") tidak memunculkan apa pun,
+ * sehingga orang mengira kliknya tak termakan -- persis masalah yang tirai
+ * ini dibuat untuk menyelesaikan. Daftar putih per-tautan seperti itu akan
+ * selalu ketinggalan satu halaman; yang dipakai sekarang kebalikannya,
+ * semuanya ikut kecuali yang memang TIDAK memindahkan halaman ini.
+ *
+ * Pengecualiannya penting, dan tiap satunya menutup satu cara tirai bisa
+ * menggantung selamanya:
+ *
+ *   [download]   mengunduh berkas TANPA meninggalkan halaman ini, jadi tak
+ *                akan pernah ada halaman baru yang menutup tirainya.
+ *   target       membuka tab lain; halaman ini tetap di tempatnya.
+ *   Ctrl/Cmd/Shift/klik-tengah  sama, membuka di tab atau jendela lain.
+ *   href bukan "/"  jangkar "#", "javascript:", dan alamat luar.
+ *   "//"         alamat luar yang menumpang protokol yang sama.
+ *   defaultPrevented  sudah ditangani skrip lain; ia yang menentukan.
+ *
+ * Tundanya (400 ms) membuat perpindahan cepat tidak berkedip, jadi tirai
+ * hanya terlihat pada yang memang lama.
+ */
+document.addEventListener('click', (ev) => {
+  if (!ev.target.closest || ev.defaultPrevented) return;
+  if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button === 1) return;
+  const a = ev.target.closest('a[href]');
+  if (!a || a.hasAttribute('download')) return;
+  if (a.target && a.target !== '_self') return;
+  const h = a.getAttribute('href') || '';
+  if (!h.startsWith('/') || h.startsWith('//')) return;
+  TiraiBuka.tampilNanti(namaTujuanTirai(a));
 });
 
 const Progres = (() => {
