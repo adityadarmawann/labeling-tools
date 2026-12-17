@@ -164,6 +164,18 @@ def test_paksaan_osam_tidak_menyentuh_mobilesam(monkeypatch):
     # Uji ini soal provider CUDA, bukan soal penanda training; netralkan penanda
     # supaya tak terpengaruh training nyata / test lain yang kebetulan paralel.
     monkeypatch.setattr(al.gpu_sinyal, "latih_aktif", lambda: False)
+    # VRAM TIDAK dipalsukan di sini, berbeda dengan uji perutean di bawah.
+    #
+    # Uji ini benar-benar MEMBUAT sesi onnxruntime dan memeriksa provider apa
+    # yang didapat MobileSAM. Memalsukan sisa VRAM hanya membuatnya lolos
+    # gerbang lalu gagal lebih dalam, di onnxruntime, dengan pesan yang jauh
+    # lebih sulit dibaca. Pernah terjadi 17 Desember 2026.
+    #
+    # Kalau kartunya memang tidak punya ruang, yang jujur adalah MELEWATI:
+    # tak ada yang bisa dibuktikan tentang provider CUDA di kartu yang penuh.
+    bebas = al.gpu_sinyal.vram_bebas_mib()
+    if bebas is not None and bebas < 1500:
+        pytest.skip(f"VRAM bebas cuma {bebas} MiB; sesi CUDA tak bisa dibuat")
     monkeypatch.setattr(al, "_sesi_mobilesam", None, raising=False)
 
     al._siapkan_osam()
@@ -208,6 +220,13 @@ def test_osam_routing_per_model_dan_sesak_cpu(monkeypatch):
     # Uji ini soal ambang VRAM & ukuran model; netralkan penanda training supaya
     # hasilnya tak bergantung ada-tidaknya training nyata saat suite berjalan.
     monkeypatch.setattr(al.gpu_sinyal, "latih_aktif", lambda: False)
+    # VRAM bebas dipalsukan: uji ini soal LOGIKA perutean, bukan soal
+    # kartu yang sedang dipakai. Tanpa baris ini ia ditolak gerbang
+    # VRAM sungguhan begitu ada training berjalan, dan gerbang
+    # deploy jadi tersandera beban yang tak ada hubungannya.
+    # Dipasang PER UJI, bukan global: uji yang benar-benar
+    # melakukan inferensi harus tetap melihat kartu apa adanya.
+    monkeypatch.setattr(al.gpu_sinyal, "vram_bebas_mib", lambda: 6000)
     monkeypatch.setattr(olah_gpu, "MODE", "gpu", raising=False)
     monkeypatch.setattr(al.osam_api, "baru", lambda: False)
     fake = types.SimpleNamespace(cuda=types.SimpleNamespace(

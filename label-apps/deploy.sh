@@ -172,9 +172,23 @@ if [[ "$UJI" == 1 ]]; then
   # TANPA -q tambahan: pytest.ini sudah memasang -q di addopts, dan yang kedua
   # menjadikannya -qq -- yang justru MENELAN baris "N passed", sehingga deploy
   # selesai tanpa pernah menyebut berapa tes yang lolos.
-  if ! LABELAPP_OLAH="${OLAH:-cpu}" "$VENV/bin/python" -m pytest 2>&1 \
-       | tail -5 | sed 's/^/       /'; then
+  # Keluaran LENGKAP disimpan, bukan cuma lima baris terakhir.
+  #
+  # Dulu pipanya langsung ke `tail -5`, jadi saat gerbang ini menolak, daftar
+  # tes yang gagal IKUT TERBUANG. 17 Desember 2026 itu menyandera setengah
+  # hari: 15 tes merah, cuma 4 namanya sempat terlihat, dan sebelas sisanya
+  # tak pernah bisa diperiksa siapa pun. Yang ditolak gerbang justru yang
+  # paling butuh jejak.
+  UJILOG="logs/pytest-deploy.txt"
+  mkdir -p logs
+  LABELAPP_OLAH="${OLAH:-cpu}" "$VENV/bin/python" -m pytest > "$UJILOG" 2>&1
+  KODE_UJI=$?
+  tail -5 "$UJILOG" | sed 's/^/       /'
+  if [[ $KODE_UJI -ne 0 ]]; then
     merah "     Uji GAGAL — prod tidak disentuh."
+    echo "     Yang gagal:"
+    grep -E '^(FAILED|ERROR)' "$UJILOG" | sed 's/^/       /'
+    redup "     Keluaran lengkap: $UJILOG"
     exit 1
   fi
 else
