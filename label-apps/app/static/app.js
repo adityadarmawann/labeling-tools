@@ -762,6 +762,81 @@ const pilihProjek = (() => {
  *   p.selesai('Selesai, 33 dtk');
  *   p.gagal('Gagal menghubungi server');
  */
+/**
+ * Tirai "sedang membuka projek".
+ *
+ * MASALAHNYA. Membuka projek besar perlu beberapa detik, dan yang paling
+ * lama justru TIDAK terlihat: sesudah /setsrc menjawab, peramban berpindah
+ * ke /?ds=... dan selama perpindahan itu layar LAMA masih terpampang utuh,
+ * tanpa tanda apa pun. Orang menyimpulkan kliknya tak termakan, lalu
+ * mengklik lagi atau menekan menu lain, dan pekerjaan menumpuk.
+ *
+ * Panel Progres yang sudah ada tidak menolong di sini: ia kecil, menempel
+ * di satu sudut halaman, dan tidak menghalangi klik lain.
+ *
+ * Tirai ini sengaja TIDAK pernah ditutup saat berhasil: yang menutupnya
+ * adalah halaman baru yang menggantikan halaman ini. Ia hanya ditutup saat
+ * GAGAL, supaya orang tidak terjebak menatap layar yang tak akan berubah.
+ * Escape juga menutupnya, sebagai jalan keluar kalau sesuatu tersangkut.
+ */
+const TiraiBuka = (() => {
+  let el = null, judul = null, lama = null, pewaktu = null;
+
+  function bangun() {
+    if (el) return;
+    el = document.createElement('div');
+    el.className = 'bk-tirai';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.hidden = true;
+    el.innerHTML = '<div class="bk-kotak">'
+      + '<div class="bk-cincin" aria-hidden="true"></div>'
+      + '<p class="bk-judul"></p>'
+      + '<p class="bk-sub">Menyiapkan daftar gambarnya. Mohon tunggu, '
+      + 'jangan menutup halaman ini.</p>'
+      + '<p class="bk-lama" hidden>Projek dengan puluhan ribu gambar bisa '
+      + 'perlu sampai satu menit. Tekan Escape kalau ingin menutup pesan '
+      + 'ini.</p></div>';
+    document.body.appendChild(el);
+    judul = el.querySelector('.bk-judul');
+    lama = el.querySelector('.bk-lama');
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && !el.hidden) sembunyi();
+    });
+  }
+
+  function tampil(nama) {
+    bangun();
+    judul.textContent = nama ? 'Membuka projek ' + nama : 'Membuka projek';
+    lama.hidden = true;
+    el.hidden = false;
+    clearTimeout(pewaktu);
+    // Keterangan tambahan baru muncul sesudah menunggu cukup lama, supaya
+    // pembukaan yang cepat tidak ikut terasa berat.
+    pewaktu = setTimeout(() => { if (lama) lama.hidden = false; }, 12000);
+  }
+
+  function sembunyi() {
+    clearTimeout(pewaktu);
+    if (el) el.hidden = true;
+  }
+
+  return {tampil, sembunyi};
+})();
+
+// Kartu projek tamu memakai tautan biasa (href="/?ds=..."), jadi ia tak
+// lewat penangan [data-buka] di papan. Perpindahannya sama lamanya, jadi
+// tirainya dipasang di sini.
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest
+    && ev.target.closest('a[href^="/?ds="]');
+  if (!a || ev.defaultPrevented || ev.metaKey || ev.ctrlKey
+      || ev.shiftKey || a.target === '_blank') return;
+  const kartu = a.closest('.pcard');
+  const nm = kartu && kartu.querySelector('.pnama');
+  TiraiBuka.tampil(nm ? nm.textContent.trim() : '');
+});
+
 const Progres = (() => {
   const jalan = new Set();        // yang masih berjalan
   const arsip = [];               // yang sudah selesai/gagal, belum dibuang
@@ -1862,6 +1937,10 @@ const Progres = (() => {
 
     if (a === 'buka') {
       const proj = semua.find(x => x.nama === nama) || {};
+      // Tirai dipasang SEBELUM permintaan, bukan sesudah: yang paling lama
+      // justru perpindahan halaman di bawah, dan selama itu layar ini masih
+      // terpampang utuh. Lihat TiraiBuka di atas.
+      TiraiBuka.tampil(nama);
       // Projek video = classifier aksi: dibuka di halaman Label Aksi (/aksi),
       // yang memuat projeknya sendiri lalu menampilkan editor kelas (pemilik)
       // atau daftar klip. Tak lewat /setsrc karena projek video tak punya
@@ -1877,6 +1956,10 @@ const Progres = (() => {
       if (j && j.ok) {
         const nm = j.nama || proj.nama;
         location.href = nm ? '/?ds=' + encodeURIComponent(nm) : '/';
+      } else {
+        // Gagal: tirainya HARUS dibuka lagi, kalau tidak orang terjebak
+        // menatap layar yang tak akan pernah berubah.
+        TiraiBuka.sembunyi();
       }
       return;
     }
