@@ -522,6 +522,28 @@ def nama_thumb(item: dict, side: int) -> str:
     return f"{item_key(item)}_{kunci_isi(item)}_{side}v{RENDER_VERSI}{extra}.jpg"
 
 
+def kunci_cache_thumb(item: dict) -> str:
+    """Token pendek yang BERUBAH tepat ketika thumbnail gambar ini berubah.
+
+    Dipakai sebagai `&v=` di URL /thumb supaya URL-nya jadi BERALAMAT-ISI.
+    Tanpa ini URL-nya tetap sama selamanya (`/thumb?path=...&s=320`), sehingga
+    satu-satunya cara aman adalah menyuruh peramban bertanya ulang tiap kali
+    (`no-cache`) -- dan pada grid berisi ratusan gambar itu berarti ratusan
+    perjalanan bolak-balik, tiap kali halaman dibuka.
+
+    Dengan kunci ini URL-nya berubah sendiri begitu gambar atau anotasinya
+    berubah, jadi yang lama tak akan pernah terpakai lagi dan yang sekarang
+    boleh disimpan peramban selama setahun.
+
+    Bahannya sama persis dengan yang menentukan nama berkas thumbnail di
+    nama_thumb(): kunci isi (waktu-ubah + ukuran gambar DAN anotasinya), versi
+    render, dan sidik skeleton/warna kelas. Sengaja sama, supaya tak mungkin
+    ada keadaan di mana berkasnya berganti tetapi URL-nya tidak.
+    """
+    fp = _skeleton_fp(item)
+    return f"{kunci_isi(item)}v{RENDER_VERSI}" + (f"-{fp}" if fp else "")
+
+
 def thumb_path(sess, item: dict, side: int) -> Path | None:
     """Path thumbnail, dibuat kalau belum ada. Dipakai bersama semua akun."""
     p = dir_bersama() / nama_thumb(item, side)
