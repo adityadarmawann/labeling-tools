@@ -245,9 +245,58 @@ def berubah_sejak(src, cap: int):
 # kuncinya, dan memakainya apa adanya membuat saringan flag menjawab "tak ada"
 # untuk projek yang cachenya masih lama -- salah yang paling buruk bentuknya,
 # sebab ia tampak seperti jawaban yang benar.
-_CACHE_PINDAI_VER = 3
+_CACHE_PINDAI_VER = 4
 _CACHE_PINDAI_MIN = 2000            # projek kecil: pindai sudah cepat, tak di-cache
 _CACHE_PINDAI_MAKS = 48            # paling banyak sekian berkas cache ditahan
+
+
+# Kunci geometri di dalam sebuah bentuk. `pts` SIAP GAMBAR (rectangle sudah
+# mekar jadi 4 sudut, circle jadi poligon), `pts_asli` apa adanya di berkas.
+# Keduanya dipisahkan dari cache karena merekalah 97 persen isinya.
+#
+# Diukur pada cache darma/coca-cola (35.874 gambar, 89.637 bentuk):
+#
+#   utuh                  61,8 MB   dibongkar 5,99 dtk
+#   buang pts saja        34,8 MB   dibongkar 5,94 dtk   <- nyaris tak menolong
+#   buang pts + pts_asli   1,5 MB   dibongkar 0,22 dtk   <- 27x lebih cepat
+#
+# Membuang `pts` saja hampir tak berguna walau ukurannya separuh: ongkos
+# pickle ditentukan JUMLAH OBJEK, bukan byte. Satu ndarray murah dibongkar,
+# sedangkan `pts_asli` yang list-of-list itu puluhan ribu objek Python.
+GEOMETRI = ("pts", "pts_asli")
+
+
+def _lepas_geometri(items):
+    """(items tanpa geometri, geometri terpisah). Item aslinya tak disentuh."""
+    ramping, geo = [], []
+    for it in items:
+        sh = it.get("shapes") or []
+        geo.append([[s.get(k) for k in GEOMETRI] for s in sh])
+        r = dict(it)
+        r["shapes"] = [{k: v for k, v in s.items() if k not in GEOMETRI}
+                       for s in sh]
+        ramping.append(r)
+    return ramping, geo
+
+
+def _pasang_geometri(items, geo) -> bool:
+    """Kembalikan geometri ke item. False kalau tak cocok (jangan dipakai).
+
+    Kecocokannya diperiksa SEBELUM apa pun ditulis: panjang daftar item dan
+    panjang tiap daftar bentuk harus sama persis. Cache yang tak sinkron
+    lebih baik ditolak seluruhnya daripada memasang titik milik gambar lain.
+    """
+    if geo is None or len(geo) != len(items):
+        return False
+    for it, g in zip(items, geo):
+        sh = it.get("shapes") or []
+        if len(g) != len(sh):
+            return False
+    for it, g in zip(items, geo):
+        for s, nilai in zip(it.get("shapes") or [], g):
+            for k, v in zip(GEOMETRI, nilai):
+                s[k] = v
+    return True
 
 
 def _dir_cache_pindai(settings: Settings) -> Path:
@@ -279,6 +328,11 @@ def baca_cache_pindai(settings: Settings, src: Path):
     p = _berkas_cache_pindai(settings, src)
     try:
         with gzip.open(p, "rb") as f:
+            # SATU pickle.load saja. Berkasnya memuat DUA pickle berurutan:
+            # bagian ramping dulu, geometri sesudahnya. Membuka projek hanya
+            # membutuhkan yang pertama -- terukur 0,22 detik dibanding 5,99
+            # detik kalau geometrinya ikut dibongkar. Yang kedua baru dibaca
+            # oleh muat_geometri_pindai(), saat memang ada yang memerlukannya.
             d = pickle.load(f)
     except Exception:                                   # noqa: BLE001  (cache opsional)
         return None
@@ -289,6 +343,28 @@ def baca_cache_pindai(settings: Settings, src: Path):
             or not isinstance(sigs, dict)):
         return None
     return items, names, sigs, d.get("sig_folder")
+
+
+def muat_geometri_pindai(settings: Settings, src: Path, items) -> bool:
+    """Isi kembali `pts`/`pts_asli` ke `items` dari cache. True kalau berhasil.
+
+    Dipanggil oleh jalur yang benar-benar MEMBUTUHKAN geometri: ekspor,
+    pembuatan versi, dan penggambaran. Jalur halaman tidak memanggilnya sama
+    sekali -- kisi hanya memakai nama kelas dan jumlah bentuk, dan keduanya
+    ada di bagian ramping.
+
+    Terukur 4,78 detik pada projek 35.874 gambar. Itu dibayar sekali, oleh
+    pekerjaan yang memang sudah memakan menit, bukan oleh orang yang sekadar
+    membuka halaman.
+    """
+    p = _berkas_cache_pindai(settings, src)
+    try:
+        with gzip.open(p, "rb") as f:
+            pickle.load(f)                       # lewati bagian ramping
+            geo = pickle.load(f)
+    except Exception:                            # noqa: BLE001
+        return False
+    return _pasang_geometri(items, geo)
 
 
 def tulis_cache_pindai(settings: Settings, src: Path, items, names,
@@ -309,11 +385,17 @@ def tulis_cache_pindai(settings: Settings, src: Path, items, names,
         d.mkdir(parents=True, exist_ok=True)
         p = _berkas_cache_pindai(settings, src)
         tmp = p.with_suffix(".gz.tmp")
+        ramping, geo = _lepas_geometri(items)
         with gzip.open(tmp, "wb", compresslevel=1) as f:
-            pickle.dump({"v": _CACHE_PINDAI_VER, "items": items, "names": names,
-                         "sigs": sigs,
+            pickle.dump({"v": _CACHE_PINDAI_VER, "items": ramping,
+                         "names": names, "sigs": sigs,
                          "sig_folder": tuple(sig_folder) if sig_folder else None},
                         f, protocol=5)
+            # Geometri ditulis SESUDAHNYA, di berkas yang sama. Satu berkas,
+            # bukan dua: penggantian namanya tetap atomik, jadi proses yang
+            # mati di tengah jalan tidak bisa meninggalkan bagian ramping yang
+            # sah berpasangan dengan geometri milik pindaian yang lain.
+            pickle.dump(geo, f, protocol=5)
         tmp.replace(p)
         _pangkas_cache_pindai(d)
     except OSError:
@@ -379,12 +461,54 @@ def _kerjakan_tulis_cache(kunci: str) -> None:
                 tulis_cache_pindai(settings, src, items, names,
                                    sig_folder=sig_folder, sigs=sigs)
             except Exception:                           # noqa: BLE001
-                log.debug("cache pindai gagal ditulis untuk %s", src,
-                          exc_info=True)
+                # WARNING, bukan debug. Kegagalan di sini TIDAK menggagalkan
+                # permintaan apa pun, jadi dulu dianggap sepele dan dicatat
+                # di tingkat yang tak pernah tampil di prod. Akibatnya mahal:
+                # 17 Desember 2026 cache dua projek besar tak pernah selesai
+                # ditulis (tertinggal sebagai .tmp 2,0 MB dan 71 KB), sehingga
+                # TIAP membuka projek memindai ulang dari nol -- terukur
+                # "GET /: 48,89 dtk" -- dan tak ada satu baris pun di log yang
+                # menyebutkan sebabnya. Yang diam seperti ini justru yang
+                # paling lama tak ketahuan.
+                log.warning("cache pindai GAGAL ditulis untuk %s; projek ini "
+                            "akan dipindai ulang penuh tiap kali dibuka",
+                            src, exc_info=True)
     finally:
+        # Penandanya SELALU dilepas, apa pun sebab keluarnya.
+        #
+        # Dulu baris ini hanya melepas kalau tak ada titipan tertunda, dengan
+        # anggapan utas ini masih akan mengerjakannya. Itu benar saat keluar
+        # lewat `return` di atas, dan SALAH saat keluar karena galat: utasnya
+        # pergi, penandanya tertinggal menyala, dan sejak itu SETIAP
+        # jadwalkan_cache_pindai() untuk projek itu berhenti di
+        # `if kunci in _sedang_tulis: return`. Cache projek itu tak pernah
+        # ditulis lagi seumur hidup proses, dan akibatnya tiap membuka projek
+        # memindai ulang dari nol.
+        #
+        # Terjadi di prod 17 Desember 2026 dan terbukti lewat py-spy: utas
+        # "cache-pindai_0" HIDUP tetapi MENGANGGUR, dua berkas .tmp
+        # tertinggal terpotong (72 KB dan 2,0 MB), dan "GET /" memakan 48,89
+        # detik tiap kali. Tak ada satu baris log pun, sebab galatnya
+        # ditelan log.debug.
+        #
+        # Titipan yang tertunda tidak dibuang: utasnya disulut ulang supaya
+        # pekerjaan itu tetap dikerjakan, bukan hilang diam-diam.
         with _kunci_tulis_cache:
-            if kunci not in _tertunda_cache:
-                _sedang_tulis.discard(kunci)
+            _sedang_tulis.discard(kunci)
+            sisa = kunci in _tertunda_cache
+            if sisa:
+                _sedang_tulis.add(kunci)
+        if sisa:
+            try:
+                _kolam_tulis_cache.submit(_kerjakan_tulis_cache, kunci)
+            except Exception:                           # noqa: BLE001
+                # Kolamnya rusak atau sudah ditutup. Lepaskan penandanya,
+                # kalau tidak kita membuat ulang persis macet yang baru
+                # diperbaiki di atas.
+                with _kunci_tulis_cache:
+                    _sedang_tulis.discard(kunci)
+                log.warning("tak bisa menyulut ulang penulis cache untuk %s",
+                            kunci, exc_info=True)
 
 
 def tunggu_cache_pindai(batas: float = 10.0) -> bool:
@@ -494,10 +618,15 @@ class PindaiProjek:
     demi reentrancy yang tak dibutuhkan bukan pertukaran yang sepadan.
     """
 
+    # __slots__ ini BUKAN kerapian: tanpa dict per objek, satu projek
+    # 29.907 gambar hemat ratusan MB. Konsekuensinya atribut baru HARUS
+    # didaftarkan di sini -- lupa sekali, dan tiap pembuatan objeknya melempar
+    # AttributeError. Terjadi 17 Desember 2026: `geo_dimuat` ditambahkan tanpa
+    # didaftarkan, dan 677 tes gagal sekaligus.
     __slots__ = ("src", "items", "_by_path", "cap", "_sidik", "names",
                  "skeleton", "labelfile", "lock", "disentuh",
                  "kunci_muat", "dimuat_pada", "kunci", "batch", "batch_tanda",
-                 "sigs")
+                 "sigs", "geo_dimuat", "_geo_jalan")
 
     def __init__(self, src: Path | None = None):
         self.src = src
@@ -509,6 +638,18 @@ class PindaiProjek:
         # halaman, di event loop. Terukur: 90 find() 4,7 dtk, 11.409 find()
         # sekitar 10 menit, dan itulah "loading setengah jam" yang dilaporkan.
         self._by_path: dict[str, dict] = {}
+        # Apakah `pts`/`pts_asli` sudah ada di tiap bentuk.
+        #
+        # Item hasil PINDAI selalu lengkap, jadi bawaannya True. Yang bisa
+        # datang tanpa geometri hanyalah item dari cache: sejak cache versi 4
+        # geometrinya disimpan terpisah supaya membuka projek tak perlu
+        # membongkarnya (0,22 detik, bukan 5,99). Lihat pastikan_geometri.
+        self.geo_dimuat = True
+        # Sedang diisi utas latar? Didaftarkan di __slots__ dan diberi nilai
+        # awal di sini: getattr(..., False) akan selalu menjawab False pada
+        # objek ber-__slots__ yang belum pernah menulisinya, sehingga dua utas
+        # bisa sama-sama merasa gilirannya.
+        self._geo_jalan = False
         # Nilai penanda perubahan saat isi ini dipindai. Lihat _cap_ubah.
         self.cap = 0
         # Tanda tangan folder saat isi ini terakhir dibaca. Lihat sidik_disk:
@@ -906,6 +1047,10 @@ class Session:
             # projek lalu balik.
             items, names = cache[0], cache[1]
             sigs = dict(cache[2])
+            # Item ini datang dari cache versi 4: bentuknya lengkap kecuali
+            # geometri. Ditandai supaya jalur yang memerlukannya tahu harus
+            # memanggil pastikan_geometri() lebih dulu.
+            geo_ada = False
         else:
             # Berubah (sedang dilabeli) atau belum ada cache: pindai dengan PETA
             # dari cache -> item tak berubah dipakai ulang, hanya yang berubah/
@@ -935,6 +1080,7 @@ class Session:
             # 57 ribu berkas dua kali untuk jawaban yang sama.
             sigs = {}
             items, names = scanner.scan(self.src, peta=peta, sigs_keluar=sigs)
+            geo_ada = True              # hasil pindai selalu bergeometri
             jadwalkan_cache_pindai(self.settings, self.src, items,
                                    names, sig_folder=sig, sigs=sigs)
         # Template skeleton projek untuk pembacaan-ulang per-item (pose). scan()
@@ -963,7 +1109,12 @@ class Session:
         # menampilkan kelas yang salah pada gambar yang benar.
         with self.lock:
             self.items, self.names = items, names
+            # Dipasang bersama items: penanda ini harus selalu menggambarkan
+            # DAFTAR YANG SEDANG DIPEGANG, bukan daftar sebelumnya. Item hasil
+            # pindai lengkap; item dari jalur cepat cache belum bergeometri.
+            self._p.geo_dimuat = geo_ada
             self._p.sigs = sigs
+            perlu_geo = not geo_ada
             self.skeleton = skeleton
             self._bangun_indeks()
             # Tanda tangan yang SAMA dengan kunci cache di atas: "isi folder
@@ -973,6 +1124,12 @@ class Session:
             # Ditandai SESUDAH daftarnya lengkap: utas yang menunggu di antrean
             # hanya boleh memakai hasil yang sudah jadi.
             self._p.dimuat_pada = time.monotonic()
+        # DI LUAR kunci: utasnya hanya membaca `items` dan menulis ke dalam
+        # bentuk yang sudah ada, jadi ia tak perlu kunci ini -- dan menyulut
+        # utas sambil memegang kunci sesi adalah cara termudah membekukan
+        # server, yang di repo ini pernah terjadi.
+        if perlu_geo:
+            self._isi_geometri_di_latar()
         self._lanjutkan_setelah_muat(_src_lama)
         return self.items
 
@@ -1143,6 +1300,70 @@ class Session:
         projek ini bukan keypoint (lalu read_yolo berperilaku seperti biasa)."""
         t = (self.skeleton or {}).get("titik") or []
         return {"K": len(t), "titik": list(t)} if t else None
+
+    def _isi_geometri_di_latar(self) -> None:
+        """Mulai mengisi geometri di utas latar, lalu kembali seketika.
+
+        KENAPA DI LATAR, bukan dibiarkan malas sampai ada yang meminta.
+        Geometri dibaca dari 23 tempat di aplikasi ini, dan menambal satu per
+        satu berarti cepat atau lambat ada yang terlewat -- lalu jalur itu
+        menerima bentuk tanpa titik. Dengan diisi di latar, SETIAP pemanggil
+        tetap melihat item yang lengkap beberapa detik kemudian, tanpa satu
+        baris pun di sisi mereka yang perlu diubah.
+
+        Yang tetap cepat adalah yang penting: halamannya sendiri. Kisi hanya
+        memakai nama kelas dan jumlah bentuk, dan keduanya sudah ada di bagian
+        ramping, jadi halaman tampil tanpa menunggu utas ini sama sekali.
+
+        Yang BUTUH kepastian memanggil pastikan_geometri(), yang menunggu
+        sampai pengisian ini selesai.
+        """
+        p = self._p
+        if p.geo_dimuat or p._geo_jalan:
+            return
+        p._geo_jalan = True
+        st, src, items = self.settings, self.src, p.items
+
+        def kerja():
+            try:
+                if muat_geometri_pindai(st, src, items):
+                    p.geo_dimuat = True
+            except Exception:                           # noqa: BLE001
+                log.warning("gagal mengisi geometri di latar untuk %s", src,
+                            exc_info=True)
+            finally:
+                p._geo_jalan = False
+
+        threading.Thread(target=kerja, daemon=True,
+                         name="geo-pindai").start()
+
+    def pastikan_geometri(self, settings) -> None:
+        """Pastikan tiap bentuk punya `pts`/`pts_asli`, muat kalau belum.
+
+        WAJIB dipanggil oleh jalur yang membaca geometri untuk BANYAK item
+        sekaligus: ekspor, pembuatan versi, pembagian tugas. Jalur halaman
+        tidak perlu, dan memang tidak boleh -- kisi hanya memakai nama kelas
+        dan jumlah bentuk, dan itulah sebabnya membuka projek jadi cepat.
+
+        Aman dipanggil berkali-kali: sesudah berhasil sekali ia tak berbuat
+        apa-apa lagi.
+
+        Kalau cache-nya hilang atau tak cocok, item dibaca ulang dari
+        berkasnya satu per satu. Lebih lambat, tetapi TIDAK PERNAH memasang
+        geometri yang salah, dan itu urutan prioritas yang benar di sini.
+        """
+        p = self._p
+        if p.geo_dimuat:
+            return
+        if muat_geometri_pindai(settings, self.src, p.items):
+            p.geo_dimuat = True
+            return
+        log.warning("geometri cache tak terpakai untuk %s; dibaca ulang dari "
+                    "berkasnya satu per satu", self.src)
+        for it in p.items:
+            if any("pts" not in s for s in (it.get("shapes") or [])):
+                self.muat_ulang_item(it)
+        p.geo_dimuat = True
 
     def muat_ulang_item(self, it: dict) -> None:
         """Baca ulang anotasi SATU gambar dari disk.
