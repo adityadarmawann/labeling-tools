@@ -38,12 +38,28 @@ _gagal_login: dict[str, list[float]] = {}
 
 
 def _klien_ip(request: Request) -> str:
-    """IP klien sebenarnya. Di belakang nginx, request.client itu 127.0.0.1;
-    alamat aslinya ada di X-Forwarded-For (dipasang proxy, aman karena backend
-    di-bind ke 127.0.0.1 sehingga tak bisa dijangkau langsung dari luar)."""
+    """IP klien sebenarnya, yang TIDAK bisa dipalsukan penyerang.
+
+    Dulu fungsi ini mengambil entri PERTAMA X-Forwarded-For, dan itu lubang:
+    nginx memasangnya dengan `$proxy_add_x_forwarded_for`, yang MENAMBAHKAN
+    alamat asli di BELAKANG apa pun yang dikirim klien. Jadi permintaan
+    dengan `X-Forwarded-For: 1.2.3.4` tiba di sini sebagai
+    "1.2.3.4, <alamat asli>", dan entri pertamanya milik penyerang. Dengan
+    mengganti header itu tiap permintaan, ia mendapat jatah rate-limit baru
+    terus-menerus, sehingga pembatasan tebak-sandi di bawah tidak berlaku.
+
+    Yang dipakai sekarang X-Real-IP, yang nginx isi dengan `$remote_addr`
+    dan selalu DITIMPA, jadi klien tak bisa menyetirnya. Kalau header itu
+    tak ada, dipakai entri TERAKHIR X-Forwarded-For, yaitu satu-satunya yang
+    ditulis proxy kita sendiri. Keduanya hanya dipercaya karena backend
+    di-bind ke 127.0.0.1, sehingga satu-satunya jalan masuk adalah nginx.
+    """
+    nyata = request.headers.get("x-real-ip", "").strip()
+    if nyata:
+        return nyata
     xff = request.headers.get("x-forwarded-for", "")
     if xff:
-        return xff.split(",")[0].strip()
+        return xff.split(",")[-1].strip()
     return request.client.host if request.client else "?"
 
 

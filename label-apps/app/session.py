@@ -255,8 +255,20 @@ def _dir_cache_pindai(settings: Settings) -> Path:
 
 
 def _berkas_cache_pindai(settings: Settings, src: Path) -> Path:
+    """Nama berkas cache, DENGAN nomor versinya ikut di dalam nama.
+
+    Versinya dulu hanya disimpan DI DALAM berkas, dan itu mahal: membuka
+    projek berarti membongkar seluruh berkas lebih dulu, baru ketahuan
+    versinya sudah lama dan hasilnya dibuang. Pada darma/coca-cola berkas
+    itu 59 MB dan membongkarnya 5,5 detik -- lima setengah detik yang
+    dibayar tiap kali projek dibuka, untuk hasil yang langsung dilempar.
+
+    Dengan versinya ada di NAMA, cache versi lama sekadar tidak ditemukan:
+    harganya nol. Berkas lamanya tetap tersapu _pangkas_cache_pindai yang
+    menyisakan sekian berkas terbaru saja.
+    """
     h = hashlib.sha1(str(src).encode()).hexdigest()[:16]
-    return _dir_cache_pindai(settings) / f"{h}.pkl.gz"
+    return _dir_cache_pindai(settings) / f"{h}.v{_CACHE_PINDAI_VER}.pkl.gz"
 
 
 def baca_cache_pindai(settings: Settings, src: Path):
@@ -389,6 +401,16 @@ def tunggu_cache_pindai(batas: float = 10.0) -> bool:
 def _pangkas_cache_pindai(d: Path) -> None:
     """Sisakan N berkas cache terbaru; buang sisanya supaya disk tak menumpuk."""
     try:
+        # Penulisan yang mati di tengah jalan (mis. server di-restart saat
+        # menulis latar) meninggalkan .tmp yatim yang tak akan terpakai lagi.
+        # Disapu di sini supaya tidak menumpuk diam-diam di disk yang sudah
+        # sesak.
+        for x in d.glob("*.gz.tmp"):
+            try:
+                if time.time() - x.stat().st_mtime > 3600:
+                    x.unlink()
+            except OSError:
+                pass
         berkas = sorted(d.glob("*.pkl.gz"),
                         key=lambda x: x.stat().st_mtime, reverse=True)
     except OSError:
