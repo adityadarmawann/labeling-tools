@@ -217,6 +217,13 @@ def test_ambang_baru_tak_menjatuhkan_sam_ke_cpu(monkeypatch):
 
     monkeypatch.setattr(autolabel.olah_gpu, "MODE", "gpu")
     monkeypatch.setattr(autolabel.gpu_sinyal, "latih_aktif", lambda: False)
+    # VRAM bebas dipalsukan: uji ini soal LOGIKA perutean, bukan soal
+    # kartu yang sedang dipakai. Tanpa baris ini ia ditolak gerbang
+    # VRAM sungguhan begitu ada training berjalan, dan gerbang
+    # deploy jadi tersandera beban yang tak ada hubungannya.
+    # Dipasang PER UJI, bukan global: uji yang benar-benar
+    # melakukan inferensi harus tetap melihat kartu apa adanya.
+    monkeypatch.setattr(autolabel.gpu_sinyal, "vram_bebas_mib", lambda: 6000)
     monkeypatch.setattr(autolabel, "OSAM_GPU", False)
     kelas = type("T", (), {})
     t = kelas(); t.cuda = kelas()
@@ -286,6 +293,13 @@ def test_model_lain_dilepas_sebelum_menyerah_ke_cpu(monkeypatch):
 
     monkeypatch.setattr(autolabel.olah_gpu, "MODE", "gpu")
     monkeypatch.setattr(autolabel.gpu_sinyal, "latih_aktif", lambda: False)
+    # VRAM bebas dipalsukan: uji ini soal LOGIKA perutean, bukan soal
+    # kartu yang sedang dipakai. Tanpa baris ini ia ditolak gerbang
+    # VRAM sungguhan begitu ada training berjalan, dan gerbang
+    # deploy jadi tersandera beban yang tak ada hubungannya.
+    # Dipasang PER UJI, bukan global: uji yang benar-benar
+    # melakukan inferensi harus tetap melihat kartu apa adanya.
+    monkeypatch.setattr(autolabel.gpu_sinyal, "vram_bebas_mib", lambda: 6000)
     monkeypatch.setattr(autolabel, "OSAM_GPU", False)
     monkeypatch.setattr(autolabel.osam_api, "baru", lambda: True)
 
@@ -328,6 +342,13 @@ def test_model_yang_sama_tak_dilepas_percuma(monkeypatch):
 
     monkeypatch.setattr(autolabel.olah_gpu, "MODE", "gpu")
     monkeypatch.setattr(autolabel.gpu_sinyal, "latih_aktif", lambda: False)
+    # VRAM bebas dipalsukan: uji ini soal LOGIKA perutean, bukan soal
+    # kartu yang sedang dipakai. Tanpa baris ini ia ditolak gerbang
+    # VRAM sungguhan begitu ada training berjalan, dan gerbang
+    # deploy jadi tersandera beban yang tak ada hubungannya.
+    # Dipasang PER UJI, bukan global: uji yang benar-benar
+    # melakukan inferensi harus tetap melihat kartu apa adanya.
+    monkeypatch.setattr(autolabel.gpu_sinyal, "vram_bebas_mib", lambda: 6000)
     monkeypatch.setattr(autolabel, "OSAM_GPU", False)
     monkeypatch.setattr(autolabel.osam_api, "baru", lambda: True)
     monkeypatch.setattr(autolabel.osam_api, "termuat_di_gpu",
@@ -480,6 +501,13 @@ def test_pelepasan_dua_langkah_bongkar_dulu_baru_tutup(monkeypatch):
 
     monkeypatch.setattr(autolabel.olah_gpu, "MODE", "gpu")
     monkeypatch.setattr(autolabel.gpu_sinyal, "latih_aktif", lambda: False)
+    # VRAM bebas dipalsukan: uji ini soal LOGIKA perutean, bukan soal
+    # kartu yang sedang dipakai. Tanpa baris ini ia ditolak gerbang
+    # VRAM sungguhan begitu ada training berjalan, dan gerbang
+    # deploy jadi tersandera beban yang tak ada hubungannya.
+    # Dipasang PER UJI, bukan global: uji yang benar-benar
+    # melakukan inferensi harus tetap melihat kartu apa adanya.
+    monkeypatch.setattr(autolabel.gpu_sinyal, "vram_bebas_mib", lambda: 6000)
     monkeypatch.setattr(autolabel, "OSAM_GPU", False)
     monkeypatch.setattr(autolabel.osam_api, "baru", lambda: True)
     monkeypatch.setattr(autolabel.osam_api, "residen", lambda: "sam2:large")
@@ -538,6 +566,13 @@ def test_dua_model_residen_tak_saling_menjatuhkan(monkeypatch):
 
     monkeypatch.setattr(autolabel.olah_gpu, "MODE", "gpu")
     monkeypatch.setattr(autolabel.gpu_sinyal, "latih_aktif", lambda: False)
+    # VRAM bebas dipalsukan: uji ini soal LOGIKA perutean, bukan soal
+    # kartu yang sedang dipakai. Tanpa baris ini ia ditolak gerbang
+    # VRAM sungguhan begitu ada training berjalan, dan gerbang
+    # deploy jadi tersandera beban yang tak ada hubungannya.
+    # Dipasang PER UJI, bukan global: uji yang benar-benar
+    # melakukan inferensi harus tetap melihat kartu apa adanya.
+    monkeypatch.setattr(autolabel.gpu_sinyal, "vram_bebas_mib", lambda: 6000)
     monkeypatch.setattr(autolabel, "OSAM_GPU", False)
     monkeypatch.setattr(autolabel.osam_api, "baru", lambda: True)
     # Keduanya termuat; sisa VRAM SENGAJA di bawah ambang mana pun.

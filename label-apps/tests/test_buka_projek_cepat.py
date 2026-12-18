@@ -107,17 +107,44 @@ def test_tirai_menghormati_gerak_yang_dikurangi():
         "cincinnya harus diganti bentuk diam, bukan dihilangkan"
 
 
-def test_tautan_projek_tamu_ikut_bertirai():
-    """Kartu projek tamu memakai tautan biasa, bukan [data-buka], tetapi
-    perpindahannya sama lamanya."""
-    assert 'a[href^="/?ds="]' in JS
+def _blok_pendengar() -> str:
+    i = JS.find("a[href]")
+    return JS[max(0, i - 900):i + 500]
 
 
-def test_klik_tengah_dan_ctrl_tidak_ikut_bertirai():
-    """Membuka di tab baru tidak memindahkan halaman ini, jadi tirainya akan
-    menggantung selamanya."""
-    blok = JS[JS.find('a[href^="/?ds="]'):]
-    assert "ctrlKey" in blok[:500] and "metaKey" in blok[:500]
+def test_semua_navigasi_ikut_bertirai():
+    """Daftar putih per-tautan selalu ketinggalan satu halaman.
+
+    Mulanya hanya "/?ds=..." yang ikut, dan tab Training (href "/latih?ds=")
+    diam saja saat ditekan -- persis masalah yang tirai ini dibuat untuk
+    menyelesaikan. Jadi aturannya dibalik: semuanya ikut kecuali yang memang
+    tidak memindahkan halaman ini.
+    """
+    assert "a[href]" in JS, "pendengar tirai harus menangkap semua tautan"
+    b = _blok_pendengar()
+    assert "startsWith('/')" in b or 'startsWith("/")' in b, \
+        "hanya alamat kita sendiri yang boleh bertirai"
+
+
+def test_unduhan_tidak_bertirai():
+    """Unduhan tidak meninggalkan halaman ini, jadi tirainya tak akan pernah
+    tertutup oleh halaman baru. Tombol Unduh best.pt persis begitu."""
+    assert "download" in _blok_pendengar()
+
+
+def test_tab_baru_tidak_bertirai():
+    """Ctrl/Cmd/Shift, klik tengah, dan target=_blank sama-sama membiarkan
+    halaman ini di tempatnya."""
+    b = _blok_pendengar()
+    for k in ("ctrlKey", "metaKey", "shiftKey", "button === 1", "a.target"):
+        assert k in b, f"pengecualian {k} hilang -> tirai bisa menggantung"
+
+
+def test_jangkar_dan_alamat_luar_tidak_bertirai():
+    """'#', 'javascript:', dan alamat luar tak memindahkan halaman ini."""
+    b = _blok_pendengar()
+    assert "startsWith('//')" in b or 'startsWith("//")' in b, \
+        "alamat luar harus dikecualikan"
 
 
 # ------------------------------------------------------------------

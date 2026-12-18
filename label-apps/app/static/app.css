@@ -405,7 +405,11 @@ main{padding:20px 22px 60px}
    terpotong separuh di bawah tanpa ada yang menyadarinya sampai diukur.
    Dengan token ini, mengubah tinggi jalur label otomatis membawa serta tinggi
    kotaknya. */
-.card{--pad-meta:7px;--h-labs:17px;--h-iss:20px;--h-jejak:14px}
+/* --h-iss 20px -> 0: baris temuan tidak lagi digambar di kartu
+   (lihat index.html). Variabelnya DIPERTAHANKAN, bukan dihapus,
+   supaya .meta dan #grid.grid-rapat di bawah tetap utuh dan
+   barisnya mudah dikembalikan kalau nanti diperlukan lagi. */
+.card{--pad-meta:7px;--h-labs:17px;--h-iss:0px;--h-jejak:14px}
 /* Padding mendatar DIRAPATKAN ke tepi gambar (4px, dari 11px): tanpa kotak
    kartu, keterangan sejajar lurus dengan thumbnail di atasnya. Tinggi TETAP
    dari tokennya -- disiplin sama-tinggi per baris tak berubah. */

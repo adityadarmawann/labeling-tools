@@ -91,7 +91,7 @@
   {#- --arw/--arh membuat bingkainya tepat seukuran rasio fotonya, jadi foto
       potret tidak lagi duduk sebagai pita sempit di tengah kotak lebar. -#}
   <div class="lh-panggung" style="--arw:{{ it.W }};--arh:{{ it.H }}">
-    <img src="/thumb?path={{ p }}&s=1100" width="{{ it.W }}" height="{{ it.H }}"
+    <img src="/thumb?path={{ p }}&s=1100&v={{ it | thumbv }}" width="{{ it.W }}" height="{{ it.H }}"
          alt="{{ it.img.name }} beserta {{ n_obj }} anotasi yang tergambar di atasnya">
   </div>
 

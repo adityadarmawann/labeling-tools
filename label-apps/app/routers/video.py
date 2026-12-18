@@ -697,7 +697,8 @@ async def halaman_aksi_dataset(request: Request, ds: str = "",
 
 
 @router.get("/aksi/thumb")
-async def aksi_thumb(ds: str = "", rel: str = "", s: int = 320,
+async def aksi_thumb(request: Request, ds: str = "", rel: str = "",
+                     s: int = 320,
                      sess: Session = Depends(current_session),
                      settings: Settings = Depends(get_settings)):
     """Poster frame-pertama satu klip (JPG) untuk kartu grid — DIAM, bukan
@@ -717,8 +718,29 @@ async def aksi_thumb(ds: str = "", rel: str = "", s: int = 320,
                                   settings.thumb_root / "klip", side)
     if pos is None or not pos.is_file():
         return Response(status_code=404)
-    return FileResponse(pos, media_type="image/jpeg",
-                        headers={"Cache-Control": "private, max-age=300"})
+    # ETag dari (waktu-ubah, ukuran) berkas posternya.
+    #
+    # Dulu rute ini hanya mengirim `max-age=300` tanpa ETag, dan itu lebih
+    # boros daripada tampaknya: begitu lima menit lewat, peramban tidak
+    # BERTANYA melainkan MENGUNDUH ULANG seluruh JPEG-nya, untuk tiap klip di
+    # kisi, walau tak ada satu pun yang berubah. Dengan ETag ia cukup
+    # bertanya dan dijawab 304 tanpa satu byte gambar pun dikirim.
+    #
+    # Poster hanya berubah kalau klipnya berubah, dan waktu-ubah plus ukuran
+    # menangkap itu. Sengaja TIDAK memakai cache panjang seperti /thumb:
+    # URL ini belum membawa kunci isi, jadi menyimpannya lama berarti poster
+    # basi kalau klipnya diganti. Yang murah dan aman dulu.
+    try:
+        st = pos.stat()
+        etag = f'"{int(st.st_mtime)}-{st.st_size}"'
+    except OSError:
+        etag = ""
+    kepala = {"Cache-Control": "private, max-age=300"}
+    if etag:
+        kepala["ETag"] = etag
+        if request.headers.get("if-none-match") == etag:
+            return Response(status_code=304, headers=kepala)
+    return FileResponse(pos, media_type="image/jpeg", headers=kepala)
 
 
 @router.get("/api/aksi/keterangan")

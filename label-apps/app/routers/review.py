@@ -535,7 +535,7 @@ async def view(request: Request, path: str = "",
 
 @router.get("/thumb")
 async def thumb(request: Request, path: str = "", s: int = 320,
-                sess: Session = Depends(current_session)):
+                v: str = "", sess: Session = Depends(current_session)):
     it = sess.find(path)
     if not it:
         return Response(status_code=404)
@@ -553,9 +553,28 @@ async def thumb(request: Request, path: str = "", s: int = 320,
     # mengirim ulang JPEG-nya, dan itulah yang membuat halaman terasa ringan
     # pada kunjungan kedua.
     etag = '"' + render.nama_thumb(it, side).rsplit(".", 1)[0] + '"'
+
+    # Dua perilaku cache, ditentukan ADA-TIDAKNYA `v` di URL.
+    #
+    # Tanpa `v` URL-nya tetap sama selamanya, jadi satu-satunya yang aman
+    # adalah menyuruh peramban bertanya ulang tiap kali. Itu benar, tetapi
+    # pada grid berisi ratusan gambar berarti ratusan perjalanan bolak-balik
+    # SETIAP halaman dibuka, walau tak ada satu pun yang berubah.
+    #
+    # Dengan `v` (lihat render.kunci_cache_thumb) URL-nya berubah sendiri
+    # begitu gambar atau anotasinya berubah. URL lama tak akan pernah diminta
+    # lagi, jadi menyimpannya setahun TIDAK mungkin menampilkan yang basi --
+    # dan peramban berhenti bertanya sama sekali. `immutable` membuatnya tidak
+    # bertanya ulang bahkan saat halaman dimuat ulang paksa.
+    #
+    # Nilai `v` TIDAK dipakai memilih isi: isinya tetap ditentukan item dan
+    # `side`. Ia murni kunci cache, jadi nilai yang salah atau usang paling
+    # jauh hanya membuat peramban menyimpan di laci yang berbeda.
+    cc = ("private, max-age=31536000, immutable" if v
+          else "private, no-cache")
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers={
-            "ETag": etag, "Cache-Control": "private, no-cache"})
+            "ETag": etag, "Cache-Control": cc})
 
     # Sumbernya bisa terhapus/terpindah di tengah churn (buang ke sampah,
     # re-ekstraksi) -> pembuatan thumbnail atau pembacaannya gagal. 404 bersih,
@@ -568,8 +587,7 @@ async def thumb(request: Request, path: str = "", s: int = 320,
     except OSError:
         return Response(status_code=404)
     return Response(isi, media_type="image/jpeg",
-                    headers={"ETag": etag,
-                             "Cache-Control": "private, no-cache"})
+                    headers={"ETag": etag, "Cache-Control": cc})
 
 
 @router.post("/markbg")

@@ -83,6 +83,18 @@ def waktusingkat(epoch) -> str:
     return f"{t.day} {_BULAN_SINGKAT[t.month]} {t.hour:02d}:{t.minute:02d}"
 
 
+def thumbv(item) -> str:
+    """Kunci isi untuk URL /thumb. Lihat render.kunci_cache_thumb."""
+    try:
+        from .services.render import kunci_cache_thumb
+        return kunci_cache_thumb(item)
+    except Exception:                                   # noqa: BLE001
+        # Tanpa kunci, rutenya jatuh ke perilaku lama (no-cache). Pelan,
+        # tetapi tidak pernah salah -- dan itu urutan prioritas yang benar.
+        return ""
+
+
+templates.env.filters["thumbv"] = thumbv
 templates.env.filters["imgpath"] = imgpath
 templates.env.filters["pathmentah"] = pathmentah
 templates.env.filters["waktusingkat"] = waktusingkat
