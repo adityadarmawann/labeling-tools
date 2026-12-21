@@ -133,17 +133,31 @@ p{margin:0}
 .plate img{position:relative;z-index:1;width:48%;max-width:212px;height:auto;
   filter:drop-shadow(0 12px 26px color-mix(in srgb,var(--accent) 24%,transparent))}
 
-/* CHAPTER NAV full-width, scroll-spy. Tautan pulang dipatok di kiri, di luar #chapnav. */
-.chap-shell{position:sticky;top:78px;z-index:50;padding:10px 0;background:color-mix(in srgb,var(--ground) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.chap{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+/* NAV BAB. Tempatnya di hero: tepat di bawah paragraf yang memperkenalkannya,
+   sekolom dengan teks itu, supaya kalimat "Enam area kerjanya:" langsung
+   disusul keenam areanya, bukan melompat ke bilah terpisah jauh di bawah.
+   Begitu baris itu tergulir lewat navbar, baris yang sama melayang menjadi
+   bilah selebar halaman, jadi penunjuk jalan tetap ada sampai bab terakhir. */
+.chap-slot{margin-top:28px}
+.chap-wrap{width:100%}
+.chap{display:flex;flex-wrap:wrap;gap:8px}
 .chap::-webkit-scrollbar{display:none}
-.chap a{white-space:nowrap;font-size:.86rem;font-weight:500;color:var(--muted);min-height:40px;padding:7px 14px;border-radius:var(--r-pill);border:1px solid transparent;transition:color .15s,background .15s,border-color .15s;display:inline-flex;align-items:center;gap:8px}
+.chap a{white-space:nowrap;font-size:.86rem;font-weight:500;color:var(--muted);min-height:40px;padding:7px 14px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);transition:color .15s,background .15s,border-color .15s,box-shadow .15s;display:inline-flex;align-items:center;gap:8px}
 .chap a .d{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5}
-.chap a:hover{color:var(--ink);background:var(--surface-2)}
+.chap a:hover{color:var(--ink);background:var(--surface-2);border-color:var(--line-2)}
 .chap a.active{color:var(--accent-ink);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
 
+/* keadaan melayang: bilah penuh di bawah navbar, segaris dengan .wrap */
+.chap-slot.melayang .chap-bar{position:fixed;top:78px;left:0;right:0;z-index:50;padding:10px 0;
+  background:color-mix(in srgb,var(--ground) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.chap-slot.melayang .chap-wrap{width:min(92%,1440px);margin-inline:auto}
+.chap-slot.melayang .chap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.chap-slot.melayang .chap a{background:transparent;border-color:transparent}
+.chap-slot.melayang .chap a:hover{background:var(--surface-2);border-color:transparent}
+.chap-slot.melayang .chap a.active{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
+
 /* ======================== SECTION + FEATURE ======================== */
-/* 152px = tinggi nav lengket + chap-shell yang kini 2px lebih tinggi (pil bab min-height 40px) */
+/* 152px = tinggi navbar lengket (78) + bilah bab saat melayang (60), plus sedikit napas */
 .section{padding:88px 0;scroll-margin-top:152px}
 .section.wash{background:var(--accent-wash)}
 .section-head{max-width:640px;margin:0 auto 44px;text-align:center}
@@ -257,7 +271,7 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
   .nav-links{margin:0 auto 0 4px}
   .brand span{display:none}
   .nav{padding:8px 10px 8px 14px}
-  .chap-shell{top:70px}
+  .chap-slot.melayang .chap-bar{top:70px}
 }
 @media (max-width:520px){
   .extras{grid-template-columns:1fr}
@@ -301,20 +315,21 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
       <span class="label">Fitur lengkap</span>
       <h1><span class="hl">One way</span> from label to model.</h1>
       <p class="intro">ANNOTATE menyatukan anotasi, kerja tim, dataset, versi, training, dan ekspor dalam satu projek, untuk gambar maupun video. Enam area kerjanya:</p>
+      <div class="chap-slot" id="chapslot">
+        <div class="chap-bar">
+          <div class="chap-wrap">
+            <nav class="chap" id="chapnav" aria-label="Pindah antar area fitur">
+              <a href="#anotasi"><span class="d"></span>Anotasi presisi</a>
+              <a href="#aksi"><span class="d"></span>Klasifikasi aksi video</a>
+              <a href="#kerja-tim"><span class="d"></span>Kerja tim terukur</a>
+              <a href="#dataset"><span class="d"></span>Dataset dan versi</a>
+              <a href="#training"><span class="d"></span>Training dan evaluasi</a>
+              <a href="#ekspor"><span class="d"></span>Ekspor</a>
+            </nav>
+          </div>
+        </div>
+      </div>
     </div>
-  </div>
-</div>
-
-<div class="chap-shell">
-  <div class="wrap">
-    <nav class="chap" id="chapnav" aria-label="Pindah antar area fitur">
-      <a href="#anotasi"><span class="d"></span>Anotasi presisi</a>
-      <a href="#aksi"><span class="d"></span>Klasifikasi aksi video</a>
-      <a href="#kerja-tim"><span class="d"></span>Kerja tim terukur</a>
-      <a href="#dataset"><span class="d"></span>Dataset dan versi</a>
-      <a href="#training"><span class="d"></span>Training dan evaluasi</a>
-      <a href="#ekspor"><span class="d"></span>Ekspor</a>
-    </nav>
   </div>
 </div>
 
@@ -730,6 +745,40 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
   links.forEach(function (a) {
     a.addEventListener('click', function () { setActive(a.getAttribute('href').slice(1)); });
   });
+
+  // Nav bab duduk di hero, sebaris dengan paragraf yang memperkenalkannya.
+  // Sesudah tergulir lewat navbar ia dilepas jadi bilah melayang selebar
+  // halaman. Tinggi tempatnya dikunci lebih dulu supaya halaman tidak
+  // tersentak saat peralihan.
+  var slot = document.getElementById('chapslot');
+  if (slot) {
+    var ambang = function () { return window.innerWidth <= 760 ? 70 : 78; };
+    var atur = function () {
+      var r = slot.getBoundingClientRect();
+      if (!slot.classList.contains('melayang')) {
+        if (r.top <= ambang()) {
+          slot.style.minHeight = r.height + 'px';
+          slot.classList.add('melayang');
+        }
+      } else if (r.top > ambang()) {
+        slot.classList.remove('melayang');
+        slot.style.minHeight = '';
+      }
+    };
+    var tertunda = false;
+    var pacu = function () {
+      if (tertunda) return;
+      tertunda = true;
+      window.requestAnimationFrame(function () { tertunda = false; atur(); });
+    };
+    window.addEventListener('scroll', pacu, {passive: true});
+    window.addEventListener('resize', function () {
+      slot.classList.remove('melayang');
+      slot.style.minHeight = '';
+      pacu();
+    });
+    atur();
+  }
 })();
 </script>
 </body>

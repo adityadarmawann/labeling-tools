@@ -15,9 +15,16 @@ kesalahannya baru ketahuan dari tangkapan layar pemakai:
    kanan. Keduanya halaman publik yang sama keluarganya, dan pasangan yang
    tidak dicerminkan terbaca sebagai kelalaian, bukan pilihan.
 
+3. Paragraf hero berakhir dengan kalimat "Enam area kerjanya:", tetapi
+   keenam area itu dulu berada di bilah terpisah jauh di bawah hero dan rata
+   kiri halaman, sementara paragrafnya rata kiri KOLOM KANAN. Kalimat
+   pengantar dan daftarnya jadi terbaca sebagai dua hal yang tak berhubungan.
+
 Yang dijaga di bawah adalah keputusannya, bukan pikselnya: urutan kolom,
 Beranda berada di navbar bersama tautan lain (bukan di strip bab, yang itu
-daftar isi halaman ini), dan ia tidak ikut hilang di lebar ponsel.
+daftar isi halaman ini), ia tidak ikut hilang di lebar ponsel, dan daftar bab
+menempel pada paragraf yang memperkenalkannya tanpa kehilangan perannya
+sebagai penunjuk jalan sepanjang halaman.
 """
 from __future__ import annotations
 
@@ -129,3 +136,42 @@ def test_ilustrasinya_memakai_lambang_yang_ada():
 
 def test_tanpa_strip_em_dash():
     assert "—" not in _isi(), "em-dash di teks UI, pakai koma atau titik"
+
+
+def test_daftar_bab_menempel_pada_paragraf_pengantarnya():
+    """Kalimat "Enam area kerjanya:" harus langsung disusul keenam areanya.
+
+    Dulu daftar itu berupa bilah tersendiri SESUDAH hero: rata kiri halaman,
+    dan letaknya diseret turun oleh tinggi ilustrasi di kolom kiri. Pembaca
+    melompat dari paragraf rata kanan ke daftar rata kiri yang jauh di bawah.
+    Yang dijaga: daftarnya berada di dalam kolom teks hero, sesudah paragraf
+    pengantarnya, dan tak ada paragraf atau judul lain menyela di antaranya.
+    """
+    s = _isi()
+    i_copy = s.index('<div class="head-copy">')
+    i_intro = s.index('<p class="intro">', i_copy)
+    i_nav = s.index('<nav class="chap" id="chapnav"')
+    i_bab1 = s.index("<!-- ============ 1")
+    assert i_copy < i_intro < i_nav < i_bab1, \
+        "daftar bab tidak lagi berada di kolom teks hero"
+    antara = s[s.index("</p>", i_intro):i_nav]
+    assert "chap-slot" in antara, "pembungkus daftar bab hilang"
+    assert not re.search(r"<(p|h1|h2|section)\b", antara), \
+        f"ada blok lain menyela pengantar dan daftarnya: {antara!r}"
+
+
+def test_daftar_bab_tetap_penunjuk_jalan_saat_digulir():
+    """Menempelkannya ke hero tak boleh menghapus gunanya.
+
+    Begitu baris itu tergulir lewat navbar ia dilepas jadi bilah selebar
+    halaman, jadi scroll-spy tetap kelihatan sampai bab terakhir. Tinggi
+    tempatnya dikunci dulu supaya halaman tidak tersentak saat peralihan.
+    """
+    s = _isi()
+    assert "chap-shell" not in s, "bilah bab terpisah di bawah hero hidup lagi"
+    assert re.search(r"\.chap-slot\.melayang \.chap-bar\{position:fixed", s), \
+        "keadaan melayang hilang; daftar bab ikut hilang begitu hero lewat"
+    assert "getElementById('chapslot')" in s, "pemicu melayang tak ada"
+    assert "classList.add('melayang')" in s and \
+        "classList.remove('melayang')" in s, "peralihan melayang satu arah"
+    assert "minHeight" in s, "tinggi tempatnya tak dikunci; halaman akan tersentak"
