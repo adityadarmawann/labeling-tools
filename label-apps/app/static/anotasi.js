@@ -104,9 +104,10 @@
         body: JSON.stringify(badan),
       });
       if (!j.ok) { toastSesudahMuat(j.error); location.reload(); return; }
-      toastSesudahMuat(`${j.dibuang} anotasi AI dibuang (${j.bentuk} objek)`
+      toastSesudahMuat(T('%(a1)s anotasi AI dibuang (%(a2)s objek)',
+        {a1: j.dibuang, a2: j.bentuk})
         + (j.dilindungi ? T(' · %(a1)s dilindungi karena sudah kamu sentuh', {a1: j.dilindungi}) : '')
-        + (j.folder ? ` · tersimpan di ${j.folder}` : ''));
+        + (j.folder ? T(' · tersimpan di %(a1)s', {a1: j.folder}) : ''));
       location.reload();
     };
   }
@@ -243,7 +244,7 @@
     // tidak ia duga.
     toast(T('%(a1)s gambar disalin ke %(a2)s', {a1: j.disalin, a2: j.tujuan})
           + (j.batch ? T(' sebagai batch "%(a1)s" di kolom Belum ditugaskan', {a1: j.batch}) : '')
-          + (j.label ? ` · ${j.label_ikut} label ikut` : '')
+          + (j.label ? T(' · %(a1)s label ikut', {a1: j.label_ikut}) : '')
           + (j.tag_ikut ? T(' · %(a1)s gambar bertag ikut', {a1: j.tag_ikut}) : '')
           + (j.sudah_ada ? T(' · %(a1)s sudah ada di sana', {a1: j.sudah_ada}) : ''));
   }
@@ -606,7 +607,7 @@
      pilihan ini, jadi disebut di sebelahnya, bukan di dokumentasi. */
   let azCacah = null;        // {sasaran: {total, boleh}} dari /info
 
-  const azAngka = (n) => Number(n).toLocaleString('id-ID');
+  const azAngka = (n) => Number(n).toLocaleString(LOCALE);
 
   /* Berapa gambar yang akan dikerjakan, untuk pilihan "Kerjakan" yang sedang
      dipilih. Tanpa angka ini "berhenti setelah 1000 gambar" cuma tebakan

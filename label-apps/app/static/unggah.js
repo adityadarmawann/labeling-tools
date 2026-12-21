@@ -303,7 +303,7 @@
     if (tampil.length > MAKS_UBIN) {
       const sisa = document.createElement('div');
       sisa.className = 'ug-lebih';
-      sisa.textContent = (tampil.length - MAKS_UBIN).toLocaleString('id-ID')
+      sisa.textContent = (tampil.length - MAKS_UBIN).toLocaleString(LOCALE)
         + T(' gambar lagi tidak digambar di sini. Semuanya tetap ikut diunggah.');
       kisi.appendChild(sisa);
     }
@@ -312,9 +312,9 @@
     const video = [...berkas.values()].filter(b => b.video).length;
     const ket = document.querySelector('.ug-bilah-ket b');
     if (ket) {
-      const bagian = [`${semua.length} gambar`];
-      if (arsip) bagian.push(`${arsip} arsip .zip`);
-      if (video) bagian.push(`${video} video`);
+      const bagian = [T('%(a1)s gambar', {a1: semua.length})];
+      if (arsip) bagian.push(T('%(a1)s arsip .zip', {a1: arsip}));
+      if (video) bagian.push(T('%(a1)s video', {a1: video}));
       ket.textContent = bagian.join(' dan ') + T(' siap diunggah');
     }
     // Panel pilihan kerapatan hanya relevan kalau ada video yang akan diekstrak.
@@ -475,12 +475,13 @@
     const berDurasi = vids.filter((b) => b.durasi > 0);
     if (berDurasi.length) {
       const total = berDurasi.reduce((s, b) => s + targetFrameJS(b.durasi, fps), 0);
-      h.textContent = `${fpsTxt}: sampai ≈ ${total} gambar`
+      h.textContent = T('%(a1)s: sampai ≈ %(a2)s gambar', {a1: fpsTxt, a2: total})
         + (vids.length > 1 ? T(' dari %(a1)s video', {a1: vids.length}) : '')
         + (berDurasi.length < vids.length ? T(' (sebagian durasi belum terbaca)') : '')
         + '.' + ekor;
     } else {
-      h.textContent = `${fpsTxt}: video 1 mnt ≈ ${targetFrameJS(60, fps)} gambar.` + ekor;
+      h.textContent = T('%(a1)s: video 1 mnt ≈ %(a2)s gambar.',
+        {a1: fpsTxt, a2: targetFrameJS(60, fps)}) + ekor;
     }
   }
   if ($('ug-fps')) {
@@ -502,7 +503,8 @@
         const r = st[v] || {};
         const nm = `<span class="ug-ekstrak-nama">${esc(v)}</span>`;
         if (r.keadaan === 'jalan') {
-          const n = r.sudah != null ? ` · ${Number(r.sudah).toLocaleString('id-ID')} frame` : '';
+          const n = r.sudah != null
+            ? T(' · %(a1)s frame', {a1: Number(r.sudah).toLocaleString(LOCALE)}) : '';
           return `<div class="ug-ekstrak-baris ug-ekstrak-jalan"><span class="ug-ekstrak-spin">`
             + `</span><span>${T('%(a1)s sedang diekstrak jadi gambar%(a2)s…', {a1: nm, a2: n})}</span></div>`;
         }
@@ -511,9 +513,11 @@
         const tutup = `<button type="button" class="ug-ekstrak-tutup"`
           + ` data-video="${esc(v)}" title="Sembunyikan" aria-label="Sembunyikan">×</button>`;
         if (r.keadaan === 'selesai') {
-          const n = r.n != null ? ` · ${Number(r.n).toLocaleString('id-ID')} gambar` : '';
+          const n = r.n != null
+            ? T(' · %(a1)s gambar', {a1: Number(r.n).toLocaleString(LOCALE)}) : '';
           return `<div class="ug-ekstrak-baris ug-ekstrak-ok">`
-            + `<span class="ug-ekstrak-ikon">✓</span><span>${nm} selesai${n}</span>`
+            + `<span class="ug-ekstrak-ikon">✓</span><span>`
+            + T('%(a1)s selesai%(a2)s', {a1: nm, a2: n}) + `</span>`
             + tutup + `</div>`;
         }
         if (r.keadaan === 'gagal') {
@@ -557,7 +561,7 @@
       if (jalan.length || mine.length < nama.size) {
         const sudah = jalan.reduce((s, r) => s + (Number(r.sudah) || 0), 0);
         pr.taktentu(T('Mengubah video jadi gambar… ')
-          + `${sudah.toLocaleString('id-ID')} frame`);
+          + T('%(a1)s frame', {a1: sudah.toLocaleString(LOCALE)}));
         await new Promise((r) => setTimeout(r, 1500));
         continue;
       }
@@ -635,7 +639,7 @@
       const laju = dtk > 0.3 ? total / dtk : 0;
       const sisa = laju > 0 ? (byteTotal - total) / laju : 0;
       pr.set(total / byteTotal,
-        T('%(a1)s dari %(a2)s berkas', {a1: ke.toLocaleString('id-ID'), a2: semua.length.toLocaleString('id-ID')})
+        T('%(a1)s dari %(a2)s berkas', {a1: ke.toLocaleString(LOCALE), a2: semua.length.toLocaleString(LOCALE)})
         + ` · ${mb(total)} / ${mb(byteTotal)}`
         + (laju > 0 ? ` · ${mb(laju)}/dtk · sisa ${jam(sisa)}` : '')
         + (gagal ? ` · ${gagal} gagal` : ''));
@@ -658,8 +662,9 @@
       // "selesai" dengan ribuan berkas hilang tanpa satu pun tanda. Sekarang
       // yang sudah masuk diamankan, dan sisanya bisa disambung.
       if (j.putus) {
-        pr.gagal(`Terputus di ${selesai.toLocaleString('id-ID')} dari `
-          + T('%(a1)s berkas. Periksa koneksi, ', {a1: semua.length.toLocaleString('id-ID')})
+        pr.gagal(T('Terputus di %(a1)s dari ',
+          {a1: selesai.toLocaleString(LOCALE)})
+          + T('%(a1)s berkas. Periksa koneksi, ', {a1: semua.length.toLocaleString(LOCALE)})
           + T('lalu Coba lagi sisanya.'));
         $('ug-batal').hidden = true;
         $('ug-coba-lagi').hidden = false;
@@ -694,7 +699,7 @@
     // Dulu keadaan ini lewat sebagai "Selesai, N gambar di dataset" (N itu
     // total projek, bukan yang baru), sehingga tampak berhasil padahal nihil.
     if (!baru && dilewati && !arsip.length && !video.length) {
-      pr.gagal(T('Tidak ada gambar baru. %(a1)s berkas ', {a1: dilewati.toLocaleString('id-ID')})
+      pr.gagal(T('Tidak ada gambar baru. %(a1)s berkas ', {a1: dilewati.toLocaleString(LOCALE)})
         + T('dilewati karena nama dan isinya sudah ada di projek ini. Periksa isi ')
         + T('foldernya, kemungkinan itu salinan batch yang sudah pernah diunggah.'));
       $('ug-batal').hidden = true;
@@ -793,13 +798,13 @@
         // Semua gambar sudah berlabel (ekspor Roboflow lengkap) -> langsung Versi.
         lanjut.href = '/versi?ds=' + encodeURIComponent(PROJEK);
         lanjut.textContent = T('Buat versi →');
-        ket.textContent = T('%(a1)s gambar sudah berlabel, ', {a1: masuk.toLocaleString('id-ID')})
+        ket.textContent = T('%(a1)s gambar sudah berlabel, ', {a1: masuk.toLocaleString(LOCALE)})
           + T('otomatis masuk dataset. Berikutnya: buat Versi lalu latih model.');
       } else if (masuk > 0) {
         lanjut.href = '/bagi?ds=' + encodeURIComponent(PROJEK);
         lanjut.textContent = T('Bagi tugas →');
-        ket.textContent = T('%(a1)s gambar berlabel otomatis masuk dataset; ', {a1: masuk.toLocaleString('id-ID')})
-          + T('%(a1)s gambar belum berlabel, bagi ke pelabel dulu.', {a1: sisa.toLocaleString('id-ID')});
+        ket.textContent = T('%(a1)s gambar berlabel otomatis masuk dataset; ', {a1: masuk.toLocaleString(LOCALE)})
+          + T('%(a1)s gambar belum berlabel, bagi ke pelabel dulu.', {a1: sisa.toLocaleString(LOCALE)});
       } else {
         lanjut.href = '/bagi?ds=' + encodeURIComponent(PROJEK);
         lanjut.textContent = T('Bagi tugas →');
@@ -832,7 +837,7 @@
       const hasil = await tungguEkstrak(pr, video);
       if (hasil.n > 0) {
         await tandai();                      // beri nama batch ke frame hasil
-        pr.selesai(T('Ekstraksi selesai · %(a1)s gambar', {a1: hasil.n.toLocaleString('id-ID')}));
+        pr.selesai(T('Ekstraksi selesai · %(a1)s gambar', {a1: hasil.n.toLocaleString(LOCALE)}));
         siapkanLanjut(hasil.n, 0, hasil.n);  // semua frame mentah -> Bagi tugas
       } else {
         pr.gagal(hasil.galat || T('Ekstraksi tidak menghasilkan gambar'));
@@ -847,16 +852,18 @@
         : '';
       // Yang BARU disebut lebih dulu, sebelum total projek: angka total
       // sendirian membuat kiriman yang nihil tampak berhasil.
-      let stat = `${baru.toLocaleString('id-ID')} masuk`;
-      if (dilewati) stat += `, ${dilewati.toLocaleString('id-ID')} duplikat`;
-      if (senama) stat += T(', %(a1)s nama baru', {a1: senama.toLocaleString('id-ID')});
-      if (gagal) stat += `, ${gagal} gagal`;
+      let stat = T('%(a1)s masuk', {a1: baru.toLocaleString(LOCALE)});
+      if (dilewati) stat += T(', %(a1)s duplikat',
+        {a1: dilewati.toLocaleString(LOCALE)});
+      if (senama) stat += T(', %(a1)s nama baru', {a1: senama.toLocaleString(LOCALE)});
+      if (gagal) stat += T(', %(a1)s gagal', {a1: gagal});
       // Tambah nama batch kalau ada.
       let pesan = T('Selesai. Berkas yang dikirim: %(a1)s.', {a1: stat});
       if (namaBatchMasuk) {
         pesan += T(' Sudah ditambahkan ke batch "%(a1)s".', {a1: esc(namaBatchMasuk)});
       }
-      pesan += ` ${nTotal.toLocaleString('id-ID')} gambar di dataset` + ekstra;
+      pesan += ' ' + T('%(a1)s gambar di dataset',
+        {a1: nTotal.toLocaleString(LOCALE)}) + ekstra;
       pr.selesai(pesan);
       if (adaEkstrak) pantauEkstrak();        // mulai pantau ekstraksi latar
       siapkanLanjut(nTotal, totalMasuk, sisaMentah);
@@ -900,7 +907,8 @@
       }
       if (k.selesai) {
         clearInterval(pantau);
-        pr.selesai(`Versi v${k.nomor || ''} dibuat di ${PROJEK}`);
+        pr.selesai(T('Versi v%(a1)s dibuat di %(a2)s',
+          {a1: k.nomor || '', a2: PROJEK}));
         $('ug-lanjut').hidden = false;
         $('ug-unggah-ket').textContent =
           T('Dataset klip terdaftar sebagai versi. Buka Label Aksi untuk melatih.');
@@ -942,9 +950,9 @@
       const mb = s.bytes / 1048576;
       const ukuran = mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB'
                                 : mb.toFixed(0) + ' MB';
-      pr.selesai(`${s.berkas.toLocaleString('id-ID')} berkas · ${ukuran}`);
+      pr.selesai(`${s.berkas.toLocaleString(LOCALE)} berkas · ${ukuran}`);
       survei = { path, ...s };
-      tombol.textContent = `Salin ${s.berkas.toLocaleString('id-ID')} berkas (${ukuran})`;
+      tombol.textContent = `Salin ${s.berkas.toLocaleString(LOCALE)} berkas (${ukuran})`;
       tombol.dataset.siap = '1';
       return;
     }
@@ -981,7 +989,7 @@
       if (k.tahap === 'pindai') { pr.taktentu('Tersalin, memindai isinya…'); return; }
       if (k.tahap !== 'salin' || !k.total) return;
       pr.set(k.berkas / k.total,
-             T('%(a1)s dari %(a2)s berkas', {a1: k.berkas.toLocaleString('id-ID'), a2: k.total.toLocaleString('id-ID')}));
+             T('%(a1)s dari %(a2)s berkas', {a1: k.berkas.toLocaleString(LOCALE), a2: k.total.toLocaleString(LOCALE)}));
     }, 500);
 
     try {
@@ -991,7 +999,7 @@
           + '&ds=' + encodeURIComponent(PROJEK));
       clearInterval(pantau);
       if (!j.ok) { pr.gagal(j.error); tombol.disabled = false; return; }
-      pr.selesai(T('%(a1)s gambar masuk ke %(a2)s', {a1: (j.n || 0).toLocaleString('id-ID'), a2: PROJEK}));
+      pr.selesai(T('%(a1)s gambar masuk ke %(a2)s', {a1: (j.n || 0).toLocaleString(LOCALE), a2: PROJEK}));
       $('ug-lanjut').hidden = false;
       $('ug-unggah-ket').textContent =
         T('Salinan selesai. Berkasnya sekarang ada di ') + PROJEK + '.';
@@ -1158,9 +1166,9 @@
         // Server ini bersertifikat sendiri, jadi ponsel menampilkan peringatan
         // keamanan sekali — disebutkan di muka supaya tidak terlihat seperti
         // tautan rusak.
-        catatan.textContent = 'Tautan berlaku 2 jam. Kalau ponsel menampilkan '
+        catatan.textContent = T('Tautan berlaku 2 jam. Kalau ponsel menampilkan ')
           + T('peringatan keamanan, pilih Lanjutkan (sertifikatnya milik server ')
-          + 'sendiri).';
+          + T('sendiri).');
         qrBox.hidden = false;
         tampil.hidden = true;
         st.textContent = '';

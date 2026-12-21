@@ -113,7 +113,7 @@ function aktifkanBersih() {
 }
 
 function render() {
-  nEl.textContent = meta.n_tampil.toLocaleString('id-ID');
+  nEl.textContent = meta.n_tampil.toLocaleString(LOCALE);
   grid.innerHTML = '';
   kosongEl.hidden = page.length > 0;
   if (!page.length && !kosongEl.textContent) kosongEl.textContent =
@@ -195,8 +195,9 @@ function renderHal() {
   const info = document.createElement('span');
   info.className = 'hal-info';
   const a = meta.mulai + 1, b = meta.mulai + page.length;
-  info.innerHTML = `${a.toLocaleString('id-ID')}&ndash;${b.toLocaleString('id-ID')} dari `
-    + `${meta.n_tampil.toLocaleString('id-ID')} <em>klip</em>`;
+  info.innerHTML = T('%(a1)s&ndash;%(a2)s dari %(a3)s <em>klip</em>', {
+    a1: a.toLocaleString(LOCALE), a2: b.toLocaleString(LOCALE),
+    a3: meta.n_tampil.toLocaleString(LOCALE)});
   halEl.appendChild(info);
 
   const nav = document.createElement('div'); nav.className = 'hal-nav';

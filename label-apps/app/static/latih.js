@@ -30,7 +30,7 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
     (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
-  const angka = (x, d = 0) => Number(x ?? 0).toLocaleString('id',
+  const angka = (x, d = 0) => Number(x ?? 0).toLocaleString(LOCALE,
     {minimumFractionDigits: d, maximumFractionDigits: d});
 
   /* Durasi ditulis sebagai "2j 14m", bukan "8040 detik". Yang dibaca orang

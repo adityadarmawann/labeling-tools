@@ -63,7 +63,7 @@
       const batch = b.dataset.hapusBatch || '';
       const nama = b.dataset.nama || T('unggahan ini');
       const n = b.dataset.n || '';
-      if (!confirm(T('Hapus unggahan "%(a1)s"%(a2)s?\n\n', {a1: nama, a2: n ? ` (${n} klip)` : ''})
+      if (!confirm(T('Hapus unggahan "%(a1)s"%(a2)s?\n\n', {a1: nama, a2: n ? T(' (%(a1)s klip)', {a1: n}) : ''})
         + T('Klip dipindah ke keranjang sampah klip (bisa dipulihkan). Klip yang ')
         + T('ditugaskan ke orang LAIN atau sudah masuk dataset dilindungi (tidak ')
         + 'ikut terhapus).')) return;

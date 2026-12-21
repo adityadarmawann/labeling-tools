@@ -103,9 +103,9 @@ async function muat(hal) {
 
 // -- angka + dropdown kelas + grid ------------------------------------------
 function angka() {
-  el('ak-n-total').textContent = meta.n_total.toLocaleString('id-ID');
-  el('ak-n-label').textContent = meta.n_label.toLocaleString('id-ID');
-  el('ak-n-ds').textContent = meta.n_dataset.toLocaleString('id-ID');
+  el('ak-n-total').textContent = meta.n_total.toLocaleString(LOCALE);
+  el('ak-n-label').textContent = meta.n_label.toLocaleString(LOCALE);
+  el('ak-n-ds').textContent = meta.n_dataset.toLocaleString(LOCALE);
 }
 
 function isiFilterKelas() {
@@ -232,8 +232,9 @@ function renderHal() {
   const info = document.createElement('span');
   info.className = 'hal-info';
   const a = meta.mulai + 1, b = meta.mulai + page.length;
-  info.innerHTML = `${a.toLocaleString('id-ID')}&ndash;${b.toLocaleString('id-ID')} dari `
-    + `${meta.n_tampil.toLocaleString('id-ID')} <em>klip</em>`;
+  info.innerHTML = T('%(a1)s&ndash;%(a2)s dari %(a3)s <em>klip</em>', {
+    a1: a.toLocaleString(LOCALE), a2: b.toLocaleString(LOCALE),
+    a3: meta.n_tampil.toLocaleString(LOCALE)});
   halEl.appendChild(info);
 
   // Navigasi bernomor
@@ -405,7 +406,8 @@ function renderLabel() {
   el('ak-lbl-pos').textContent = `${absolut} / ${meta.n_tampil}`;
   el('ak-lbl-nama').textContent = c.rel.split('/').pop();
   el('ak-lbl-ket').textContent = c.label
-    ? (c.di_dataset ? `${c.label} · di dataset` : c.label) : T('(belum dilabeli)');
+    ? (c.di_dataset ? T('%(a1)s · di dataset', {a1: c.label}) : c.label)
+    : T('(belum dilabeli)');
   tombolKelas.forEach((b, nm) => {
     if (nm === c.label) b.setAttribute('data-on', ''); else b.removeAttribute('data-on');
   });

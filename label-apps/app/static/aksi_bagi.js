@@ -38,7 +38,7 @@
       const acak = $('bg-acak').checked;
       ubin.forEach((el, i) => el.toggleAttribute('data-luar', !acak && i >= k));
       $('bg-acak-ket').textContent = acak
-        ? T('%(a1)s klip diambil acak dari seluruh yang belum ditugaskan.', {a1: k.toLocaleString('id-ID')})
+        ? T('%(a1)s klip diambil acak dari seluruh yang belum ditugaskan.', {a1: k.toLocaleString(LOCALE)})
         : '';
       perbaruiBagi();
     };
@@ -83,10 +83,11 @@
     const tombol = $('bg-mulai');
     tombol.disabled = !pelabel || !k;
     tombol.textContent = !pelabel ? T('Pilih pelabel dulu')
-      : T('Tugaskan %(a1)s klip ke %(a2)s', {a1: k.toLocaleString('id-ID'), a2: pelabel});
+      : T('Tugaskan %(a1)s klip ke %(a2)s', {a1: k.toLocaleString(LOCALE), a2: pelabel});
     for (const b of document.querySelectorAll('.bg-orang-baris')) {
       const nEl = b.querySelector('.bg-orang-n');
-      if (nEl) nEl.textContent = b.dataset.akun === pelabel ? `${k} klip` : '';
+      if (nEl) nEl.textContent = b.dataset.akun === pelabel
+        ? T('%(a1)s klip', {a1: k}) : '';
     }
   }
 

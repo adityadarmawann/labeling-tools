@@ -176,10 +176,10 @@ def test_kartu_job_menautkan_ke_verifikasi():
     """Tautannya memakai saringan yang SUDAH ada di halaman job (saring=dicek),
     bukan halaman baru."""
     h = pathlib.Path("app/templates/anotasi.html").read_text()
-    assert "Verifikasi {{ k.dicek }} hasil AI" in h
+    assert '_("Verifikasi %(a1)s hasil AI &rarr;", a1=k.dicek)' in h
     assert "saring=dicek" in h
     # muncul hanya kalau memang ada yang menunggu
-    i = h.index("Verifikasi {{ k.dicek }} hasil AI")
+    i = h.index('_("Verifikasi %(a1)s hasil AI &rarr;", a1=k.dicek)')
     assert "{% if k.dicek %}" in h[max(0, i - 500):i]
     # dua kolom kartu job (Dikerjakan dan Selesai) sama-sama dapat
-    assert h.count("Verifikasi {{ k.dicek }} hasil AI") == 2
+    assert h.count('_("Verifikasi %(a1)s hasil AI &rarr;", a1=k.dicek)') == 2

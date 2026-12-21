@@ -1590,7 +1590,7 @@ function bukaMenu(x, y) {
     ['aksi', n > 1 ? T('Sembunyikan %(a1)s objek', {a1: n}) : 'Sembunyikan', '', n >= 1,
      () => { S.terpilih.forEach(i => { S.shapes[i].sembunyi = true; }); render(); }, false],
     ['pisah'],
-    ['aksi', 'Gabungkan jadi satu grup', 'G', n >= 1, grupTerpilih, false],
+    ['aksi', T('Gabungkan jadi satu grup'), 'G', n >= 1, grupTerpilih, false],
     ['aksi', T('Lepas dari grup'), 'U',
      n >= 1 && S.terpilih.some(i => S.shapes[i].group_id != null),
      lepasGrupTerpilih, false],
@@ -1612,7 +1612,7 @@ function bukaMenu(x, y) {
 function bukaMenuSalinan(x, y) {
   const n = S.salinanSeret ? S.salinanSeret.length : 0;
   pasangMenu(x, y, [
-    ['judul', n > 1 ? `${n} objek` : T('1 objek')],
+    ['judul', n > 1 ? T('%(a1)s objek', {a1: n}) : T('1 objek')],
     ['aksi', T('Salin ke sini'), '', true, () => akhiriSalinanSeret(true), false],
     ['aksi', T('Pindahkan ke sini'), '', true, () => akhiriSalinanSeret(false), false],
   ], batalSalinanSeret);
@@ -1898,7 +1898,8 @@ const KUNCI_LIPAT = 'labelapp_panel_lipat';
     const o = pilih.selectedOptions[0];
     if (o && o.dataset.terunduh !== '1' &&
         !confirm(T('Model "%(a1)s" belum ada di server dan perlu diunduh ', {a1: o.textContent})
-               + `sekitar ${o.dataset.unduh} MB. Unduhannya sekali saja, tapi `
+               + T('sekitar %(a1)s MB. Unduhannya sekali saja, tapi ',
+                     {a1: o.dataset.unduh})
                + T('deteksi pertama akan lama. Lanjutkan?'))) return;
 
     tombol.disabled = true;
@@ -2924,10 +2925,10 @@ function renderBerkas() {
   const sisa = cocok.length - Math.min(cocok.length, MAKS_BERKAS);
   const info = el('berkasinfo');
   if (sisa > 0) {
-    info.textContent = T('%(a1)s berkas lagi tidak ', {a1: sisa.toLocaleString('id-ID')})
+    info.textContent = T('%(a1)s berkas lagi tidak ', {a1: sisa.toLocaleString(LOCALE)})
       + T('ditampilkan. Pakai kotak cari di atas untuk mempersempit.');
   } else {
-    info.textContent = `${cocok.length.toLocaleString('id-ID')} berkas`;
+    info.textContent = `${cocok.length.toLocaleString(LOCALE)} berkas`;
   }
 }
 
@@ -3192,7 +3193,9 @@ async function _simpanSekali(diam = false) {
     const f = D.berkas.find(x => x.path === D.path);
     if (f) { f.n = j.n; f.sev = j.sev; renderBerkas(); }
     perbaruiLatar();
-    pesan(`Tersimpan · ${j.n} objek · ${(j.issues || []).join(' · ') || T('tidak ada temuan')}`);
+    pesan(T('Tersimpan · %(a1)s objek · %(a2)s', {
+      a1: j.n,
+      a2: (j.issues || []).join(' · ') || T('tidak ada temuan')}));
     // Peringatan dari penulisan label YOLO selalu ditampilkan, termasuk saat
     // autosave: kalau sebuah bentuk atau kelas tidak ikut tersimpan ke berkas
     // latihan, itu justru hal yang tidak boleh lewat tanpa terlihat.
@@ -3356,7 +3359,7 @@ function lompatKe(teks) {
   // titik ribuan, atau "/ 690" sekalian.
   const v = parseInt(String(teks).replace(/[^0-9]/g, ''), 10);
   if (!Number.isFinite(v) || v < 1 || v > total) {
-    toast(`Isi nomor 1 sampai ${total.toLocaleString('id-ID')}`);
+    toast(`Isi nomor 1 sampai ${total.toLocaleString(LOCALE)}`);
     return false;
   }
   const f = D.berkas[v - 1];
@@ -3632,7 +3635,7 @@ function hapusKelas(k) {
       render();
       toast((r && r.error) || T('gagal menghapus kelas'));
     } else {
-      toast(`Kelas "${k}" dihapus`);
+      toast(T('Kelas "%(a1)s" dihapus', {a1: k}));
     }
   }).catch(() => {
     kelasAwal = semula;
@@ -4936,11 +4939,14 @@ function bukaMenuKeypoint(x, y, i) {
   const v = vKp(s);
   pasangMenu(x, y, [
     ['judul', `Keypoint "${nama}"`],
-    ['aksi', `Tandai "${nama}" Visible`, '2', v !== 2, () => visibilitasKeypoint(2), false],
-    ['aksi', `Tandai "${nama}" Occluded`, '1', v !== 1, () => visibilitasKeypoint(1), false],
-    ['aksi', `Hapus "${nama}" (Deleted)`, '0', v !== 0, () => visibilitasKeypoint(0), true],
+    ['aksi', T('Tandai "%(a1)s" Visible', {a1: nama}), '2', v !== 2,
+     () => visibilitasKeypoint(2), false],
+    ['aksi', T('Tandai "%(a1)s" Occluded', {a1: nama}), '1', v !== 1,
+     () => visibilitasKeypoint(1), false],
+    ['aksi', T('Hapus "%(a1)s" (Deleted)', {a1: nama}), '0', v !== 0,
+     () => visibilitasKeypoint(0), true],
     ['pisah'],
-    ['aksi', 'Edit visibilitas keypoint…', '', true, () => bukaDlgKpVis(gid), false],
+    ['aksi', T('Edit visibilitas keypoint…'), '', true, () => bukaDlgKpVis(gid), false],
     ['aksi', T('Jadikan Box (buang titik)'), '', true, () => jadikanBox(gid), false],
   ]);
 }

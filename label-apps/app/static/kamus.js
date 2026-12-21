@@ -41,7 +41,7 @@
       tip: T('Selalu 0 untuk tugas yang bergantung warna.') },
     // ---- inti ----
     epochs: { nama: 'Epoch', grup: 'inti',
-      arti: 'Berapa kali seluruh data dibaca saat melatih.',
+      arti: T('Berapa kali seluruh data dibaca saat melatih.'),
       rentang: '1-1000', bawaan: '250',
       tip: T('Naikkan bila belum konvergen; turunkan bila cepat overfit.') },
     imgsz: { nama: 'Image size', grup: 'inti',

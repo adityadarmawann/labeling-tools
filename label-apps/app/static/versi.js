@@ -82,7 +82,7 @@
   // Satu angka desimal, format Indonesia. Tanpa ini panelnya menulis "1.203"
   // dan "48.7%" berdampingan: titik yang sama berarti ribuan di satu tempat
   // dan desimal di sebelahnya.
-  const desimal = (x) => x.toLocaleString('id', {minimumFractionDigits: 1,
+  const desimal = (x) => x.toLocaleString(LOCALE, {minimumFractionDigits: 1,
                                                  maximumFractionDigits: 1});
 
   /**
@@ -117,7 +117,7 @@
         <span class="vk-nama"><i style="background:${warnaKelas(n)}"></i>${n}</span>
         <span class="vk-bar"><i style="width:${(c / maks * 100).toFixed(1)}%;
           background:${warnaKelas(n)}"></i></span>
-        <b class="vk-n">${c.toLocaleString('id')}</b>
+        <b class="vk-n">${c.toLocaleString(LOCALE)}</b>
         <em class="vk-persen">${desimal(persen)}%</em>
       </div>`;
     }).join('');
@@ -125,13 +125,13 @@
       ? `<div class="vk-baris vk-negatif" title="${T('Gambar tanpa objek, sampel negatif yang disengaja')}">
            <span class="vk-nama"><i class="vk-kosong"></i>${T('sampel negatif')}</span>
            <span class="vk-bar"></span>
-           <b class="vk-n">${negatif.toLocaleString('id')}</b>
+           <b class="vk-n">${negatif.toLocaleString(LOCALE)}</b>
            <em class="vk-persen">${T('gambar')}</em>
          </div>`
       : '';
     return `<div class="vs-bagian">
       <h4>${T('Objek per kelas')}
-        <span class="vk-total">${T('%(a1)s objek · %(a2)s kelas', {a1: total.toLocaleString('id'), a2: kelas.length})}</span>
+        <span class="vk-total">${T('%(a1)s objek · %(a2)s kelas', {a1: total.toLocaleString(LOCALE), a2: kelas.length})}</span>
       </h4>
       <div class="vk-bagan">${baris}${kaki}</div>
       ${kelas.length > 1 ? `<p class="vk-rasio${timpang ? ' vk-timpang' : ''}">
@@ -227,18 +227,18 @@
 
       <div class="vs-bagian"><h4>Pembagian</h4>
         <div class="vs-split">
-          <div class="vs-kotak vs-k-train"><span>TRAIN</span><b>${(j.train || 0).toLocaleString('id')}</b>
+          <div class="vs-kotak vs-k-train"><span>TRAIN</span><b>${(j.train || 0).toLocaleString(LOCALE)}</b>
             <em>${tot ? Math.round((j.train || 0) / tot * 100) : 0}%</em></div>
-          <div class="vs-kotak vs-k-valid"><span>VALID</span><b>${(j.valid || 0).toLocaleString('id')}</b>
+          <div class="vs-kotak vs-k-valid"><span>VALID</span><b>${(j.valid || 0).toLocaleString(LOCALE)}</b>
             <em>${tot ? Math.round((j.valid || 0) / tot * 100) : 0}%</em></div>
-          <div class="vs-kotak vs-k-test"><span>TEST</span><b>${(j.test || 0).toLocaleString('id')}</b>
+          <div class="vs-kotak vs-k-test"><span>TEST</span><b>${(j.test || 0).toLocaleString(LOCALE)}</b>
             <em>${tot ? Math.round((j.test || 0) / tot * 100) : 0}%</em></div>
         </div>
         <p class="halus">${T('Angka di atas jumlah gambar SUMBER, bukan jumlah hasil augmentasi. Rasio yang diminta')}
           <b>${(v.rasio || '').replace(/,/g, ' / ')}</b>${T(', yang terjadi')}
           <b>${bandingTeks}</b>.${banding && banding.pesan
             ? ` <span class="split-warn">${banding.pesan}</span>` : ''}</p>
-        ${hj.train || hj.valid || hj.test ? `<p class="halus">${T('Sesudah preprocessing dan augmentasi: train %(a1)s, valid %(a2)s, test %(a3)s. Augmentasi hanya menyentuh train, jadi selisih di baris ini memang wajar. Selisih di baris atasnya tidak wajar, dan sebabnya disebut di situ.', {a1: (hj.train || 0).toLocaleString('id'), a2: (hj.valid || 0).toLocaleString('id'), a3: (hj.test || 0).toLocaleString('id')})}</p>` : ''}
+        ${hj.train || hj.valid || hj.test ? `<p class="halus">${T('Sesudah preprocessing dan augmentasi: train %(a1)s, valid %(a2)s, test %(a3)s. Augmentasi hanya menyentuh train, jadi selisih di baris ini memang wajar. Selisih di baris atasnya tidak wajar, dan sebabnya disebut di situ.', {a1: (hj.train || 0).toLocaleString(LOCALE), a2: (hj.valid || 0).toLocaleString(LOCALE), a3: (hj.test || 0).toLocaleString(LOCALE)})}</p>` : ''}
         <p class="halus">${v.berencana
           ? T('Dibelah dengan pemeriksaan isi gambar (anti-bocor): foto yang sama tidak berada di train sekaligus di valid.')
           : T('Dibelah cepat berdasarkan nama berkas; isi gambarnya tidak diperiksa.')}</p>
@@ -600,9 +600,10 @@
       `<span><b>${r.kelas}</b> kelas</span>` +
       `<span><b>${r.negatif_sumber}</b> sampel negatif</span>` +
       (buang ? `<span class="wz-buang${banjir ? ' wz-buang-banyak' : ''}">`
-        + `−${buang} dibuang filter</span>` : '');
-    el('wz-r1').textContent = `${r.n_sumber} gambar · ${r.kelas} kelas`
-      + (buang ? ` · −${buang} filter` : '');
+        + T('−%(a1)s dibuang filter', {a1: buang}) + '</span>' : '');
+    el('wz-r1').textContent = T('%(a1)s gambar · %(a2)s kelas',
+      {a1: r.n_sumber, a2: r.kelas})
+      + (buang ? T(' · −%(a1)s filter', {a1: buang}) : '');
     const ket = el('wz-filter-ket');
     ket.classList.toggle('wz-filter-awas', banjir);
     ket.textContent = !buang ? ''
@@ -1069,7 +1070,7 @@
         `<label class="kl-pakai-bungkus" title="${T("Centang: dipakai. Lepas: jadi latar.")}">` +
         `<input class="kl-pakai" type="checkbox"${dibuang ? '' : ' checked'}></label>` +
         `<div class="kl-kiri"><b>${k.nama}</b>` +
-        `<span class="kl-n">${k.objek.toLocaleString('id')} objek${
+        `<span class="kl-n">${k.objek.toLocaleString(LOCALE)} objek${
           bentukRingkas(k) ? ' · ' + bentukRingkas(k) : ''}</span></div>` +
         '<select class="kl-sel">' +
         `<option value=""${kini === '' ? ' selected' : ''}>Biarkan</option>` +
@@ -1670,8 +1671,8 @@
         + T('Salinan per gambar, Seimbangkan jumlah kelas, dan Pulihkan porsi ')
         + T('sampel negatif ikut tidak berjalan.</span><br>') : '';
     el('wz-perkira').innerHTML = keluhan + bandingMinta + matiAug +
-      `<b>${r.n.toLocaleString('id')}</b> ${T('gambar diperkirakan')} ` +
-      `(${r.n_sumber.toLocaleString('id')} sumber + ${r.tambahan.toLocaleString('id')} hasil), ` +
+      `<b>${r.n.toLocaleString(LOCALE)}</b> ${T('gambar diperkirakan')} ` +
+      `(${r.n_sumber.toLocaleString(LOCALE)} sumber + ${r.tambahan.toLocaleString(LOCALE)} hasil), ` +
       `sekitar <b>${mb(r.byte)}</b> di disk. ` +
       `${T('Disk sistem tersedia sekarang:')} <b>${mb(r.disk_kosong)}</b> ${T('kosong.')}` +
       (r.cukup ? '' : `<span class="split-warn"> ${T('Ruang tidak cukup untuk')} ` +

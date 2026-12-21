@@ -1026,13 +1026,15 @@ const Progres = (() => {
         ? berpersen.reduce((s, x) => s + x.persen, 0) / aktif.length : null;
       const utama = aktif[0];
       judul.textContent = utama.judul;
-      label = aktif.length > 1 ? `${aktif.length} kerja`
+      label = aktif.length > 1 ? T('%(a1)s kerja', {a1: aktif.length})
             : nilai != null ? `${Math.round(nilai * 100)}%`
             : jam((Date.now() - utama.mulai) / 1000);
       sebut = aktif.length > 1
-        ? `${aktif.length} pekerjaan berjalan. Buka daftar pekerjaan.`
-        : `${utama.judul}${nilai != null ? ', ' + Math.round(nilai * 100)
-            + ' persen' : ''}. Buka daftar pekerjaan.`;
+        ? T('%(a1)s pekerjaan berjalan. Buka daftar pekerjaan.', {a1: aktif.length})
+        : T('%(a1)s%(a2)s. Buka daftar pekerjaan.', {
+            a1: utama.judul,
+            a2: nilai != null
+              ? T(', %(a1)s persen', {a1: Math.round(nilai * 100)}) : ''});
     } else if (gagal.length) {
       keadaan = 'gagal';
       nilai = 1;
@@ -1444,7 +1446,7 @@ const Progres = (() => {
   const sPersen = document.getElementById('split-persen');
   const sHasil = document.getElementById('split-hasil');
   const sUlang = document.getElementById('split-ulang');
-  const angka = v => (v || 0).toLocaleString('id-ID');
+  const angka = v => (v || 0).toLocaleString(LOCALE);
 
   // Satu bentuk lipatan untuk semua: ringkasnya terbaca, isinya sekali klik.
   const lipat = (kelas, judul, isi) =>
@@ -1461,8 +1463,9 @@ const Progres = (() => {
       + `<b>${angka(r.n_sesi)} sesi pemotretan</b> (kunci per-${r.granularitas}`
       + `, terbesar ${n(r.grup_terbesar_pct)}%)<br>`;
     for (const s of ['train', 'valid', 'test']) {
-      h += `${s} <b>${angka(r.jumlah[s])}</b> (${n(r.persen[s])}%)`
-         + ` · ${angka(objek(s))} objek<br>`;
+      h += T('%(a1)s <b>%(a2)s</b> (%(a3)s%)', {
+        a1: s, a2: angka(r.jumlah[s]), a3: n(r.persen[s])})
+         + T(' · %(a1)s objek', {a1: angka(objek(s))}) + '<br>';
     }
     if (pindah) {
       h += T('%(a1)s gambar dipindah ke train karena punya kembaran ', {a1: angka(pindah)})
@@ -1539,7 +1542,8 @@ const Progres = (() => {
       sIsi.style.width = k.persen.toFixed(1) + '%';
       sPersen.textContent = Math.round(k.persen) + '%';
       sFase.textContent = k.fase === 'dhash' && k.total
-        ? `${k.fase_nama}: ${angka(k.n)} dari ${angka(k.total)}`
+        ? T('%(a1)s: %(a2)s dari %(a3)s',
+             {a1: k.fase_nama, a2: angka(k.n), a3: angka(k.total)})
         : (k.fase_nama || '…');
     }, 400);
     try {
@@ -1636,7 +1640,7 @@ const Progres = (() => {
   const isiSampah = document.getElementById('sampah-isi');
   const esc = t => String(t).replace(/[&<>"']/g,
     c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const n = v => (v || 0).toLocaleString('id-ID');
+  const n = v => (v || 0).toLocaleString(LOCALE);
 
   let semua = [];          // projek sendiri (My Project)
   let tamu = [];           // projek yang dibagikan ke aku (Sharing Project)
@@ -1949,8 +1953,8 @@ const Progres = (() => {
                      : (k.total ? (k.berkas || k.n || 0) / k.total : null);
         if (persen == null) return;
         const n = k.n != null ? k.n : (k.berkas || 0);
-        pr.set(persen, k.total ? `${n.toLocaleString('id-ID')} dari `
-                                 + `${k.total.toLocaleString('id-ID')} berkas` : '');
+        pr.set(persen, k.total ? `${n.toLocaleString(LOCALE)} dari `
+                                 + `${k.total.toLocaleString(LOCALE)} berkas` : '');
       }, 400);
     }
     let j;

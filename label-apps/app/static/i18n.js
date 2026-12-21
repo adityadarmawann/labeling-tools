@@ -31,6 +31,13 @@
   }
 
   window.BAHASA = kode;
+  /* Pemisah ribuan dan desimal mengikuti bahasa halaman, sama seperti filter
+     `angka` di sisi Jinja. Bukan pekerjaan katalog melainkan pemformatan:
+     1.284 dan 1,284 adalah angka yang sama ditulis dua cara, dan menaruh tiap
+     angka di katalog berarti menata ulang ribuan baris berisi digit saja.
+     Dipakai sebagai argumen toLocaleString, jadi tiap pemanggilnya tetap bisa
+     menambahkan pilihan pembulatannya sendiri. */
+  window.LOCALE = kode === 'id' ? 'id-ID' : 'en-GB';
   window.KATALOG_BAHASA = katalog;
   window.T = function (teks, nilai) {
     return isi(katalog[teks] || teks, nilai);

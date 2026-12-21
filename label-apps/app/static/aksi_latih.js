@@ -22,7 +22,7 @@ const el = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const angka = (n, dec = 0) => (n == null || isNaN(n)) ? '0'
-  : Number(n).toLocaleString('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  : Number(n).toLocaleString(LOCALE, { minimumFractionDigits: dec, maximumFractionDigits: dec });
 function durasi(dtk) {
   dtk = Math.max(0, Math.round(dtk || 0));
   if (dtk < 60) return `${dtk} dtk`;
@@ -432,8 +432,10 @@ if (BOLEH) {
       const row = document.createElement('div');
       row.className = 'tr-antre';
       const sp = document.createElement('span');
-      sp.textContent = `${c.nama || ('Percobaan ' + (i + 1))} · ${c.backend_nama} · v${c.versi}`
-        + ` · ${c.par.epochs || '?'} epoch`;
+      sp.textContent = T('%(a1)s · %(a2)s · v%(a3)s', {
+        a1: c.nama || T('Percobaan %(a1)s', {a1: i + 1}),
+        a2: c.backend_nama, a3: c.versi})
+        + T(' · %(a1)s epoch', {a1: c.par.epochs || '?'});
       row.appendChild(sp);
       const x = document.createElement('button');
       x.type = 'button'; x.className = 'chip'; x.textContent = 'Buang';

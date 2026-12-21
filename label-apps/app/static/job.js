@@ -74,7 +74,8 @@
     $('jb-terpilih').textContent = n ? `${n} dipilih` : T('0 dipilih');
     // Tombolnya menyebut angkanya. "Tambahkan ke dataset" tanpa jumlah membuat
     // orang menghitung sendiri centangnya sebelum berani menekan.
-    $('jb-masukkan').textContent = n ? `Tambahkan ${n} ke dataset`
+    $('jb-masukkan').textContent = n
+      ? T('Tambahkan %(a1)s ke dataset', {a1: n})
                                      : T('Tambahkan ke dataset');
     $('jb-masukkan').disabled = !n;
     $('jb-keluarkan').disabled = !n || !BOLEH_UNGGAH;
