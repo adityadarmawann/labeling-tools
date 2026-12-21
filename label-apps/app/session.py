@@ -25,6 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .config import FOLDER_INTERNAL, Settings
+from .env import env
 from .log import catat
 from .security import safe_slug
 from .services import annotations, scanner
@@ -780,7 +781,9 @@ _kunci_pindai = threading.Lock()
 # 29.907 gambar itu 866 MB; tanpa batas waktu, satu orang yang membukanya
 # lalu pergi menahannya sampai server dimulai ulang. Di prod itu menumpuk
 # jadi 10,6 GB dalam lima hari lalu menghabiskan swap.
-UMUR_PINDAI = 900.0                     # 15 menit
+# 0 mematikan penyapu sama sekali (perilaku sebelum penyapu ada).
+UMUR_PINDAI = float(env("UMUR_PINDAI") or 900.0)      # 15 menit
+JEDA_SAPU = float(env("JEDA_SAPU") or 300.0)          # diperiksa tiap 5 menit
 
 
 def pindai_bersama(src: Path) -> PindaiProjek:
@@ -2125,6 +2128,25 @@ class SessionStore:
     def users(self) -> list[str]:
         with self._lock:
             return sorted({a.user for a in self._data.values()})
+
+    def srcs_terbuka(self) -> set[str]:
+        """Path projek yang SEDANG dipegang sebuah tampilan, akun mana pun.
+
+        Dipakai penyapu hasil pindai sebagai daftar "jangan disentuh".
+        Projek yang ada di sini tak pernah dibuang betapapun lama menganggur,
+        sebab membuangnya berarti orang yang masih membukanya memindai ulang
+        pada permintaan berikutnya -- persis kebalikan dari yang diinginkan.
+        """
+        out: set[str] = set()
+        with self._lock:
+            akun = list(self._data.values())
+        for a in akun:
+            for sp in a.srcs():
+                try:
+                    out.add(str(Path(sp).resolve()))
+                except OSError:
+                    out.add(sp)
+        return out
 
 
 store = SessionStore()

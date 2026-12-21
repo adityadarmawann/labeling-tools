@@ -145,7 +145,52 @@ async def lifespan(app: FastAPI):
               f"dataset ({', '.join(r['projek'] for r in lama[:4])}"
               f"{', ...' if len(lama) > 4 else ''}). Isinya menunggu di Anotasi "
               f"sampai pemiliknya memasukkannya.", flush=True)
+    # Penyapu hasil pindai yang menganggur.
+    #
+    # Hasil pindai sebuah projek tinggal di memori proses, dan sampai sekarang
+    # TAK PERNAH keluar lagi: buang_pindai_menganggur() sudah ada lengkap
+    # dengan alasannya, tetapi tak punya satu pun pemanggil di app/ -- hanya
+    # tes yang memanggilnya. Akibatnya pemakaian memori naik searah dengan
+    # jumlah projek yang pernah dibuka sejak proses dimulai, dan tak pernah
+    # turun. Terukur di prod 21 Desember 2026: 2.025 MB sesudah 38 menit.
+    #
+    # Yang membuat ini AMAN untuk kecepatan buka projek adalah daftar
+    # `dipakai`: projek yang masih dipegang sebuah tampilan tak pernah
+    # dibuang, betapapun lama ia menganggur. Yang dilepas hanyalah projek yang
+    # sudah dilepas juga oleh MAKS_TAMPILAN -- yaitu yang hari ini pun sudah
+    # tidak punya pemilik -- dan hanya sesudah menganggur UMUR_PINDAI.
+    #
+    # Dimatikan dengan ANNOTATE_UMUR_PINDAI=0.
+    from .session import (JEDA_SAPU, UMUR_PINDAI, buang_pindai_menganggur,
+                          store as _store)
+    _log = catat("sapu-pindai")
+
+    async def _sapu_pindai():
+        while True:
+            await asyncio.sleep(JEDA_SAPU)
+            try:
+                hilang = await asyncio.to_thread(
+                    buang_pindai_menganggur, UMUR_PINDAI,
+                    _store.srcs_terbuka())
+            except Exception:                              # noqa: BLE001
+                _log.warning("penyapu pindai gagal", exc_info=True)
+                continue
+            if hilang:
+                _log.info("pindai dilepas (menganggur > %.0f dtk): %s",
+                          UMUR_PINDAI, ", ".join(Path(h).name for h in hilang))
+
+    tugas_sapu = None
+    if UMUR_PINDAI > 0:
+        tugas_sapu = asyncio.create_task(_sapu_pindai())
+        print(f"  Penyapu   : hasil pindai dilepas sesudah menganggur "
+              f"{UMUR_PINDAI:.0f} dtk (diperiksa tiap {JEDA_SAPU:.0f} dtk; "
+              f"projek yang masih dibuka tak pernah dilepas)", flush=True)
+    else:
+        print("  Penyapu   : MATI (ANNOTATE_UMUR_PINDAI=0)", flush=True)
+
     yield
+    if tugas_sapu is not None:
+        tugas_sapu.cancel()
     # Cache thumbnail bersifat sementara: dibuang saat proses berhenti supaya
     # /tmp tidak menumpuk sisa dari sesi-sesi lama.
     shutil.rmtree(st.thumb_root, ignore_errors=True)
