@@ -1365,6 +1365,29 @@ class Session:
                 self.muat_ulang_item(it)
         p.geo_dimuat = True
 
+    def pastikan_geometri_item(self, it: dict) -> None:
+        """Pastikan SATU item punya geometri. Murah, dan boleh dipanggil selalu.
+
+        Pasangan `pastikan_geometri()` untuk jalur yang hanya menggambar satu
+        gambar: kanvas labeler. Jalur itu TIDAK boleh menunggu seluruh projek
+        -- 4,78 detik pada projek 35.874 gambar -- tetapi ia juga tidak boleh
+        bergantung pada utas latar yang mungkin belum selesai, atau yang sudah
+        selesai dengan hasil tak cocok dan tak akan pernah mencoba lagi.
+
+        Itulah yang terjadi sejak deploy 18 Desember 2026: orang menekan
+        "Perbaiki", sampai di kanvas beberapa ratus milidetik kemudian,
+        mendapat bentuk tanpa `pts`, dan `bentuk_untuk_kanvas` melempar
+        KeyError -- 1.520 kali, semuanya terlihat sebagai "Internal Server
+        Error" di layar orang yang sedang bekerja.
+
+        Ongkosnya nol kalau geometrinya sudah ada, dan satu berkas kalau
+        belum. Dibaca dari berkasnya, bukan dari cache: untuk satu gambar itu
+        justru lebih murah daripada membongkar geometri seluruh projek, dan ia
+        tetap benar walau cachenya hilang atau tak sinkron.
+        """
+        if any("pts" not in s for s in (it.get("shapes") or [])):
+            self.muat_ulang_item(it)
+
     def muat_ulang_item(self, it: dict) -> None:
         """Baca ulang anotasi SATU gambar dari disk.
 

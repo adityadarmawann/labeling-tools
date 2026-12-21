@@ -193,6 +193,14 @@ async def versi_buat(split: str = "", catatan: str = "", belah: str = "",
             if tdata["pemilik"] else
             "folder dataset bersama tidak punya pemilik, jadi versinya tidak "
             "bisa diurus dari sini — salin dulu ke ruang kerja sendiri")}
+    # Geometri WAJIB lengkap sebelum ini. Cache pindai sengaja tak memuatnya
+    # (buka projek jadi 27x lebih cepat) dan utas latar yang mengisinya bisa
+    # belum selesai -- atau sudah selesai dengan hasil tak cocok, dan dalam
+    # keadaan itu tak ada yang mencoba lagi. Bentuk tanpa `pts` di sini tidak
+    # meledak, ia DILEWATI diam-diam (buatversi: `if pts is None: continue`),
+    # jadi versinya jadi dengan label kosong dan tak ada yang tahu. Ongkosnya
+    # 4,78 detik sekali, dibayar pekerjaan yang memang bermenit-menit.
+    await asyncio.to_thread(sess.pastikan_geometri, settings)
     with sess.lock:
         items = list(sess.items)
         names = dict(sess.names)
@@ -835,6 +843,9 @@ async def ekspor(format: str = "yolo-seg", gambar: int = 1, split: str = "",
         return Response("format tidak dikenal", status_code=400,
                         media_type="text/plain; charset=utf-8")
     nama = sess.src.name
+    # Lihat versi_buat: jalur ini menulis berkas label dari `pts`, dan tanpa
+    # jaminan ini ia bisa menerima bentuk tanpa titik sama sekali.
+    await asyncio.to_thread(sess.pastikan_geometri, settings)
     with sess.lock:
         items = list(sess.items)
         names = dict(sess.names)
@@ -1028,6 +1039,10 @@ async def split_jalankan(split_q: str = Query("", alias="split"),
     if tdata["pemilik"] and not tugas.boleh_kelola(tdata, sess.user):
         return {"ok": False, "error": "hanya pemilik projek yang bisa "
                                       "menjalankan splitting"}
+    # TANPA pastikan_geometri di sini, dan itu disengaja: splitting tak
+    # membaca satu titik pun (app/services/split.py nol kemunculan `pts`), ia
+    # membagi per gambar. Memasangnya di sini cuma menambah tunggu 4,78 detik
+    # pada projek besar untuk hasil yang sama persis.
     with sess.lock:
         items = list(sess.items)
     items, hitung = await asyncio.to_thread(tugas.saring_dataset, items,

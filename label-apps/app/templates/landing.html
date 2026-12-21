@@ -210,6 +210,8 @@ p{margin:0}
 .fstep.on .bub{background:var(--accent);border-color:var(--accent);color:#fff}
 .fstep h3{font-family:"Schibsted Grotesk",sans-serif;font-size:.95rem;font-weight:600;margin-top:14px;letter-spacing:-.01em}
 .fstep p{font-size:.82rem;color:var(--muted);margin-top:4px;line-height:1.4}
+.flow-nota{max-width:620px;margin:48px auto 0;text-align:center}
+.flow-nota p{color:var(--muted);font-size:1rem;line-height:1.6}
 
 /* ======================== CTA ======================== */
 .cta-band{position:relative;overflow:hidden;background:#0E1A18;color:#EAF2EF;border:1px solid transparent;border-radius:var(--r-xl);padding:52px 44px;text-align:center;box-shadow:var(--shadow-lg)}
@@ -307,9 +309,11 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
   <div class="hero-bg" aria-hidden="true"><div class="arc a1"></div><div class="arc a2"></div></div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <span class="label">Anotasi dan training</span>
-      <h1><span class="hl">One way</span> from label to model.</h1>
-      <p class="hero-sub">ANNOTATE menyatukan anotasi, dataset, dan training dalam satu alur kerja.</p>
+      <span class="label">Anotasi, dataset, dan training</span>
+      <h1><span class="hl">Satu alur</span>, dari label sampai model terlatih.</h1>
+      <p class="hero-sub">Kelola data, lakukan anotasi, susun dataset, hingga
+        melatih model AI untuk gambar maupun video dengan mudah dan efisien
+        dalam satu platform.</p>
       <div class="hero-cta">
         <a class="btn btn-acc btn-lg" href="/login">Masuk</a>
         <a class="btn btn-ghost btn-lg" href="/fitur">Lihat fitur</a>
@@ -408,10 +412,10 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 <section class="stats" aria-label="Ringkasan kemampuan">
   <div class="wrap">
     <div class="row">
-      <div class="stat"><div class="n"><i>2</i> jenis</div><div class="k">Media projek: gambar dan video</div></div>
-      <div class="stat"><div class="n"><i>6</i> bentuk</div><div class="k">Bentuk anotasi siap pakai</div></div>
-      <div class="stat"><div class="n"><i>5</i> format</div><div class="k">Format ekspor standar</div></div>
-      <div class="stat"><div class="n"><i>4</i> peran</div><div class="k">Peran akses terukur</div></div>
+      <div class="stat"><div class="n"><i>2</i> jenis media</div><div class="k">Projek gambar dan projek video, satu aplikasi</div></div>
+      <div class="stat"><div class="n"><i>6</i> arsitektur</div><div class="k">YOLO, RF-DETR, Mask R-CNN, SlowFast, VideoMAE, PoseC3D</div></div>
+      <div class="stat"><div class="n"><i>3</i> tempat latih</div><div class="k">GPU sendiri, server GPU lain, atau Kaggle</div></div>
+      <div class="stat"><div class="n"><i>6</i> format ekspor</div><div class="k">YOLO kotak, poligon, pose, plus COCO, Pascal VOC, CreateML</div></div>
     </div>
   </div>
 </section>
@@ -422,10 +426,15 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
     <div class="feature">
       <div class="feature-text">
         <span class="label">Projek gambar</span>
-        <h2>Deteksi, segmentasi, dan pose.</h2>
-        <p>Satu kanvas untuk semua bentuk, dari objek kecil sampai bentuk kompleks.</p>
+        <h2>Deteksi, segmentasi, dan pose di satu kanvas.</h2>
+        <p>Model ikut membantu sejak klik pertama.</p>
+        <ul class="blist">
+          <li><span class="tick" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="bi"><b>Cukup klik objeknya, poligonnya langsung muncul.</b> <span class="t">SAM&nbsp;2 menawarkan bentuknya; tinggal dirapikan lalu disahkan.</span></span></li>
+          <li><span class="tick" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="bi"><b>Sebut nama kelasnya, satu gambar penuh terlabeli.</b> <span class="t">Ketik <i>botol, kaleng, tetra</i> lewat YOLO-World atau SAM&nbsp;3.</span></span></li>
+          <li><span class="tick" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="bi"><b>Enam bentuk tersedia.</b> <span class="t">Poligon, kotak, lingkaran, garis, garis berantai, dan titik, semuanya tersimpan sendiri.</span></span></li>
+        </ul>
         <div class="chips">
-          <span class="chip">Bounding box</span><span class="chip">Poligon SAM</span><span class="chip">Keypoint</span>
+          <span class="chip">Bounding box</span><span class="chip">Poligon</span><span class="chip">Keypoint</span><span class="chip">Auto label</span>
         </div>
       </div>
       <div class="feature-media">
@@ -479,9 +488,14 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
       <div class="feature-text">
         <span class="label v">Projek video</span>
         <h2>Klasifikasi aksi, klip demi klip.</h2>
-        <p>Video dipotong menjadi klip pendek sebagai unit kerja, lalu diberi kelas aksi.</p>
+        <p>Video panjang dipotong jadi klip pendek, dan klip itulah yang jadi satuan kerjanya.</p>
+        <ul class="blist">
+          <li><span class="tick" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="bi"><b>Potong klip langsung di peramban.</b> <span class="t">Tandai awal dan akhir, klip beserta sampulnya terbentuk.</span></span></li>
+          <li><span class="tick" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="bi"><b>Pekerjaan terbagi di papan tiga kolom.</b> <span class="t">Siapa mengerjakan apa terlihat tanpa perlu bertanya.</span></span></li>
+          <li><span class="tick" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="bi"><b>Tersedia tiga arsitektur aksi.</b> <span class="t">SlowFast dan VideoMAE belajar dari piksel, PoseC3D dari gerak kerangka.</span></span></li>
+        </ul>
         <div class="chips">
-          <span class="chip">Potong klip</span><span class="chip">Grid thumbnail</span><span class="chip">Kelas bebas</span>
+          <span class="chip">Potong klip</span><span class="chip">Papan tugas</span><span class="chip">SlowFast</span><span class="chip">PoseC3D</span>
         </div>
       </div>
       <div class="feature-media">
@@ -522,15 +536,26 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
     <div class="section-head">
       <span class="label">Alur kerja</span>
       <h2>Tujuh langkah, dari projek kosong sampai model terlatih.</h2>
+      <p>Lima langkah pertama menyiapkan data, dua terakhir mengubahnya jadi model.</p>
     </div>
     <div class="flow">
-      <div class="fstep on"><div class="bub">01</div><h3>Buat projek</h3><p>Pilih jenis media.</p></div>
-      <div class="fstep"><div class="bub">02</div><h3>Unggah</h3><p>Impor atau potong klip.</p></div>
-      <div class="fstep"><div class="bub">03</div><h3>Bagi tugas</h3><p>Undang dan bagikan.</p></div>
-      <div class="fstep"><div class="bub">04</div><h3>Anotasi</h3><p>Labeli tiap unit.</p></div>
-      <div class="fstep"><div class="bub">05</div><h3>Dataset</h3><p>Kurasi data terpakai.</p></div>
-      <div class="fstep"><div class="bub">06</div><h3>Versi</h3><p>Bekukan dan split.</p></div>
-      <div class="fstep"><div class="bub">07</div><h3>Training</h3><p>Latih, uji, ekspor.</p></div>
+      <div class="fstep on"><div class="bub">01</div><h3>Buat projek</h3><p>Projek dibuat untuk gambar atau untuk video.</p></div>
+      <div class="fstep"><div class="bub">02</div><h3>Unggah</h3><p>Data masuk dari folder, berkas zip, atau ponsel lewat QR.</p></div>
+      <div class="fstep"><div class="bub">03</div><h3>Bagi tugas</h3><p>Anggota diundang lewat email dengan empat peran akses.</p></div>
+      <div class="fstep"><div class="bub">04</div><h3>Anotasi</h3><p>Pelabelan dibantu model dan tersimpan sendiri.</p></div>
+      <div class="fstep"><div class="bub">05</div><h3>Dataset</h3><p>Gambar yang layak dipilih masuk ke dataset.</p></div>
+      <div class="fstep"><div class="bub">06</div><h3>Versi</h3><p>Dataset dibekukan jadi versi dengan split anti-bocor.</p></div>
+      <div class="fstep"><div class="bub">07</div><h3>Training</h3><p>Model dilatih di GPU sendiri, server lain, atau Kaggle.</p></div>
+    </div>
+
+    {#- Satu kalimat saja. Arsitektur sudah disebut di baris statistik dan
+        pembekuan versi di langkah 06, jadi yang tersisa untuk diceritakan
+        hanyalah apa yang didapat setelah training selesai. -#}
+    <div class="flow-nota">
+      <p>Augmentasi dijalankan di dalam versi yang sudah dibekukan, lalu
+        training berjalan di latar. Hasilnya dikabari lewat email, bobotnya
+        bisa diunduh, dan tiap versi tersimpan lengkap dengan metriknya
+        sehingga bisa dibandingkan satu sama lain.</p>
     </div>
   </div>
 </section>
@@ -542,7 +567,7 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
       <div class="arc c1" aria-hidden="true"></div><div class="arc c2" aria-hidden="true"></div>
       <div class="inner">
         <h2>Mulai dari projek pertama.</h2>
-        <p>Seluruh proses projek gambar maupun video berjalan dalam satu platform.</p>
+        <p>Seluruh prosesnya, baik untuk projek gambar maupun video, berjalan dalam satu platform.</p>
         <div class="hero-cta">
           <a class="btn btn-acc btn-lg" href="/login">Masuk ke ANNOTATE</a>
           <a class="btn btn-ghost btn-lg" href="/fitur">Lihat fitur</a>
