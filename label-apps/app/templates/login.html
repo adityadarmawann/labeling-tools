@@ -7,21 +7,21 @@
         diminta masuk, lalu mendarat di beranda sebagai bukan-anggota. -#}
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     <h2 class="merek"><img class="merek-logo merek-logo-besar" src="{{ statik('logo-192.png') }}" alt="" width="34" height="34" aria-hidden="true">{{ nama_app() }}</h2>
-    <p class="sub">Masuk dengan akun tim.</p>
+    <p class="sub">{{ _("Masuk dengan akun tim.") }}</p>
 
-    <label class="form-lbl" for="u">Nama akun</label>
-    <input id="u" aria-label="Nama akun" name="user" type="text" autocomplete="username" autofocus
+    <label class="form-lbl" for="u">{{ _("Nama akun") }}</label>
+    <input id="u" aria-label="{{ _("Nama akun") }}" name="user" type="text" autocomplete="username" autofocus
            value="{{ akun }}">
 
-    <label class="form-lbl" for="p">Password</label>
-    <input id="p" aria-label="Kata sandi" name="pw" type="password" autocomplete="current-password">
+    <label class="form-lbl" for="p">{{ _("Password") }}</label>
+    <input id="p" aria-label="{{ _("Kata sandi") }}" name="pw" type="password" autocomplete="current-password">
 
     {# Dicentang -> tetap masuk walau Chrome ditutup (cookie persisten 30 hari).
        Lepas centang di komputer bersama supaya sesi hilang saat browser ditutup. #}
     <label class="login-ingat"><input type="checkbox" name="ingat" value="1" checked>
-      Ingat saya di perangkat ini</label>
+      {{ _("Ingat saya di perangkat ini") }}</label>
 
-    <button class="cta" type="submit">Masuk</button>
+    <button class="cta" type="submit">{{ _("Masuk") }}</button>
     {% if error %}<p class="bad">{{ error }}</p>{% endif %}
 
     {# Di DALAM kartu, bukan sesudahnya. Ditaruh di luar </form>, ia jatuh ke
@@ -30,8 +30,8 @@
     {% if boleh_daftar %}
     {# `next` dibawa ke /daftar supaya alur undangan utuh. Untuk tautan undangan,
        pendaftar langsung aktif -- jadi catatan "minta admin" disembunyikan. #}
-    <p class="kartu-kaki">Belum punya akun?
-      <a href="/daftar{% if next %}?next={{ next | urlquote }}{% endif %}">Daftar di sini</a>{% if not daftar_langsung and not (next and '/undangan/' in next) %},
+    <p class="kartu-kaki">{{ _("Belum punya akun?") }}
+      <a href="/daftar{% if next %}?next={{ next | urlquote }}{% endif %}">{{ _("Daftar di sini") }}</a>{% if not daftar_langsung and not (next and '/undangan/' in next) %},
       lalu minta admin menyetujuinya{% endif %}.</p>
     {% endif %}
   </form>

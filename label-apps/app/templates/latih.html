@@ -18,20 +18,19 @@
       ditanyakan orang saat membuka halaman ini bukan "training nomor berapa
       yang memakai GPU" melainkan "kartunya sedang sibuk atau tidak" —
       pertanyaan tentang mesinnya, bukan tentang satu pekerjaan. -#}
-  <section class="tr-mesin" id="tr-mesin" aria-label="Keadaan mesin">
+  <section class="tr-mesin" id="tr-mesin" aria-label="{{ _("Keadaan mesin") }}">
     <div class="tr-mesin-isi" id="tr-mesin-isi">
-      <span class="tr-diam">membaca keadaan mesin…</span>
+      <span class="tr-diam">{{ _("membaca keadaan mesin…") }}</span>
     </div>
   </section>
 
   {% if boleh_kelola %}
   <div class="tr-kepala" id="tr-kepala">
     <div>
-      <h2 class="tr-h2">Training</h2>
-      <p class="halus tr-sub">Melatih model dari sebuah <b>versi</b> yang sudah
-        dibekukan. Setelan default-nya sudah disiapkan dan bisa diubah.</p>
+      <h2 class="tr-h2">{{ _("Training") }}</h2>
+      <p class="halus tr-sub">{{ _("Melatih model dari sebuah") }} <b>{{ _("versi") }}</b> {{ _("yang sudah dibekukan. Setelan default-nya sudah disiapkan dan bisa diubah.") }}</p>
     </div>
-    <button class="cta" type="button" id="tr-mulai">+ Training baru</button>
+    <button class="cta" type="button" id="tr-mulai">{{ _("+ Training baru") }}</button>
   </div>
 
   {#- Form disembunyikan, bukan dibangun dari JS: dengan begitu isian tidak
@@ -39,49 +38,49 @@
       sama dipakai wizard di halaman Versi. -#}
   <section class="tr-form" id="tr-form" hidden>
     <div class="tr-form-atas">
-      <b>Training baru</b>
+      <b>{{ _("Training baru") }}</b>
       <span class="spacer"></span>
-      <button class="chip" type="button" id="tr-tutup">Batal</button>
+      <button class="chip" type="button" id="tr-tutup">{{ _("Batal") }}</button>
     </div>
 
     <div class="tr-grid">
       {# ---------------- kiri: yang wajib diisi ---------------- #}
       <div class="tr-kolom">
-        <label class="tr-label">Nama training
+        <label class="tr-label">{{ _("Nama training") }}
           <input type="text" id="tr-nama" maxlength="60"
-                 placeholder="mis. percobaan pertama, 250 epoch">
+                 placeholder="{{ _("mis. percobaan pertama, 250 epoch") }}">
         </label>
 
         {#- ARSITEKTUR model: YOLO (ultralytics) atau RF-DETR (transformer, unggul
             objek kecil/okludsi — bola basket). Tersembunyi sampai JS memastikan
             RF-DETR memang tersedia (rfdetr lokal ATAU Kaggle). Mengganti ini
             menukar seluruh isian parameter di bawah. -#}
-        <label class="tr-label" id="tr-arsitektur-bungkus" hidden>Arsitektur
+        <label class="tr-label" id="tr-arsitektur-bungkus" hidden>{{ _("Arsitektur") }}
           <select id="tr-arsitektur">
-            <option value="yolo">YOLO, cepat, serbaguna (default)</option>
-            <option value="rfdetr">RF-DETR, transformer, unggul objek kecil</option>
-            <option value="maskrcnn">Mask R-CNN, satu model: mask + kotak</option>
+            <option value="yolo">{{ _("YOLO, cepat, serbaguna (default)") }}</option>
+            <option value="rfdetr">{{ _("RF-DETR, transformer, unggul objek kecil") }}</option>
+            <option value="maskrcnn">{{ _("Mask R-CNN, satu model: mask + kotak") }}</option>
           </select>
           <span class="tr-bantu" id="tr-arsitektur-ket"></span>
         </label>
 
         {#- Ukuran model RF-DETR (resolusi native naik seiring ukuran). Hanya
             muncul saat Arsitektur = RF-DETR. -#}
-        <label class="tr-label" id="tr-rfdetr-model-bungkus" hidden>Ukuran model RF-DETR
+        <label class="tr-label" id="tr-rfdetr-model-bungkus" hidden>{{ _("Ukuran model RF-DETR") }}
           <select id="tr-rfdetr-model">
-            <option value="nano">Nano, paling ringan/cepat</option>
-            <option value="small">Small</option>
-            <option value="medium">Medium</option>
-            <option value="large">Large, paling akurat/berat</option>
+            <option value="nano">{{ _("Nano, paling ringan/cepat") }}</option>
+            <option value="small">{{ _("Small") }}</option>
+            <option value="medium">{{ _("Medium") }}</option>
+            <option value="large">{{ _("Large, paling akurat/berat") }}</option>
           </select>
         </label>
 
         {#- Ukuran model Mask R-CNN (torchvision). Hanya muncul saat Arsitektur
             = Mask R-CNN. r50v2 lebih akurat, r50 lebih ringan. -#}
-        <label class="tr-label" id="tr-maskrcnn-model-bungkus" hidden>Ukuran model Mask R-CNN
+        <label class="tr-label" id="tr-maskrcnn-model-bungkus" hidden>{{ _("Ukuran model Mask R-CNN") }}
           <select id="tr-maskrcnn-model">
-            <option value="r50v2">ResNet50-FPN v2 (akurat, default)</option>
-            <option value="r50">ResNet50-FPN (lebih ringan)</option>
+            <option value="r50v2">{{ _("ResNet50-FPN v2 (akurat, default)") }}</option>
+            <option value="r50">{{ _("ResNet50-FPN (lebih ringan)") }}</option>
           </select>
         </label>
 
@@ -90,16 +89,15 @@
             dimatikan secara bawaan — jalur 1-GPU sudah terbukti. -#}
         <label class="tr-label tr-cek" id="tr-rfdetr-multigpu-bungkus" hidden>
           <input type="checkbox" id="tr-rfdetr-multigpu">
-          Pakai 2 GPU (Kaggle T4&times;2), eksperimental
-          <span class="tr-bantu">Memakai kedua T4 sekaligus (lebih cepat). Belum
-            diuji end-to-end; kalau ragu, biarkan mati.</span>
+          {{ _("Pakai 2 GPU (Kaggle T4&times;2), eksperimental") }}
+          <span class="tr-bantu">{{ _("Memakai kedua T4 sekaligus (lebih cepat). Belum diuji end-to-end; kalau ragu, biarkan mati.") }}</span>
         </label>
 
         {#- JENIS PRESET: resep augmentasi + setelan yang COCOK untuk jenis
             datanya. Ditaruh paling atas karena ia mengubah seluruh setelan di
             bawahnya. Namanya ditulis untuk orang awam ("SmartBin" vs "Basket")
             dan penjelasannya muncul di bawah selektor. -#}
-        <label class="tr-label" id="tr-preset-bungkus">Jenis preset
+        <label class="tr-label" id="tr-preset-bungkus">{{ _("Jenis preset") }}
           <select id="tr-preset"></select>
           <span class="tr-bantu" id="tr-preset-ket"></span>
         </label>
@@ -109,10 +107,10 @@
             satunya jalur adalah GPU mesin ini dan pilihan ini cuma mengganggu.
             Gunanya: satu server fisik bukan lagi satu-satunya lajur — training
             bisa di-offload ke GPU Kaggle, berbarengan dengan training lokal. -#}
-        <label class="tr-label" id="tr-backend-bungkus" hidden>Jalankan di
+        <label class="tr-label" id="tr-backend-bungkus" hidden>{{ _("Jalankan di") }}
           <select id="tr-backend">
-            <option value="lokal">PC ini, GPU lokal</option>
-            {% if kaggle_siap %}<option value="kaggle">Kaggle, GPU gratis (cadangan)</option>{% endif %}
+            <option value="lokal">{{ _("PC ini, GPU lokal") }}</option>
+            {% if kaggle_siap %}<option value="kaggle">{{ _("Kaggle, GPU gratis (cadangan)") }}</option>{% endif %}
             {% if server_siap %}<option value="server">{{ server_nama }} (server lain)</option>{% endif %}
           </select>
           <span class="tr-bantu" id="tr-backend-ket"></span>
@@ -124,24 +122,22 @@
             diisi oleh gambarAkun() di latih.js. -#}
         <div class="tr-akun" id="tr-akun" hidden>
           <div class="tr-akun-atas">
-            <b>Akun Kaggle sendiri</b>
-            <button class="chip" type="button" id="tr-akun-tambah">+ Tambah akun</button>
+            <b>{{ _("Akun Kaggle sendiri") }}</b>
+            <button class="chip" type="button" id="tr-akun-tambah">{{ _("+ Tambah akun") }}</button>
           </div>
           <div class="tr-akun-daftar" id="tr-akun-daftar"></div>
 
           <div class="tr-akun-form" id="tr-akun-form" hidden>
-            <label class="tr-label">Username Kaggle
+            <label class="tr-label">{{ _("Username Kaggle") }}
               <input type="text" id="tr-akun-user" autocomplete="off"
-                     spellcheck="false" placeholder="mis. darmaditya"></label>
-            <label class="tr-label">API token Kaggle (KGAT_…)
+                     spellcheck="false" placeholder="{{ _("mis. darmaditya") }}"></label>
+            <label class="tr-label">{{ _("API token Kaggle (KGAT_…)") }}
               <input type="password" id="tr-akun-token" autocomplete="off"
-                     spellcheck="false" placeholder="tempel API token di sini"></label>
-            <p class="tr-bantu">Token diuji dengan menjalankan kernel GPU kecil di
-              akun itu (beberapa menit), lalu disimpan aman di server. Token tak
-              pernah ditampilkan lagi setelah disimpan.</p>
+                     spellcheck="false" placeholder="{{ _("tempel API token di sini") }}"></label>
+            <p class="tr-bantu">{{ _("Token diuji dengan menjalankan kernel GPU kecil di akun itu (beberapa menit), lalu disimpan aman di server. Token tak pernah ditampilkan lagi setelah disimpan.") }}</p>
             <div class="tr-akun-aksi">
-              <button class="cta" type="button" id="tr-akun-test">Test &amp; simpan</button>
-              <button class="chip" type="button" id="tr-akun-batal">Batal</button>
+              <button class="cta" type="button" id="tr-akun-test">{{ _("Test &amp; simpan") }}</button>
+              <button class="chip" type="button" id="tr-akun-batal">{{ _("Batal") }}</button>
               <span class="tr-bantu" id="tr-akun-hasil"></span>
             </div>
           </div>
@@ -150,9 +146,9 @@
               tiap user hanya mengelola akun Kaggle miliknya sendiri. -#}
         </div>
 
-        <label class="tr-label">Sumber dataset
+        <label class="tr-label">{{ _("Sumber dataset") }}
           <select id="tr-versi"></select>
-          <span class="tr-bantu" id="tr-versi-ket">memuat daftar versi…</span>
+          <span class="tr-bantu" id="tr-versi-ket">{{ _("memuat daftar versi…") }}</span>
         </label>
 
         {#- Panel sinkronisasi warna. Inilah bagian yang paling menentukan
@@ -173,15 +169,13 @@
           <div class="tr-mode-pilih">
             <label class="tr-mode-p">
               <input type="radio" name="tr-mode" value="bentuk" checked>
-              <span><b>Bentuk &amp; struktur yang utama</b>
-                <em>Model dipaksa mengabaikan warna. Untuk botol / kaleng /
-                  tetra, bendanya tetap sama apa pun warnanya.</em></span>
+              <span><b>{{ _("Bentuk &amp; struktur yang utama") }}</b>
+                <em>{{ _("Model dipaksa mengabaikan warna. Untuk botol / kaleng / tetra, bendanya tetap sama apa pun warnanya.") }}</em></span>
             </label>
             <label class="tr-mode-p">
               <input type="radio" name="tr-mode" value="warna">
-              <span><b>Warna ikut menentukan</b>
-                <em>Warna kemasan boleh jadi penanda. Untuk membedakan produk
-                  yang bentuknya mirip tapi kemasannya beda warna.</em></span>
+              <span><b>{{ _("Warna ikut menentukan") }}</b>
+                <em>{{ _("Warna kemasan boleh jadi penanda. Untuk membedakan produk yang bentuknya mirip tapi kemasannya beda warna.") }}</em></span>
             </label>
           </div>
 
@@ -199,39 +193,39 @@
           <p class="tr-warna-catat" id="tr-warna-catat" hidden></p>
         </div>
 
-        <label class="tr-label" id="tr-tugas-bungkus">Jenis tugas
+        <label class="tr-label" id="tr-tugas-bungkus">{{ _("Jenis tugas") }}
           <select id="tr-tugas">
-            <option value="segment">Segmentasi (poligon)</option>
-            <option value="detect">Deteksi (kotak)</option>
-            <option value="pose">Keypoint / pose (kerangka)</option>
+            <option value="segment">{{ _("Segmentasi (poligon)") }}</option>
+            <option value="detect">{{ _("Deteksi (kotak)") }}</option>
+            <option value="pose">{{ _("Keypoint / pose (kerangka)") }}</option>
           </select>
           <span class="tr-bantu" id="tr-tugas-ket"></span>
         </label>
 
-        <label class="tr-label" id="tr-bobot-bungkus">Bobot awal
+        <label class="tr-label" id="tr-bobot-bungkus">{{ _("Bobot awal") }}
           <select id="tr-bobot"></select>
           <span class="tr-bantu" id="tr-bobot-ket"></span>
         </label>
 
-        <label class="tr-label">Catatan
+        <label class="tr-label">{{ _("Catatan") }}
           <input type="text" id="tr-catatan" maxlength="300"
-                 placeholder="apa yang sedang diuji di percobaan ini">
+                 placeholder="{{ _("apa yang sedang diuji di percobaan ini") }}">
         </label>
       </div>
 
       {# ---------------- kanan: setelan ---------------- #}
       <div class="tr-kolom">
         <div class="tr-par-atas">
-          <b>Setelan</b>
-          <span class="tr-tandabawaan">default</span>
+          <b>{{ _("Setelan") }}</b>
+          <span class="tr-tandabawaan">{{ _("default") }}</span>
           <span class="spacer"></span>
-          <button class="chip km-buka" type="button">📖 Kamus</button>
-          <button class="chip" type="button" id="tr-reset">Ubah ke default</button>
+          <button class="chip km-buka" type="button">{{ _("📖 Kamus") }}</button>
+          <button class="chip" type="button" id="tr-reset">{{ _("Ubah ke default") }}</button>
         </div>
         <div class="tr-par" id="tr-par"></div>
 
         <details class="tr-lanjut">
-          <summary>Setelan lanjutan</summary>
+          <summary>{{ _("Setelan lanjutan") }}</summary>
           <div class="tr-par" id="tr-par-lanjut"></div>
         </details>
       </div>
@@ -242,17 +236,16 @@
         percobaan. -#}
     <div class="tr-batch">
       <div class="tr-batch-atas">
-        <b>Antrean percobaan</b>
-        <span class="tr-bantu">Tambahkan beberapa setelan sekaligus, lalu
-          tinggalkan. Satu berjalan pada satu waktu; sisanya menunggu giliran.</span>
+        <b>{{ _("Antrean percobaan") }}</b>
+        <span class="tr-bantu">{{ _("Tambahkan beberapa setelan sekaligus, lalu tinggalkan. Satu berjalan pada satu waktu; sisanya menunggu giliran.") }}</span>
       </div>
       <div class="tr-batch-daftar" id="tr-batch-daftar">
-        <span class="tr-diam">belum ada yang diantrekan</span>
+        <span class="tr-diam">{{ _("belum ada yang diantrekan") }}</span>
       </div>
       <div class="tr-batch-aksi">
-        <button class="wz-tbl" type="button" id="tr-tambah">+ Tambahkan ke antrean</button>
+        <button class="wz-tbl" type="button" id="tr-tambah">{{ _("+ Tambahkan ke antrean") }}</button>
         <span class="spacer"></span>
-        <button class="wz-tbl wz-tbl-pri" type="button" id="tr-jalankan">Jalankan</button>
+        <button class="wz-tbl wz-tbl-pri" type="button" id="tr-jalankan">{{ _("Jalankan") }}</button>
       </div>
       <p class="tr-galat" id="tr-galat" hidden></p>
     </div>
@@ -263,22 +256,22 @@
       sedang berjalan adalah alasan orang membuka halaman ini berulang kali;
       hasil lama tidak ke mana-mana. -#}
   <section class="tr-bagian" id="tr-jalan-bagian" hidden>
-    <h3 class="tr-h3">Sedang berjalan</h3>
+    <h3 class="tr-h3">{{ _("Sedang berjalan") }}</h3>
     <div id="tr-jalan"></div>
   </section>
 
   <section class="tr-bagian">
-    <h3 class="tr-h3">Hasil</h3>
-    <div id="tr-hasil"><span class="tr-diam">memuat…</span></div>
+    <h3 class="tr-h3">{{ _("Hasil") }}</h3>
+    <div id="tr-hasil"><span class="tr-diam">{{ _("memuat…") }}</span></div>
   </section>
 
   {#- Panel rincian satu training, dibuka dari kartunya. -#}
   <div class="tr-tirai" id="tr-tirai" hidden>
-    <div class="tr-panel" role="dialog" aria-label="Rincian training">
+    <div class="tr-panel" role="dialog" aria-label="{{ _("Rincian training") }}">
       <div class="tr-panel-atas">
-        <b id="tr-panel-judul">Rincian</b>
+        <b id="tr-panel-judul">{{ _("Rincian") }}</b>
         <span class="spacer"></span>
-        <button class="chip" type="button" id="tr-panel-tutup">Tutup</button>
+        <button class="chip" type="button" id="tr-panel-tutup">{{ _("Tutup") }}</button>
       </div>
       <div class="tr-panel-isi" id="tr-panel-isi"></div>
     </div>
@@ -287,27 +280,27 @@
   {#- Dialog training lanjutan: melanjutkan sebuah training dengan bobot
       best/last-nya sebagai titik awal, mewarisi setelan sumber, ganti epoch. -#}
   <div class="tr-tirai" id="tr-lanjut" hidden>
-    <div class="tr-dialog" role="dialog" aria-label="Training lanjutan">
+    <div class="tr-dialog" role="dialog" aria-label="{{ _("Training lanjutan") }}">
       <div class="tr-panel-atas">
-        <b id="tr-lanjut-judul">Training lanjutan</b>
+        <b id="tr-lanjut-judul">{{ _("Training lanjutan") }}</b>
         <span class="spacer"></span>
-        <button class="chip" type="button" id="tr-lanjut-batal">Batal</button>
+        <button class="chip" type="button" id="tr-lanjut-batal">{{ _("Batal") }}</button>
       </div>
       <p class="tr-bantu" id="tr-lanjut-ket"></p>
-      <label class="tr-dl-baris" id="tr-lanjut-jenis-baris">Titik awal bobot
+      <label class="tr-dl-baris" id="tr-lanjut-jenis-baris">{{ _("Titik awal bobot") }}
         <select id="tr-lanjut-jenis">
-          <option value="best">best.pt, metrik terbaik</option>
-          <option value="last">last.pt, epoch terakhir</option>
+          <option value="best">{{ _("best.pt, metrik terbaik") }}</option>
+          <option value="last">{{ _("last.pt, epoch terakhir") }}</option>
         </select>
       </label>
-      <label class="tr-dl-baris"><span id="tr-lanjut-epochs-label">Jumlah epoch</span>
+      <label class="tr-dl-baris"><span id="tr-lanjut-epochs-label">{{ _("Jumlah epoch") }}</span>
         <input type="number" id="tr-lanjut-epochs" min="1" max="2000" value="400">
       </label>
-      <label class="tr-dl-baris">Nama (opsional)
-        <input type="text" id="tr-lanjut-nama" maxlength="60" placeholder="otomatis: '… lanjutan'">
+      <label class="tr-dl-baris">{{ _("Nama (opsional)") }}
+        <input type="text" id="tr-lanjut-nama" maxlength="60" placeholder="{{ _("otomatis: '… lanjutan'") }}">
       </label>
       <div class="tr-dl-aksi">
-        <button class="wz-tbl wz-tbl-pri" type="button" id="tr-lanjut-jalan">Jalankan lanjutan</button>
+        <button class="wz-tbl wz-tbl-pri" type="button" id="tr-lanjut-jalan">{{ _("Jalankan lanjutan") }}</button>
       </div>
     </div>
   </div>
@@ -318,15 +311,15 @@
       model bisa ditumpuk-banding tanpa menutup apa pun. -#}
   <div class="tr-lup" id="tr-lup" hidden>
     <button class="tr-lup-tutup" type="button" id="tr-lup-tutup"
-            title="Tutup" aria-label="Tutup gambar">&times;</button>
+            title="{{ _("Tutup") }}" aria-label="{{ _("Tutup gambar") }}">&times;</button>
     <button class="tr-lup-nav" type="button" id="tr-lup-mundur"
-            title="Sebelumnya" aria-label="Gambar sebelumnya">&#8249;</button>
+            title="{{ _("Sebelumnya") }}" aria-label="{{ _("Gambar sebelumnya") }}">&#8249;</button>
     <figure class="tr-lup-isi">
       <img id="tr-lup-gbr" alt="">
       <figcaption id="tr-lup-cap"></figcaption>
     </figure>
     <button class="tr-lup-nav" type="button" id="tr-lup-maju"
-            title="Berikutnya" aria-label="Gambar berikutnya">&#8250;</button>
+            title="{{ _("Berikutnya") }}" aria-label="{{ _("Gambar berikutnya") }}">&#8250;</button>
   </div>
 
 </div>

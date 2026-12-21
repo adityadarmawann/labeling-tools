@@ -15,15 +15,15 @@
   {#- Kepala: judul per-versi + ringkasan + kembali -#}
   <div class="vh-kepala">
     <div>
-      <a class="vh-balik" href="/versi">&larr; Versi</a>
+      <a class="vh-balik" href="/versi">{{ _("&larr; Versi") }}</a>
       <h2 class="vh-judul">Hasil augmentasi versi {{ nomor }}</h2>
     </div>
     <div class="vh-ringkas">
-      <span class="vh-pil">Total <b>{{ "{:,}".format(idx.total).replace(",", ".") }}</b></span>
-      <span class="vh-pil vh-pil-train">train <b>{{ "{:,}".format(idx.jumlah_split.train).replace(",", ".") }}</b></span>
-      <span class="vh-pil vh-pil-valid">valid <b>{{ "{:,}".format(idx.jumlah_split.valid).replace(",", ".") }}</b></span>
-      <span class="vh-pil vh-pil-test">test <b>{{ "{:,}".format(idx.jumlah_split.test).replace(",", ".") }}</b></span>
-      <span class="vh-pil vh-pil-neg">negatif <b>{{ "{:,}".format(idx.negatif).replace(",", ".") }}</b></span>
+      <span class="vh-pil">{{ _("Total") }} <b>{{ "{:,}".format(idx.total).replace(",", ".") }}</b></span>
+      <span class="vh-pil vh-pil-train">{{ _("train") }} <b>{{ "{:,}".format(idx.jumlah_split.train).replace(",", ".") }}</b></span>
+      <span class="vh-pil vh-pil-valid">{{ _("valid") }} <b>{{ "{:,}".format(idx.jumlah_split.valid).replace(",", ".") }}</b></span>
+      <span class="vh-pil vh-pil-test">{{ _("test") }} <b>{{ "{:,}".format(idx.jumlah_split.test).replace(",", ".") }}</b></span>
+      <span class="vh-pil vh-pil-neg">{{ _("negatif") }} <b>{{ "{:,}".format(idx.negatif).replace(",", ".") }}</b></span>
     </div>
   </div>
 
@@ -40,7 +40,7 @@
         membacakan dua puluh centang berturut-turut tanpa tahu mana Split dan
         mana Kelas. -#}
     <fieldset class="vh-fgrup">
-      <legend class="vh-flabel">Split</legend>
+      <legend class="vh-flabel">{{ _("Split") }}</legend>
       {% for s in ['train', 'valid', 'test'] %}
       <label class="vh-cek">
         <input type="checkbox" name="sp" value="{{ s }}"
@@ -51,7 +51,7 @@
     </fieldset>
 
     <fieldset class="vh-fgrup vh-fkelas">
-      <legend class="vh-flabel">Kelas</legend>
+      <legend class="vh-flabel">{{ _("Kelas") }}</legend>
       {% for nama in idx.kelas %}
       <label class="vh-cek">
         <input type="checkbox" name="c" value="{{ nama }}"
@@ -62,7 +62,7 @@
       <label class="vh-cek vh-cek-neg">
         <input type="checkbox" name="x" value="neg"
                {% if neg_dipilih %}checked{% endif %} onchange="vhSubmit()">
-        sampel negatif <i>{{ idx.negatif }}</i>
+        {{ _("sampel negatif") }} <i>{{ idx.negatif }}</i>
       </label>
     </fieldset>
 
@@ -72,12 +72,12 @@
     <div class="vh-fgrup vh-flabelcek">
       <label class="vh-cek">
         <input type="checkbox" id="vh-label" checked>
-        Tampilkan label
+        {{ _("Tampilkan label") }}
       </label>
     </div>
 
     <div class="vh-fgrup">
-      <label class="vh-flabel" for="vh-per">Per halaman</label>
+      <label class="vh-flabel" for="vh-per">{{ _("Per halaman") }}</label>
       <select class="chip" id="vh-per" name="per">
         {%- for n in [60, 120, 240, 480] %}
         <option value="{{ n }}"{% if per == n %} selected{% endif %}>{{ n }}</option>
@@ -86,14 +86,14 @@
     </div>
 
     {% if sp_set or c_set or neg_dipilih %}
-    <a class="vh-bersih" href="/versi/hasil?nomor={{ nomor }}&per={{ per }}">Bersihkan</a>
+    <a class="vh-bersih" href="/versi/hasil?nomor={{ nomor }}&per={{ per }}">{{ _("Bersihkan") }}</a>
     {% endif %}
   </form>
 
   {#- Hasil filter + posisi paginasi -#}
   <div class="vh-sub">
-    Menampilkan <b>{{ mulai + 1 if n else 0 }}&ndash;{{ mulai + items|length }}</b>
-    dari <b>{{ "{:,}".format(n).replace(",", ".") }}</b> gambar
+    {{ _("Menampilkan") }} <b>{{ mulai + 1 if n else 0 }}&ndash;{{ mulai + items|length }}</b>
+    {{ _("dari") }} <b>{{ "{:,}".format(n).replace(",", ".") }}</b> gambar
     &middot; halaman {{ hal }} / {{ n_hal }}
   </div>
 
@@ -108,7 +108,7 @@
       <figcaption>
         <span class="vh-badge vh-badge-{{ it.split }}">{{ it.split }}</span>
         {% if it.neg %}
-          <span class="vh-kls vh-kls-neg">negatif</span>
+          <span class="vh-kls vh-kls-neg">{{ _("negatif") }}</span>
         {% else %}
           {% for k in it.kelas %}<span class="vh-kls">{{ k }}</span>{% endfor %}
         {% endif %}
@@ -118,16 +118,16 @@
   </div>
   {% else %}
   <div class="vh-kosong">
-    <b>Tidak ada yang cocok</b>
+    <b>{{ _("Tidak ada yang cocok") }}</b>
     {#- Menyebut saringan PENYEBABNYA, bukan "filter". Pola yang sama sudah
         dipakai kisi Dataset dan halaman job. -#}
     {%- set vh_aktif = [] %}
-    {%- if sp_set %}{% set _ = vh_aktif.append('split ' + (sp_set | sort | join(', '))) %}{% endif %}
-    {%- if c_set %}{% set _ = vh_aktif.append('kelas ' + (c_set | sort | join(', '))) %}{% endif %}
-    {%- if neg_dipilih %}{% set _ = vh_aktif.append('sampel negatif') %}{% endif %}
-    {% if vh_aktif %}<span class="halus">Saringan yang berlaku:
+    {%- if sp_set %}{% set _buang = vh_aktif.append('split ' + (sp_set | sort | join(', '))) %}{% endif %}
+    {%- if c_set %}{% set _buang = vh_aktif.append('kelas ' + (c_set | sort | join(', '))) %}{% endif %}
+    {%- if neg_dipilih %}{% set _buang = vh_aktif.append('sampel negatif') %}{% endif %}
+    {% if vh_aktif %}<span class="halus">{{ _("Saringan yang berlaku:") }}
       <b>{{ vh_aktif | join(' &middot; ') }}</b></span>
-    <a class="chip" href="/versi/hasil?nomor={{ nomor }}&amp;per={{ per }}">&times; Bersihkan</a>
+    <a class="chip" href="/versi/hasil?nomor={{ nomor }}&amp;per={{ per }}">{{ _("&times; Bersihkan") }}</a>
     {% endif %}
   </div>
   {% endif %}
@@ -135,7 +135,7 @@
   {#- Paginasi: jendela nomor halaman di sekitar halaman kini -#}
   {% if n_hal > 1 %}
   <nav class="vh-nav">
-    {% if hal > 1 %}<a href="?{{ qbase }}&hal={{ hal - 1 }}">&larr; Sebelumnya</a>{% endif %}
+    {% if hal > 1 %}<a href="?{{ qbase }}&hal={{ hal - 1 }}">{{ _("&larr; Sebelumnya") }}</a>{% endif %}
     {% set lo = [1, hal - 3]|max %}
     {% set hi = [n_hal, hal + 3]|min %}
     {% if lo > 1 %}<a href="?{{ qbase }}&hal=1">1</a><span class="vh-elip">&hellip;</span>{% endif %}
@@ -144,7 +144,7 @@
       {% else %}<a href="?{{ qbase }}&hal={{ p }}">{{ p }}</a>{% endif %}
     {% endfor %}
     {% if hi < n_hal %}<span class="vh-elip">&hellip;</span><a href="?{{ qbase }}&hal={{ n_hal }}">{{ n_hal }}</a>{% endif %}
-    {% if hal < n_hal %}<a href="?{{ qbase }}&hal={{ hal + 1 }}">Berikutnya &rarr;</a>{% endif %}
+    {% if hal < n_hal %}<a href="?{{ qbase }}&hal={{ hal + 1 }}">{{ _("Berikutnya &rarr;") }}</a>{% endif %}
   </nav>
   {% endif %}
 

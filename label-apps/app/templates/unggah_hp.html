@@ -81,25 +81,24 @@
 
   {% if not sah %}
   <div class="kartu mati">
-    <b>Tautan kedaluwarsa</b>
-    QR ini sudah tidak berlaku. Buka halaman Unggah di laptop lalu tampilkan
-    QR yang baru, dan pindai lagi.
+    <b>{{ _("Tautan kedaluwarsa") }}</b>
+    {{ _("QR ini sudah tidak berlaku. Buka halaman Unggah di laptop lalu tampilkan QR yang baru, dan pindai lagi.") }}
   </div>
   {% else %}
 
   <h1>Unggah ke {{ nama_app() }}</h1>
-  <p class="sub">Projek <b>{{ projek }}</b> &middot; foto maks {{ max_upload_mb }} MB,
+  <p class="sub">{{ _("Projek") }} <b>{{ projek }}</b> &middot; foto maks {{ max_upload_mb }} MB,
     video maks {{ max_video_mb }} MB (otomatis jadi gambar/frame)</p>
 
   <div class="kartu" id="panel"
        data-token="{{ token }}" data-maks="{{ max_upload_mb }}"
        data-maks-video="{{ max_video_mb }}">
     <label class="pilih">
-      <span aria-hidden="true">&#128247;</span> Ambil foto
+      <span aria-hidden="true">&#128247;</span> {{ _("Ambil foto") }}
       <input type="file" id="kamera" accept="image/*" capture="environment" multiple>
     </label>
     <label class="pilih garis">
-      <span aria-hidden="true">&#128449;</span> Pilih dari galeri (foto / video)
+      <span aria-hidden="true">&#128449;</span> {{ _("Pilih dari galeri (foto / video)") }}
       <input type="file" id="galeri" accept="image/*,video/*" multiple>
     </label>
 
@@ -108,8 +107,7 @@
     <div class="daftar" id="daftar"></div>
   </div>
 
-  <p class="ket">Gambar langsung masuk ke projek di laptop. Biarkan halaman ini
-    terbuka sampai selesai.</p>
+  <p class="ket">{{ _("Gambar langsung masuk ke projek di laptop. Biarkan halaman ini terbuka sampai selesai.") }}</p>
 
   {% endif %}
 </div>

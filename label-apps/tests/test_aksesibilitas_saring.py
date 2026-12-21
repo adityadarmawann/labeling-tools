@@ -61,8 +61,10 @@ def test_kotak_cari_punya_label():
 
 
 def test_grup_centang_versi_punya_legend():
-    assert "<legend class=\"vh-flabel\">Split</legend>" in VH
-    assert "<legend class=\"vh-flabel\">Kelas</legend>" in VH
+# Teks di templat sekarang terbungkus {{ _("...") }} supaya bisa dua bahasa,
+# jadi pemeriksaan yang membaca SUMBER templat harus ikut bentuk itu.
+    assert '<legend class="vh-flabel">{{ _("Split") }}</legend>' in VH
+    assert '<legend class="vh-flabel">{{ _("Kelas") }}</legend>' in VH
     assert "fieldset.vh-fgrup{border:0" in CSS      # tanpa bingkai bawaan
 
 

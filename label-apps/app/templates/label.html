@@ -33,7 +33,7 @@
    penunjuk urutan, dan tindakan tingkat halaman. Alat menggambar pindah ke
    palet mengambang di tepi kanvas, tempat tangan sedang berada. #}
 <div class="lab-top">
-  <a class="lab-balik" href="/" title="Kembali ke grid">{{ ikon('kembali', 20) }}</a>
+  <a class="lab-balik" href="/" title="{{ _("Kembali ke grid") }}">{{ ikon('kembali', 20) }}</a>
   <span class="lab-judul">
     <a href="/pilih" class="lab-projek">{{ sess.src.name if sess.src else 'dataset' }}</a>
     <b class="lab-berkas" id="lab-berkas" title="{{ it.img.name }}">{{ it.img.name }}</b>
@@ -50,7 +50,7 @@
   </span>
 
   <span class="lab-urut">
-    <a class="lab-nav" id="prev" title="Gambar sebelumnya (A)"
+    <a class="lab-nav" id="prev" title="{{ _("Gambar sebelumnya (A)") }}"
        href="{% if prev_path %}/label?path={{ prev_path | urlquote }}{% else %}#{% endif %}"
        {% if not prev_path %}data-off{% endif %}>{{ ikon('kiri', 18) }}</a>
     {#- Nomornya BISA DIKLIK lalu diketik. Pada job 690 gambar, berpindah dari
@@ -58,22 +58,22 @@
         tak ada jalan lain di halaman ini. Diklik, ia berubah jadi kolom isian
         yang menerima nomor urut lalu melompat ke sana. -#}
     <span class="lab-urut-n mono" id="lab-urut-n" role="button" tabindex="0"
-          title="Klik lalu ketik nomornya untuk lompat ke gambar itu">{{ posisi[0] }} / {{ posisi[1] }}</span>
+          title="{{ _("Klik lalu ketik nomornya untuk lompat ke gambar itu") }}">{{ posisi[0] }} / {{ posisi[1] }}</span>
     <input class="lab-urut-ke mono" id="lab-urut-ke" type="text" hidden
-           inputmode="numeric" autocomplete="off" aria-label="Lompat ke gambar nomor">
-    <a class="lab-nav" id="next" title="Gambar berikutnya (D)"
+           inputmode="numeric" autocomplete="off" aria-label="{{ _("Lompat ke gambar nomor") }}">
+    <a class="lab-nav" id="next" title="{{ _("Gambar berikutnya (D)") }}"
        href="{% if next_path %}/label?path={{ next_path | urlquote }}{% else %}#{% endif %}"
        {% if not next_path %}data-off{% endif %}>{{ ikon('kanan', 18) }}</a>
   </span>
 
-  <span class="lab-mode" id="modeinfo">Mode: <b>+Point</b></span>
+  <span class="lab-mode" id="modeinfo">{{ _("Mode:") }} <b>+Point</b></span>
   <span class="spacer"></span>
   <span class="lab-pesan" id="pesan"></span>
 
   {# Gandakan, urungkan, ulangi: tindakan atas objek yang SUDAH jadi, bukan
      alat menggambar. Di bar atas mereka tidak lagi memanjangkan palet sampai
      harus digulir di layar 768 piksel. #}
-  <button class="tbl tbl-ikon" id="btn-dup" title="Gandakan objek terpilih (Ctrl+D)">
+  <button class="tbl tbl-ikon" id="btn-dup" title="{{ _("Gandakan objek terpilih (Ctrl+D)") }}">
     {{ ikon('gandakan', 18) }}</button>
   {#- Tong sampah membuang GAMBARNYA, bukan objek terpilih.
 
@@ -90,56 +90,56 @@
       Hanya pemilik atau Editor, syarat yang SAMA dengan rutenya. -#}
   {% if boleh_buang %}
   <button class="tbl tbl-ikon tbl-bahaya" id="btn-buang"
-          title="Buang gambar ini ke tempat sampah projek">
+          title="{{ _("Buang gambar ini ke tempat sampah projek") }}">
     {{ ikon('hapus', 18) }}</button>
   {% endif %}
-  <button class="tbl tbl-ikon" id="btn-undo" title="Urungkan (Ctrl+Z)">
+  <button class="tbl tbl-ikon" id="btn-undo" title="{{ _("Urungkan (Ctrl+Z)") }}">
     {{ ikon('urungkan', 18) }}</button>
-  <button class="tbl tbl-ikon" id="btn-redo" title="Ulangi (Ctrl+Y)">
+  <button class="tbl tbl-ikon" id="btn-redo" title="{{ _("Ulangi (Ctrl+Y)") }}">
     {{ ikon('ulangi', 18) }}</button>
   <span class="tool-sep tegak"></span>
-  <button class="tbl tbl-utama" id="btn-simpan" title="Simpan (Ctrl+S)">
-    {{ ikon('simpan', 17) }}<span>Simpan</span></button>
+  <button class="tbl tbl-utama" id="btn-simpan" title="{{ _("Simpan (Ctrl+S)") }}">
+    {{ ikon('simpan', 17) }}<span>{{ _("Simpan") }}</span></button>
   {#- "Panduan" pindah ke menu akun (bareng Tema/Kelola akun), lihat _akun.html;
       ada_panduan diset di bawah. Pintasan ? dan F1 tetap membuka dialognya. -#}
     <div class="menu" id="menu-view">
-    <button class="tbl" id="view-tombol" title="Tampilan &amp; perilaku">{{ ikon('mata', 18) }}<span>View</span></button>
+    <button class="tbl" id="view-tombol" title="{{ _("Tampilan &amp; perilaku") }}">{{ ikon('mata', 18) }}<span>View</span></button>
     <div class="menu-isi" id="view-isi">
       {# Mematikan sebuah panel di sini menghapus tombolnya dari rel kiri juga.
          Dulu centang "Bar Auto Labeling" tidak melakukan apa pun sama sekali:
          ia mencari elemen ber-id lab-auto, dan bar itu tidak punya id. #}
-      <div class="menu-judul">Panel</div>
+      <div class="menu-judul">{{ _("Panel") }}</div>
       <label><input type="checkbox" data-panel="pan-objects" checked> Objects</label>
       <label><input type="checkbox" data-panel="pan-labels" checked> Labels</label>
-      <label><input type="checkbox" data-panel="pan-ai" checked> Deteksi dengan AI</label>
+      <label><input type="checkbox" data-panel="pan-ai" checked> {{ _("Deteksi dengan AI") }}</label>
       <label><input type="checkbox" data-panel="pan-teks" checked> Text Editor</label>
       <label><input type="checkbox" data-panel="pan-flags" checked> Flags</label>
       <label><input type="checkbox" data-panel="pan-files" checked> Files</label>
-      <label><input type="checkbox" data-panel="pan-setelan" checked> Setelan</label>
-      <label><input type="checkbox" data-panel="lab-auto" checked> Pil Auto Labeling</label>
+      <label><input type="checkbox" data-panel="pan-setelan" checked> {{ _("Setelan") }}</label>
+      <label><input type="checkbox" data-panel="lab-auto" checked> {{ _("Pil Auto Labeling") }}</label>
       <div class="menu-pisah"></div>
-      <div class="menu-judul">Tampilan</div>
+      <div class="menu-judul">{{ _("Tampilan") }}</div>
       <!-- Dua AKSI, bukan satu centang — padanan Hide Polygons / Show Polygons
            (label_widget.py:538-551), yang keduanya bekerja dengan mengubah
            centang tampil/sembunyi tiap objek di panel Objects. -->
-      <button type="button" class="menu-aksi" id="v-tampilsemua">Tampilkan semua objek</button>
-      <button type="button" class="menu-aksi" id="v-sembunyisemua">Sembunyikan semua objek</button>
-      <label title="Nama kelas di atas tiap bentuk. Ini tambahan kita; AnyLabeling tidak punya."><input type="checkbox" id="v-kelas" checked> Tulis nama kelas di atas bentuk</label>
-      <label title="Show Texts di AnyLabeling: menampilkan CATATAN objek (isi Text Editor), bukan nama kelasnya."><input type="checkbox" id="v-teks"> Tulis catatan objek di atas bentuk</label>
-      <label><input type="checkbox" id="v-grup"> Tampilkan grup bentuk</label>
-      <label><input type="checkbox" id="v-isi" checked> Isi poligon saat digambar</label>
-      <label><input type="checkbox" id="v-silang" checked> Garis bantu silang</label>
+      <button type="button" class="menu-aksi" id="v-tampilsemua">{{ _("Tampilkan semua objek") }}</button>
+      <button type="button" class="menu-aksi" id="v-sembunyisemua">{{ _("Sembunyikan semua objek") }}</button>
+      <label title="{{ _("Nama kelas di atas tiap bentuk. Ini tambahan kita; AnyLabeling tidak punya.") }}"><input type="checkbox" id="v-kelas" checked> {{ _("Tulis nama kelas di atas bentuk") }}</label>
+      <label title="{{ _("Show Texts di AnyLabeling: menampilkan CATATAN objek (isi Text Editor), bukan nama kelasnya.") }}"><input type="checkbox" id="v-teks"> {{ _("Tulis catatan objek di atas bentuk") }}</label>
+      <label><input type="checkbox" id="v-grup"> {{ _("Tampilkan grup bentuk") }}</label>
+      <label><input type="checkbox" id="v-isi" checked> {{ _("Isi poligon saat digambar") }}</label>
+      <label><input type="checkbox" id="v-silang" checked> {{ _("Garis bantu silang") }}</label>
       <div class="menu-pisah"></div>
-      <div class="menu-judul">Perilaku</div>
-      <label title="Setiap objek baru menanyakan kelasnya lewat dialog, seperti AnyLabeling."><input type="checkbox" id="v-tanyakelas" checked> Tanya kelas tiap objek baru</label>
-      <label title="Kalau dialog dimatikan, kelas objek baru diambil dari kelas terakhir yang dipakai."><input type="checkbox" id="v-labelterakhir" checked> Pakai kelas terakhir otomatis</label>
-      <label><input type="checkbox" id="v-zoomtetap"> Pertahankan zoom saat pindah gambar</label>
+      <div class="menu-judul">{{ _("Perilaku") }}</div>
+      <label title="{{ _("Setiap objek baru menanyakan kelasnya lewat dialog, seperti AnyLabeling.") }}"><input type="checkbox" id="v-tanyakelas" checked> {{ _("Tanya kelas tiap objek baru") }}</label>
+      <label title="{{ _("Kalau dialog dimatikan, kelas objek baru diambil dari kelas terakhir yang dipakai.") }}"><input type="checkbox" id="v-labelterakhir" checked> {{ _("Pakai kelas terakhir otomatis") }}</label>
+      <label><input type="checkbox" id="v-zoomtetap"> {{ _("Pertahankan zoom saat pindah gambar") }}</label>
       {# Padanan "Keep Previous Annotation" (Ctrl+P). Bawaannya mati, sama
          seperti keep_prev: false di AnyLabeling — dengan simpan otomatis,
          anotasi salinan langsung tertulis ke berkas. #}
-      <label title="Kalau gambar berikutnya belum punya objek sama sekali, objek dari gambar sebelumnya disalin ke sana. Langsung tersimpan, jadi periksa dulu."><input type="checkbox" id="v-keepprev"> Pertahankan anotasi sebelumnya</label>
+      <label title="{{ _("Kalau gambar berikutnya belum punya objek sama sekali, objek dari gambar sebelumnya disalin ke sana. Langsung tersimpan, jadi periksa dulu.") }}"><input type="checkbox" id="v-keepprev"> {{ _("Pertahankan anotasi sebelumnya") }}</label>
       <label><input type="checkbox" id="v-autosave" checked
-        title="Begitu tiap objek punya kelas, perubahan langsung tersimpan. Pratinjau SAM yang belum disahkan dengan F tidak ikut."> Simpan otomatis</label>
+        title="{{ _("Begitu tiap objek punya kelas, perubahan langsung tersimpan. Pratinjau SAM yang belum disahkan dengan F tidak ikut.") }}"> {{ _("Simpan otomatis") }}</label>
     </div>
   </div>
   {# Akun kanvas: dulu tiga potong lepas (select tema, nama tanpa avatar, Keluar)
@@ -158,21 +158,21 @@
      Satu panel tampil pada satu waktu, dipilih dari rel ini. Sebelumnya enam
      panel menumpuk sekaligus di kolom kanan, dan yang paling sering dipakai —
      daftar objek — terdorong ke tengah oleh panel yang jarang disentuh. #}
-  <nav class="lab-rel" aria-label="Panel">
-    <button class="rel" data-pan="pan-objects" data-on title="Objek">
-      {{ ikon('objek') }}<span>Objek</span></button>
-    <button class="rel" data-pan="pan-labels" title="Kelas">
-      {{ ikon('kelas') }}<span>Kelas</span></button>
-    <button class="rel" data-pan="pan-ai" title="Deteksi dengan AI">
-      {{ ikon('ai') }}<span>AI</span></button>
-    <button class="rel" data-pan="pan-teks" title="Catatan">
-      {{ ikon('catatan') }}<span>Catatan</span></button>
-    <button class="rel" data-pan="pan-flags" title="Flag">
-      {{ ikon('flag') }}<span>Flag</span></button>
-    <button class="rel" data-pan="pan-files" title="Berkas">
-      {{ ikon('berkas') }}<span>Berkas</span></button>
-    <button class="rel" data-pan="pan-setelan" title="Setelan">
-      {{ ikon('setelan') }}<span>Setelan</span></button>
+  <nav class="lab-rel" aria-label="{{ _("Panel") }}">
+    <button class="rel" data-pan="pan-objects" data-on title="{{ _("Objek") }}">
+      {{ ikon('objek') }}<span>{{ _("Objek") }}</span></button>
+    <button class="rel" data-pan="pan-labels" title="{{ _("Kelas") }}">
+      {{ ikon('kelas') }}<span>{{ _("Kelas") }}</span></button>
+    <button class="rel" data-pan="pan-ai" title="{{ _("Deteksi dengan AI") }}">
+      {{ ikon('ai') }}<span>{{ _("AI") }}</span></button>
+    <button class="rel" data-pan="pan-teks" title="{{ _("Catatan") }}">
+      {{ ikon('catatan') }}<span>{{ _("Catatan") }}</span></button>
+    <button class="rel" data-pan="pan-flags" title="{{ _("Flag") }}">
+      {{ ikon('flag') }}<span>{{ _("Flag") }}</span></button>
+    <button class="rel" data-pan="pan-files" title="{{ _("Berkas") }}">
+      {{ ikon('berkas') }}<span>{{ _("Berkas") }}</span></button>
+    <button class="rel" data-pan="pan-setelan" title="{{ _("Setelan") }}">
+      {{ ikon('setelan') }}<span>{{ _("Setelan") }}</span></button>
   </nav>
 
   <aside class="lab-side">
@@ -185,7 +185,7 @@
       <h3>Labels</h3>
       <div class="kelas-list" id="kelas"></div>
       <div class="kelas-baru">
-        <input id="kelasbaru" type="text" placeholder="kelas baru lalu Enter">
+        <input id="kelasbaru" type="text" placeholder="{{ _("kelas baru lalu Enter") }}">
       </div>
     </div>
 
@@ -193,30 +193,28 @@
        di atas kanvas; isinya sama, tempatnya yang salah — ia dipakai sekali di
        awal, bukan setiap kali menggambar. #}
     <div class="pan" id="pan-ai">
-      <h3>AI</h3>
+      <h3>{{ _("AI") }}</h3>
       {# Dua alur yang sama-sama AI, dan setelannya berkumpul di sini: yang atas
          dipandu klik (pil di kanan bawah kanvas), yang bawah dipandu teks. #}
-      <p class="halus2">Klik-prompt (SAM)</p>
-      <label class="halus" for="model">Model</label>
-      <select id="model" title="Model SAM">
+      <p class="halus2">{{ _("Klik-prompt (SAM)") }}</p>
+      <label class="halus" for="model">{{ _("Model") }}</label>
+      <select id="model" title="{{ _("Model SAM") }}">
         {% for m in sam.tersedia %}
         <option value="{{ m }}"{% if m == sam.default %} selected{% endif %}>{{ m }}</option>
         {% endfor %}
       </select>
-      <label class="halus" for="output">Bentuk keluaran</label>
-      <select id="output" title="Bentuk keluaran">
+      <label class="halus" for="output">{{ _("Bentuk keluaran") }}</label>
+      <select id="output" title="{{ _("Bentuk keluaran") }}">
         <option value="polygon" selected>Polygon</option>
         <option value="rectangle">Rectangle</option>
       </select>
-      <p class="halus">Alatnya ada di palet kanan (Titik +, Titik −, Kotak);
-        sahkan hasilnya lewat pil di kanan bawah kanvas.</p>
+      <p class="halus">{{ _("Alatnya ada di palet kanan (Titik +, Titik −, Kotak); sahkan hasilnya lewat pil di kanan bawah kanvas.") }}</p>
 
-      <p class="halus2">Deteksi dari teks</p>
-      <p class="halus">Sebut nama kelasnya, seluruh gambar dipindai sekaligus.
-        Satu <kbd>Ctrl</kbd>+<kbd>Z</kbd> membatalkan semuanya.</p>
+      <p class="halus2">{{ _("Deteksi dari teks") }}</p>
+      <p class="halus">{{ _("Sebut nama kelasnya, seluruh gambar dipindai sekaligus. Satu") }} <kbd>Ctrl</kbd>+<kbd>Z</kbd> {{ _("membatalkan semuanya.") }}</p>
       <input id="teks-kelas" type="text" autocomplete="off"
-             placeholder="botol, kaleng, tetra">
-      <label class="halus" for="teks-model">Model</label>
+             placeholder="{{ _("botol, kaleng, tetra") }}">
+      <label class="halus" for="teks-model">{{ _("Model") }}</label>
       <select id="teks-model">
         {% for t in sam.teks %}
         <option value="{{ t.model }}" data-unduh="{{ t.unduh_mb }}"
@@ -225,24 +223,24 @@
                 data-bentuk="{{ t.bentuk }}">{{ t.nama }}</option>
         {% endfor %}
       </select>
-      <label class="halus" for="teks-ambang">Ambang keyakinan</label>
+      <label class="halus" for="teks-ambang">{{ _("Ambang keyakinan") }}</label>
       <input id="teks-ambang" type="number" min="0.01" max="0.95" step="0.05" value="0.1">
       <button class="tbl tbl-utama tbl-lebar" id="teks-jalan">
-        {{ ikon('ai', 18) }}<span>Deteksi seluruh gambar</span></button>
+        {{ ikon('ai', 18) }}<span>{{ _("Deteksi seluruh gambar") }}</span></button>
       <p class="halus" id="teks-info"></p>
     </div>
 
     <div class="pan" id="pan-teks">
-      <h3>Text Editor · <span id="teksjudul">Object Text</span></h3>
+      <h3>{{ _("Text Editor ·") }} <span id="teksjudul">{{ _("Object Text") }}</span></h3>
       <textarea id="teks" rows="3"
         placeholder="Pilih objek dulu, lalu tulis catatannya di sini"></textarea>
-      <p class="halus" id="teksinfo">Belum ada objek terpilih</p>
+      <p class="halus" id="teksinfo">{{ _("Belum ada objek terpilih") }}</p>
     </div>
 
     <div class="pan" id="pan-flags">
       <h3>Flags <span class="ct" id="nflag">0</span></h3>
       <div class="flag-list" id="flags"></div>
-      <input id="flagbaru" type="text" placeholder="flag baru lalu Enter">
+      <input id="flagbaru" type="text" placeholder="{{ _("flag baru lalu Enter") }}">
     </div>
 
     <div class="pan pan-grow" id="pan-files">
@@ -253,20 +251,20 @@
     </div>
 
     <div class="pan" id="pan-setelan">
-      <h3>Setelan</h3>
+      <h3>{{ _("Setelan") }}</h3>
       {% if not sam.mobilesam_siap %}
-      <p class="peringatan">Berkas MobileSAM tidak ada di
-        <span class="mono">{{ sam.dir_model }}</span>. Pakai model lain.</p>
+      <p class="peringatan">{{ _("Berkas MobileSAM tidak ada di") }}
+        <span class="mono">{{ sam.dir_model }}</span>{{ _(". Pakai model lain.") }}</p>
       {% endif %}
-      <label class="halus" for="eps">Kerapatan titik poligon</label>
+      <label class="halus" for="eps">{{ _("Kerapatan titik poligon") }}</label>
       <input id="eps" type="range" min="5" max="200" value="10">
       {# Rentang dan titik netral mengikuti BrightnessContrastDialog: slider
          0..150 dengan nilai awal 50, faktor = nilai/50 sehingga 50 = normal. #}
-      <label class="halus" for="cerah">Kecerahan <span class="mono" id="cerah-nilai">1.00</span></label>
+      <label class="halus" for="cerah">{{ _("Kecerahan") }} <span class="mono" id="cerah-nilai">1.00</span></label>
       <input id="cerah" type="range" min="0" max="150" value="50">
-      <label class="halus" for="kontras">Kontras <span class="mono" id="kontras-nilai">1.00</span></label>
+      <label class="halus" for="kontras">{{ _("Kontras") }} <span class="mono" id="kontras-nilai">1.00</span></label>
       <input id="kontras" type="range" min="0" max="150" value="50">
-      <button class="tbl tbl-lebar" id="btn-reset-cerah">Kembalikan normal</button>
+      <button class="tbl tbl-lebar" id="btn-reset-cerah">{{ _("Kembalikan normal") }}</button>
     </div>
   </aside>
 
@@ -276,7 +274,7 @@
        ditekan. Kanvasnya sendiri tetap bisa dipakai memperbesar dan melihat
        objeknya: itu justru gunanya membuka gambar orang lain. #}
     <div class="lab-baca">
-      <b>Hanya bisa dilihat.</b> {{ alasan_tolak }}
+      <b>{{ _("Hanya bisa dilihat.") }}</b> {{ alasan_tolak }}
     </div>
     {% endif %}
     {#- Vonis verifikasi gambar INI, di atas kanvas. Halaman verifikasi memang
@@ -301,36 +299,33 @@
           alat, ia akan berebut arti dengan "Jadikan objek" yang sudah ada di
           sana. -#}
       <span class="lab-verif-belum">
-        <b>Hasil auto-label, belum diverifikasi.</b>
+        <b>{{ _("Hasil auto-label, belum diverifikasi.") }}</b>
         Periksa tiap objek: perbaiki yang kurang tepat, hapus yang bukan objek,
         tambahkan yang terlewat.
         {%- if boleh_ubah %}
         <button class="lab-verif-ok" type="button" id="lab-verif-ok">
-          Tandai terverifikasi</button>
+          {{ _("Tandai terverifikasi") }}</button>
         {%- endif %}
       </span>
       <span class="lab-verif-sudah">
-        <b>Terverifikasi.</b> Gambar ini sudah kamu simpan, jadi tidak lagi
-        terhitung sebagai hasil AI yang menunggu pemeriksaan.
+        <b>{{ _("Terverifikasi.") }}</b> {{ _("Gambar ini sudah kamu simpan, jadi tidak lagi terhitung sebagai hasil AI yang menunggu pemeriksaan.") }}
       </span>
     </div>
     {%- if anotasi_rusak %}
     <p class="lab-rusak" role="alert">
-      Berkas anotasi gambar ini <b>tidak bisa dibaca</b>, jadi kanvas dimulai
-      kosong. Kalau disimpan, berkas lamanya disisihkan lebih dulu
-      sebagai <code>.json.rusak-…</code>, tidak ditimpa.
+      {{ _("Berkas anotasi gambar ini") }} <b>{{ _("tidak bisa dibaca") }}</b>{{ _(", jadi kanvas dimulai kosong. Kalau disimpan, berkas lamanya disisihkan lebih dulu sebagai") }} <code>.json.rusak-…</code>{{ _(", tidak ditimpa.") }}
     </p>
     {%- endif %}
 
     <div class="lab-canvas" id="wrap">
       <canvas id="c"></canvas>
-      <div class="lab-busy" id="busy">SAM bekerja…</div>
+      <div class="lab-busy" id="busy">{{ _("SAM bekerja…") }}</div>
     </div>
 
     {# ------------------------------------------------------------- palet alat
        Mengambang di tepi kanan kanvas, sejajar tangan yang sedang menggambar.
        Dulu ia rel gelap di tepi kiri layar, sejauh mungkin dari tempat kerja. #}
-    <div class="lab-palet" id="lab-palet" role="toolbar" aria-label="Alat">
+    <div class="lab-palet" id="lab-palet" role="toolbar" aria-label="{{ _("Alat") }}">
       {# Tiap alat memakai NAMA, bukan ikon telanjang. Ikon saja menuntut orang
          menebak, dan tiga alat SAM adalah yang paling tidak bisa ditebak:
          tidak ada kiasan yang sudah umum untuk "klik supaya AI memasukkan
@@ -343,43 +338,43 @@
           gambar terasa macet kecuali dipakaikan touchpad (yang punya gulir
           mendatar). -#}
       <button class="tool" data-mode="geser"
-              title="Geser (H): tarik gambarnya untuk berpindah saat di-zoom. Bisa juga tahan spasi atau tombol tengah tetikus">
-        {{ ikon('tangan', 21) }}<span>Geser</span></button>
+              title="{{ _("Geser (H): tarik gambarnya untuk berpindah saat di-zoom. Bisa juga tahan spasi atau tombol tengah tetikus") }}">
+        {{ ikon('tangan', 21) }}<span>{{ _("Geser") }}</span></button>
       <span class="tool-sep"></span>
 
-      <div class="palet-judul">AI</div>
+      <div class="palet-judul">{{ _("AI") }}</div>
       <button class="tool" data-mode="p+"
-              title="Titik + (Q): klik PADA objeknya, SAM melebarkan pilihannya ke situ">
-        {{ ikon('titik-tambah', 21) }}<span>Titik +</span></button>
+              title="{{ _("Titik + (Q): klik PADA objeknya, SAM melebarkan pilihannya ke situ") }}">
+        {{ ikon('titik-tambah', 21) }}<span>{{ _("Titik +") }}</span></button>
       <button class="tool" data-mode="p-"
-              title="Titik − (E): klik pada bagian yang BUKAN objek, SAM membuang bagian itu">
-        {{ ikon('titik-kurang', 21) }}<span>Titik −</span></button>
+              title="{{ _("Titik − (E): klik pada bagian yang BUKAN objek, SAM membuang bagian itu") }}">
+        {{ ikon('titik-kurang', 21) }}<span>{{ _("Titik −") }}</span></button>
       <button class="tool" data-mode="rect" data-sekunder
-              title="Kotak AI: tarik kotak di sekitar objek, SAM yang membuat poligonnya">
-        {{ ikon('kotak-ajaib', 21) }}<span>Kotak</span></button>
+              title="{{ _("Kotak AI: tarik kotak di sekitar objek, SAM yang membuat poligonnya") }}">
+        {{ ikon('kotak-ajaib', 21) }}<span>{{ _("Kotak") }}</span></button>
 
-      <div class="palet-judul">Manual</div>
+      <div class="palet-judul">{{ _("Manual") }}</div>
       <button class="tool" data-mode="poly"
-              title="Poligon (P): klik titik demi titik, Enter menutup. Tahan Alt supaya tidak menempel ke titik awal">
-        {{ ikon('poligon', 21) }}<span>Poligon</span></button>
+              title="{{ _("Poligon (P): klik titik demi titik, Enter menutup. Tahan Alt supaya tidak menempel ke titik awal") }}">
+        {{ ikon('poligon', 21) }}<span>{{ _("Poligon") }}</span></button>
       <button class="tool" data-mode="kotak"
-              title="Kotak (R): tarik kotak, langsung jadi objek">
-        {{ ikon('kotak', 21) }}<span>Kotak</span></button>
+              title="{{ _("Kotak (R): tarik kotak, langsung jadi objek") }}">
+        {{ ikon('kotak', 21) }}<span>{{ _("Kotak") }}</span></button>
       <button class="tool" data-mode="circle" data-sekunder
-              title="Lingkaran: tarik dari titik pusat ke tepi">
-        {{ ikon('lingkaran', 21) }}<span>Bulat</span></button>
-      <button class="tool" data-mode="line" data-sekunder title="Garis: dua klik">
-        {{ ikon('garis', 21) }}<span>Garis</span></button>
+              title="{{ _("Lingkaran: tarik dari titik pusat ke tepi") }}">
+        {{ ikon('lingkaran', 21) }}<span>{{ _("Bulat") }}</span></button>
+      <button class="tool" data-mode="line" data-sekunder title="{{ _("Garis: dua klik") }}">
+        {{ ikon('garis', 21) }}<span>{{ _("Garis") }}</span></button>
       <button class="tool" data-mode="linestrip" data-sekunder
-              title="Garis patah: klik terus, akhiri dengan Ctrl+klik atau Enter">
-        {{ ikon('garis-patah', 21) }}<span>Rantai</span></button>
-      <button class="tool" data-mode="point" data-sekunder title="Titik: satu klik satu objek">
-        {{ ikon('titik', 21) }}<span>Titik</span></button>
+              title="{{ _("Garis patah: klik terus, akhiri dengan Ctrl+klik atau Enter") }}">
+        {{ ikon('garis-patah', 21) }}<span>{{ _("Rantai") }}</span></button>
+      <button class="tool" data-mode="point" data-sekunder title="{{ _("Titik: satu klik satu objek") }}">
+        {{ ikon('titik', 21) }}<span>{{ _("Titik") }}</span></button>
 
       <span class="tool-sep"></span>
       <button class="tool" data-mode="edit"
-              title="Sunting (V): pilih bentuk, geser titiknya">
-        {{ ikon('sunting', 21) }}<span>Sunting</span></button>
+              title="{{ _("Sunting (V): pilih bentuk, geser titiknya") }}">
+        {{ ikon('sunting', 21) }}<span>{{ _("Sunting") }}</span></button>
 
       {% if boleh_kelola %}
       {#- Setel template keypoint/pose projek (pemilik). Menentukan nama &
@@ -388,40 +383,40 @@
           setelah template berisi. -#}
       <span class="tool-sep"></span>
       <button class="tool" type="button" id="btn-skeleton-tpl"
-              title="Setel template keypoint/pose projek ini (nama titik, edge, flip)">
-        {{ ikon('titik', 21) }}<span>Template&nbsp;KP</span></button>
+              title="{{ _("Setel template keypoint/pose projek ini (nama titik, edge, flip)") }}">
+        {{ ikon('titik', 21) }}<span>{{ _("Template&nbsp;KP") }}</span></button>
       {% endif %}
 
       {% if skeleton and skeleton.titik %}
       {#- Palet menggambar keypoint — muncul untuk SIAPA PUN (pelabel juga) begitu
           projek punya template. Mode 'pose' + aksi bantu (drop semua, lewati =
           absen, rapikan bbox otomatis, jadikan tata letak default). -#}
-      <div class="palet-judul">Keypoint</div>
+      <div class="palet-judul">{{ _("Keypoint") }}</div>
       <button class="tool" data-mode="pose"
-              title="Keypoint (K): klik taruh titik berurut; Shift = occluded">
-        {{ ikon('titik', 21) }}<span>Keypoint</span></button>
+              title="{{ _("Keypoint (K): klik taruh titik berurut; Shift = occluded") }}">
+        {{ ikon('titik', 21) }}<span>{{ _("Keypoint") }}</span></button>
       <button class="tool" type="button" id="btn-drop-tpl" data-sekunder
-              title="Drop semua titik template sekaligus, lalu geser di mode Sunting">
-        {{ ikon('titik', 21) }}<span>Drop semua</span></button>
+              title="{{ _("Drop semua titik template sekaligus, lalu geser di mode Sunting") }}">
+        {{ ikon('titik', 21) }}<span>{{ _("Drop semua") }}</span></button>
       <button class="tool" type="button" id="btn-lewati-kp" data-sekunder
-              title="Lewati: tandai keypoint sekarang sebagai ABSEN (v0)">
-        {{ ikon('titik', 21) }}<span>Lewati</span></button>
+              title="{{ _("Lewati: tandai keypoint sekarang sebagai ABSEN (v0)") }}">
+        {{ ikon('titik', 21) }}<span>{{ _("Lewati") }}</span></button>
       <button class="tool" type="button" id="btn-rapikan-bbox" data-sekunder
-              title="Rapikan bbox otomatis mengikuti keypoint tiap instance">
-        {{ ikon('kotak', 21) }}<span>Rapikan box</span></button>
+              title="{{ _("Rapikan bbox otomatis mengikuti keypoint tiap instance") }}">
+        {{ ikon('kotak', 21) }}<span>{{ _("Rapikan box") }}</span></button>
       {% if boleh_ubah %}
       {#- Opsi instance pose (gaya Options Roboflow): flip H/V, edit visibilitas,
           duplikat, jadikan box, jadikan negatif, hapus. Beroperasi pada instance
           yang sedang terpilih/disorot. Klik kanan pada kotak/titik instance juga
           membuka menu yang sama. -#}
       <button class="tool" type="button" id="btn-opsi-instance" data-sekunder
-              title="Opsi instance pose terpilih: Flip H/V, visibilitas, duplikat, jadikan box/negatif, hapus">
-        {{ ikon('sunting', 21) }}<span>Opsi instance</span></button>
+              title="{{ _("Opsi instance pose terpilih: Flip H/V, visibilitas, duplikat, jadikan box/negatif, hapus") }}">
+        {{ ikon('sunting', 21) }}<span>{{ _("Opsi instance") }}</span></button>
       {% endif %}
       {% if boleh_kelola %}
       <button class="tool" type="button" id="btn-tata-default" data-sekunder
-              title="Jadikan susunan instance terakhir sebagai tata letak default (untuk Drop semua)">
-        {{ ikon('titik', 21) }}<span>Tata default</span></button>
+              title="{{ _("Jadikan susunan instance terakhir sebagai tata letak default (untuk Drop semua)") }}">
+        {{ ikon('titik', 21) }}<span>{{ _("Tata default") }}</span></button>
       {% endif %}
       {% endif %}
 
@@ -434,13 +429,13 @@
           membatalkannya. -#}
       <span class="tool-sep"></span>
       <button class="tool tool-latar" type="button" id="btn-latar" data-sekunder
-              title="Tandai gambar ini sebagai latar (tanpa objek)">
+              title="{{ _("Tandai gambar ini sebagai latar (tanpa objek)") }}">
         <svg class="ik" width="21" height="21" viewBox="0 0 24 24" fill="none"
              stroke="currentColor" stroke-width="2" stroke-linecap="round"
              stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 3"/>
           <path d="M8 15l3-3 2 2 3-4"/>
-        </svg><span id="btn-latar-teks">Latar</span></button>
+        </svg><span id="btn-latar-teks">{{ _("Latar") }}</span></button>
       {% endif %}
 
       {# Di HP palet menyusut jadi alat inti saja; tombol ini membuka sisanya
@@ -450,13 +445,13 @@
          saringan di grid Dataset (.bar-saring.terbuka). #}
       <button class="tool palet-rincian" type="button" id="palet-rincian"
               aria-expanded="false" aria-controls="lab-palet"
-              title="Alat lain: Kotak AI, Bulat, Garis, Rantai, Titik, Latar">
+              title="{{ _("Alat lain: Kotak AI, Bulat, Garis, Rantai, Titik, Latar") }}">
         <svg class="ik" width="21" height="21" viewBox="0 0 24 24" fill="none"
              stroke="currentColor" stroke-width="2" stroke-linecap="round"
              stroke-linejoin="round" aria-hidden="true">
           <circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/>
           <circle cx="19" cy="12" r="1.3"/>
-        </svg><span>Rincian</span></button>
+        </svg><span>{{ _("Rincian") }}</span></button>
     </div>
 
     {# -------------------------------------------------------------- bar SAM
@@ -473,24 +468,24 @@
          pengguna. Kini pil ini hanya memegang dua AKSI alurnya yang tak ada di
          tempat lain: bersihkan prompt, lalu sahkan jadi objek. Alat Titik +/-,
          Kotak tetap di palet kanan (dan pintasan Q/E/keyboard). #}
-      <button class="ab" id="ab-clear" title="Bersihkan prompt (C)">
-        {{ ikon('bersih', 17) }}<span>Bersih</span></button>
-      <button class="ab ab-ok" id="ab-finish" title="Sahkan jadi objek (F)">
-        {{ ikon('selesai', 17) }}<span>Jadikan objek</span></button>
+      <button class="ab" id="ab-clear" title="{{ _("Bersihkan prompt (C)") }}">
+        {{ ikon('bersih', 17) }}<span>{{ _("Bersih") }}</span></button>
+      <button class="ab ab-ok" id="ab-finish" title="{{ _("Sahkan jadi objek (F)") }}">
+        {{ ikon('selesai', 17) }}<span>{{ _("Jadikan objek") }}</span></button>
     </div>
 
     {# ------------------------------------------------------------- dok bawah
        Zoom, koordinat, dan ukuran — keterangan yang dibaca sesekali, jadi ia
        kecil dan menempel di sudut, bukan bar selebar layar. #}
     <div class="lab-dok">
-      <button class="tool kecil" id="btn-zout" title="Perkecil (Ctrl+−)">{{ ikon('perkecil', 18) }}</button>
+      <button class="tool kecil" id="btn-zout" title="{{ _("Perkecil (Ctrl+−)") }}">{{ ikon('perkecil', 18) }}</button>
       <span class="mono lab-zoom" id="lab-zoom">100%</span>
-      <button class="tool kecil" id="btn-zin" title="Perbesar (Ctrl++)">{{ ikon('perbesar', 18) }}</button>
-      <button class="tool kecil" id="btn-fit" title="Muat ke jendela (Ctrl+F)">{{ ikon('muat', 18) }}</button>
+      <button class="tool kecil" id="btn-zin" title="{{ _("Perbesar (Ctrl++)") }}">{{ ikon('perbesar', 18) }}</button>
+      <button class="tool kecil" id="btn-fit" title="{{ _("Muat ke jendela (Ctrl+F)") }}">{{ ikon('muat', 18) }}</button>
       <span class="tool-sep tegak"></span>
       <span class="mono" id="koord">-</span>
       <span class="tool-sep tegak"></span>
-      <span id="status">Siap</span>
+      <span id="status">{{ _("Siap") }}</span>
       <span id="petunjuk" class="lab-petunjuk"></span>
     </div>
   </div>
@@ -538,10 +533,10 @@
      (label_widget.py:1961 undo_last_line). -->
 <div class="dlg" id="dlg" hidden>
   <div class="dlg-kotak" role="dialog" aria-modal="true" aria-labelledby="dlg-judul">
-    <h3 id="dlg-judul">Kelas untuk objek ini</h3>
+    <h3 id="dlg-judul">{{ _("Kelas untuk objek ini") }}</h3>
     <div class="dlg-baris">
       <input id="dlg-teks" type="text" autocomplete="off" spellcheck="false"
-             placeholder="Ketik nama kelas">
+             placeholder="{{ _("Ketik nama kelas") }}">
       <input id="dlg-grup" type="text" inputmode="numeric" autocomplete="off"
              placeholder="Group ID">
     </div>
@@ -549,12 +544,12 @@
     <div class="dlg-flags" id="dlg-flags"></div>
     <div class="dlg-baris">
       <input id="dlg-flagbaru" type="text" autocomplete="off"
-             placeholder="tambah flag untuk objek ini, lalu Enter">
+             placeholder="{{ _("tambah flag untuk objek ini, lalu Enter") }}">
     </div>
     <p class="dlg-galat" id="dlg-galat"></p>
     <div class="dlg-tombol">
-      <button type="button" class="btn" id="dlg-batal">Batal (buang bentuk)</button>
-      <button type="button" class="btn pri" id="dlg-ok">Simpan</button>
+      <button type="button" class="btn" id="dlg-batal">{{ _("Batal (buang bentuk)") }}</button>
+      <button type="button" class="btn pri" id="dlg-ok">{{ _("Simpan") }}</button>
     </div>
   </div>
 </div>
@@ -567,17 +562,14 @@
 <div class="dlg" id="dlg-skel" hidden>
   <div class="dlg-kotak" role="dialog" aria-modal="true"
        aria-labelledby="skel-judul" style="max-width:560px">
-    <h3 id="skel-judul">Template keypoint projek</h3>
-    <p class="dlg-sub2" id="skel-ket">Tentukan sekali untuk projek ini; dipakai
-      tiap objek di tiap gambar. Jumlah &amp; nama keypoint bebas sesuai
-      objeknya.</p>
+    <h3 id="skel-judul">{{ _("Template keypoint projek") }}</h3>
+    <p class="dlg-sub2" id="skel-ket">{{ _("Tentukan sekali untuk projek ini; dipakai tiap objek di tiap gambar. Jumlah &amp; nama keypoint bebas sesuai objeknya.") }}</p>
 
-    <label class="form-lbl2" for="skel-kelas">Kelas objek</label>
+    <label class="form-lbl2" for="skel-kelas">{{ _("Kelas objek") }}</label>
     <input id="skel-kelas" type="text" autocomplete="off"
-           placeholder="mis. court, botol, orang">
+           placeholder="{{ _("mis. court, botol, orang") }}">
 
-    <label class="form-lbl2" for="skel-titik">Keypoint, satu per baris, urut =
-      slot (0,1,2,…)</label>
+    <label class="form-lbl2" for="skel-titik">{{ _("Keypoint, satu per baris, urut = slot (0,1,2,…)") }}</label>
     <textarea id="skel-titik" rows="6" spellcheck="false"
       placeholder="tutup&#10;leher&#10;badan&#10;dasar"></textarea>
     <p class="dlg-sub2" id="skel-nomor"></p>
@@ -594,54 +586,49 @@
         Kotak teks di bawah DIPERTAHANKAN dan tetap tersinkron: menyunting
         banyak sekaligus lewat teks kadang jauh lebih cepat. -#}
     <div class="skel-edit">
-      <div class="skel-alat" role="toolbar" aria-label="Alat penyunting template">
-        <span class="seg" role="group" aria-label="Mode">
+      <div class="skel-alat" role="toolbar" aria-label="{{ _("Alat penyunting template") }}">
+        <span class="seg" role="group" aria-label="{{ _("Mode") }}">
           <button type="button" class="seg-opt" id="skel-m-tata" data-on
-                  title="Seret titik untuk menyusun bentuknya">Tata letak</button>
+                  title="{{ _("Seret titik untuk menyusun bentuknya") }}">{{ _("Tata letak") }}</button>
           <button type="button" class="seg-opt" id="skel-m-edge"
-                  title="Klik dua titik untuk menyambung atau memutusnya">Garis</button>
+                  title="{{ _("Klik dua titik untuk menyambung atau memutusnya") }}">{{ _("Garis") }}</button>
         </span>
-        <label class="skel-cek" title="Tempelkan titik ke kisi supaya garisnya lurus">
-          <input type="checkbox" id="skel-snap" checked> Tempel ke kisi</label>
+        <label class="skel-cek" title="{{ _("Tempelkan titik ke kisi supaya garisnya lurus") }}">
+          <input type="checkbox" id="skel-snap" checked> {{ _("Tempel ke kisi") }}</label>
         <button type="button" class="chip" id="skel-dari-gambar"
-                title="Ganti susunan di kanvas ini dengan susunan dari instance lengkap di gambar yang sedang dibuka">Ambil dari gambar ini</button>
+                title="{{ _("Ganti susunan di kanvas ini dengan susunan dari instance lengkap di gambar yang sedang dibuka") }}">{{ _("Ambil dari gambar ini") }}</button>
         <button type="button" class="chip" id="skel-dari-contoh"
-                title="Ganti susunan di kanvas ini dengan susunan dari gambar projek yang sudah dilabeli">Ambil dari contoh projek</button>
+                title="{{ _("Ganti susunan di kanvas ini dengan susunan dari gambar projek yang sudah dilabeli") }}">{{ _("Ambil dari contoh projek") }}</button>
         {#- Tombol PEMULIH ditaruh sebelum tombol perusak, dan yang merusak
             diberi nama yang menyebutkan akibatnya. "Susun ulang" terbaca
             seperti "rapikan": orang menekannya untuk MEMPERBAIKI susunan,
             lalu mendapati susunannya hilang. -#}
         <button type="button" class="chip" id="skel-pulihkan"
-                title="Batalkan perubahan di kanvas, kembali ke susunan yang tersimpan">Kembalikan yang tersimpan</button>
+                title="{{ _("Batalkan perubahan di kanvas, kembali ke susunan yang tersimpan") }}">{{ _("Kembalikan yang tersimpan") }}</button>
         <button type="button" class="chip" id="skel-reset-tata"
-                title="Buang susunan di kanvas dan mulai dari lingkaran kosong">Kosongkan susunan</button>
+                title="{{ _("Buang susunan di kanvas dan mulai dari lingkaran kosong") }}">{{ _("Kosongkan susunan") }}</button>
       </div>
-      <p class="dlg-sub2 skel-jelas">Ini bentuk baku untuk SELURUH projek, bukan
-        anotasi satu gambar. Yang disusun di sini dipakai setiap kali
-        "Drop semua" ditekan. Perubahan baru berlaku sesudah
-        <b>Simpan template</b>; menutup dialog membuangnya.</p>
+      <p class="dlg-sub2 skel-jelas">{{ _("Ini bentuk baku untuk SELURUH projek, bukan anotasi satu gambar. Yang disusun di sini dipakai setiap kali \"Drop semua\" ditekan. Perubahan baru berlaku sesudah") }}
+        <b>{{ _("Simpan template") }}</b>{{ _("; menutup dialog membuangnya.") }}</p>
       <canvas id="skel-kanvas" width="760" height="420"
-              aria-label="Penyunting bentuk dan garis template"></canvas>
+              aria-label="{{ _("Penyunting bentuk dan garis template") }}"></canvas>
       <p class="dlg-sub2" id="skel-petunjuk"></p>
     </div>
 
-    <label class="form-lbl2" for="skel-edge">Edge, hubungan antar indeks, satu
-      per baris "i-j" (opsional)</label>
+    <label class="form-lbl2" for="skel-edge">{{ _("Edge, hubungan antar indeks, satu per baris \"i-j\" (opsional)") }}</label>
     <textarea id="skel-edge" rows="3" spellcheck="false"
       placeholder="0-1&#10;1-2&#10;2-3"></textarea>
 
-    <label class="form-lbl2" for="skel-flip">Pasangan cermin kiri-kanan "i-j"
-      untuk flip horizontal (opsional)</label>
+    <label class="form-lbl2" for="skel-flip">{{ _("Pasangan cermin kiri-kanan \"i-j\" untuk flip horizontal (opsional)") }}</label>
     <textarea id="skel-flip" rows="2" spellcheck="false"
       placeholder="mis. kiri_mata-kanan_mata: 1-2"></textarea>
-    <p class="dlg-sub2">Kosongkan kalau objek tak simetri. Flip kiri-kanan
-      akan memakai pemetaan apa adanya (identitas).</p>
+    <p class="dlg-sub2">{{ _("Kosongkan kalau objek tak simetri. Flip kiri-kanan akan memakai pemetaan apa adanya (identitas).") }}</p>
 
     <p class="dlg-galat" id="skel-galat"></p>
     <div class="dlg-tombol">
-      <button type="button" class="btn" id="skel-batal">Tutup</button>
-      <button type="button" class="btn" id="skel-hapus">Kosongkan template</button>
-      <button type="button" class="btn pri" id="skel-simpan">Simpan template</button>
+      <button type="button" class="btn" id="skel-batal">{{ _("Tutup") }}</button>
+      <button type="button" class="btn" id="skel-hapus">{{ _("Kosongkan template") }}</button>
+      <button type="button" class="btn pri" id="skel-simpan">{{ _("Simpan template") }}</button>
     </div>
   </div>
 </div>
@@ -655,17 +642,15 @@
 <div class="dlg" id="dlg-kp-vis" hidden>
   <div class="dlg-kotak" role="dialog" aria-modal="true"
        aria-labelledby="kpvis-judul" style="max-width:460px">
-    <h3 id="kpvis-judul">Edit visibilitas keypoint</h3>
+    <h3 id="kpvis-judul">{{ _("Edit visibilitas keypoint") }}</h3>
     <p class="dlg-sub2">
-      <b>Visible</b> = titik terlihat. <b>Occluded</b> = titik ADA tapi tertutup
-      objek lain (digambar X). <b>Deleted</b> = titik tidak ada di gambar; slotnya
-      tetap disimpan (tak dibuang), ekspor menulis <code>0&nbsp;0&nbsp;0</code>.
+      <b>Visible</b> {{ _("= titik terlihat.") }} <b>Occluded</b> {{ _("= titik ADA tapi tertutup objek lain (digambar X).") }} <b>Deleted</b> {{ _("= titik tidak ada di gambar; slotnya tetap disimpan (tak dibuang), ekspor menulis") }} <code>0&nbsp;0&nbsp;0</code>.
     </p>
     <div class="kpvis-daftar" id="kpvis-daftar"></div>
     <p class="dlg-galat" id="kpvis-galat"></p>
     <div class="dlg-tombol">
-      <button type="button" class="btn" id="kpvis-batal">Batal</button>
-      <button type="button" class="btn pri" id="kpvis-simpan">Simpan</button>
+      <button type="button" class="btn" id="kpvis-batal">{{ _("Batal") }}</button>
+      <button type="button" class="btn pri" id="kpvis-simpan">{{ _("Simpan") }}</button>
     </div>
   </div>
 </div>

@@ -22,11 +22,10 @@
 
   {% if not boleh_bagi %}
   <div class="pkosong" style="max-width:640px">
-    <b>Hanya pemilik atau editor yang membagi tugas</b>
-    Projek ini milik <b>{{ pemilik }}</b>. Seluruh gambarnya bisa dilihat, tetapi
-    hanya bagian yang ditugaskan yang bisa dikerjakan.
+    <b>{{ _("Hanya pemilik atau editor yang membagi tugas") }}</b>
+    {{ _("Projek ini milik") }} <b>{{ pemilik }}</b>{{ _(". Seluruh gambarnya bisa dilihat, tetapi hanya bagian yang ditugaskan yang bisa dikerjakan.") }}
     <span style="display:block;margin-top:10px">
-      <a href="/?ds={{ pr.ds | urlquote }}">Buka datasetnya</a></span>
+      <a href="/?ds={{ pr.ds | urlquote }}">{{ _("Buka datasetnya") }}</a></span>
   </div>
 
   {% else %}
@@ -35,14 +34,14 @@
     <section class="bg-media">
       <div class="bg-kepala">
         <div>
-          <h2 class="bg-judul">Belum ditugaskan</h2>
+          <h2 class="bg-judul">{{ _("Belum ditugaskan") }}</h2>
           <span class="bg-sub">
             {%- if n_belum %}<b id="bg-jumlah">{{ n_belum }}</b> gambar
             menunggu dibagi{% if n_dipotong %} &middot; {{ n_dipotong }} di
             antaranya tidak digambar di sini, tetap ikut dibagi{% endif %}
             {%- else %}Tidak ada gambar yang menunggu dibagi{% endif %}</span>
         </div>
-        <a class="chip" href="/unggah?ds={{ pr.ds | urlquote }}">Unggah lagi</a>
+        <a class="chip" href="/unggah?ds={{ pr.ds | urlquote }}">{{ _("Unggah lagi") }}</a>
       </div>
 
       {% if n_belum %}
@@ -63,24 +62,22 @@
          melabeli — jadi halaman ini tetap berguna walau tak ada yang menunggu
          dibagi: di sinilah anggota & perannya dikelola. #}
       <div class="pkosong" style="max-width:560px">
-        <b>Semua gambar sudah ditugaskan, atau projek masih kosong</b>
-        Anggota & perannya tetap bisa dikelola di panel kanan. Anggota
-        tak harus ditugaskan gambar satu per satu. Perannya yang menentukan
-        hak aksesnya.
+        <b>{{ _("Semua gambar sudah ditugaskan, atau projek masih kosong") }}</b>
+        {{ _("Anggota & perannya tetap bisa dikelola di panel kanan. Anggota tak harus ditugaskan gambar satu per satu. Perannya yang menentukan hak aksesnya.") }}
       </div>
       {% endif %}
     </section>
 
     {# ---------------------------------------------------------- kanan #}
     <aside class="bg-panel">
-      <h3 class="bg-panel-judul">Anggota projek</h3>
+      <h3 class="bg-panel-judul">{{ _("Anggota projek") }}</h3>
 
       <div class="bg-orang-kepala">
-        <span class="form-lbl" style="margin:0">Anggota &amp; peran</span>
-        <button class="chip" type="button" id="bg-tambah-orang">+ Anggota</button>
+        <span class="form-lbl" style="margin:0">{{ _("Anggota &amp; peran") }}</span>
+        <button class="chip" type="button" id="bg-tambah-orang">{{ _("+ Anggota") }}</button>
       </div>
       <div class="bg-orang" id="bg-orang">
-        <span class="halus">Memuat daftar anggota&hellip;</span>
+        <span class="halus">{{ _("Memuat daftar anggota&hellip;") }}</span>
       </div>
 
       {# Kotak tambah/atur anggota, tersembunyi sampai diminta. Dipakai ulang
@@ -88,55 +85,55 @@
          `bg-undang-kirim` membaca modenya. #}
       <div class="bg-undang" id="bg-undang" hidden>
         <div id="bg-undang-akun">
-          <label class="form-lbl" for="bg-email">Akun atau email</label>
-          <input type="text" id="bg-email" placeholder="rizky atau rizky@higo.id">
+          <label class="form-lbl" for="bg-email">{{ _("Akun atau email") }}</label>
+          <input type="text" id="bg-email" placeholder="{{ _("rizky atau rizky@higo.id") }}">
         </div>
         <div id="bg-undang-nama" class="form-lbl" hidden style="margin-top:0"></div>
 
-        <label class="form-lbl">Peran</label>
-        <div class="seg" id="bg-peran" role="group" aria-label="Peran anggota">
+        <label class="form-lbl">{{ _("Peran") }}</label>
+        <div class="seg" id="bg-peran" role="group" aria-label="{{ _("Peran anggota") }}">
           <label class="seg-opt" data-on>
-            <input type="radio" name="bg-peran" value="pelabel" checked> Labeler</label>
+            <input type="radio" name="bg-peran" value="pelabel" checked> {{ _("Labeler") }}</label>
           <label class="seg-opt">
-            <input type="radio" name="bg-peran" value="editor"> Editor</label>
+            <input type="radio" name="bg-peran" value="editor"> {{ _("Editor") }}</label>
         </div>
 
         <div id="bg-labeler-opsi">
-          <label class="form-lbl">Boleh menggarap</label>
-          <div class="seg" id="bg-akses" role="group" aria-label="Cakupan akses">
+          <label class="form-lbl">{{ _("Boleh menggarap") }}</label>
+          <div class="seg" id="bg-akses" role="group" aria-label="{{ _("Cakupan akses") }}">
             <label class="seg-opt" data-on>
-              <input type="radio" name="bg-akses" value="semua" checked> Seluruh projek</label>
+              <input type="radio" name="bg-akses" value="semua" checked> {{ _("Seluruh projek") }}</label>
             <label class="seg-opt">
-              <input type="radio" name="bg-akses" value="spesifik"> Batch tertentu</label>
+              <input type="radio" name="bg-akses" value="spesifik"> {{ _("Batch tertentu") }}</label>
           </div>
           <div id="bg-scope" hidden>
-            <label class="form-lbl">Batch yang boleh digarap</label>
+            <label class="form-lbl">{{ _("Batch yang boleh digarap") }}</label>
             <div class="bg-scope-list" id="bg-scope-list">
-              <span class="halus">Memuat daftar batch&hellip;</span>
+              <span class="halus">{{ _("Memuat daftar batch&hellip;") }}</span>
             </div>
           </div>
         </div>
 
         <p class="halus" id="bg-peran-ket" style="margin:6px 0 0"></p>
         <div class="row" style="margin-top:8px">
-          <button class="cta" type="button" id="bg-undang-kirim">Undang</button>
-          <button class="chip" type="button" id="bg-undang-batal" hidden>Batal</button>
+          <button class="cta" type="button" id="bg-undang-kirim">{{ _("Undang") }}</button>
+          <button class="chip" type="button" id="bg-undang-batal" hidden>{{ _("Batal") }}</button>
         </div>
         <div class="jalur-status" id="bg-undang-jalur"></div>
       </div>
 
       {% if n_belum %}
       <div class="bg-pisah"></div>
-      <h3 class="bg-panel-judul">Bagi tugas <span class="halus">(opsional)</span></h3>
+      <h3 class="bg-panel-judul">{{ _("Bagi tugas") }} <span class="halus">{{ _("(opsional)") }}</span></h3>
 
-      <label class="form-lbl" for="bg-n">Berapa gambar yang dibagikan</label>
+      <label class="form-lbl" for="bg-n">{{ _("Berapa gambar yang dibagikan") }}</label>
       <div class="bg-jumlah">
         <input type="number" id="bg-n" min="1" max="{{ n_belum }}"
                value="{{ n_belum }}" inputmode="numeric">
         <span class="bg-dari">dari {{ n_belum }}</span>
       </div>
       <input type="range" id="bg-slider" min="1" max="{{ n_belum }}"
-             value="{{ n_belum }}" aria-label="Jumlah gambar yang dibagikan">
+             value="{{ n_belum }}" aria-label="{{ _("Jumlah gambar yang dibagikan") }}">
 
       {# Diacak secara bawaan. Gambar berurutan nama berkas hampir selalu
          berurutan waktu pemotretan juga, jadi membagi berurutan memberi satu
@@ -145,16 +142,16 @@
          pelabelan. #}
       <label class="bg-centang">
         <input type="checkbox" id="bg-acak" checked><span class="cb"></span>
-        <span>Acak dulu sebelum dibagi</span></label>
+        <span>{{ _("Acak dulu sebelum dibagi") }}</span></label>
 
-      <label class="form-lbl" for="bg-catatan">Catatan untuk pelabel</label>
+      <label class="form-lbl" for="bg-catatan">{{ _("Catatan untuk pelabel") }}</label>
       <textarea id="bg-catatan" rows="2"
         placeholder="mis. abaikan botol yang terpotong tepi gambar"></textarea>
 
       <p class="bg-acak-ket halus" id="bg-acak-ket"></p>
       <div class="jalur-status" id="bg-jalur"></div>
       <button class="cta bg-mulai" type="button" id="bg-mulai" disabled>
-        Pilih pelabel dulu</button>
+        {{ _("Pilih pelabel dulu") }}</button>
       {% endif %}
     </aside>
   </div>

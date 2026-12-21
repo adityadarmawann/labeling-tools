@@ -366,7 +366,9 @@ def test_kelompok_teks_menyebut_keduanya_mencari_hal_yang_sama():
     """Supaya tak perlu membuka panduan dulu untuk tahu hal sepenting ini."""
     d = _tanpa_komentar(_dlg())
     i = d.index('id="az-grup-teks"')
-    assert "mencari nama objek\n            yang sama" in d[i:i + 700]
+    # Kalimatnya dulu terpotong baris; penanda terjemahan meratakannya jadi
+    # satu baris supaya msgid-nya sama persis di mana pun ia dipakai.
+    assert "mencari nama objek yang sama" in d[i:i + 900]
 
 
 # --------------------------------------------------- panduan tetap umum

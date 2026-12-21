@@ -28,7 +28,7 @@
 {% include "_sisi.html" %}
 <div class="sisi-isi" id="an-isi" data-ds="{{ pr.ds }}">
 
-  <h2 class="hal-judul">Papan anotasi klip</h2>
+  <h2 class="hal-judul">{{ _("Papan anotasi klip") }}</h2>
   {% include "_aksi_subnav.html" %}
 
   {# ---------------------------------------------------- ringkasan orang #}
@@ -53,9 +53,9 @@
     {%- if boleh_kelola %}
     <a class="an-kartu-orang an-tambah-anggota"
        href="/aksi/bagi?ds={{ pr.ds | urlquote }}"
-       title="Tambah atau kelola anggota projek">
+       title="{{ _("Tambah atau kelola anggota projek") }}">
       <span class="an-tambah-plus" aria-hidden="true">+</span>
-      <span class="an-tambah-teks">Tambah / kelola<br>anggota</span>
+      <span class="an-tambah-teks">{{ _("Tambah / kelola") }}<br>{{ _("anggota") }}</span>
     </a>
     {%- endif %}
   </section>
@@ -64,8 +64,8 @@
   {% if boleh_bagi and tanpa_tugas %}
   <p class="an-tanpa-tugas">
     <b>{{ tanpa_tugas | join(", ") }}</b>
-    sudah jadi anggota tapi belum kebagian tugas.
-    <a href="/aksi/bagi?ds={{ pr.ds | urlquote }}">Bagi sekarang &rarr;</a>
+    {{ _("sudah jadi anggota tapi belum kebagian tugas.") }}
+    <a href="/aksi/bagi?ds={{ pr.ds | urlquote }}">{{ _("Bagi sekarang &rarr;") }}</a>
   </p>
   {% endif %}
 
@@ -77,14 +77,14 @@
   <form class="an-saring" method="get" action="/aksi/papan">
     <input type="hidden" name="ds" value="{{ pr.ds }}">
     <span class="saring-urut">
-      <label class="halus" for="an-urut">Urutkan</label>
+      <label class="halus" for="an-urut">{{ _("Urutkan") }}</label>
       <select id="an-urut" name="urut" onchange="this.form.submit()">
         {%- for nilai, nama in urut_pilihan.items() %}
         <option value="{{ nilai }}"{% if urut == nilai %} selected{% endif %}>{{ nama }}</option>
         {%- endfor %}
       </select>
     </span>
-    <noscript><button class="chip" type="submit">Terapkan</button></noscript>
+    <noscript><button class="chip" type="submit">{{ _("Terapkan") }}</button></noscript>
   </form>
   </div>
 
@@ -93,7 +93,7 @@
 
     <div class="an-kolom">
       <div class="an-kolom-kepala">
-        <b>Belum ditugaskan</b>
+        <b>{{ _("Belum ditugaskan") }}</b>
         <span class="an-hitung" title="{{ belum_ditugaskan }} klip">
           {{ belum_ditugaskan }} klip</span>
       </div>
@@ -118,13 +118,13 @@
               destruktif, jadi disembunyikan di menu, bukan tombol telanjang. -#}
           <span class="menu an-menu">
             <button class="an-titik" type="button"
-                    title="Kelola unggahan ini" aria-label="Kelola unggahan">&#8942;</button>
+                    title="{{ _("Kelola unggahan ini") }}" aria-label="{{ _("Kelola unggahan") }}">&#8942;</button>
             <span class="menu-isi">
-              <a class="menu-aksi" href="/aksi/bagi?ds={{ pr.ds | urlquote }}{% if b.batch %}&batch={{ b.batch | urlquote }}{% endif %}">Bagikan batch ini &rarr;</a>
+              <a class="menu-aksi" href="/aksi/bagi?ds={{ pr.ds | urlquote }}{% if b.batch %}&batch={{ b.batch | urlquote }}{% endif %}">{{ _("Bagikan batch ini &rarr;") }}</a>
               <button class="menu-aksi menu-bahaya an-hapus-batch" type="button"
                       data-hapus-batch="{{ b.batch }}" data-n="{{ b.n }}"
                       data-nama="{{ b.batch or 'Tanpa nama unggahan' }}"
-                      >Hapus unggahan</button>
+                      >{{ _("Hapus unggahan") }}</button>
             </span>
           </span>
           {% endif %}
@@ -135,16 +135,16 @@
         {% endif %}
         {% if boleh_bagi %}
         <a class="an-mulai" href="/aksi/bagi?ds={{ pr.ds | urlquote }}{% if b.batch %}&batch={{ b.batch | urlquote }}{% endif %}">
-          Bagi tugas &rarr;</a>
+          {{ _("Bagi tugas &rarr;") }}</a>
         {% endif %}
       </article>
       {%- endfor %}
       {% if not boleh_bagi %}
-      <span class="halus" style="text-align:center">Pemilik projek yang membaginya.</span>
+      <span class="halus" style="text-align:center">{{ _("Pemilik projek yang membaginya.") }}</span>
       {% endif %}
       {% else %}
-      <div class="an-kosong"><b>Semuanya sudah dibagi</b>
-        <span class="halus">Tidak ada klip yang menganggur di projek ini.</span>
+      <div class="an-kosong"><b>{{ _("Semuanya sudah dibagi") }}</b>
+        <span class="halus">{{ _("Tidak ada klip yang menganggur di projek ini.") }}</span>
       </div>
       {% endif %}
     </div>
@@ -154,7 +154,7 @@
 
     <div class="an-kolom">
       <div class="an-kolom-kepala">
-        <b>Dikerjakan</b>
+        <b>{{ _("Dikerjakan") }}</b>
         <span class="an-hitung" title="{{ dikerjakan | length }} tugas">
           {{ dikerjakan | length }} tugas</span>
       </div>
@@ -166,19 +166,19 @@
           {% if boleh_bagi %}
           <span class="menu an-menu" id="an-menu-{{ k.id }}">
             <button class="an-titik" type="button" data-menu="{{ k.id }}"
-                    title="Kelola tugas ini" aria-label="Kelola">&#8942;</button>
+                    title="{{ _("Kelola tugas ini") }}" aria-label="{{ _("Kelola") }}">&#8942;</button>
             <span class="menu-isi">
               <a class="menu-aksi" href="/aksi?ds={{ pr.ds | urlquote }}&job={{ k.id | urlquote }}">
-                Lihat isinya</a>
+                {{ _("Lihat isinya") }}</a>
               <button class="menu-aksi" type="button" data-aksi="pelabel"
-                      data-id="{{ k.id }}">Tugaskan ulang&hellip;</button>
+                      data-id="{{ k.id }}">{{ _("Tugaskan ulang&hellip;") }}</button>
               <button class="menu-aksi" type="button" data-aksi="catatan"
-                      data-id="{{ k.id }}">Ubah catatan&hellip;</button>
+                      data-id="{{ k.id }}">{{ _("Ubah catatan&hellip;") }}</button>
               <button class="menu-aksi" type="button" data-aksi="judul"
-                      data-id="{{ k.id }}">Ganti judul&hellip;</button>
+                      data-id="{{ k.id }}">{{ _("Ganti judul&hellip;") }}</button>
               <span class="menu-pisah"></span>
               <button class="menu-aksi menu-bahaya" type="button" data-aksi="bubar"
-                      data-id="{{ k.id }}">Bubarkan tugas</button>
+                      data-id="{{ k.id }}">{{ _("Bubarkan tugas") }}</button>
             </span>
           </span>
           {% endif %}
@@ -190,8 +190,8 @@
         {%- else %}
         {{ bilah(k.berlabel, k.jumlah) }}
         <div class="an-kartu-angka">
-          <span><b>{{ k.berlabel }}</b> dikerjakan</span>
-          <span><b>{{ k.jumlah - k.berlabel }}</b> belum</span>
+          <span><b>{{ k.berlabel }}</b> {{ _("dikerjakan") }}</span>
+          <span><b>{{ k.jumlah - k.berlabel }}</b> {{ _("belum") }}</span>
           <b class="an-persen">{{ k.persen }}%</b>
         </div>
         {%- endif %}
@@ -199,22 +199,19 @@
         <p class="an-catatan">{{ k.catatan }}</p>
         {% endif %}
         <a class="an-mulai" href="/aksi?ds={{ pr.ds | urlquote }}&job={{ k.id | urlquote }}">
-          Lihat isinya &rarr;</a>
+          {{ _("Lihat isinya &rarr;") }}</a>
       </article>
       {%- else %}
       <div class="an-kosong">
         {%- if boleh_bagi %}
-        <b>Belum ada yang dikerjakan</b>
-        <span class="halus">Bagikan klip dari kolom kiri, lalu tugasnya
-          muncul di sini.</span>
+        <b>{{ _("Belum ada yang dikerjakan") }}</b>
+        <span class="halus">{{ _("Bagikan klip dari kolom kiri, lalu tugasnya muncul di sini.") }}</span>
         {%- elif aku in anggota_semua %}
-        <b>Belum ada yang ditugaskan ke akun ini</b>
-        <span class="halus">Akun ini sudah menjadi anggota projek ini. Mengundang
-          belum berarti membagi. <b>{{ pemilik }}</b> yang menentukan
-          klip mana yang menjadi jatah.</span>
+        <b>{{ _("Belum ada yang ditugaskan ke akun ini") }}</b>
+        <span class="halus">{{ _("Akun ini sudah menjadi anggota projek ini. Mengundang belum berarti membagi.") }} <b>{{ pemilik }}</b> {{ _("yang menentukan klip mana yang menjadi jatah.") }}</span>
         {%- else %}
-        <b>Belum ada yang dikerjakan</b>
-        <span class="halus">Tugas yang sudah dibagi muncul di sini.</span>
+        <b>{{ _("Belum ada yang dikerjakan") }}</b>
+        <span class="halus">{{ _("Tugas yang sudah dibagi muncul di sini.") }}</span>
         {%- endif %}
       </div>
       {%- endfor %}
@@ -222,7 +219,7 @@
 
     <div class="an-kolom">
       <div class="an-kolom-kepala">
-        <b>Dataset</b>
+        <b>{{ _("Dataset") }}</b>
         <span class="an-hitung" title="{{ n_dataset }} klip di dataset">
           {{ n_dataset }} klip</span>
       </div>
@@ -239,10 +236,10 @@
           &middot; {% if dk.dibuat %}masuk {{ dk.dibuat }}{% else %}&mdash;{% endif %}</span>
         {{ bilah(dk.jumlah, dk.jumlah) }}
         <div class="an-kartu-angka">
-          <span><b>{{ dk.jumlah }}</b> klip masuk dataset</span>
+          <span><b>{{ dk.jumlah }}</b> {{ _("klip masuk dataset") }}</span>
           <b class="an-persen">100%</b>
         </div>
-        <a class="an-mulai" href="/aksi/dataset?ds={{ pr.ds | urlquote }}">Lihat di dataset &rarr;</a>
+        <a class="an-mulai" href="/aksi/dataset?ds={{ pr.ds | urlquote }}">{{ _("Lihat di dataset &rarr;") }}</a>
       </article>
       {%- endfor %}
       {%- for k in selesai %}
@@ -253,19 +250,19 @@
           {% if boleh_bagi %}
           <span class="menu an-menu" id="an-menu-{{ k.id }}">
             <button class="an-titik" type="button" data-menu="{{ k.id }}"
-                    title="Kelola tugas ini" aria-label="Kelola">&#8942;</button>
+                    title="{{ _("Kelola tugas ini") }}" aria-label="{{ _("Kelola") }}">&#8942;</button>
             <span class="menu-isi">
               <a class="menu-aksi" href="/aksi?ds={{ pr.ds | urlquote }}&job={{ k.id | urlquote }}">
-                Lihat isinya</a>
+                {{ _("Lihat isinya") }}</a>
               <button class="menu-aksi" type="button" data-aksi="pelabel"
-                      data-id="{{ k.id }}">Tugaskan ulang&hellip;</button>
+                      data-id="{{ k.id }}">{{ _("Tugaskan ulang&hellip;") }}</button>
               <button class="menu-aksi" type="button" data-aksi="catatan"
-                      data-id="{{ k.id }}">Ubah catatan&hellip;</button>
+                      data-id="{{ k.id }}">{{ _("Ubah catatan&hellip;") }}</button>
               <button class="menu-aksi" type="button" data-aksi="judul"
-                      data-id="{{ k.id }}">Ganti judul&hellip;</button>
+                      data-id="{{ k.id }}">{{ _("Ganti judul&hellip;") }}</button>
               <span class="menu-pisah"></span>
               <button class="menu-aksi menu-bahaya" type="button" data-aksi="bubar"
-                      data-id="{{ k.id }}">Bubarkan tugas</button>
+                      data-id="{{ k.id }}">{{ _("Bubarkan tugas") }}</button>
             </span>
           </span>
           {% endif %}
@@ -273,17 +270,16 @@
         <span class="halus an-kartu-waktu">{{ k.pelabel }} &middot; dibagi {{ k.dibuat }}</span>
         {{ bilah(k.berlabel, k.jumlah) }}
         <div class="an-kartu-angka">
-          <span><b>{{ k.di_dataset }}</b> klip masuk dataset</span>
+          <span><b>{{ k.di_dataset }}</b> {{ _("klip masuk dataset") }}</span>
           <b class="an-persen">{{ k.persen }}%</b>
         </div>
         <a class="an-mulai" href="/aksi?ds={{ pr.ds | urlquote }}&job={{ k.id | urlquote }}">
-          Lihat isinya &rarr;</a>
+          {{ _("Lihat isinya &rarr;") }}</a>
       </article>
       {%- endfor %}
       {%- if not selesai and not dataset_kartu %}
-      <div class="an-kosong"><b>Belum ada yang masuk dataset</b>
-        <span class="halus">Tugas pindah ke sini setelah klipnya
-          dimasukkan ke dataset, bukan cuma dilabeli.</span></div>
+      <div class="an-kosong"><b>{{ _("Belum ada yang masuk dataset") }}</b>
+        <span class="halus">{{ _("Tugas pindah ke sini setelah klipnya dimasukkan ke dataset, bukan cuma dilabeli.") }}</span></div>
       {%- endif %}
     </div>
   </section>

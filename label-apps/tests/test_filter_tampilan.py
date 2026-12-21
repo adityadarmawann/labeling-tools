@@ -97,8 +97,8 @@ def test_saringan_kelas_job_punya_penanda_aktif(klien, lingkungan):
 def test_panduan_mendokumentasikan_keadaan_verifikasi():
     akar = pathlib.Path(__file__).resolve().parents[1]
     teks = (akar / "app" / "templates" / "_panduan_grid.html").read_text()
-    assert "<dt>Belum diverifikasi</dt>" in teks
-    assert "<dt>Terverifikasi</dt>" in teks
+    assert '<dt>{{ _("Belum diverifikasi") }}</dt>' in teks
+    assert '<dt>{{ _("Terverifikasi") }}</dt>' in teks
 
 
 def test_istilah_warn_sama_di_semua_halaman():

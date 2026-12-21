@@ -28,7 +28,7 @@
   <div class="vs-kepala">
     {% include "_ekspor.html" %}
     {% if boleh_kelola %}
-    <button class="cta" type="button" id="vs-mulai">+ Buat versi baru</button>
+    <button class="cta" type="button" id="vs-mulai">{{ _("+ Buat versi baru") }}</button>
     {% endif %}
   </div>
   {% if boleh_kelola %}
@@ -38,51 +38,43 @@
       tanpa kehilangan isian yang sudah dipilih, dan orang bisa mundur. -#}
   <section class="wz" id="wz" hidden>
     <div class="wz-atas">
-      <b>Buat versi baru</b>
-      <button class="chip" type="button" id="wz-tutup">Batal</button>
+      <b>{{ _("Buat versi baru") }}</b>
+      <button class="chip" type="button" id="wz-tutup">{{ _("Batal") }}</button>
     </div>
-    <label class="wz-nama">Nama versi
-      <input type="text" id="wz-nama" readonly title="Dinomori otomatis mengikuti versi terakhir">
+    <label class="wz-nama">{{ _("Nama versi") }}
+      <input type="text" id="wz-nama" readonly title="{{ _("Dinomori otomatis mengikuti versi terakhir") }}">
     </label>
 
     <ol class="wz-langkah">
       <li class="wz-item" data-langkah="1" data-buka>
         <div class="wz-judul"><span class="wz-no">1</span>
-          <b>Gambar sumber</b><span class="spacer"></span>
+          <b>{{ _("Gambar sumber") }}</b><span class="spacer"></span>
           <span class="wz-ringkas" id="wz-r1"></span>
-          <button class="chip wz-ubah" type="button">Ubah</button></div>
+          <button class="chip wz-ubah" type="button">{{ _("Ubah") }}</button></div>
         <div class="wz-isi">
-          <p class="halus">Yang ikut hanya gambar yang sudah dimasukkan ke
-            dataset lewat <b>Tambahkan ke dataset</b> di halaman Anotasi.</p>
-          <div class="wz-angka" id="wz-sumber">memuat…</div>
+          <p class="halus">{{ _("Yang ikut hanya gambar yang sudah dimasukkan ke dataset lewat") }} <b>{{ _("Tambahkan ke dataset") }}</b> {{ _("di halaman Anotasi.") }}</p>
+          <div class="wz-angka" id="wz-sumber">{{ _("memuat…") }}</div>
           <details class="wz-filter" id="wz-filter" hidden>
-            <summary>Filter sumber, buang batch/tag tertentu untuk versi ini</summary>
-            <p class="halus">Buang foto web/katalog. <b>Dataset sumber tidak
-              diubah</b>. Filter hanya berlaku untuk versi ini.</p>
+            <summary>{{ _("Filter sumber, buang batch/tag tertentu untuk versi ini") }}</summary>
+            <p class="halus">{{ _("Buang foto web/katalog.") }} <b>{{ _("Dataset sumber tidak diubah") }}</b>{{ _(". Filter hanya berlaku untuk versi ini.") }}</p>
             <label class="wz-filter-kat"><input type="checkbox" id="wz-buang-katalog">
-              <span><b>Buang foto katalog otomatis</b>. Produk di latar putih
-              polos (kurang 3D), dideteksi dari kecerahan latar. Tak perlu
-              menandai apa pun.</span></label>
+              <span><b>{{ _("Buang foto katalog otomatis") }}</b>{{ _(". Produk di latar putih polos (kurang 3D), dideteksi dari kecerahan latar. Tak perlu menandai apa pun.") }}</span></label>
             <div class="wz-filter-grup" id="wz-filter-batch"></div>
             <div class="wz-filter-grup" id="wz-filter-tag"></div>
             <p class="halus" id="wz-filter-ket"></p>
           </details>
-          <div class="wz-aksi"><button class="wz-tbl wz-tbl-pri" type="button" data-lanjut>Lanjut</button></div>
+          <div class="wz-aksi"><button class="wz-tbl wz-tbl-pri" type="button" data-lanjut>{{ _("Lanjut") }}</button></div>
         </div>
       </li>
 
       <li class="wz-item" data-langkah="2">
         <div class="wz-judul"><span class="wz-no">2</span>
-          <b>Kelas</b><span class="spacer"></span>
+          <b>{{ _("Kelas") }}</b><span class="spacer"></span>
           <span class="wz-ringkas" id="wz-r-kelas"></span>
-          <button class="chip wz-ubah" type="button">Ubah</button></div>
+          <button class="chip wz-ubah" type="button">{{ _("Ubah") }}</button></div>
         <div class="wz-isi">
-          <p class="halus">Pilih kelas yang dipakai untuk versi ini. Yang
-            centangnya dilepas <b>jadi latar</b> (contoh negatif): objeknya tak
-            dilabeli, dan gambar yang isinya hanya kelas itu jadi sampel negatif.
-            Bisa juga digabung ke kelas lain atau diganti namanya. Dataset
-            sumber tidak diubah. Ini hanya berlaku untuk versi ini.</p>
-          <div class="wz-kelas" id="wz-kelas">memuat…</div>
+          <p class="halus">{{ _("Pilih kelas yang dipakai untuk versi ini. Yang centangnya dilepas") }} <b>{{ _("jadi latar") }}</b> {{ _("(contoh negatif): objeknya tak dilabeli, dan gambar yang isinya hanya kelas itu jadi sampel negatif. Bisa juga digabung ke kelas lain atau diganti namanya. Dataset sumber tidak diubah. Ini hanya berlaku untuk versi ini.") }}</p>
+          <div class="wz-kelas" id="wz-kelas">{{ _("memuat…") }}</div>
 
           {#- Bentuk anotasi + pilihan format PER-VERSI. Diisi gambarBentuk() di
               versi.js dari estimasi (daftar_kelas.kotak/poligon + bentuk_total).
@@ -90,44 +82,37 @@
               mengutamakannya atas setelan projek. Disembunyikan untuk projek
               pose (tak ada kotak/poligon). -#}
           <div class="wz-bentuk" id="wz-bentuk" hidden>
-            <span class="menu-judul">Format versi</span>
+            <span class="menu-judul">{{ _("Format versi") }}</span>
             <div class="wz-bentuk-hitung" id="wz-bentuk-hitung"></div>
             <div class="wz-format">
               <label class="wz-pilihan">
                 <input type="radio" name="wz-format" value="kotak">
-                <span><b>Deteksi (kotak / bbox)</b>. Semua objek jadi kotak:
-                  polygon diringkas ke kotak pembungkusnya, kotak tetap kotak.
-                  Semua gambar ikut, tidak ada yang dikembalikan ke "Belum
-                  ditugaskan".</span></label>
+                <span><b>{{ _("Deteksi (kotak / bbox)") }}</b>{{ _(". Semua objek jadi kotak: polygon diringkas ke kotak pembungkusnya, kotak tetap kotak. Semua gambar ikut, tidak ada yang dikembalikan ke \"Belum ditugaskan\".") }}</span></label>
               <label class="wz-pilihan">
                 <input type="radio" name="wz-format" value="poligon">
-                <span><b>Segmentasi (poligon)</b>. Objek ditulis sebagai mask.
-                  Anotasi kotak tidak bisa jadi mask.</span></label>
+                <span><b>{{ _("Segmentasi (poligon)") }}</b>{{ _(". Objek ditulis sebagai mask. Anotasi kotak tidak bisa jadi mask.") }}</span></label>
               <label class="wz-pilihan">
                 <input type="radio" name="wz-format" value="campuran">
-                <span><b>Campuran (untuk Mask R-CNN)</b>. Objek berpoligon ditulis
-                  sebagai mask, objek berkotak IKUT (jadi poligon-rektangel).
-                  Satu versi membawa mask produk + kotak logo bersama &mdash; untuk
-                  melatih SATU model Mask R-CNN (mask + kotak sekaligus).</span></label>
+                <span><b>{{ _("Campuran (untuk Mask R-CNN)") }}</b>{{ _(". Objek berpoligon ditulis sebagai mask, objek berkotak IKUT (jadi poligon-rektangel). Satu versi membawa mask produk + kotak logo bersama &mdash; untuk melatih SATU model Mask R-CNN (mask + kotak sekaligus).") }}</span></label>
             </div>
             <p class="wz-format-awas" id="wz-format-awas" hidden></p>
           </div>
 
           <div class="wz-aksi">
-            <button class="wz-tbl wz-tbl-sek" type="button" data-mundur>Kembali</button>
-            <button class="wz-tbl wz-tbl-pri" type="button" data-lanjut>Lanjut</button></div>
+            <button class="wz-tbl wz-tbl-sek" type="button" data-mundur>{{ _("Kembali") }}</button>
+            <button class="wz-tbl wz-tbl-pri" type="button" data-lanjut>{{ _("Lanjut") }}</button></div>
         </div>
       </li>
       <li class="wz-item" data-langkah="3">
         <div class="wz-judul"><span class="wz-no">3</span>
-          <b>Train / Valid / Test</b><span class="spacer"></span>
+          <b>{{ _("Train / Valid / Test") }}</b><span class="spacer"></span>
           <span class="wz-ringkas" id="wz-r2"></span>
-          <button class="chip wz-ubah" type="button">Ubah</button></div>
+          <button class="chip wz-ubah" type="button">{{ _("Ubah") }}</button></div>
         <div class="wz-isi">
           <div class="wz-rasio">
-            <label>Train <input type="number" id="wz-train" min="0" max="100" value="80"></label>
-            <label>Valid <input type="number" id="wz-valid" min="0" max="100" value="10"></label>
-            <label>Test <input type="number" id="wz-test" min="0" max="100" value="10"></label>
+            <label>{{ _("Train") }} <input type="number" id="wz-train" min="0" max="100" value="80"></label>
+            <label>{{ _("Valid") }} <input type="number" id="wz-valid" min="0" max="100" value="10"></label>
+            <label>{{ _("Test") }} <input type="number" id="wz-test" min="0" max="100" value="10"></label>
           </div>
           <div class="lajur an-lajur" id="wz-bilah"></div>
           <div class="wz-angka" id="wz-split"></div>
@@ -139,13 +124,11 @@
           <div class="wz-belah">
             <label class="wz-pilihan">
               <input type="radio" name="wz-belah" value="cepat" checked>
-              <span><b>Acak cepat</b>, berdasarkan nama berkas. Seketika.</span></label>
+              <span><b>{{ _("Acak cepat") }}</b>{{ _(", berdasarkan nama berkas. Seketika.") }}</span></label>
             <label class="wz-pilihan">
               <input type="radio" name="wz-belah" value="bocor"
                      aria-describedby="wz-belah-pesan">
-              <span><b>Anti-bocor</b>, kelompokkan per sesi pemotretan lalu
-                periksa isi tiap gambar, supaya foto yang sama tidak masuk
-                train dan valid sekaligus. Perlu beberapa menit.</span></label>
+              <span><b>{{ _("Anti-bocor") }}</b>{{ _(", kelompokkan per sesi pemotretan lalu periksa isi tiap gambar, supaya foto yang sama tidak masuk train dan valid sekaligus. Perlu beberapa menit.") }}</span></label>
           </div>
           <p class="wz-belah-pesan" id="wz-belah-pesan" hidden></p>
             <div class="jalur-status" id="wz-bocor-jalur"></div>
@@ -154,46 +137,41 @@
               bukan tercecer di atasnya: satu baris tombol per langkah, dan
               posisinya sama di setiap langkah. -#}
           <div class="wz-aksi">
-            <button class="wz-tbl wz-tbl-sek" type="button" data-mundur>Kembali</button>
-            <button class="wz-tbl wz-tbl-pri" type="button" data-lanjut>Lanjut</button>
+            <button class="wz-tbl wz-tbl-sek" type="button" data-mundur>{{ _("Kembali") }}</button>
+            <button class="wz-tbl wz-tbl-pri" type="button" data-lanjut>{{ _("Lanjut") }}</button>
             <span class="spacer"></span>
-            <button class="wz-tbl wz-tbl-sek" type="button" id="wz-jalan-bocor">Jalankan splitting anti-bocor</button>
-            <button class="wz-tbl wz-tbl-sek" type="button" id="wz-batal-bocor" hidden>Hentikan</button>
+            <button class="wz-tbl wz-tbl-sek" type="button" id="wz-jalan-bocor">{{ _("Jalankan splitting anti-bocor") }}</button>
+            <button class="wz-tbl wz-tbl-sek" type="button" id="wz-batal-bocor" hidden>{{ _("Hentikan") }}</button>
           </div>
         </div>
       </li>
 
       <li class="wz-item" data-langkah="4">
         <div class="wz-judul"><span class="wz-no">4</span>
-          <b>Preprocessing</b><span class="spacer"></span>
+          <b>{{ _("Preprocessing") }}</b><span class="spacer"></span>
           <span class="wz-ringkas" id="wz-r3"></span>
-          <button class="chip wz-ubah" type="button">Ubah</button></div>
+          <button class="chip wz-ubah" type="button">{{ _("Ubah") }}</button></div>
         <div class="wz-isi">
           {#- Pemilih "jenis proyek" (SmartBin/Basket) ADA DI DALAM popup "Atur
               formula" (grup paling atas, baris saklar kecil), bukan card di
               sini — lihat gambarPopup() di versi.js. -#}
-          <p class="halus">Dikenakan ke <b>setiap</b> gambar di train, valid, dan
-            test, dan hasilnya sama tiap kali dijalankan. Itu syaratnya: valid
-            dan test adalah alat ukur, dan alat ukur yang berubah-ubah membuat
-            angka dua versi tidak bisa dibandingkan.</p>
+          <p class="halus">{{ _("Dikenakan ke") }} <b>{{ _("setiap") }}</b> {{ _("gambar di train, valid, dan test, dan hasilnya sama tiap kali dijalankan. Itu syaratnya: valid dan test adalah alat ukur, dan alat ukur yang berubah-ubah membuat angka dua versi tidak bisa dibandingkan.") }}</p>
           <div class="op-daftar" id="wz-pra"></div>
-          <button class="op-atur" type="button" data-tambah="pra">Atur formula</button>
+          <button class="op-atur" type="button" data-tambah="pra">{{ _("Atur formula") }}</button>
           <div class="wz-aksi">
-            <button class="wz-tbl wz-tbl-sek" type="button" data-mundur>Kembali</button>
-            <button class="wz-tbl wz-tbl-pri" type="button" data-lanjut>Lanjut</button></div>
+            <button class="wz-tbl wz-tbl-sek" type="button" data-mundur>{{ _("Kembali") }}</button>
+            <button class="wz-tbl wz-tbl-pri" type="button" data-lanjut>{{ _("Lanjut") }}</button></div>
         </div>
       </li>
 
       <li class="wz-item" data-langkah="5">
         <div class="wz-judul"><span class="wz-no">5</span>
-          <b>Augmentasi</b><span class="spacer"></span>
+          <b>{{ _("Augmentasi") }}</b><span class="spacer"></span>
           <span class="wz-ringkas" id="wz-r4"></span>
-          <button class="chip wz-ubah" type="button">Ubah</button></div>
+          <button class="chip wz-ubah" type="button">{{ _("Ubah") }}</button></div>
         <div class="wz-isi">
-          <p class="halus">Hanya pada data <b>train</b>, dan hanya menambah.
-            Gambar aslinya tidak pernah diganti. Valid dan test tidak pernah
-            diaugmentasi; kalau diaugmentasi, ia mengukur dirinya sendiri.
-            <button class="chip km-buka" type="button">📖 Kamus parameter</button></p>
+          <p class="halus">{{ _("Hanya pada data") }} <b>{{ _("train") }}</b>{{ _(", dan hanya menambah. Gambar aslinya tidak pernah diganti. Valid dan test tidak pernah diaugmentasi; kalau diaugmentasi, ia mengukur dirinya sendiri.") }}
+            <button class="chip km-buka" type="button">{{ _("📖 Kamus parameter") }}</button></p>
           {#- Mode warna (peran warna di projek ini) DIGAMBAR DI DALAM popup
               "Atur formula" Augmentasi, sebagai grup paling atas (baris saklar
               kecil, pilih-salah-satu) — lihat gambarPopup() di versi.js.
@@ -201,63 +179,50 @@
               kebenaran mode yang dibaca terapkanModeWarna() & preset, jadi
               tidak boleh dihapus — hanya tak ditampilkan di badan langkah. -#}
           <div class="wz-mode" id="wz-mode" hidden>
-            <span class="menu-judul">Peran warna di projek ini</span>
+            <span class="menu-judul">{{ _("Peran warna di projek ini") }}</span>
             <label class="wz-mode-p">
               <input type="radio" name="wz-warna" value="bentuk" checked>
-              <span><b>Bentuk yang menentukan kelas</b>
-                <em>Warna sengaja dirusak supaya model belajar bentuk. Untuk
-                  botol / kaleng / tetra, sebuah botol tetap botol apa pun
-                  warnanya. Rona digeser lebar di augmentasi.</em></span>
+              <span><b>{{ _("Bentuk yang menentukan kelas") }}</b>
+                <em>{{ _("Warna sengaja dirusak supaya model belajar bentuk. Untuk botol / kaleng / tetra, sebuah botol tetap botol apa pun warnanya. Rona digeser lebar di augmentasi.") }}</em></span>
             </label>
             <label class="wz-mode-p">
               <input type="radio" name="wz-warna" value="warna">
-              <span><b>Warna bagian dari kelas</b>
-                <em>Rona dipertahankan; hanya terang yang divariasikan. Untuk
-                  pengenalan produk, warna kemasan yang membedakan satu SKU
-                  dari yang lain. Operasi penggeser rona dimatikan.</em></span>
+              <span><b>{{ _("Warna bagian dari kelas") }}</b>
+                <em>{{ _("Rona dipertahankan; hanya terang yang divariasikan. Untuk pengenalan produk, warna kemasan yang membedakan satu SKU dari yang lain. Operasi penggeser rona dimatikan.") }}</em></span>
             </label>
             <label class="wz-mode-p">
               <input type="radio" name="wz-warna" value="color-gated">
-              <span><b>Warna menentukan, tolak warna lain</b>
-                <em>Seperti "warna bagian dari kelas", tapi sistem juga membuat
-                  salinan produk dengan warna yang sengaja diganti ke warna lain
-                  (mis. biru → coklat/merah/hijau) sebagai contoh yang HARUS
-                  ditolak. Gunakan kalau cuma punya satu produk dan ingin barang
-                  sebentuk tapi warnanya beda ikut ditolak, tanpa harus
-                  mengumpulkan foto produk pesaing.</em></span>
+              <span><b>{{ _("Warna menentukan, tolak warna lain") }}</b>
+                <em>{{ _("Seperti \"warna bagian dari kelas\", tapi sistem juga membuat salinan produk dengan warna yang sengaja diganti ke warna lain (mis. biru → coklat/merah/hijau) sebagai contoh yang HARUS ditolak. Gunakan kalau cuma punya satu produk dan ingin barang sebentuk tapi warnanya beda ikut ditolak, tanpa harus mengumpulkan foto produk pesaing.") }}</em></span>
             </label>
             <div class="wz-gerbang" id="wz-gerbang" hidden>
-              <span class="menu-judul">Seberapa ketat gerbang warnanya?</span>
+              <span class="menu-judul">{{ _("Seberapa ketat gerbang warnanya?") }}</span>
               <label class="wz-mode-p">
                 <input type="radio" name="wz-ketat" value="longgar">
-                <span><b>Longgar</b>
-                  <em>Hanya warna yang jauh beda yang ditolak. Aman kalau barang
-                    aslinya warnanya bisa agak bervariasi.</em></span>
+                <span><b>{{ _("Longgar") }}</b>
+                  <em>{{ _("Hanya warna yang jauh beda yang ditolak. Aman kalau barang aslinya warnanya bisa agak bervariasi.") }}</em></span>
               </label>
               <label class="wz-mode-p">
                 <input type="radio" name="wz-ketat" value="sedang" checked>
-                <span><b>Sedang</b>
-                  <em>Seimbang. Pilihan yang disarankan untuk kebanyakan
-                    kasus.</em></span>
+                <span><b>{{ _("Sedang") }}</b>
+                  <em>{{ _("Seimbang. Pilihan yang disarankan untuk kebanyakan kasus.") }}</em></span>
               </label>
               <label class="wz-mode-p">
                 <input type="radio" name="wz-ketat" value="ketat">
-                <span><b>Ketat</b>
-                  <em>Selisih warna kecil pun ditolak, dan contoh warna-salahnya
-                    dibuat lebih banyak. Lebih tegas, tapi hati-hati kalau warna
-                    produk aslinya memang bisa berubah karena lampu.</em></span>
+                <span><b>{{ _("Ketat") }}</b>
+                  <em>{{ _("Selisih warna kecil pun ditolak, dan contoh warna-salahnya dibuat lebih banyak. Lebih tegas, tapi hati-hati kalau warna produk aslinya memang bisa berubah karena lampu.") }}</em></span>
               </label>
             </div>
             <p class="wz-mode-ket" id="wz-mode-ket"></p>
           </div>
 
-          <label class="wz-salin">Salinan per gambar
+          <label class="wz-salin">{{ _("Salinan per gambar") }}
             <input type="number" id="wz-salin" min="0" max="10" value="1"></label>
-          <label class="wz-aug-neg" title="Matikan kalau sampel negatif banyak (mis. hasil merge dataset lain) supaya tak membanjiri positif. Negatif tetap dipakai 1x untuk belajar menolak latar; hanya positif yang digandakan.">
+          <label class="wz-aug-neg" title="{{ _("Matikan kalau sampel negatif banyak (mis. hasil merge dataset lain) supaya tak membanjiri positif. Negatif tetap dipakai 1x untuk belajar menolak latar; hanya positif yang digandakan.") }}">
             <input type="checkbox" id="wz-aug-neg" checked>
-            Augmentasi sampel negatif juga</label>
+            {{ _("Augmentasi sampel negatif juga") }}</label>
           <div class="op-daftar" id="wz-aug"></div>
-          <button class="op-atur" type="button" data-tambah="aug">Atur formula</button>
+          <button class="op-atur" type="button" data-tambah="aug">{{ _("Atur formula") }}</button>
 
           {#- Pratinjau gerbang warna: hanya tampil saat mode "color-gated".
               Memperlihatkan warna yang DITERIMA tiap kelas (diukur dari anotasi)
@@ -267,11 +232,11 @@
           <div class="wz-gerbang-pra" id="wz-gerbang-pra" hidden></div>
 
           <div class="wz-fase">
-            <span class="menu-judul">Fase lanjutan</span>
-            <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-crop" checked><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>Crop &amp; zoom</b><em>Potong keras dan zoom-keluar pada sebagian train, ditempel ke pelat ruang detektor.</em></span></label>
-            <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-skala" checked><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>Seimbangkan ukuran objek</b><em>Sapu skala lalu tambal kekurangan per bin, supaya tiap kelas punya sebaran ukuran yang sepadan.</em></span></label>
-            <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-kelas" checked><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>Seimbangkan jumlah kelas</b><em>Perbanyak kelas minoritas sampai persentil 75.</em></span></label>
-            <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-neg" checked><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>Pulihkan porsi sampel negatif</b><em>Fase lain hanya memperbanyak gambar berobjek, jadi porsi negatif menyusut. Ini mengembalikannya ke porsi negatif train sesudah kelas dibuang, bukan ke porsi dataset sumber. Kalau banyak kelas dibuang, porsi itu jauh lebih besar daripada jumlah gambar yang memang tak berlabel.</em></span></label>
+            <span class="menu-judul">{{ _("Fase lanjutan") }}</span>
+            <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-crop" checked><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>{{ _("Crop &amp; zoom") }}</b><em>{{ _("Potong keras dan zoom-keluar pada sebagian train, ditempel ke pelat ruang detektor.") }}</em></span></label>
+            <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-skala" checked><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>{{ _("Seimbangkan ukuran objek") }}</b><em>{{ _("Sapu skala lalu tambal kekurangan per bin, supaya tiap kelas punya sebaran ukuran yang sepadan.") }}</em></span></label>
+            <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-kelas" checked><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>{{ _("Seimbangkan jumlah kelas") }}</b><em>{{ _("Perbanyak kelas minoritas sampai persentil 75.") }}</em></span></label>
+            <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-neg" checked><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>{{ _("Pulihkan porsi sampel negatif") }}</b><em>{{ _("Fase lain hanya memperbanyak gambar berobjek, jadi porsi negatif menyusut. Ini mengembalikannya ke porsi negatif train sesudah kelas dibuang, bukan ke porsi dataset sumber. Kalau banyak kelas dibuang, porsi itu jauh lebih besar daripada jumlah gambar yang memang tak berlabel.") }}</em></span></label>
           </div>
 
           {#- Foto ruang detektor milik projek ini.
@@ -289,18 +254,13 @@
                 menambah satu langkah yang harus dilewati pada projek yang
                 tidak ada hubungannya dengan ruang RVM. Mati juga berarti TIDAK
                 ADA pelat yang dipakai, termasuk 9 pelat bawaan aplikasi. -#}
-            <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-latar"><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>Pakai foto latar ruang detektor</b><em>Objek ditempel ke foto ruang RVM saat crop/zoom dan seimbangkan ukuran. Matikan untuk projek yang bukan ruang detektor, bantalannya jadi warna rata.</em></span></label>
+            <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-latar"><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>{{ _("Pakai foto latar ruang detektor") }}</b><em>{{ _("Objek ditempel ke foto ruang RVM saat crop/zoom dan seimbangkan ukuran. Matikan untuk projek yang bukan ruang detektor, bantalannya jadi warna rata.") }}</em></span></label>
 
             <p class="halus wz-latar-ket" id="wz-latar-ket" hidden></p>
 
             <div class="wz-latar-isi" id="wz-latar-isi" hidden>
-            <span class="menu-judul">Foto ruang detektor</span>
-            <p class="halus">Foto ruang RVM dalam keadaan <b>kosong</b>, tanpa
-              objek di dalamnya. Tiap foto diolah jadi 9 pelat: bantalannya
-              dibuang, warna lampunya dinetralkan, lalu dibuat varian
-              diredupkan sampai diterangkan. Objek dataset ditempel ke pelat
-              itu lewat masker bentuknya, dan satu warna lampu dikenakan ke
-              objek beserta latarnya sekaligus.</p>
+            <span class="menu-judul">{{ _("Foto ruang detektor") }}</span>
+            <p class="halus">{{ _("Foto ruang RVM dalam keadaan") }} <b>{{ _("kosong") }}</b>{{ _(", tanpa objek di dalamnya. Tiap foto diolah jadi 9 pelat: bantalannya dibuang, warna lampunya dinetralkan, lalu dibuat varian diredupkan sampai diterangkan. Objek dataset ditempel ke pelat itu lewat masker bentuknya, dan satu warna lampu dikenakan ke objek beserta latarnya sekaligus.") }}</p>
             <div class="lt-daftar" id="lt-daftar"></div>
 
             {#- Mode pengolahan warna, dipilih SEBELUM berkasnya dipilih karena
@@ -309,15 +269,15 @@
             <div class="seg lt-mode" id="lt-mode">
               <label class="seg-opt" data-on>
                 <input type="radio" name="lt-mode" value="netral" checked>
-                <span>Netralkan warna</span></label>
+                <span>{{ _("Netralkan warna") }}</span></label>
               <label class="seg-opt">
                 <input type="radio" name="lt-mode" value="asli">
-                <span>Warna asli</span></label>
+                <span>{{ _("Warna asli") }}</span></label>
             </div>
             <p class="halus lt-ket" id="lt-ket"></p>
 
             <div class="lt-aksi">
-              <label class="chip lt-pilih">Tambah foto latar
+              <label class="chip lt-pilih">{{ _("Tambah foto latar") }}
                 <input type="file" id="lt-berkas" accept="image/*" multiple hidden>
               </label>
               <span class="halus" id="lt-info"></span>
@@ -326,34 +286,33 @@
           </div>
 
           <div class="wz-aksi">
-            <button class="wz-tbl wz-tbl-sek" type="button" data-mundur>Kembali</button>
-            <button class="wz-tbl wz-tbl-pri" type="button" data-lanjut>Lanjut</button></div>
+            <button class="wz-tbl wz-tbl-sek" type="button" data-mundur>{{ _("Kembali") }}</button>
+            <button class="wz-tbl wz-tbl-pri" type="button" data-lanjut>{{ _("Lanjut") }}</button></div>
         </div>
       </li>
 
       <li class="wz-item" data-langkah="6">
         <div class="wz-judul"><span class="wz-no">6</span>
-          <b>Buat</b><span class="spacer"></span></div>
+          <b>{{ _("Buat") }}</b><span class="spacer"></span></div>
         <div class="wz-isi">
           <div class="wz-kf" id="wz-kelas-final" hidden></div>
           <div class="wz-tinjau" id="wz-tinjau"></div>
-          <div class="wz-perkira" id="wz-perkira">menghitung perkiraan…</div>
-          <label class="wz-nama">Catatan versi
-            <input type="text" id="wz-catatan" placeholder="mis. sebelum tambah kahf"></label>
+          <div class="wz-perkira" id="wz-perkira">{{ _("menghitung perkiraan…") }}</div>
+          <label class="wz-nama">{{ _("Catatan versi") }}
+            <input type="text" id="wz-catatan" placeholder="{{ _("mis. sebelum tambah kahf") }}"></label>
           <div class="wz-aksi">
-            <button class="wz-tbl wz-tbl-sek" type="button" data-mundur>Kembali</button>
-            <button class="wz-tbl wz-tbl-pri" type="button" id="wz-buat">Buat versi</button></div>
+            <button class="wz-tbl wz-tbl-sek" type="button" data-mundur>{{ _("Kembali") }}</button>
+            <button class="wz-tbl wz-tbl-pri" type="button" id="wz-buat">{{ _("Buat versi") }}</button></div>
         </div>
       </li>
     </ol>
 
     <div class="wz-kerja" id="wz-kerja" hidden>
-      <b id="wz-kerja-judul">Membuat versi…</b>
-      <p class="halus">Gambar untuk versi ini sedang dibuat. Boleh ditinggal;
-        halaman ini akan menyusul sendiri saat selesai.</p>
+      <b id="wz-kerja-judul">{{ _("Membuat versi…") }}</b>
+      <p class="halus">{{ _("Gambar untuk versi ini sedang dibuat. Boleh ditinggal; halaman ini akan menyusul sendiri saat selesai.") }}</p>
       <span class="prog" data-on><i id="wz-fill"></i></span>
-      <div class="prog-teks"><span id="wz-fase">Menyiapkan…</span><b id="wz-persen">0%</b></div>
-      <button class="chip" type="button" id="wz-batal">Hentikan</button>
+      <div class="prog-teks"><span id="wz-fase">{{ _("Menyiapkan…") }}</span><b id="wz-persen">0%</b></div>
+      <button class="chip" type="button" id="wz-batal">{{ _("Hentikan") }}</button>
     </div>
   </section>
 
@@ -374,17 +333,17 @@
             tahu Esc menutup yang mana. Tombol ini satu-satunya jalan pulang,
             jadi ia duduk di kepala yang tidak ikut menggulung. -#}
         <button class="op-kembali" id="op-kembali" type="button" hidden>
-          &#8592; Semua langkah</button>
-        <h3 id="op-judul">Augmentasi</h3>
+          {{ _("&#8592; Semua langkah") }}</button>
+        <h3 id="op-judul">{{ _("Augmentasi") }}</h3>
         <p class="halus" id="op-ket"></p>
         <input class="op-cari" id="op-cari" type="search" hidden
-               placeholder="cari operasi…" autocomplete="off">
+               placeholder="{{ _("cari operasi…") }}" autocomplete="off">
       </div>
       <div class="op-gulung" id="op-isi"></div>
       <div class="op-dlg-bawah">
-        <button class="wz-tbl wz-tbl-sek" type="button" id="op-bawaan">Ubah ke default</button>
+        <button class="wz-tbl wz-tbl-sek" type="button" id="op-bawaan">{{ _("Ubah ke default") }}</button>
         <span class="spacer"></span>
-        <button class="wz-tbl wz-tbl-pri" type="button" data-tutup>Selesai</button>
+        <button class="wz-tbl wz-tbl-pri" type="button" data-tutup>{{ _("Selesai") }}</button>
       </div>
     </div>
   </div>
@@ -392,13 +351,13 @@
 
   {% if not daftar %}
   <div class="pkosong">
-    <b>Belum ada versi</b>
+    <b>{{ _("Belum ada versi") }}</b>
     Versi adalah pembagian train/valid/test yang dibekukan: sekali dibuat,
     isinya tetap dan bisa diunduh ulang kapan saja, walau gambar barunya sudah
     bertambah. Itu yang membuat hasil pelatihan bisa ditelusuri kembali ke data
     yang persis dipakai.
     {% if not boleh_kelola %}
-    <span style="display:block;margin-top:10px">Pemilik projek yang membuatnya.</span>
+    <span style="display:block;margin-top:10px">{{ _("Pemilik projek yang membuatnya.") }}</span>
     {% endif %}
   </div>
   {% else %}
@@ -408,7 +367,7 @@
       yang sedang dibuka tetap terlihat di sebelahnya. -#}
   <div class="vs-tata">
     <div class="vs-kolom">
-      <div class="vs-kolom-judul">Versi</div>
+      <div class="vs-kolom-judul">{{ _("Versi") }}</div>
       {%- for v in daftar %}
       <button class="vs-ring" type="button" data-nomor="{{ v.nomor }}"
               {% if loop.first %}data-on{% endif %}>
@@ -422,7 +381,7 @@
           {%- if v.hasil and v.hasil.n %}
           <span class="vs-pil">{{ rs.get('lebar', 640) }}×{{ rs.get('tinggi', 640) }}</span>
           {%- endif %}
-          {%- if v.berencana %}<span class="vs-pil vs-pil-ok">anti-bocor</span>{% endif %}
+          {%- if v.berencana %}<span class="vs-pil vs-pil-ok">{{ _("anti-bocor") }}</span>{% endif %}
         </span>
         <span class="vs-ring-oleh">oleh {{ v.oleh }}</span>
         {#- Peringatan ini HANYA untuk versi yang tidak punya berkas hasil.
@@ -448,7 +407,7 @@
           server, supaya berpindah versi tidak memuat ulang seluruh halaman —
           dan supaya deretan thumbnail tidak ikut diminta untuk versi yang
           tidak sedang dilihat. -#}
-      <div class="vs-detail-muat">memuat…</div>
+      <div class="vs-detail-muat">{{ _("memuat…") }}</div>
     </div>
   </div>
   {% endif %}

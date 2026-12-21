@@ -18,46 +18,44 @@
 {% include "_sisi.html" %}
 <div class="sisi-isi" id="akd-isi" data-ds="{{ pr.ds }}">
 
-  <h2 class="hal-judul">Dataset klip</h2>
-  <p class="halus hal-ket">Klip yang sudah masuk dataset — inilah yang dibekukan
-    jadi <b>versi</b>. Thumbnail diam; klik <b>Lihat</b> untuk memutar.
-    Tambahkan klip baru dari tab <a href="/aksi?ds={{ pr.ds | urlquote }}">Label Aksi</a>.</p>
+  <h2 class="hal-judul">{{ _("Dataset klip") }}</h2>
+  <p class="halus hal-ket">{{ _("Klip yang sudah masuk dataset — inilah yang dibekukan jadi") }} <b>{{ _("versi") }}</b>{{ _(". Thumbnail diam; klik") }} <b>{{ _("Lihat") }}</b> {{ _("untuk memutar. Tambahkan klip baru dari tab") }} <a href="/aksi?ds={{ pr.ds | urlquote }}">{{ _("Label Aksi") }}</a>.</p>
 
   <div class="akg-bar">
-    <span class="akg-info"><b id="akd-n">0</b> klip di dataset</span>
+    <span class="akg-info"><b id="akd-n">0</b> {{ _("klip di dataset") }}</span>
     <form class="ak-cari" id="akd-cari-form" role="search">
-      <input type="search" id="akd-cari" placeholder="Cari nama berkas&hellip;"
-             autocomplete="off" aria-label="Cari nama berkas klip">
-      <button class="chip" type="submit">Cari</button>
+      <input type="search" id="akd-cari" placeholder="{{ _("Cari nama berkas&hellip;") }}"
+             autocomplete="off" aria-label="{{ _("Cari nama berkas klip") }}">
+      <button class="chip" type="submit">{{ _("Cari") }}</button>
     </form>
-    <label class="halus">Kelas
-      <select id="akd-kelas" class="akg-kelas"><option value="">Semua</option></select></label>
-    <label class="halus" id="akd-fbatch-wrap" hidden>Unggahan
-      <select id="akd-f-batch" class="akg-kelas"><option value="">Semua</option></select></label>
-    <label class="halus">Urut
+    <label class="halus">{{ _("Kelas") }}
+      <select id="akd-kelas" class="akg-kelas"><option value="">{{ _("Semua") }}</option></select></label>
+    <label class="halus" id="akd-fbatch-wrap" hidden>{{ _("Unggahan") }}
+      <select id="akd-f-batch" class="akg-kelas"><option value="">{{ _("Semua") }}</option></select></label>
+    <label class="halus">{{ _("Urut") }}
       <select id="akd-urut" class="akg-kelas">
-        <option value="nama">Nama (A&ndash;Z)</option>
-        <option value="nama-balik">Nama (Z&ndash;A)</option>
-        <option value="batch">Per unggahan</option>
+        <option value="nama">{{ _("Nama (A&ndash;Z)") }}</option>
+        <option value="nama-balik">{{ _("Nama (Z&ndash;A)") }}</option>
+        <option value="batch">{{ _("Per unggahan") }}</option>
       </select></label>
     <button class="chip ak-bersih" type="button" id="akd-bersih" hidden
-            title="Batalkan semua saringan">&times; Bersihkan saringan</button>
+            title="{{ _("Batalkan semua saringan") }}">{{ _("&times; Bersihkan saringan") }}</button>
     {% if boleh_kelola %}
-    <label class="halus"><input type="checkbox" id="akd-semua"> Pilih semua di halaman ini</label>
+    <label class="halus"><input type="checkbox" id="akd-semua"> {{ _("Pilih semua di halaman ini") }}</label>
     <button class="chip" type="button" id="akd-keluarkan" disabled
-            title="Keluarkan klip terpilih dari dataset">Keluarkan dari dataset</button>
+            title="{{ _("Keluarkan klip terpilih dari dataset") }}">{{ _("Keluarkan dari dataset") }}</button>
     {% endif %}
   </div>
 
   <ul class="akg-grid" id="akd-grid"></ul>
-  <p class="halus akg-kosong" id="akd-kosong" hidden>Belum ada klip di dataset.</p>
+  <p class="halus akg-kosong" id="akd-kosong" hidden>{{ _("Belum ada klip di dataset.") }}</p>
   <div class="akg-hal" id="akd-hal"></div>
 </div>
 
 {#- Overlay pemutar: muncul hanya saat "Lihat". Auto-play + loop di sini saja. -#}
 <div class="akg-overlay" id="akg-overlay" hidden>
   <div class="akg-main">
-    <button class="chip akg-tutup" id="akg-tutup" type="button">Tutup &times;</button>
+    <button class="chip akg-tutup" id="akg-tutup" type="button">{{ _("Tutup &times;") }}</button>
     <video class="akg-video" id="akg-video" controls loop playsinline></video>
     <p class="halus akg-vnama" id="akg-vnama"></p>
   </div>

@@ -11,14 +11,14 @@
 
   <div class="pkepala">
     <div class="pjudul">
-      <h2>Projek</h2>
-      <p>Projek milik sendiri, dan folder bersama yang hanya bisa dibaca.</p>
+      <h2>{{ _("Projek") }}</h2>
+      <p>{{ _("Projek milik sendiri, dan folder bersama yang hanya bisa dibaca.") }}</p>
     </div>
     <div class="paksi">
       {# "Tempat sampah" pindah ke menu akun (pojok kanan atas, bareng Tema /
          Kelola akun / Keluar) — lihat _akun.html. Dulu di sini di samping
          "+ Projek baru", padahal ia bukan aksi sehari-hari dan menuhi bilah. #}
-      <button class="chip aksi" id="buka-tambah" type="button">+ Projek baru</button>
+      <button class="chip aksi" id="buka-tambah" type="button">{{ _("+ Projek baru") }}</button>
     </div>
   </div>
 
@@ -34,35 +34,35 @@
   <div class="palat">
     <div class="palat-baris palat-utama">
       <div class="seg ptab ptab-utama" id="ptab-atas"
-           role="tablist" aria-label="Sumber projek">
+           role="tablist" aria-label="{{ _("Sumber projek") }}">
         <label class="seg-opt" data-on>
           <input type="radio" name="ptab-atas" value="mine" checked>
-          My Project <b id="n-mine"></b></label>
+          {{ _("My Project") }} <b id="n-mine"></b></label>
         <label class="seg-opt">
           <input type="radio" name="ptab-atas" value="sharing">
-          Sharing Project <b id="n-sharing"></b></label>
+          {{ _("Sharing Project") }} <b id="n-sharing"></b></label>
       </div>
       <span class="spacer"></span>
       <input class="cari-nama" type="search" id="projek-cari"
-             placeholder="Cari projek…" autocomplete="off"
-             aria-label="Cari projek berdasarkan nama">
-      <select class="chip" id="projek-urut" aria-label="Urutan projek">
-        <option value="diubah">Terakhir diubah</option>
-        <option value="nama">Nama (A→Z)</option>
-        <option value="besar">Gambar terbanyak</option>
-        <option value="label">Paling banyak dilabeli</option>
+             placeholder="{{ _("Cari projek…") }}" autocomplete="off"
+             aria-label="{{ _("Cari projek berdasarkan nama") }}">
+      <select class="chip" id="projek-urut" aria-label="{{ _("Urutan projek") }}">
+        <option value="diubah">{{ _("Terakhir diubah") }}</option>
+        <option value="nama">{{ _("Nama (A→Z)") }}</option>
+        <option value="besar">{{ _("Gambar terbanyak") }}</option>
+        <option value="label">{{ _("Paling banyak dilabeli") }}</option>
       </select>
     </div>
 
     <div class="palat-baris palat-anak">
       <div class="seg ptab ptab-anak" id="ptab-sub"
-           role="tablist" aria-label="Jenis media">
+           role="tablist" aria-label="{{ _("Jenis media") }}">
         <label class="seg-opt" data-on>
           <input type="radio" name="ptab-sub" value="image" checked>
-          Image <b id="n-sub-image"></b></label>
+          {{ _("Image") }} <b id="n-sub-image"></b></label>
         <label class="seg-opt">
           <input type="radio" name="ptab-sub" value="video">
-          Video <b id="n-sub-video"></b></label>
+          {{ _("Video") }} <b id="n-sub-video"></b></label>
       </div>
       <span class="spacer"></span>
       <span class="phitung" id="projek-hitung" aria-live="polite" hidden></span>
@@ -86,11 +86,10 @@
      Image. Statusnya ditegaskan di subjudul DAN di tiap kartu, supaya tetap
      jelas walau orang melewati subjudulnya. #}
   <section class="pbersama" id="grid-bersama" hidden
-           aria-label="Folder bersama hanya baca">
+           aria-label="{{ _("Folder bersama hanya baca") }}">
     <div class="pbagi">
-      <h3>Folder bersama <span class="plabel">hanya baca</span></h3>
-      <p>Folder di server yang dibagikan untuk semua. Bisa dibuka dan dilihat,
-        tetapi tidak bisa diubah, diganti nama, atau dibuang dari sini.</p>
+      <h3>{{ _("Folder bersama") }} <span class="plabel">{{ _("hanya baca") }}</span></h3>
+      <p>{{ _("Folder di server yang dibagikan untuk semua. Bisa dibuka dan dilihat, tetapi tidak bisa diubah, diganti nama, atau dibuang dari sini.") }}</p>
     </div>
     <div class="pgrid">
       {%- for r in datasets %}
@@ -98,15 +97,15 @@
         <span class="psampul kosong" aria-hidden="true">▤</span>
         <div class="pisi">
           <a class="pnama pnama-link" href="#" data-path="{{ r.path }}"
-            >{{ r.nama }}<span class="plabel">hanya baca</span></a>
+            >{{ r.nama }}<span class="plabel">{{ _("hanya baca") }}</span></a>
           <div class="pmeta">{% if r.lebih %}≥{% endif %}{{ r.jumlah }} gambar</div>
-          <div class="pmeta halus">folder bersama · tidak bisa diganti nama atau dibuang</div>
+          <div class="pmeta halus">{{ _("folder bersama · tidak bisa diganti nama atau dibuang") }}</div>
         </div>
       </div>
       {%- endfor %}
       {% if not datasets %}
-      <div class="pkosong"><b>Belum ada folder bersama</b>
-        Belum ada subfolder berisi gambar di
+      <div class="pkosong"><b>{{ _("Belum ada folder bersama") }}</b>
+        {{ _("Belum ada subfolder berisi gambar di") }}
         <span class="mono">{{ datasets_root }}</span>.</div>
       {% endif %}
     </div>
@@ -114,7 +113,7 @@
   {% endif %}
 
   <details id="sampah-lipat" class="catatan-lipat lipat-blok" hidden>
-    <summary><span id="sampah-judul">Tempat sampah</span></summary>
+    <summary><span id="sampah-judul">{{ _("Tempat sampah") }}</span></summary>
     <div id="sampah-isi" class="lipat-isi"></div>
   </details>
 
@@ -133,34 +132,32 @@
     <div class="dlg-kotak" role="dialog" aria-modal="true"
          aria-labelledby="dlg-projek-judul">
       <button class="dlg-tutup" type="button" id="dlg-projek-tutup"
-              aria-label="Tutup">&times;</button>
-      <h3 id="dlg-projek-judul">Projek baru</h3>
-      <p class="dlg-sub">Beri nama projeknya. Gambarnya diunggah di langkah
-        berikutnya, di halaman projek itu sendiri.</p>
+              aria-label="{{ _("Tutup") }}">&times;</button>
+      <h3 id="dlg-projek-judul">{{ _("Projek baru") }}</h3>
+      <p class="dlg-sub">{{ _("Beri nama projeknya. Gambarnya diunggah di langkah berikutnya, di halaman projek itu sendiri.") }}</p>
 
-      <label class="form-lbl">Jenis projek</label>
+      <label class="form-lbl">{{ _("Jenis projek") }}</label>
       <div class="seg" id="dlg-jenis" style="margin:0 0 6px">
         <label class="seg-opt" data-on>
           <input type="radio" name="projek-jenis" value="image" checked>
-          &#128247; Image</label>
+          {{ _("&#128247; Image") }}</label>
         <label class="seg-opt">
           <input type="radio" name="projek-jenis" value="video">
-          &#127909; Video</label>
+          {{ _("&#127909; Video") }}</label>
       </div>
-      <p class="dlg-sub" id="dlg-jenis-ket">Projek image: unggah gambar (atau
-        video yang otomatis diekstrak jadi frame).</p>
+      <p class="dlg-sub" id="dlg-jenis-ket">{{ _("Projek image: unggah gambar (atau video yang otomatis diekstrak jadi frame).") }}</p>
 
       {# Dialog ini dulu memuat seluruh pemilihan sumber: tarik-lepas dari
          laptop, salin dari folder server, dan dialog desktop. Semuanya pindah
          ke halaman Unggah data, yang punya ruang untuk memperlihatkan APA yang
          akan terkirim sebelum benar-benar terkirim. Yang tersisa di sini cuma
          yang memang perlu diputuskan lebih dulu: namanya. #}
-      <label class="form-lbl" for="dsname">Nama projek</label>
-      <input id="dsname" type="text" placeholder="mis. sponge-batch-3"
+      <label class="form-lbl" for="dsname">{{ _("Nama projek") }}</label>
+      <input id="dsname" type="text" placeholder="{{ _("mis. sponge-batch-3") }}"
              autocomplete="off">
       <div class="jalur-status" id="projek-baru-jalur"></div>
       <button class="cta" type="button" id="buat-projek">
-        Buat, lalu unggah gambar &rarr;</button>
+        {{ _("Buat, lalu unggah gambar &rarr;") }}</button>
     </div>
   </div>
 </div>

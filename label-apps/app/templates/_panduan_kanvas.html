@@ -1,124 +1,124 @@
 {# Isi panduan halaman kanvas. Cangkangnya di _panduan.html. #}
     <section>
-      <h4>Tata letak halaman</h4>
+      <h4>{{ _("Tata letak halaman") }}</h4>
       <dl>
-        <dt>rel kiri</dt><dd>Memilih SATU panel yang tampil: Objek, Kelas, AI, Catatan, Flag, Berkas, Setelan. Panel yang tidak dipakai tidak ikut memakan tempat</dd>
-        <dt>palet kanan</dt><dd>Alat menggambar, mengambang di tepi kanan kanvas. Kelompok <b>AI</b> di atas dikerjakan SAM; kelompok <b>Gambar sendiri</b> di bawahnya digambar tangan</dd>
-        <dt>pil kanan bawah</dt><dd>Auto Labeling (SAM): pilih model, taruh prompt, sahkan dengan Finish</dd>
-        <dt>dok kiri bawah</dt><dd>Perbesaran, koordinat kursor, ukuran gambar, dan keadaan simpan</dd>
-        <dt>bar atas kanan</dt><dd>Gandakan, hapus, urungkan, ulangi (tindakan atas objek yang sudah jadi), lalu Simpan</dd>
-        <dt>Menu View</dt><dd>Mematikan panel yang tidak pernah dipakai. Tombol relnya ikut hilang. Di sana juga setelan tampilan dan perilaku</dd>
+        <dt>{{ _("rel kiri") }}</dt><dd>{{ _("Memilih SATU panel yang tampil: Objek, Kelas, AI, Catatan, Flag, Berkas, Setelan. Panel yang tidak dipakai tidak ikut memakan tempat") }}</dd>
+        <dt>{{ _("palet kanan") }}</dt><dd>{{ _("Alat menggambar, mengambang di tepi kanan kanvas. Kelompok") }} <b>{{ _("AI") }}</b> {{ _("di atas dikerjakan SAM; kelompok") }} <b>{{ _("Gambar sendiri") }}</b> {{ _("di bawahnya digambar tangan") }}</dd>
+        <dt>{{ _("pil kanan bawah") }}</dt><dd>{{ _("Auto Labeling (SAM): pilih model, taruh prompt, sahkan dengan Finish") }}</dd>
+        <dt>{{ _("dok kiri bawah") }}</dt><dd>{{ _("Perbesaran, koordinat kursor, ukuran gambar, dan keadaan simpan") }}</dd>
+        <dt>{{ _("bar atas kanan") }}</dt><dd>{{ _("Gandakan, hapus, urungkan, ulangi (tindakan atas objek yang sudah jadi), lalu Simpan") }}</dd>
+        <dt>{{ _("Menu View") }}</dt><dd>{{ _("Mematikan panel yang tidak pernah dipakai. Tombol relnya ikut hilang. Di sana juga setelan tampilan dan perilaku") }}</dd>
       </dl>
     </section>
 
     <section>
-      <h4>Alat menggambar</h4>
+      <h4>{{ _("Alat menggambar") }}</h4>
       <dl>
-        <dt><kbd>P</kbd></dt><dd>Poligon</dd>
-        <dt><kbd>R</kbd></dt><dd>Kotak (rectangle)</dd>
-        <dt><kbd>V</kbd></dt><dd>Mode Sunting: memilih dan merapikan objek</dd>
-        <dt>tanpa pintasan</dt><dd>Bulat, Garis, Rantai (garis patah), dan Titik lewat palet alat di tepi kanan kanvas</dd>
+        <dt><kbd>P</kbd></dt><dd>{{ _("Poligon") }}</dd>
+        <dt><kbd>R</kbd></dt><dd>{{ _("Kotak (rectangle)") }}</dd>
+        <dt><kbd>V</kbd></dt><dd>{{ _("Mode Sunting: memilih dan merapikan objek") }}</dd>
+        <dt>{{ _("tanpa pintasan") }}</dt><dd>{{ _("Bulat, Garis, Rantai (garis patah), dan Titik lewat palet alat di tepi kanan kanvas") }}</dd>
       </dl>
     </section>
 
     <section>
-      <h4>Pelabelan otomatis (SAM)</h4>
+      <h4>{{ _("Pelabelan otomatis (SAM)") }}</h4>
       <dl>
-        <dt><kbd>Q</kbd></dt><dd><b>Titik +</b>: klik PADA objeknya; SAM melebarkan pilihannya ke situ</dd>
-        <dt><kbd>E</kbd></dt><dd><b>Titik −</b>: klik pada bagian yang <em>bukan</em> objek; SAM membuang bagian itu</dd>
-        <dt>alat Kotak (AI)</dt><dd>Tarik kotak di sekitar objek, SAM yang membuat poligonnya. Tidak punya pintasan papan tombol. <kbd>R</kbd> memilih kotak manual</dd>
-        <dt><kbd>C</kbd></dt><dd>Bersihkan prompt</dd>
-        <dt><kbd>F</kbd></dt><dd>Sahkan pratinjau jadi objek</dd>
-        <dt>klik kanan</dt><dd>Cabut prompt terakhir</dd>
+        <dt><kbd>Q</kbd></dt><dd><b>{{ _("Titik +") }}</b>{{ _(": klik PADA objeknya; SAM melebarkan pilihannya ke situ") }}</dd>
+        <dt><kbd>E</kbd></dt><dd><b>{{ _("Titik −") }}</b>{{ _(": klik pada bagian yang") }} <em>{{ _("bukan") }}</em> {{ _("objek; SAM membuang bagian itu") }}</dd>
+        <dt>{{ _("alat Kotak (AI)") }}</dt><dd>{{ _("Tarik kotak di sekitar objek, SAM yang membuat poligonnya. Tidak punya pintasan papan tombol.") }} <kbd>R</kbd> {{ _("memilih kotak manual") }}</dd>
+        <dt><kbd>C</kbd></dt><dd>{{ _("Bersihkan prompt") }}</dd>
+        <dt><kbd>F</kbd></dt><dd>{{ _("Sahkan pratinjau jadi objek") }}</dd>
+        <dt>{{ _("klik kanan") }}</dt><dd>{{ _("Cabut prompt terakhir") }}</dd>
       </dl>
     </section>
 
     <section>
-      <h4>Saat menggambar bentuk</h4>
+      <h4>{{ _("Saat menggambar bentuk") }}</h4>
       <dl>
-        <dt><kbd>Enter</kbd></dt><dd>Akhiri bentuk yang sedang digambar</dd>
-        <dt>klik ganda</dt><dd>Tutup poligon atau garis patah</dd>
-        <dt><kbd>Ctrl</kbd>+klik</dt><dd>Akhiri garis patah</dd>
-        <dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Cabut titik terakhir</dd>
-        <dt>klik kanan</dt><dd>Cabut titik terakhir</dd>
-        <dt><kbd>Esc</kbd></dt><dd>Buang bentuk yang sedang digambar</dd>
-        <dt><kbd>Alt</kbd></dt><dd>Matikan tarik-magnet ke titik awal</dd>
+        <dt><kbd>{{ _("Enter") }}</kbd></dt><dd>{{ _("Akhiri bentuk yang sedang digambar") }}</dd>
+        <dt>{{ _("klik ganda") }}</dt><dd>{{ _("Tutup poligon atau garis patah") }}</dd>
+        <dt><kbd>Ctrl</kbd>{{ _("+klik") }}</dt><dd>{{ _("Akhiri garis patah") }}</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>{{ _("Cabut titik terakhir") }}</dd>
+        <dt>{{ _("klik kanan") }}</dt><dd>{{ _("Cabut titik terakhir") }}</dd>
+        <dt><kbd>{{ _("Esc") }}</kbd></dt><dd>{{ _("Buang bentuk yang sedang digambar") }}</dd>
+        <dt><kbd>{{ _("Alt") }}</kbd></dt><dd>{{ _("Matikan tarik-magnet ke titik awal") }}</dd>
       </dl>
     </section>
 
     <section>
-      <h4>Menyunting objek</h4>
+      <h4>{{ _("Menyunting objek") }}</h4>
       <dl>
-        <dt>klik di sisi</dt><dd>Sisipkan titik baru di tepi objek</dd>
-        <dt><kbd>Shift</kbd>+klik titik</dt><dd>Hapus titik itu</dd>
-        <dt><kbd>Backspace</kbd></dt><dd>Hapus titik yang sedang terpilih</dd>
-        <dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd></dt><dd>Sisipkan titik di sisi yang sedang disorot</dd>
-        <dt>seret titik</dt><dd>Pindahkan titik</dd>
-        <dt>seret objek</dt><dd>Pindahkan seluruh objek</dd>
-        <dt><kbd>panah</kbd></dt><dd>Geser semua objek terpilih 5 piksel</dd>
-        <dt><kbd>Del</kbd></dt><dd>Hapus objek terpilih</dd>
-        <dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Urungkan suntingan terakhir (40 langkah). Saat sedang menggambar, ia mencabut titik terakhir</dd>
-        <dt><kbd>Ctrl</kbd>+<kbd>Y</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></dt><dd>Ulangi yang barusan diurungkan</dd>
+        <dt>{{ _("klik di sisi") }}</dt><dd>{{ _("Sisipkan titik baru di tepi objek") }}</dd>
+        <dt><kbd>{{ _("Shift") }}</kbd>{{ _("+klik titik") }}</dt><dd>{{ _("Hapus titik itu") }}</dd>
+        <dt><kbd>{{ _("Backspace") }}</kbd></dt><dd>{{ _("Hapus titik yang sedang terpilih") }}</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>{{ _("Shift") }}</kbd>+<kbd>P</kbd></dt><dd>{{ _("Sisipkan titik di sisi yang sedang disorot") }}</dd>
+        <dt>{{ _("seret titik") }}</dt><dd>{{ _("Pindahkan titik") }}</dd>
+        <dt>{{ _("seret objek") }}</dt><dd>{{ _("Pindahkan seluruh objek") }}</dd>
+        <dt><kbd>{{ _("panah") }}</kbd></dt><dd>{{ _("Geser semua objek terpilih 5 piksel") }}</dd>
+        <dt><kbd>{{ _("Del") }}</kbd></dt><dd>{{ _("Hapus objek terpilih") }}</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>{{ _("Urungkan suntingan terakhir (40 langkah). Saat sedang menggambar, ia mencabut titik terakhir") }}</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>Y</kbd> / <kbd>Ctrl</kbd>+<kbd>{{ _("Shift") }}</kbd>+<kbd>Z</kbd></dt><dd>{{ _("Ulangi yang barusan diurungkan") }}</dd>
       </dl>
     </section>
 
     <section>
-      <h4>Memilih</h4>
+      <h4>{{ _("Memilih") }}</h4>
       <dl>
-        <dt>klik</dt><dd>Pilih objek</dd>
-        <dt>klik ulang</dt><dd>Batalkan pilihan</dd>
-        <dt><kbd>Ctrl</kbd>+klik</dt><dd>Pilih beberapa objek sekaligus</dd>
-        <dt><kbd>Esc</kbd></dt><dd>Lepas semua pilihan</dd>
-        <dt>klik kanan</dt><dd>Menu objek</dd>
+        <dt>{{ _("klik") }}</dt><dd>{{ _("Pilih objek") }}</dd>
+        <dt>{{ _("klik ulang") }}</dt><dd>{{ _("Batalkan pilihan") }}</dd>
+        <dt><kbd>Ctrl</kbd>{{ _("+klik") }}</dt><dd>{{ _("Pilih beberapa objek sekaligus") }}</dd>
+        <dt><kbd>{{ _("Esc") }}</kbd></dt><dd>{{ _("Lepas semua pilihan") }}</dd>
+        <dt>{{ _("klik kanan") }}</dt><dd>{{ _("Menu objek") }}</dd>
       </dl>
     </section>
 
     <section>
-      <h4>Kelas, grup, salin</h4>
+      <h4>{{ _("Kelas, grup, salin") }}</h4>
       <dl>
-        <dt><kbd>Ctrl</kbd>+<kbd>E</kbd></dt><dd>Ubah kelas objek terpilih</dd>
-        <dt><kbd>G</kbd></dt><dd>Gabungkan objek terpilih jadi satu grup</dd>
-        <dt><kbd>U</kbd></dt><dd>Lepas dari grup</dd>
-        <dt><kbd>Ctrl</kbd>+<kbd>C</kbd></dt><dd>Salin objek</dd>
-        <dt><kbd>Ctrl</kbd>+<kbd>V</kbd></dt><dd>Tempel, bisa di gambar lain</dd>
-        <dt><kbd>Ctrl</kbd>+<kbd>D</kbd></dt><dd>Duplikat di tempat</dd>
-        <dt>seret klik kanan</dt><dd>Salin atau pindahkan ke posisi baru</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>E</kbd></dt><dd>{{ _("Ubah kelas objek terpilih") }}</dd>
+        <dt><kbd>G</kbd></dt><dd>{{ _("Gabungkan objek terpilih jadi satu grup") }}</dd>
+        <dt><kbd>U</kbd></dt><dd>{{ _("Lepas dari grup") }}</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>C</kbd></dt><dd>{{ _("Salin objek") }}</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>V</kbd></dt><dd>{{ _("Tempel, bisa di gambar lain") }}</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>D</kbd></dt><dd>{{ _("Duplikat di tempat") }}</dd>
+        <dt>{{ _("seret klik kanan") }}</dt><dd>{{ _("Salin atau pindahkan ke posisi baru") }}</dd>
       </dl>
     </section>
 
     <section>
-      <h4>Tampilan</h4>
+      <h4>{{ _("Tampilan") }}</h4>
       <dl>
-        <dt><kbd>H</kbd></dt><dd>Mode Geser: tarik gambarnya ke segala arah. Alat paling atas di palet kanan, berlambang tangan</dd>
-        <dt>roda tetikus</dt><dd>Geser gambar naik-turun</dd>
-        <dt><kbd>Shift</kbd>+roda</dt><dd>Geser mendatar</dd>
-        <dt><kbd>Ctrl</kbd>+roda</dt><dd>Perbesar / perkecil</dd>
-        <dt>tahan <kbd>Spasi</kbd></dt><dd>Seret untuk menggeser gambar, tanpa meninggalkan alat yang sedang dipakai</dd>
-        <dt>tombol tengah tetikus</dt><dd>Seret untuk menggeser gambar</dd>
-        <dt><kbd>Ctrl</kbd>+<kbd>F</kbd></dt><dd>Muat ke jendela</dd>
-        <dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></dt><dd>Muat ke lebar</dd>
-        <dt><kbd>Ctrl</kbd>+<kbd>0</kbd></dt><dd>Ukuran asli</dd>
-        <dt><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>−</kbd></dt><dd>Perbesar / perkecil</dd>
+        <dt><kbd>H</kbd></dt><dd>{{ _("Mode Geser: tarik gambarnya ke segala arah. Alat paling atas di palet kanan, berlambang tangan") }}</dd>
+        <dt>{{ _("roda tetikus") }}</dt><dd>{{ _("Geser gambar naik-turun") }}</dd>
+        <dt><kbd>{{ _("Shift") }}</kbd>{{ _("+roda") }}</dt><dd>{{ _("Geser mendatar") }}</dd>
+        <dt><kbd>Ctrl</kbd>{{ _("+roda") }}</dt><dd>{{ _("Perbesar / perkecil") }}</dd>
+        <dt>{{ _("tahan") }} <kbd>{{ _("Spasi") }}</kbd></dt><dd>{{ _("Seret untuk menggeser gambar, tanpa meninggalkan alat yang sedang dipakai") }}</dd>
+        <dt>{{ _("tombol tengah tetikus") }}</dt><dd>{{ _("Seret untuk menggeser gambar") }}</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>F</kbd></dt><dd>{{ _("Muat ke jendela") }}</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>{{ _("Shift") }}</kbd>+<kbd>F</kbd></dt><dd>{{ _("Muat ke lebar") }}</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>0</kbd></dt><dd>{{ _("Ukuran asli") }}</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>−</kbd></dt><dd>{{ _("Perbesar / perkecil") }}</dd>
       </dl>
     </section>
 
     <section>
-      <h4>Gambar &amp; berkas</h4>
+      <h4>{{ _("Gambar &amp; berkas") }}</h4>
       <dl>
-        <dt><kbd>D</kbd> / <kbd>→</kbd></dt><dd>Gambar berikutnya</dd>
-        <dt><kbd>A</kbd> / <kbd>←</kbd></dt><dd>Gambar sebelumnya</dd>
-        <dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> / <kbd>A</kbd></dt><dd>Gambar berikut / sebelumnya</dd>
-        <dt><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>Simpan</dd>
-        <dt><kbd>Ctrl</kbd>+<kbd>P</kbd></dt><dd>Pertahankan anotasi gambar sebelumnya</dd>
+        <dt><kbd>D</kbd> / <kbd>→</kbd></dt><dd>{{ _("Gambar berikutnya") }}</dd>
+        <dt><kbd>A</kbd> / <kbd>←</kbd></dt><dd>{{ _("Gambar sebelumnya") }}</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>{{ _("Shift") }}</kbd>+<kbd>D</kbd> / <kbd>A</kbd></dt><dd>{{ _("Gambar berikut / sebelumnya") }}</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>{{ _("Simpan") }}</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>P</kbd></dt><dd>{{ _("Pertahankan anotasi gambar sebelumnya") }}</dd>
       </dl>
     </section>
 
     <section>
-      <h4>Alur kerja</h4>
+      <h4>{{ _("Alur kerja") }}</h4>
       <dl>
-        <dt>Panel Labels</dt><dd>Memilih kelas untuk objek <em>berikutnya</em>. Klik ulang melepas pilihan. Untuk mengubah objek yang sudah ada, pakai <kbd>Ctrl</kbd>+<kbd>E</kbd></dd>
-        <dt>Dialog kelas</dt><dd>Muncul tiap objek baru selesai. Membatalkannya membuang bentuknya</dd>
-        <dt>Panel AI</dt><dd>Sebut nama kelasnya, seluruh gambar dipindai sekaligus. Satu <kbd>Ctrl</kbd>+<kbd>Z</kbd> membatalkan semuanya</dd>
-        <dt>Menu View</dt><dd>Sembunyikan panel, tampilkan/sembunyikan semua objek, dan setelan perilaku</dd>
+        <dt>{{ _("Panel Labels") }}</dt><dd>{{ _("Memilih kelas untuk objek") }} <em>{{ _("berikutnya") }}</em>{{ _(". Klik ulang melepas pilihan. Untuk mengubah objek yang sudah ada, pakai") }} <kbd>Ctrl</kbd>+<kbd>E</kbd></dd>
+        <dt>{{ _("Dialog kelas") }}</dt><dd>{{ _("Muncul tiap objek baru selesai. Membatalkannya membuang bentuknya") }}</dd>
+        <dt>{{ _("Panel AI") }}</dt><dd>{{ _("Sebut nama kelasnya, seluruh gambar dipindai sekaligus. Satu") }} <kbd>Ctrl</kbd>+<kbd>Z</kbd> {{ _("membatalkan semuanya") }}</dd>
+        <dt>{{ _("Menu View") }}</dt><dd>{{ _("Sembunyikan panel, tampilkan/sembunyikan semua objek, dan setelan perilaku") }}</dd>
       </dl>
     </section>

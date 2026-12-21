@@ -24,93 +24,86 @@
       sibuk sebelum menekan Jalankan. Tampil untuk semua anggota. -#}
   <div class="tr-mesin" id="tr-mesin"><div class="tr-mesin-isi" id="tr-mesin-isi"></div></div>
 
-  <h2 class="hal-judul">Training model aksi</h2>
-  <p class="halus hal-ket">Latih classifier aksi dari sebuah <b>versi</b> klip.
-    Backend yang ditawarkan hanya yang pustakanya terpasang di server ini. Tiap
-    run punya unduhan <code>best.pt</code> + <b>Uji produksi</b> (confusion
-    matrix). Buat versinya dulu di tab
-    <a href="/aksi/versi?ds={{ pr.ds | urlquote }}">Versi</a>.</p>
+  <h2 class="hal-judul">{{ _("Training model aksi") }}</h2>
+  <p class="halus hal-ket">{{ _("Latih classifier aksi dari sebuah") }} <b>{{ _("versi") }}</b> {{ _("klip. Backend yang ditawarkan hanya yang pustakanya terpasang di server ini. Tiap run punya unduhan") }} <code>best.pt</code> + <b>{{ _("Uji produksi") }}</b> {{ _("(confusion matrix). Buat versinya dulu di tab") }}
+    <a href="/aksi/versi?ds={{ pr.ds | urlquote }}">{{ _("Versi") }}</a>.</p>
 
   {% if boleh_latih %}
   <div class="tr-kepala" id="ak-tr-kepala" hidden>
     <div>
-      <div class="tr-h2">Training</div>
-      <div class="tr-sub">Satu run = satu versi klip dilatih dengan satu backend.</div>
+      <div class="tr-h2">{{ _("Training") }}</div>
+      <div class="tr-sub">{{ _("Satu run = satu versi klip dilatih dengan satu backend.") }}</div>
     </div>
     <span class="spacer"></span>
-    <button class="cta" type="button" id="ak-tr-baru">+ Training baru</button>
+    <button class="cta" type="button" id="ak-tr-baru">{{ _("+ Training baru") }}</button>
   </div>
 
   <section class="tr-form" id="ak-latih" hidden>
     <div class="tr-form-atas">
-      <b>Training baru</b><span class="spacer"></span>
-      <button class="chip" type="button" id="ak-tr-tutup">Batal</button>
+      <b>{{ _("Training baru") }}</b><span class="spacer"></span>
+      <button class="chip" type="button" id="ak-tr-tutup">{{ _("Batal") }}</button>
     </div>
     <div class="tr-grid">
       <div class="tr-kolom">
-        <label class="tr-label">Nama training
+        <label class="tr-label">{{ _("Nama training") }}
           <input type="text" id="ak-tr-nama" maxlength="60"
-                 placeholder="mis. percobaan pertama, 80 epoch"></label>
-        <label class="tr-label">Backend
+                 placeholder="{{ _("mis. percobaan pertama, 80 epoch") }}"></label>
+        <label class="tr-label">{{ _("Backend") }}
           <select id="ak-tr-backend"></select>
           <span class="tr-bantu" id="ak-tr-ket"></span></label>
-        <label class="tr-label">Versi dataset
+        <label class="tr-label">{{ _("Versi dataset") }}
           <select id="ak-tr-versi"></select>
           <span class="tr-bantu" id="ak-tr-versi-ket"></span></label>
-        <label class="tr-label">Catatan
+        <label class="tr-label">{{ _("Catatan") }}
           <input type="text" id="ak-tr-catatan" maxlength="120"
-                 placeholder="opsional, mis. baseline sebelum tambah kelas"></label>
+                 placeholder="{{ _("opsional, mis. baseline sebelum tambah kelas") }}"></label>
       </div>
       <div class="tr-kolom">
-        <div class="tr-par-atas"><b>Setelan</b></div>
+        <div class="tr-par-atas"><b>{{ _("Setelan") }}</b></div>
         <div class="tr-par">
-          <label class="tr-p"><span class="tr-p-nama">Epoch</span>
+          <label class="tr-p"><span class="tr-p-nama">{{ _("Epoch") }}</span>
             <input type="number" id="ak-tr-epochs" min="1" max="1000" step="1"></label>
-          <label class="tr-p"><span class="tr-p-nama">Batch</span>
+          <label class="tr-p"><span class="tr-p-nama">{{ _("Batch") }}</span>
             <input type="number" id="ak-tr-batch" min="1" max="64" step="1"></label>
         </div>
-        <p class="tr-bantu">Backend aksi mengunci setelan lain (learning rate,
-          augmentasi, jadwal) ke nilai yang sudah teruji — hanya epoch &amp;
-          batch yang dibuka di sini.</p>
+        <p class="tr-bantu">{{ _("Backend aksi mengunci setelan lain (learning rate, augmentasi, jadwal) ke nilai yang sudah teruji — hanya epoch &amp; batch yang dibuka di sini.") }}</p>
       </div>
     </div>
     <div class="ak-tr-jalankan">
-      <button class="chip" type="button" id="ak-tr-antre">+ Tambahkan ke antrean</button>
-      <button class="cta" type="button" id="ak-tr-mulai">Jalankan</button>
+      <button class="chip" type="button" id="ak-tr-antre">{{ _("+ Tambahkan ke antrean") }}</button>
+      <button class="cta" type="button" id="ak-tr-mulai">{{ _("Jalankan") }}</button>
       <p class="halus ak-tr-maju" id="ak-tr-maju" hidden></p>
     </div>
     <div class="tr-batch" id="ak-tr-antrean-wrap" hidden>
-      <div class="tr-h3">Antrean percobaan</div>
+      <div class="tr-h3">{{ _("Antrean percobaan") }}</div>
       <div id="ak-tr-antrean-daftar"></div>
-      <p class="tr-bantu">Percobaan dijalankan satu per satu, berurutan. Antrean
-        berjalan selama tab ini terbuka.</p>
+      <p class="tr-bantu">{{ _("Percobaan dijalankan satu per satu, berurutan. Antrean berjalan selama tab ini terbuka.") }}</p>
     </div>
   </section>
 
   <p class="halus tr-diam ak-tr-nosiap" id="ak-tr-nosiap" hidden>
-    Server ini belum punya pustaka untuk melatih aksi (butuh venv GPU:
-    transformers / pytorchvideo / av / ultralytics).</p>
+    {{ _("Server ini belum punya pustaka untuk melatih aksi (butuh venv GPU: transformers / pytorchvideo / av / ultralytics).") }}</p>
   {% endif %}
 
   <div class="tr-bagian" id="ak-tr-jalan-bagian" hidden>
-    <h3 class="tr-h3">Sedang berjalan</h3>
+    <h3 class="tr-h3">{{ _("Sedang berjalan") }}</h3>
     <div id="ak-tr-jalan"></div>
   </div>
   <div class="tr-bagian" id="ak-tr-hasil-bagian" hidden>
-    <h3 class="tr-h3">Hasil</h3>
+    <h3 class="tr-h3">{{ _("Hasil") }}</h3>
     <div id="ak-tr-hasil"></div>
   </div>
   <p class="halus tr-diam" id="ak-tr-kosong" hidden>
-    Belum ada training di projek ini.</p>
+    {{ _("Belum ada training di projek ini.") }}</p>
 
   {#- Panel rincian run: kurva akurasi per-epoch + setelan + log. Padanan
       tr-tirai halaman Training gambar. -#}
   <div class="tr-tirai" id="ak-tr-tirai" hidden>
-    <div class="tr-panel" role="dialog" aria-label="Rincian training">
+    <div class="tr-panel" role="dialog" aria-label="{{ _("Rincian training") }}">
       <div class="tr-panel-atas">
-        <b id="ak-tr-panel-judul">Rincian</b>
+        <b id="ak-tr-panel-judul">{{ _("Rincian") }}</b>
         <span class="spacer"></span>
-        <button class="chip" type="button" id="ak-tr-panel-tutup">Tutup</button>
+        <button class="chip" type="button" id="ak-tr-panel-tutup">{{ _("Tutup") }}</button>
       </div>
       <div class="tr-panel-isi" id="ak-tr-panel-isi"></div>
     </div>

@@ -5,7 +5,7 @@
 
    `aktif` diisi halaman yang menyertakan berkas ini. #}
 <aside class="sisi" id="sisi">
-  <a class="sisi-balik" href="/pilih">&larr; Semua projek</a>
+  <a class="sisi-balik" href="/pilih">{{ _("&larr; Semua projek") }}</a>
 
   <div class="sisi-projek">
     {% if pr.sampul %}
@@ -24,12 +24,12 @@
     </span>
   </div>
 
-  <nav class="sisi-menu" aria-label="Bagian projek">
-    <span class="sisi-judul">DATA</span>
+  <nav class="sisi-menu" aria-label="{{ _("Bagian projek") }}">
+    <span class="sisi-judul">{{ _("DATA") }}</span>
 
     <a class="sisi-item" href="/unggah?ds={{ pr.ds | urlquote }}"
        {% if aktif == 'unggah' %}data-on aria-current="page"{% endif %}>
-      <span class="sisi-ikon" aria-hidden="true">&uarr;</span>Unggah data</a>
+      <span class="sisi-ikon" aria-hidden="true">&uarr;</span>{{ _("Unggah data") }}</a>
 
     {#- Projek VIDEO: entri "Anotasi" mendarat di PAPAN (/aksi/papan) — halaman
         terstruktur yang sepadan dengan /anotasi gambar (tiga kolom: belum
@@ -77,7 +77,7 @@
         hasilnya bukan dataset melainkan model. Memisahkannya membuat urutan
         pekerjaannya terbaca dari sidebar saja — kumpulkan, labeli, bekukan,
         baru latih. -#}
-    <span class="sisi-judul">MODEL</span>
+    <span class="sisi-judul">{{ _("MODEL") }}</span>
 
     {#- Projek video punya tab Training sendiri (/aksi/latih) untuk 3 backend
         klip + Uji produksi. Projek image tetap ke /latih gambar. -#}
@@ -85,7 +85,7 @@
        {% if aktif == 'latih' %}data-on aria-current="page"{% endif %}>
       <span class="sisi-ikon" aria-hidden="true">&#9670;</span>Training
       {%- if pr.latih_jalan %}<b class="sisi-angka sisi-angka-jalan"
-        title="sedang berjalan">{{ pr.latih_jalan }}</b>
+        title="{{ _("sedang berjalan") }}">{{ pr.latih_jalan }}</b>
       {%- elif pr.latih %}<b class="sisi-angka">{{ pr.latih }}</b>{% endif %}</a>
   </nav>
 </aside>

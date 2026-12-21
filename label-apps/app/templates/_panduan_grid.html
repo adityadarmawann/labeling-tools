@@ -5,181 +5,121 @@
    disalahpahami: ia memeriksa BENTUK objek yang sudah digambar, dan orang
    menyangka ia menilai keputusan menandai latar. #}
 <section>
-  <h4>Saringan Keadaan</h4>
+  <h4>{{ _("Saringan Keadaan") }}</h4>
   <dl>
-    <dt>Semua</dt>
-    <dd>Seluruh gambar yang ada di dataset ini.</dd>
+    <dt>{{ _("Semua") }}</dt>
+    <dd>{{ _("Seluruh gambar yang ada di dataset ini.") }}</dd>
 
-    <dt>Perlu dicek</dt>
-    <dd>Gambar yang <em>sudah</em> punya objek, tetapi bentuknya mencurigakan
-      menurut pemeriksaan otomatis. Daftar temuannya ada di bagian berikutnya.
-      Gambar latar tidak pernah masuk sini: ia tidak punya objek sama sekali,
-      jadi tidak ada bentuk yang bisa dicurigai.</dd>
-    <dt>Belum diverifikasi</dt>
-    <dd>Hasil auto-label yang belum dilewati manusia. Berbeda dari
-      <b>Perlu dicek</b> di atas: yang itu soal BENTUK anotasinya yang
-      mencurigakan menurut pemindai, yang ini soal siapa yang membuatnya.
-      Menyimpan gambarnya secara manual menandainya sudah diverifikasi.</dd>
-    <dt>Terverifikasi</dt>
-    <dd>Sudah dilabeli DAN sudah dilewati manusia, termasuk yang memang
-      dilabeli manual sejak awal. Pasangan dari Belum diverifikasi: keduanya
-      membelah "Sudah dilabeli" tanpa tumpang tindih dan tanpa sisa.</dd>
+    <dt>{{ _("Perlu dicek") }}</dt>
+    <dd>{{ _("Gambar yang") }} <em>{{ _("sudah") }}</em> {{ _("punya objek, tetapi bentuknya mencurigakan menurut pemeriksaan otomatis. Daftar temuannya ada di bagian berikutnya. Gambar latar tidak pernah masuk sini: ia tidak punya objek sama sekali, jadi tidak ada bentuk yang bisa dicurigai.") }}</dd>
+    <dt>{{ _("Belum diverifikasi") }}</dt>
+    <dd>{{ _("Hasil auto-label yang belum dilewati manusia. Berbeda dari") }}
+      <b>{{ _("Perlu dicek") }}</b> {{ _("di atas: yang itu soal BENTUK anotasinya yang mencurigakan menurut pemindai, yang ini soal siapa yang membuatnya. Menyimpan gambarnya secara manual menandainya sudah diverifikasi.") }}</dd>
+    <dt>{{ _("Terverifikasi") }}</dt>
+    <dd>{{ _("Sudah dilabeli DAN sudah dilewati manusia, termasuk yang memang dilabeli manual sejak awal. Pasangan dari Belum diverifikasi: keduanya membelah \"Sudah dilabeli\" tanpa tumpang tindih dan tanpa sisa.") }}</dd>
 
-    <dt>Sudah dilabeli</dt>
-    <dd>Semua yang sudah dikerjakan: yang berisi objek, yang perlu dicek, dan
-      yang ditandai latar. Pilihan ini sengaja tumpang tindih dengan dua
-      pilihan itu. Yang saling lepas adalah potongan bilah kemajuan di
-      atasnya.</dd>
+    <dt>{{ _("Sudah dilabeli") }}</dt>
+    <dd>{{ _("Semua yang sudah dikerjakan: yang berisi objek, yang perlu dicek, dan yang ditandai latar. Pilihan ini sengaja tumpang tindih dengan dua pilihan itu. Yang saling lepas adalah potongan bilah kemajuan di atasnya.") }}</dd>
 
-    <dt>Belum dilabeli</dt>
-    <dd>Belum disentuh sama sekali: tidak punya objek, dan belum ditandai
-      latar.</dd>
+    <dt>{{ _("Belum dilabeli") }}</dt>
+    <dd>{{ _("Belum disentuh sama sekali: tidak punya objek, dan belum ditandai latar.") }}</dd>
 
-    <dt>Latar</dt>
-    <dd>Sampel negatif: gambar yang sengaja dinyatakan tidak berisi objek apa
-      pun. Ikut terekspor sebagai berkas label kosong, dan porsinya di dataset
-      menentukan seberapa sering model salah menebak latar sebagai objek.</dd>
+    <dt>{{ _("Latar") }}</dt>
+    <dd>{{ _("Sampel negatif: gambar yang sengaja dinyatakan tidak berisi objek apa pun. Ikut terekspor sebagai berkas label kosong, dan porsinya di dataset menentukan seberapa sering model salah menebak latar sebagai objek.") }}</dd>
 
-    <dt>Tugas sendiri</dt>
-    <dd>Gambar yang ditugaskan ke akun ini. Muncul hanya kalau projeknya sudah
-      pernah dibagi.</dd>
+    <dt>{{ _("Tugas sendiri") }}</dt>
+    <dd>{{ _("Gambar yang ditugaskan ke akun ini. Muncul hanya kalau projeknya sudah pernah dibagi.") }}</dd>
   </dl>
 </section>
 
 <section>
-  <h4>Apa yang ditandai "Perlu dicek"</h4>
+  <h4>{{ _("Apa yang ditandai \"Perlu dicek\"") }}</h4>
   <dl>
-    <dt>mask sangat kecil</dt>
-    <dd>Luas objek di bawah 0,2% frame, biasanya sisa salah klik.</dd>
+    <dt>{{ _("mask sangat kecil") }}</dt>
+    <dd>{{ _("Luas objek di bawah 0,2% frame, biasanya sisa salah klik.") }}</dd>
 
-    <dt>mask memenuhi frame</dt>
-    <dd>Luas objek di atas 92% frame, biasanya poligon yang lari ke tepi.</dd>
+    <dt>{{ _("mask memenuhi frame") }}</dt>
+    <dd>{{ _("Luas objek di atas 92% frame, biasanya poligon yang lari ke tepi.") }}</dd>
 
-    <dt>hanya N titik</dt>
-    <dd>Poligon dengan kurang dari <b>8</b> titik. Poligon sesegi itu biasanya
-      kotak kasar yang digambar dengan alat poligon, bukan bentuk objeknya,
-      dan pada dataset segmentasi itu yang paling sering perlu diperbaiki.
-      Kotak, lingkaran, titik, dan garis tidak dinilai begini: di sana jumlah
-      titik itu memang bentuknya.</dd>
+    <dt>{{ _("hanya N titik") }}</dt>
+    <dd>{{ _("Poligon dengan kurang dari") }} <b>8</b> {{ _("titik. Poligon sesegi itu biasanya kotak kasar yang digambar dengan alat poligon, bukan bentuk objeknya, dan pada dataset segmentasi itu yang paling sering perlu diperbaiki. Kotak, lingkaran, titik, dan garis tidak dinilai begini: di sana jumlah titik itu memang bentuknya.") }}</dd>
 
-    <dt>titik di luar gambar</dt>
-    <dd>Ada titik yang jatuh di luar tepi gambar.</dd>
+    <dt>{{ _("titik di luar gambar") }}</dt>
+    <dd>{{ _("Ada titik yang jatuh di luar tepi gambar.") }}</dd>
 
-    <dt>label kosong</dt>
-    <dd>Ada objek tanpa nama kelas.</dd>
+    <dt>{{ _("label kosong") }}</dt>
+    <dd>{{ _("Ada objek tanpa nama kelas.") }}</dd>
 
-    <dt>berkas anotasi rusak</dt>
-    <dd>Berkas .json-nya tidak bisa dibaca. Periksa atau hapus manual dulu.</dd>
+    <dt>{{ _("berkas anotasi rusak") }}</dt>
+    <dd>{{ _("Berkas .json-nya tidak bisa dibaca. Periksa atau hapus manual dulu.") }}</dd>
   </dl>
 </section>
 
 <section>
-  <h4>Saringan kelas dan tag</h4>
+  <h4>{{ _("Saringan kelas dan tag") }}</h4>
   <dl>
-    <dt>Semua kelas</dt>
-    <dd>Centang beberapa kelas sekaligus. Default-nya "punya salah satu" yang
-      dicentang; "semuanya" menuntut seluruh kelas itu ada dalam satu gambar
-      yang sama.</dd>
+    <dt>{{ _("Semua kelas") }}</dt>
+    <dd>{{ _("Centang beberapa kelas sekaligus. Default-nya \"punya salah satu\" yang dicentang; \"semuanya\" menuntut seluruh kelas itu ada dalam satu gambar yang sama.") }}</dd>
 
-    <dt>Latar &amp; Belum dilabeli di daftar kelas</dt>
-    <dd>Keduanya ikut di dropdown yang sama, karena "botol atau latar" adalah
-      satu pertanyaan. Keduanya hilang di mode "semuanya": gambar berobjek
-      menurut definisinya bukan latar, jadi gabungannya selalu nol.</dd>
+    <dt>{{ _("Latar &amp; Belum dilabeli di daftar kelas") }}</dt>
+    <dd>{{ _("Keduanya ikut di dropdown yang sama, karena \"botol atau latar\" adalah satu pertanyaan. Keduanya hilang di mode \"semuanya\": gambar berobjek menurut definisinya bukan latar, jadi gabungannya selalu nol.") }}</dd>
 
-    <dt>Tag</dt>
-    <dd>Keterangan yang dipasang sendiri pada sekelompok gambar, mis.
-      "lampu-redup" atau "ulang-foto". Nama unggahan juga jadi tag otomatis,
-      dan itu satu-satunya cara menemukan kembali satu batch unggahan.</dd>
+    <dt>{{ _("Tag") }}</dt>
+    <dd>{{ _("Keterangan yang dipasang sendiri pada sekelompok gambar, mis. \"lampu-redup\" atau \"ulang-foto\". Nama unggahan juga jadi tag otomatis, dan itu satu-satunya cara menemukan kembali satu batch unggahan.") }}</dd>
 
-    <dt>Bagian</dt>
-    <dd>Hanya muncul kalau ada yang bisa dipilih. Isinya dua hal yang menjawab
-      pertanyaan sama, yaitu bagian mana dari dataset ini yang sedang
-      ditampilkan:
+    <dt>{{ _("Bagian") }}</dt>
+    <dd>{{ _("Hanya muncul kalau ada yang bisa dipilih. Isinya dua hal yang menjawab pertanyaan sama, yaitu bagian mana dari dataset ini yang sedang ditampilkan:") }}
       <ul>
-        <li><b>Split</b>: train, valid, atau test, untuk dataset yang
-          diunggah dalam keadaan sudah dibelah. Tidak ada di dataset labelme
-          biasa.</li>
-        <li><b>Asal gambar</b>: foto asli, hasil augmentasi, atau hasil
-          penyeimbangan, dibaca dari akhiran nama berkasnya. Berguna pada
-          dataset yang diunggah sudah ber-aug-bal: di sana satu foto sungguhan
-          bisa tenggelam di antara belasan salinan.</li>
+        <li><b>{{ _("Split") }}</b>{{ _(": train, valid, atau test, untuk dataset yang diunggah dalam keadaan sudah dibelah. Tidak ada di dataset labelme biasa.") }}</li>
+        <li><b>{{ _("Asal gambar") }}</b>{{ _(": foto asli, hasil augmentasi, atau hasil penyeimbangan, dibaca dari akhiran nama berkasnya. Berguna pada dataset yang diunggah sudah ber-aug-bal: di sana satu foto sungguhan bisa tenggelam di antara belasan salinan.") }}</li>
       </ul>
-      Beberapa centang berarti "punya salah satu"; satu gambar cuma bisa berada
-      di satu split, jadi menuntut dua sekaligus selalu nol.</dd>
+      {{ _("Beberapa centang berarti \"punya salah satu\"; satu gambar cuma bisa berada di satu split, jadi menuntut dua sekaligus selalu nol.") }}</dd>
   </dl>
 </section>
 
 <section>
-  <h4>Menampilkan &amp; menggulung</h4>
+  <h4>{{ _("Menampilkan &amp; menggulung") }}</h4>
   <dl>
-    <dt>Per halaman</dt>
-    <dd>Grid menampilkan 50 gambar per halaman. Ubah di bar bawah: 50, 100,
-      500, atau 1000. Penunjuk di sebelahnya (<em>1 sampai 50 dari 450</em>)
-      selalu menyebut berapa yang sedang tampil dari berapa seluruhnya.
-      Mengubah angkanya tidak melompat ke halaman 1: halaman yang tampil tetap
-      memuat gambar yang sama.</dd>
+    <dt>{{ _("Per halaman") }}</dt>
+    <dd>{{ _("Grid menampilkan 50 gambar per halaman. Ubah di bar bawah: 50, 100, 500, atau 1000. Penunjuk di sebelahnya (") }}<em>{{ _("1 sampai 50 dari 450") }}</em>{{ _(") selalu menyebut berapa yang sedang tampil dari berapa seluruhnya. Mengubah angkanya tidak melompat ke halaman 1: halaman yang tampil tetap memuat gambar yang sama.") }}</dd>
 
-    <dt>Cari nama berkas</dt>
-    <dd>Mencari di <em>seluruh</em> dataset, bukan cuma halaman yang sedang
-      tampil. Ctrl+F peramban hanya mengenai halaman ini.</dd>
+    <dt>{{ _("Cari nama berkas") }}</dt>
+    <dd>{{ _("Mencari di") }} <em>{{ _("seluruh") }}</em> {{ _("dataset, bukan cuma halaman yang sedang tampil. Ctrl+F peramban hanya mengenai halaman ini.") }}</dd>
 
-    <dt>Bersihkan saringan</dt>
-    <dd>Membatalkan keadaan, kelas, tag, Bagian, dan pencarian sekaligus.
-      Angka di tombolnya menyebut berapa saringan yang sedang berlaku. Urutan
-      dan jumlah per halaman tidak ikut dibatalkan, karena keduanya pengaturan
-      tampilan, bukan saringan.</dd>
+    <dt>{{ _("Bersihkan saringan") }}</dt>
+    <dd>{{ _("Membatalkan keadaan, kelas, tag, Bagian, dan pencarian sekaligus. Angka di tombolnya menyebut berapa saringan yang sedang berlaku. Urutan dan jumlah per halaman tidak ikut dibatalkan, karena keduanya pengaturan tampilan, bukan saringan.") }}</dd>
 
-    <dt>Memuat ulang halaman</dt>
-    <dd>Tidak ada tombol "Pindai ulang" lagi. Memuat ulang halaman di
-      peramban sudah membaca keadaan terbaru, termasuk berkas yang diubah dari
-      <em>luar</em> aplikasi: AnyLabeling desktop, salin-tempel, atau rsync.
-      Perubahan dari dalam aplikasi terbaca tanpa diminta sama sekali.</dd>
+    <dt>{{ _("Memuat ulang halaman") }}</dt>
+    <dd>{{ _("Tidak ada tombol \"Pindai ulang\" lagi. Memuat ulang halaman di peramban sudah membaca keadaan terbaru, termasuk berkas yang diubah dari") }}
+      <em>{{ _("luar") }}</em> {{ _("aplikasi: AnyLabeling desktop, salin-tempel, atau rsync. Perubahan dari dalam aplikasi terbaca tanpa diminta sama sekali.") }}</dd>
 
-    <dt>Unduh dataset</dt>
-    <dd>Mengunduh dataset <em>apa adanya</em>: satu ZIP berisi
-      <code>images/</code> dan <code>labels/</code> bersebelahan, tanpa
-      pembagian train/valid/test dan tanpa salinan hasil augmentasi atau
-      penyeimbangan. Bentuk ini bisa diunggah kembali ke ANNOTATE apa adanya.
-      <p>Berbeda dari <b>Ekspor</b> di halaman Versi. Yang keluar dari sana
-        adalah <em>hasil</em> sebuah resep, sudah dibelah, sudah
-        dipreprocessing, sudah diaugmentasi, dan bentuk itu tidak bisa
-        diunggah balik tanpa menjadi dataset yang berbeda dari yang
-        semula.</p>
-      <p>Kalau ada salinan yang tidak ikut, jumlahnya disebutkan dulu sebelum
-        unduhannya dimulai, dan ditulis lagi di <code>README.txt</code> di
-        dalam ZIP-nya.</p></dd>
+    <dt>{{ _("Unduh dataset") }}</dt>
+    <dd>{{ _("Mengunduh dataset") }} <em>{{ _("apa adanya") }}</em>{{ _(": satu ZIP berisi") }}
+      <code>{{ _("images/") }}</code> {{ _("dan") }} <code>{{ _("labels/") }}</code> {{ _("bersebelahan, tanpa pembagian train/valid/test dan tanpa salinan hasil augmentasi atau penyeimbangan. Bentuk ini bisa diunggah kembali ke ANNOTATE apa adanya.") }}
+      <p>{{ _("Berbeda dari") }} <b>{{ _("Ekspor") }}</b> {{ _("di halaman Versi. Yang keluar dari sana adalah") }} <em>{{ _("hasil") }}</em> {{ _("sebuah resep, sudah dibelah, sudah dipreprocessing, sudah diaugmentasi, dan bentuk itu tidak bisa diunggah balik tanpa menjadi dataset yang berbeda dari yang semula.") }}</p>
+      <p>{{ _("Kalau ada salinan yang tidak ikut, jumlahnya disebutkan dulu sebelum unduhannya dimulai, dan ditulis lagi di") }} <code>README.txt</code> {{ _("di dalam ZIP-nya.") }}</p></dd>
   </dl>
 </section>
 
 <section>
-  <h4>Alur dataset</h4>
+  <h4>{{ _("Alur dataset") }}</h4>
   <dl>
-    <dt>Halaman ini</dt>
-    <dd>Hanya memuat gambar yang sudah dinyatakan masuk dataset. Itu pula yang
-      di-splitting, diberi versi, dan diekspor.</dd>
+    <dt>{{ _("Halaman ini") }}</dt>
+    <dd>{{ _("Hanya memuat gambar yang sudah dinyatakan masuk dataset. Itu pula yang di-splitting, diberi versi, dan diekspor.") }}</dd>
 
-    <dt>Anotasi</dt>
-    <dd>Tempat gambar yang belum masuk dataset menunggu: dibagi ke pelabel,
-      dikerjakan, lalu dimasukkan lewat <em>Tambahkan ke dataset</em>.</dd>
+    <dt>{{ _("Anotasi") }}</dt>
+    <dd>{{ _("Tempat gambar yang belum masuk dataset menunggu: dibagi ke pelabel, dikerjakan, lalu dimasukkan lewat") }} <em>{{ _("Tambahkan ke dataset") }}</em>.</dd>
 
-    <dt>Tandai latar</dt>
-    <dd>Ada per gambar di sini, dan borongan di halaman tugas. Menandai latar
-      menolak gambar yang masih berisi objek, jadi hapus objeknya dulu di
-      kanvas.</dd>
+    <dt>{{ _("Tandai latar") }}</dt>
+    <dd>{{ _("Ada per gambar di sini, dan borongan di halaman tugas. Menandai latar menolak gambar yang masih berisi objek, jadi hapus objeknya dulu di kanvas.") }}</dd>
 
-    <dt>Versi</dt>
-    <dd>Membekukan pembagian train/valid/test yang berlaku saat itu, supaya
-      ekspor yang sama bisa diulang persis walau datasetnya sudah bertambah.</dd>
+    <dt>{{ _("Versi") }}</dt>
+    <dd>{{ _("Membekukan pembagian train/valid/test yang berlaku saat itu, supaya ekspor yang sama bisa diulang persis walau datasetnya sudah bertambah.") }}</dd>
 
-    <dt>Ekspor</dt>
-    <dd>Ada di halaman <em>Versi</em>, bukan di sini. Yang diunduh adalah
-      pembagian train/valid/test, dan halaman itulah yang mengurus pembagian,
-      termasuk splitting anti-bocor. Ekspornya tidak mengikuti saringan yang
-      sedang aktif di halaman ini; ia selalu memakai seluruh isi dataset.</dd>
+    <dt>{{ _("Ekspor") }}</dt>
+    <dd>{{ _("Ada di halaman") }} <em>{{ _("Versi") }}</em>{{ _(", bukan di sini. Yang diunduh adalah pembagian train/valid/test, dan halaman itulah yang mengurus pembagian, termasuk splitting anti-bocor. Ekspornya tidak mengikuti saringan yang sedang aktif di halaman ini; ia selalu memakai seluruh isi dataset.") }}</dd>
 
-    <dt>Menambah gambar</dt>
-    <dd>Lewat <em>Unggah data</em> di menu kiri. Halaman itu memperlihatkan apa
-      yang akan terkirim sebelum terkirim, dan ia tahu dataset ini sudah
-      bersplit atau belum.</dd>
+    <dt>{{ _("Menambah gambar") }}</dt>
+    <dd>{{ _("Lewat") }} <em>{{ _("Unggah data") }}</em> {{ _("di menu kiri. Halaman itu memperlihatkan apa yang akan terkirim sebelum terkirim, dan ia tahu dataset ini sudah bersplit atau belum.") }}</dd>
   </dl>
 </section>

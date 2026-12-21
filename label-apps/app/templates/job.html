@@ -16,18 +16,18 @@
      data-unggah="{{ 1 if boleh_unggah else 0 }}">
 
   <a class="sisi-balik jb-balik" href="/anotasi?ds={{ pr.ds | urlquote }}">
-    &larr; Papan anotasi</a>
+    {{ _("&larr; Papan anotasi") }}</a>
 
   <div class="jb-tata">
     {# ---------------------------------------------------------- kiri #}
     <aside class="jb-samping">
-      <h3 class="jb-judul">Kemajuan</h3>
+      <h3 class="jb-judul">{{ _("Kemajuan") }}</h3>
       <div class="lajur an-lajur">
         {%- if n_label %}<i class="p-ok" style="flex-grow:{{ n_label }}"></i>{% endif -%}
         {%- if n - n_label %}<i class="p-stop"
             style="flex-grow:{{ n - n_label }}"></i>{% endif -%}
       </div>
-      <p class="jb-angka"><b>{{ n }}</b> gambar</p>
+      <p class="jb-angka"><b>{{ n }}</b> {{ _("gambar") }}</p>
       <ul class="jb-daftar">
         <li><span class="jb-titik t-ok"></span>{{ n_label }} sudah dianotasi</li>
         <li><span class="jb-titik t-stop"></span>{{ n - n_label }} belum</li>
@@ -35,14 +35,14 @@
         <li><span class="jb-titik t-ds"></span>{{ n_dataset }} sudah di dataset</li>
       </ul>
 
-      <h3 class="jb-judul">Catatan</h3>
+      <h3 class="jb-judul">{{ _("Catatan") }}</h3>
       {% if job.catatan %}
       <p class="an-catatan">{{ job.catatan }}</p>
       {% else %}
-      <p class="halus">Tidak ada catatan dari yang membagikan.</p>
+      <p class="halus">{{ _("Tidak ada catatan dari yang membagikan.") }}</p>
       {% endif %}
 
-      <h3 class="jb-judul">Ditugaskan ke</h3>
+      <h3 class="jb-judul">{{ _("Ditugaskan ke") }}</h3>
       <div class="jb-orang">
         <span class="bg-avatar">{{ job.pelabel[:1] | upper }}</span>
         <span class="an-orang-teks">
@@ -155,16 +155,16 @@
       {%- elif saring == 'semua' and dsf == 'semua' %}{% set tahap = 'semua' %}
       {%- endif -%}
       <div class="seg jb-tab" id="jb-tab" role="group"
-           aria-label="Tahap gambar dalam alur kerja pelabelan">
+           aria-label="{{ _("Tahap gambar dalam alur kerja pelabelan") }}">
         <a class="seg-opt"{% if tahap == 'semua' %} data-on aria-current="true"{% endif %}
-           href="{{ jt(s='semua', dd='semua') }}#jb-kisi">Semua <b>{{ n }}</b></a>
+           href="{{ jt(s='semua', dd='semua') }}#jb-kisi">{{ _("Semua") }} <b>{{ n }}</b></a>
         <a class="seg-opt"{% if tahap == 'perlu' %} data-on aria-current="true"{% endif %}
-           href="{{ jt(s='belum', dd='semua') }}#jb-kisi">Perlu dilabeli <b>{{ n - n_label }}</b></a>
+           href="{{ jt(s='belum', dd='semua') }}#jb-kisi">{{ _("Perlu dilabeli") }} <b>{{ n - n_label }}</b></a>
         <a class="seg-opt"{% if tahap == 'siap' %} data-on aria-current="true"{% endif %}
            href="{{ jt(s='sudah', dd='belum') }}#jb-kisi"
-           title="Sudah dilabeli, tinggal dimasukkan ke dataset">Siap ke dataset <b>{{ n_label_belum_ds }}</b></a>
+           title="{{ _("Sudah dilabeli, tinggal dimasukkan ke dataset") }}">{{ _("Siap ke dataset") }} <b>{{ n_label_belum_ds }}</b></a>
         <a class="seg-opt"{% if tahap == 'dataset' %} data-on aria-current="true"{% endif %}
-           href="{{ jt(s='semua', dd='di') }}#jb-kisi">Di dataset <b>{{ n_dataset }}</b></a>
+           href="{{ jt(s='semua', dd='di') }}#jb-kisi">{{ _("Di dataset") }} <b>{{ n_dataset }}</b></a>
         {#- Hasil auto-label yang belum diverifikasi manusia. Muncul hanya kalau
             ada (atau sedang dibuka), supaya tak menuh-menuhi job tanpa AI.
             n_dicek dihitung dari field item perlu_dicek (gratis, ikut cache). -#}
@@ -183,10 +183,10 @@
         {% if n_dicek or tahap in ('dicek', 'verif') %}
         <a class="seg-opt"{% if tahap == 'dicek' %} data-on aria-current="true"{% endif %}
            href="{{ jt(s='dicek', dd='semua') }}#jb-kisi"
-           title="Hasil auto-label yang belum diperiksa manusia">Belum diverifikasi <b>{{ n_dicek }}</b></a>
+           title="{{ _("Hasil auto-label yang belum diperiksa manusia") }}">{{ _("Belum diverifikasi") }} <b>{{ n_dicek }}</b></a>
         <a class="seg-opt"{% if tahap == 'verif' %} data-on aria-current="true"{% endif %}
            href="{{ jt(s='verif', dd='semua') }}#jb-kisi"
-           title="Sudah dilabeli dan sudah diperiksa manusia">Terverifikasi <b>{{ n_verif }}</b></a>
+           title="{{ _("Sudah dilabeli dan sudah diperiksa manusia") }}">{{ _("Terverifikasi") }} <b>{{ n_verif }}</b></a>
         {% endif %}
       </div>
 
@@ -208,13 +208,13 @@
             {%- else %}{{ n_kel }} kelas{% endif %} &#9662;</button>
           <form class="menu-isi" method="get" action="/tugas/{{ tid }}" id="jb-kelas-form">
             {{ titipan('c') }}
-            <span class="menu-judul">Tampilkan yang punya salah satu</span>
+            <span class="menu-judul">{{ _("Tampilkan yang punya salah satu") }}</span>
             <div class="kelas-daftar kelas-tanpa">
               <label class="kelas-baris">
                 <input type="checkbox" name="bg" value="1"{% if latar_aktif %} checked{% endif %}>
                 <span class="cb"></span>
                 <i style="background:var(--latar)"></i>
-                <span>Latar (tanpa objek)</span><b>{{ n_latar }}</b></label>
+                <span>{{ _("Latar (tanpa objek)") }}</span><b>{{ n_latar }}</b></label>
             </div>
             {#- Dua angka dengan satuannya, sama seperti kisi Dataset. Angka
                 tunggal di sini berarti GAMBAR sementara di kisi berarti OBJEK:
@@ -222,7 +222,7 @@
                 projek menyebut dua angka untuk kelas yang sama di dua halaman. -#}
             <div class="kelas-daftar">
               <span class="kelas-kepala" aria-hidden="true">
-                <span>kelas</span><b>gbr</b><em>objek</em></span>
+                <span>{{ _("kelas") }}</span><b>{{ _("gbr") }}</b><em>{{ _("objek") }}</em></span>
               {%- for k, kn in kelas_hitung.items() %}
               <label class="kelas-baris kelas-baris-2">
                 <input type="checkbox" name="c" value="{{ k }}"{% if k in kelas_aktif %} checked{% endif %}>
@@ -232,16 +232,16 @@
                 <b title="{{ kn }} gambar memuat kelas ini">{{ kn }}</b>
                 <em title="{{ kelas_objek.get(k, 0) }} objek berkelas ini">{{ kelas_objek.get(k, 0) }}</em></label>
               {%- else %}
-              <span class="menu-catatan">Belum ada kelas terpakai di tugas ini.</span>
+              <span class="menu-catatan">{{ _("Belum ada kelas terpakai di tugas ini.") }}</span>
               {%- endfor %}
             </div>
             <span class="kelas-aksi">
               {%- if kelas_aktif or latar_aktif %}
               {#- Bersihkan: buang kelas dan latar, pertahankan tab, status
                   dataset, & per. -#}
-              <a class="chip" href="/tugas/{{ tid }}?ds={{ pr.ds | urlquote }}{% if saring != 'semua' %}&saring={{ saring }}{% endif %}{% if dsf != 'semua' %}&dsf={{ dsf }}{% endif %}{% if per != per_bawaan %}&per={{ per }}{% endif %}">Bersihkan</a>
+              <a class="chip" href="/tugas/{{ tid }}?ds={{ pr.ds | urlquote }}{% if saring != 'semua' %}&saring={{ saring }}{% endif %}{% if dsf != 'semua' %}&dsf={{ dsf }}{% endif %}{% if per != per_bawaan %}&per={{ per }}{% endif %}">{{ _("Bersihkan") }}</a>
               {%- endif %}
-              <button class="chip aksi" type="submit">Terapkan</button>
+              <button class="chip aksi" type="submit">{{ _("Terapkan") }}</button>
             </span>
           </form>
         </span>
@@ -271,7 +271,7 @@
           <form class="menu-isi" method="get" action="/tugas/{{ tid }}" id="jb-tag-form">
             {{ titipan('g') }}
             {% if tag_hitung %}
-            <span class="menu-judul">Punya salah satu tag</span>
+            <span class="menu-judul">{{ _("Punya salah satu tag") }}</span>
             <div class="kelas-daftar">
               {%- for nama, n in tag_hitung.items() %}
               <label class="kelas-baris">
@@ -285,7 +285,7 @@
                 sama-sama penanda per gambar. -#}
             {% if flag_hitung %}
             <span class="menu-pisah"></span>
-            <span class="menu-judul">Punya salah satu flag</span>
+            <span class="menu-judul">{{ _("Punya salah satu flag") }}</span>
             <div class="kelas-daftar">
               {%- for nama, n in flag_hitung.items() %}
               <label class="kelas-baris">
@@ -297,11 +297,11 @@
 
             {% if batch_hitung %}
             <span class="menu-pisah"></span>
-            <span class="menu-judul">Dari unggahan</span>
+            <span class="menu-judul">{{ _("Dari unggahan") }}</span>
             <div class="kelas-daftar">
               <label class="kelas-baris">
                 <input type="radio" name="bt" value=""{% if not batch_pilih %} checked{% endif %}>
-                <span class="cb"></span><span>semua unggahan</span></label>
+                <span class="cb"></span><span>{{ _("semua unggahan") }}</span></label>
               {%- for nama, n in batch_hitung.items() %}
               <label class="kelas-baris">
                 <input type="radio" name="bt" value="{{ nama }}"{% if nama == batch_pilih %} checked{% endif %}>
@@ -311,9 +311,9 @@
             {% endif %}
             <span class="kelas-aksi">
               {%- if tag_pilih or flag_pilih or batch_pilih %}
-              <a class="chip" href="/tugas/{{ tid }}?ds={{ pr.ds | urlquote }}{% if saring != 'semua' %}&saring={{ saring }}{% endif %}{% if dsf != 'semua' %}&dsf={{ dsf }}{% endif %}{% for k in kelas_aktif %}&c={{ k | urlquote }}{% endfor %}{% if latar_aktif %}&bg=1{% endif %}{% if cari %}&q={{ cari | urlquote }}{% endif %}{% if urut != 'nama' %}&s={{ urut }}{% endif %}{% if per != per_bawaan %}&per={{ per }}{% endif %}">Bersihkan</a>
+              <a class="chip" href="/tugas/{{ tid }}?ds={{ pr.ds | urlquote }}{% if saring != 'semua' %}&saring={{ saring }}{% endif %}{% if dsf != 'semua' %}&dsf={{ dsf }}{% endif %}{% for k in kelas_aktif %}&c={{ k | urlquote }}{% endfor %}{% if latar_aktif %}&bg=1{% endif %}{% if cari %}&q={{ cari | urlquote }}{% endif %}{% if urut != 'nama' %}&s={{ urut }}{% endif %}{% if per != per_bawaan %}&per={{ per }}{% endif %}">{{ _("Bersihkan") }}</a>
               {%- endif %}
-              <button class="chip aksi" type="submit">Terapkan</button>
+              <button class="chip aksi" type="submit">{{ _("Terapkan") }}</button>
             </span>
           </form>
         </span>
@@ -327,19 +327,19 @@
             atau status dataset yang sedang berlaku. -#}
         <form class="jb-cari" method="get" action="/tugas/{{ tid }}">
           {{ titipan('q') }}
-          <label class="sr-only" for="jb-cari">Cari nama berkas di tugas ini</label>
+          <label class="sr-only" for="jb-cari">{{ _("Cari nama berkas di tugas ini") }}</label>
           <input class="chip" id="jb-cari" type="search" name="q" value="{{ cari }}"
-                 placeholder="cari nama berkas… mis. frame-00412"
+                 placeholder="{{ _("cari nama berkas… mis. frame-00412") }}"
                  autocomplete="off" spellcheck="false">
-          <button class="chip" type="submit">Cari</button>
+          <button class="chip" type="submit">{{ _("Cari") }}</button>
           {%- if cari %}
           <a class="chip" href="{{ jt() | replace('&q=' + (cari | urlquote), '') }}"
-             title="Hapus pencarian">&times;</a>
+             title="{{ _("Hapus pencarian") }}">&times;</a>
           {%- endif %}
         </form>
 
         <span class="saring-urut jb-urut">
-          <label class="halus" for="jb-urut">Urut</label>
+          <label class="halus" for="jb-urut">{{ _("Urut") }}</label>
           <select class="chip" id="jb-urut" name="s" data-jb-urut>
             {%- for nilai, nama in urut_pilihan.items() %}
             <option value="{{ nilai }}"{% if urut == nilai %} selected{% endif %}>{{ nama }}</option>
@@ -352,7 +352,7 @@
       <div class="jb-aksi" id="jb-aksi">
         <label class="jb-semua">
           <input type="checkbox" id="jb-centang-semua"><span class="cb"></span>
-          <span id="jb-terpilih">0 dipilih</span></label>
+          <span id="jb-terpilih">{{ _("0 dipilih") }}</span></label>
         <span class="spacer"></span>
         {#- Latar = contoh negatif: gambar yang sengaja dinyatakan tidak
             berisi objek apa pun, dan ikut terekspor sebagai berkas label
@@ -360,28 +360,26 @@
             memuat isi dataset, grid tidak lagi memuat gambar yang paling
             sering perlu ditandai latar: yang baru dibagikan. -#}
         <button class="chip" type="button" id="jb-latar" disabled
-                title="Nyatakan gambar terpilih tidak berisi objek apa pun">
-          Tandai latar</button>
+                title="{{ _("Nyatakan gambar terpilih tidak berisi objek apa pun") }}">
+          {{ _("Tandai latar") }}</button>
         <button class="chip" type="button" id="jb-batal-latar" disabled
-                title="Lepaskan tanda latar, kembalikan jadi belum dikerjakan">
-          Batal latar</button>
+                title="{{ _("Lepaskan tanda latar, kembalikan jadi belum dikerjakan") }}">
+          {{ _("Batal latar") }}</button>
         <button class="chip" type="button" id="jb-keluarkan" disabled
-                title="Keluarkan dari dataset. Gambarnya tetap di batch ini dan kembali siap ke dataset">
-          Keluarkan dari dataset</button>
+                title="{{ _("Keluarkan dari dataset. Gambarnya tetap di batch ini dan kembali siap ke dataset") }}">
+          {{ _("Keluarkan dari dataset") }}</button>
         <button class="chip aksi" type="button" id="jb-masukkan" disabled>
-          Tambahkan ke dataset</button>
+          {{ _("Tambahkan ke dataset") }}</button>
         {#- Buang gambar dari projek SELURUHNYA. Ke tempat sampah, bukan
             hilang: satu klik keliru di sini menghapus jam kerja pelabelan.
             Warna bahaya membedakannya dari aksi dataset yang bisa dibalik
             dengan sekali klik. -#}
         <button class="chip chip-bahaya" type="button" id="jb-hapus" disabled
-                title="Pindahkan gambar terpilih ke tempat sampah projek">
-          Hapus dari projek</button>
+                title="{{ _("Pindahkan gambar terpilih ke tempat sampah projek") }}">
+          {{ _("Hapus dari projek") }}</button>
       </div>
       {% else %}
-      <p class="halus jb-baca">Tugas ini milik <b>{{ job.pelabel }}</b>. Isinya bisa
-        dilihat sebagai rujukan, tetapi yang memindahkannya ke dataset hanya
-        pelabelnya atau pemilik projek.</p>
+      <p class="halus jb-baca">{{ _("Tugas ini milik") }} <b>{{ job.pelabel }}</b>{{ _(". Isinya bisa dilihat sebagai rujukan, tetapi yang memindahkannya ke dataset hanya pelabelnya atau pemilik projek.") }}</p>
       {% endif %}
 
       <div class="jb-kisi" id="jb-kisi">
@@ -407,16 +405,16 @@
             {% if x.latar %}
             {#- Latar disebut lebih dulu walau ia juga "sudah dianotasi":
                 bedanya justru itu yang perlu terlihat sekilas. -#}
-            <span class="jb-cap jb-cap-bg" title="ditandai latar, tidak berisi objek">latar</span>
+            <span class="jb-cap jb-cap-bg" title="{{ _("ditandai latar, tidak berisi objek") }}">{{ _("latar") }}</span>
             {% elif x.di_dataset %}
-            <span class="jb-cap jb-cap-ds" title="sudah di dataset">dataset</span>
+            <span class="jb-cap jb-cap-ds" title="{{ _("sudah di dataset") }}">{{ _("dataset") }}</span>
             {% elif x.perlu_dicek %}
             {#- Hasil auto-label (AI), belum diverifikasi manusia. Didahulukan
                 atas "anotasi" biasa supaya yang perlu dicek terlihat sekilas;
                 hilang begitu gambar ini disimpan manual. -#}
-            <span class="jb-cap jb-cap-dicek" title="hasil auto-label, belum diperiksa manusia">belum diverifikasi</span>
+            <span class="jb-cap jb-cap-dicek" title="{{ _("hasil auto-label, belum diperiksa manusia") }}">{{ _("belum diverifikasi") }}</span>
             {% elif x.berlabel %}
-            <span class="jb-cap jb-cap-ok" title="sudah dianotasi">anotasi</span>
+            <span class="jb-cap jb-cap-ok" title="{{ _("sudah dianotasi") }}">{{ _("anotasi") }}</span>
             {% endif %}
           </label>
           {#- Satu-satunya jalan ke kanvas untuk gambar yang belum masuk
@@ -441,20 +439,20 @@
         {%- endfor %}
       </div>
       <div class="pkosong" id="jb-kosong"{% if isi %} hidden{% endif %}>
-        <b>Tidak ada yang cocok</b>
+        <b>{{ _("Tidak ada yang cocok") }}</b>
     {#- Menyebut saringan PENYEBABNYA, bukan "saringan ini". Pola yang sama
         sudah dipakai kisi Dataset; di sinilah orang paling butuh tahu kenapa
         layarnya kosong, karena bilah tabnya ada jauh di atas. -#}
     {%- set jb_aktif = [] %}
-    {%- if saring != 'semua' %}{% set _ = jb_aktif.append(
+    {%- if saring != 'semua' %}{% set _buang = jb_aktif.append(
           {'belum': 'Perlu dilabeli', 'sudah': 'Sudah dilabeli',
            'dicek': 'Belum diverifikasi', 'verif': 'Terverifikasi'}[saring]) %}{% endif %}
-    {%- if dsf != 'semua' %}{% set _ = jb_aktif.append(
+    {%- if dsf != 'semua' %}{% set _buang = jb_aktif.append(
           'Di dataset' if dsf == 'di' else 'Belum di dataset') %}{% endif %}
-    {%- if kelas_aktif %}{% set _ = jb_aktif.append('kelas ' + (kelas_aktif | join(', '))) %}{% endif %}
-    {%- if latar_aktif %}{% set _ = jb_aktif.append('latar') %}{% endif %}
+    {%- if kelas_aktif %}{% set _buang = jb_aktif.append('kelas ' + (kelas_aktif | join(', '))) %}{% endif %}
+    {%- if latar_aktif %}{% set _buang = jb_aktif.append('latar') %}{% endif %}
     {% if jb_aktif %}Saringan yang berlaku: <b>{{ jb_aktif | join(' &middot; ') }}</b>.
-    <a class="chip" href="{{ jt(s='semua', dd='semua') }}#jb-kisi">&times; Bersihkan</a>
+    <a class="chip" href="{{ jt(s='semua', dd='semua') }}#jb-kisi">{{ _("&times; Bersihkan") }}</a>
     {% else %}Tidak ada gambar pada saringan ini.{% endif %}
   </div>
 
@@ -469,7 +467,7 @@
           {#- Nomor gambar pertama yang terlihat: mengubah 100 jadi 50 mendarat
               di halaman yang memuat gambar yang sama, bukan melempar ke hal 1. -#}
           <input type="hidden" name="dari" value="{{ mulai }}">
-          <label for="jb-per">Per halaman</label>
+          <label for="jb-per">{{ _("Per halaman") }}</label>
           <select id="jb-per" name="per" onchange="this.form.submit()">
             {%- for nn in per_pilihan %}
             <option value="{{ nn }}"{% if per == nn %} selected{% endif %}>{{ nn }}</option>
@@ -485,11 +483,11 @@
         {%- for p in range(1, n_hal + 1) %}
           {%- if p == 1 or p == n_hal or (hal - 1 <= p <= hal + 1)
                  or (hal <= 4 and p <= 5) or (hal >= n_hal - 3 and p >= n_hal - 4) %}
-          {%- set _ = nomor.append(p) %}
+          {%- set _buang = nomor.append(p) %}
           {%- endif %}
         {%- endfor %}
         <span class="hal-nav">
-          <a class="hal-n" title="Halaman sebelumnya"
+          <a class="hal-n" title="{{ _("Halaman sebelumnya") }}"
              {% if hal <= 1 %}data-mati{% endif %}
              href="{{ jt(h=hal - 1) }}#jb-kisi">&lsaquo;</a>
           {%- set ns = namespace(sebelum=0) %}
@@ -499,14 +497,14 @@
              href="{{ jt(h=p) }}#jb-kisi">{{ p }}</a>
           {%- set ns.sebelum = p %}
           {%- endfor %}
-          <a class="hal-n" title="Halaman berikutnya"
+          <a class="hal-n" title="{{ _("Halaman berikutnya") }}"
              {% if hal >= n_hal %}data-mati{% endif %}
              href="{{ jt(h=hal + 1) }}#jb-kisi">&rsaquo;</a>
         </span>
         {%- if n_hal > 10 %}
         <form class="hal-loncat" method="get" action="/tugas/{{ tid }}">
           {{ titipan() }}
-          <label for="jb-ke-hal">Ke halaman</label>
+          <label for="jb-ke-hal">{{ _("Ke halaman") }}</label>
           <input id="jb-ke-hal" type="number" name="hal" min="1" max="{{ n_hal }}"
                  value="{{ hal }}" title="1 sampai {{ n_hal }}">
         </form>

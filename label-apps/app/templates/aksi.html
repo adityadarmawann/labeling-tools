@@ -20,72 +20,71 @@
 {% include "_sisi.html" %}
 <div class="sisi-isi" id="ak-isi" data-ds="{{ pr.ds }}">
 
-  <h2 class="hal-judul">Label Aksi</h2>
+  <h2 class="hal-judul">{{ _("Label Aksi") }}</h2>
   {% include "_aksi_subnav.html" %}
-  <p class="halus hal-ket">Telusuri klip di grid (thumbnail diam), lalu klik
-    <b>Lihat / label</b> untuk memutar &amp; melabeli. Saring belum/sudah
-    dilabeli &amp; status dataset. Buat versi di tab
-    <a href="/aksi/versi?ds={{ pr.ds | urlquote }}">Versi</a>, latih di tab
-    <a href="/aksi/latih?ds={{ pr.ds | urlquote }}">Training</a>.</p>
+  <p class="halus hal-ket">{{ _("Telusuri klip di grid (thumbnail diam), lalu klik") }}
+    <b>{{ _("Lihat / label") }}</b> {{ _("untuk memutar &amp; melabeli. Saring belum/sudah dilabeli &amp; status dataset. Buat versi di tab") }}
+    <a href="/aksi/versi?ds={{ pr.ds | urlquote }}">{{ _("Versi") }}</a>{{ _(", latih di tab") }}
+    <a href="/aksi/latih?ds={{ pr.ds | urlquote }}">{{ _("Training") }}</a>.</p>
 
   <div class="akg-bar">
-    <span class="akg-info"><b id="ak-n-total">0</b> klip &middot;
-      <b id="ak-n-label">0</b> dilabeli &middot;
-      <b id="ak-n-ds">0</b> di dataset</span>
+    <span class="akg-info"><b id="ak-n-total">0</b> {{ _("klip &middot;") }}
+      <b id="ak-n-label">0</b> {{ _("dilabeli &middot;") }}
+      <b id="ak-n-ds">0</b> {{ _("di dataset") }}</span>
   </div>
 
   <div class="akg-bar">
-    <div class="seg ak-saring" role="group" aria-label="Saring status label">
-      <button class="seg-opt" type="button" data-saring="semua" data-on>Semua</button>
-      <button class="seg-opt" type="button" data-saring="belum">Belum dilabeli</button>
-      <button class="seg-opt" type="button" data-saring="sudah">Sudah dilabeli</button>
+    <div class="seg ak-saring" role="group" aria-label="{{ _("Saring status label") }}">
+      <button class="seg-opt" type="button" data-saring="semua" data-on>{{ _("Semua") }}</button>
+      <button class="seg-opt" type="button" data-saring="belum">{{ _("Belum dilabeli") }}</button>
+      <button class="seg-opt" type="button" data-saring="sudah">{{ _("Sudah dilabeli") }}</button>
     </div>
-    <div class="seg ak-dsf" role="group" aria-label="Saring status dataset">
-      <button class="seg-opt" type="button" data-dsf="semua" data-on>Semua</button>
-      <button class="seg-opt" type="button" data-dsf="di">Di dataset</button>
-      <button class="seg-opt" type="button" data-dsf="belum">Belum di dataset</button>
+    <div class="seg ak-dsf" role="group" aria-label="{{ _("Saring status dataset") }}">
+      <button class="seg-opt" type="button" data-dsf="semua" data-on>{{ _("Semua") }}</button>
+      <button class="seg-opt" type="button" data-dsf="di">{{ _("Di dataset") }}</button>
+      <button class="seg-opt" type="button" data-dsf="belum">{{ _("Belum di dataset") }}</button>
     </div>
     <form class="ak-cari" id="ak-cari-form" role="search">
-      <input type="search" id="ak-cari" placeholder="Cari nama berkas&hellip;"
-             autocomplete="off" aria-label="Cari nama berkas klip">
-      <button class="chip" type="submit">Cari</button>
+      <input type="search" id="ak-cari" placeholder="{{ _("Cari nama berkas&hellip;") }}"
+             autocomplete="off" aria-label="{{ _("Cari nama berkas klip") }}">
+      <button class="chip" type="submit">{{ _("Cari") }}</button>
     </form>
-    <label class="halus">Kelas
-      <select id="ak-f-kelas" class="akg-kelas"><option value="">Semua</option></select></label>
-    <label class="halus" id="ak-fbatch-wrap" hidden>Unggahan
-      <select id="ak-f-batch" class="akg-kelas"><option value="">Semua</option></select></label>
-    <label class="halus">Urut
+    <label class="halus">{{ _("Kelas") }}
+      <select id="ak-f-kelas" class="akg-kelas"><option value="">{{ _("Semua") }}</option></select></label>
+    <label class="halus" id="ak-fbatch-wrap" hidden>{{ _("Unggahan") }}
+      <select id="ak-f-batch" class="akg-kelas"><option value="">{{ _("Semua") }}</option></select></label>
+    <label class="halus">{{ _("Urut") }}
       <select id="ak-urut" class="akg-kelas">
-        <option value="nama">Nama (A&ndash;Z)</option>
-        <option value="nama-balik">Nama (Z&ndash;A)</option>
-        <option value="batch">Per unggahan</option>
+        <option value="nama">{{ _("Nama (A&ndash;Z)") }}</option>
+        <option value="nama-balik">{{ _("Nama (Z&ndash;A)") }}</option>
+        <option value="batch">{{ _("Per unggahan") }}</option>
       </select></label>
     <button class="chip ak-bersih" type="button" id="ak-bersih" hidden
-            title="Batalkan semua saringan">&times; Bersihkan saringan</button>
+            title="{{ _("Batalkan semua saringan") }}">{{ _("&times; Bersihkan saringan") }}</button>
     {% if boleh_kelola %}
     <button class="chip" type="button" id="ak-set-kelas"
-            title="Setel/ubah daftar kelas aksi projek ini">&#9881; Kelas</button>
+            title="{{ _("Setel/ubah daftar kelas aksi projek ini") }}">{{ _("&#9881; Kelas") }}</button>
     {% endif %}
   </div>
 
   {% if boleh_kelola %}
   <div class="akg-bar ak-bulk">
-    <label class="halus"><input type="checkbox" id="ak-semua"> Pilih semua di halaman ini</label>
-    <span class="halus"><b id="ak-npilih">0</b> terpilih</span>
+    <label class="halus"><input type="checkbox" id="ak-semua"> {{ _("Pilih semua di halaman ini") }}</label>
+    <span class="halus"><b id="ak-npilih">0</b> {{ _("terpilih") }}</span>
     <button class="chip aksi" type="button" id="ak-bulk-ds" disabled
-            title="Masukkan klip terpilih (yang sudah berlabel) ke dataset">Tambah ke dataset</button>
+            title="{{ _("Masukkan klip terpilih (yang sudah berlabel) ke dataset") }}">{{ _("Tambah ke dataset") }}</button>
     <button class="chip" type="button" id="ak-ds-semua"
-            title="Masukkan SEMUA klip berlabel ke dataset">Tambah semua berlabel</button>
+            title="{{ _("Masukkan SEMUA klip berlabel ke dataset") }}">{{ _("Tambah semua berlabel") }}</button>
   </div>
   {% endif %}
 
   <ul class="akg-grid" id="ak-grid"></ul>
-  <p class="halus akg-kosong" id="ak-kosong" hidden>Tidak ada klip pada saringan ini.</p>
+  <p class="halus akg-kosong" id="ak-kosong" hidden>{{ _("Tidak ada klip pada saringan ini.") }}</p>
   <div class="akg-hal" id="ak-hal"></div>
 
   {% if not awal.kelas %}
   <p class="halus ak-nokelas">Projek ini belum punya daftar kelas aksi.
-    {% if boleh_kelola %}Klik <b>&#9881; Kelas</b> di atas untuk menyetelnya
+    {% if boleh_kelola %}Klik <b>{{ _("&#9881; Kelas") }}</b> di atas untuk menyetelnya
     dulu sebelum melabeli klip.{% else %}
     Minta pemilik projek menyetel kelasnya dulu.{% endif %}</p>
   {% endif %}
@@ -99,15 +98,15 @@
       <span class="ak-lbl-pos" id="ak-lbl-pos">0 / 0</span>
       <span class="ak-lbl-nama" id="ak-lbl-nama"></span>
       <span class="spacer"></span>
-      <button class="chip akg-tutup" type="button" id="ak-lbl-tutup">Tutup &times;</button>
+      <button class="chip akg-tutup" type="button" id="ak-lbl-tutup">{{ _("Tutup &times;") }}</button>
     </div>
     <video class="akg-video" id="ak-lbl-video" autoplay loop muted playsinline
            controls preload="auto"></video>
-    <div class="ak-lbl-kelas" id="ak-lbl-kelas" role="group" aria-label="Kelas aksi"></div>
+    <div class="ak-lbl-kelas" id="ak-lbl-kelas" role="group" aria-label="{{ _("Kelas aksi") }}"></div>
     <div class="ak-lbl-baris">
-      <button class="chip" type="button" id="ak-lbl-prev" title="Klip sebelumnya (←)">&lsaquo; Sebelum</button>
-      <button class="chip" type="button" id="ak-lbl-hapus" title="Hapus label (Backspace)">Hapus label</button>
-      <button class="chip" type="button" id="ak-lbl-next" title="Klip berikutnya (→)">Berikut &rsaquo;</button>
+      <button class="chip" type="button" id="ak-lbl-prev" title="{{ _("Klip sebelumnya (←)") }}">{{ _("&lsaquo; Sebelum") }}</button>
+      <button class="chip" type="button" id="ak-lbl-hapus" title="{{ _("Hapus label (Backspace)") }}">{{ _("Hapus label") }}</button>
+      <button class="chip" type="button" id="ak-lbl-next" title="{{ _("Klip berikutnya (→)") }}">{{ _("Berikut &rsaquo;") }}</button>
     </div>
     <p class="halus ak-lbl-ket" id="ak-lbl-ket"></p>
   </div>
@@ -117,24 +116,20 @@
 {% if boleh_kelola %}
 <div class="dlg" id="dlg-aksi" hidden>
   <div class="dlg-kotak" role="dialog" aria-modal="true" aria-labelledby="dlg-aksi-judul">
-    <button class="dlg-tutup" type="button" id="dlg-aksi-tutup" aria-label="Tutup">&times;</button>
-    <h3 id="dlg-aksi-judul">Kelas aksi projek</h3>
-    <p class="dlg-sub">Tentukan daftar kelas aksi untuk projek ini, satu per
-      baris. Dipakai untuk melabeli tiap klip; jumlah &amp; nama bebas sesuai
-      projek ini. Urutannya = indeks kelas saat ekspor/latih.</p>
-    <label class="form-lbl" for="aksi-kelas">Kelas aksi, satu per baris</label>
+    <button class="dlg-tutup" type="button" id="dlg-aksi-tutup" aria-label="{{ _("Tutup") }}">&times;</button>
+    <h3 id="dlg-aksi-judul">{{ _("Kelas aksi projek") }}</h3>
+    <p class="dlg-sub">{{ _("Tentukan daftar kelas aksi untuk projek ini, satu per baris. Dipakai untuk melabeli tiap klip; jumlah &amp; nama bebas sesuai projek ini. Urutannya = indeks kelas saat ekspor/latih.") }}</p>
+    <label class="form-lbl" for="aksi-kelas">{{ _("Kelas aksi, satu per baris") }}</label>
     <textarea id="aksi-kelas" rows="6" spellcheck="false"
       placeholder="shoot&#10;pass&#10;dribble&#10;rebound"></textarea>
-    <label class="form-lbl" for="aksi-negatif">Kelas "tanpa-aksi" / negatif (opsional)</label>
+    <label class="form-lbl" for="aksi-negatif">{{ _("Kelas \"tanpa-aksi\" / negatif (opsional)") }}</label>
     <input id="aksi-negatif" type="text" autocomplete="off"
-           placeholder="mis. idle, harus salah satu kelas di atas">
-    <p class="dlg-sub">Kelas negatif = contoh "tidak ada aksi" yang eksplisit
-      (bukan label kosong). Dipakai penyeimbang saat build versi. Kosongkan
-      kalau tak ada.</p>
+           placeholder="{{ _("mis. idle, harus salah satu kelas di atas") }}">
+    <p class="dlg-sub">{{ _("Kelas negatif = contoh \"tidak ada aksi\" yang eksplisit (bukan label kosong). Dipakai penyeimbang saat build versi. Kosongkan kalau tak ada.") }}</p>
     <div class="jalur-status" id="aksi-kelas-jalur"></div>
     <div class="row" style="margin-top:8px;gap:8px">
-      <button class="cta" type="button" id="aksi-kelas-simpan">Simpan kelas</button>
-      <button class="chip" type="button" id="aksi-kelas-batal">Batal</button>
+      <button class="cta" type="button" id="aksi-kelas-simpan">{{ _("Simpan kelas") }}</button>
+      <button class="chip" type="button" id="aksi-kelas-batal">{{ _("Batal") }}</button>
     </div>
   </div>
 </div>

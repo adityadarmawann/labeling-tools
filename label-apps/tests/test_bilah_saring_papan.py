@@ -77,7 +77,8 @@ def test_tombol_terapkan_sudah_tak_perlu():
     b = _tanpa_komentar(_bilah())
     assert ">Terapkan<" not in b
     assert b.count("onchange=\"this.form.submit()\"") >= 2
-    assert ">Cari<" in b                 # mengetik tetap butuh pemicunya
+    # Teksnya kini terbungkus {{ _("...") }} untuk dua bahasa.
+    assert '>{{ _("Cari") }}<' in b      # mengetik tetap butuh pemicunya
 
 
 # ------------------------------------------------- parameter tetap jalan

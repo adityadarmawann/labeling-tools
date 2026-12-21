@@ -35,7 +35,7 @@
        sengaja HANYA di sini, bukan di tombol: ia info "kamu siapa" yang relevan
        saat menimbang "Kelola member", bukan hiasan tetap di kepala. #}
     <div class="akun-kepala" role="presentation">
-      <span class="akun-kepala-nama">Masuk sebagai
+      <span class="akun-kepala-nama">{{ _("Masuk sebagai") }}
         <b class="akun-ident">{{ sess.user }}</b></span>
       <span class="akun-peran" data-peran="{{ 'admin' if sess.admin else 'member' }}"
         >{{ 'Admin' if sess.admin else 'Member' }}</span>
@@ -48,7 +48,7 @@
        dan F1 tetap jalan. Di halaman tanpa panduan, item ini tak dirender. #}
     {% if ada_panduan %}
     <button class="akun-item" role="menuitem" type="button" id="btn-panduan">
-      Panduan &amp; pintasan</button>
+      {{ _("Panduan &amp; pintasan") }}</button>
     <span class="menu-pisah" role="separator"></span>
     {% endif %}
 
@@ -56,23 +56,23 @@
        <select id="tema"> yang dulu ada di KEDUA kepala. Penanda aktif dipasang
        JS tiap menu dibuka, dari nilai tersimpan (bawaan "sistem"); kliknya
        memanggil pasangTema + menyimpan `labelapp_tema`. #}
-    <span class="menu-judul" role="presentation">Tema</span>
+    <span class="menu-judul" role="presentation">{{ _("Tema") }}</span>
     <button class="akun-item akun-tema" role="menuitemradio" aria-checked="false"
             type="button" data-tema="system">
-      <span class="akun-cek" aria-hidden="true"></span>Sistem</button>
+      <span class="akun-cek" aria-hidden="true"></span>{{ _("Sistem") }}</button>
     <button class="akun-item akun-tema" role="menuitemradio" aria-checked="false"
             type="button" data-tema="light">
-      <span class="akun-cek" aria-hidden="true"></span>Terang</button>
+      <span class="akun-cek" aria-hidden="true"></span>{{ _("Terang") }}</button>
     <button class="akun-item akun-tema" role="menuitemradio" aria-checked="false"
             type="button" data-tema="dark">
-      <span class="akun-cek" aria-hidden="true"></span>Gelap</button>
+      <span class="akun-cek" aria-hidden="true"></span>{{ _("Gelap") }}</button>
 
     <span class="menu-pisah" role="separator"></span>
     {# "Tempat sampah" tinggal di sini, bukan lagi di samping "+ Projek baru".
        Tautan ke /pilih#sampah supaya bekerja dari halaman mana pun (termasuk
        kanvas): app.js di halaman projek melihat #sampah lalu membuka panelnya.
        Kalau kosong, ia memberi tahu "tempat sampah kosong". #}
-    <a class="akun-item" role="menuitem" href="/pilih#sampah">Tempat sampah</a>
+    <a class="akun-item" role="menuitem" href="/pilih#sampah">{{ _("Tempat sampah") }}</a>
 
     <span class="menu-pisah" role="separator"></span>
     {# DUA hal berbeda, sengaja dipisah supaya tak lagi rancu:
@@ -82,8 +82,8 @@
          menyembunyikannya bukan pengamanan (rutenya sendiri yang memeriksa),
          semata agar anggota yang tak berhak tidak bingung.
        (Kanvas kini ikut punya keduanya; dulu tak punya satu pun.) #}
-    <a class="akun-item" role="menuitem" href="/profil">Kelola akun</a>
-    {% if sess.admin %}<a class="akun-item" role="menuitem" href="/akun">Kelola member</a>{% endif %}
-    <a class="akun-item" role="menuitem" href="/logout">Keluar</a>
+    <a class="akun-item" role="menuitem" href="/profil">{{ _("Kelola akun") }}</a>
+    {% if sess.admin %}<a class="akun-item" role="menuitem" href="/akun">{{ _("Kelola member") }}</a>{% endif %}
+    <a class="akun-item" role="menuitem" href="/logout">{{ _("Keluar") }}</a>
   </div>
 </div>

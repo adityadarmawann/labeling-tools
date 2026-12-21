@@ -16,26 +16,25 @@
 
   {% if not boleh_unggah %}
   <div class="pkosong" style="max-width:640px">
-    <b>Hanya pemilik projek yang bisa menambah gambar</b>
-    Projek ini milik <b>{{ pemilik }}</b>. Seluruh gambarnya bisa dilihat, tetapi
-    hanya bagian yang ditugaskan yang bisa dikerjakan.
+    <b>{{ _("Hanya pemilik projek yang bisa menambah gambar") }}</b>
+    {{ _("Projek ini milik") }} <b>{{ pemilik }}</b>{{ _(". Seluruh gambarnya bisa dilihat, tetapi hanya bagian yang ditugaskan yang bisa dikerjakan.") }}
     <span style="display:block;margin-top:10px">
-      <a href="/?ds={{ pr.ds | urlquote }}">Buka datasetnya</a></span>
+      <a href="/?ds={{ pr.ds | urlquote }}">{{ _("Buka datasetnya") }}</a></span>
   </div>
   {% else %}
 
   {# Penunjuk tahap wizard GAMBAR. Projek video memakai panel "Tambah klip" di
      bawah (video sumber -> potong -> saring), jadi steppernya disembunyikan. #}
   {% if jenis != 'video' %}
-  <nav class="ug-langkah" id="ug-langkah" aria-label="Tahap unggahan">
+  <nav class="ug-langkah" id="ug-langkah" aria-label="{{ _("Tahap unggahan") }}">
     <span class="ug-langkah-item" id="ug-langkah-1" data-on>
-      <span class="ug-langkah-no">1</span>Pilih berkas</span>
+      <span class="ug-langkah-no">1</span>{{ _("Pilih berkas") }}</span>
     <span class="ug-langkah-panah" aria-hidden="true">&rarr;</span>
     <span class="ug-langkah-item" id="ug-langkah-2">
-      <span class="ug-langkah-no">2</span>Periksa</span>
+      <span class="ug-langkah-no">2</span>{{ _("Periksa") }}</span>
     <span class="ug-langkah-panah" aria-hidden="true">&rarr;</span>
     <span class="ug-langkah-item" id="ug-langkah-3">
-      <span class="ug-langkah-no">3</span>Unggah</span>
+      <span class="ug-langkah-no">3</span>{{ _("Unggah") }}</span>
   </nav>
 
   {# Spanduk status ekstraksi video DI LATAR. Diisi unggah.js dari
@@ -50,38 +49,36 @@
       /api/video/{siap,sumber,url,scrape,kemajuan,potong,filter} yang sudah ada.
       Logikanya di ingest_klip.js, terpisah dari wizard unggah gambar. -#}
   <section class="ik-panel" id="ik-panel" data-ds="{{ pr.ds }}">
-    <h2 class="hal-judul">Tambah klip</h2>
-    <p class="halus hal-ket">Masukkan video sumber, potong jadi klip, lalu
-      klipnya muncul di <a href="/aksi?ds={{ pr.ds | urlquote }}">Label Aksi</a>.
-      Sudah punya dataset klip jadi? Impor di tab
-      <a href="/aksi/versi?ds={{ pr.ds | urlquote }}">Versi</a> (.zip).</p>
+    <h2 class="hal-judul">{{ _("Tambah klip") }}</h2>
+    <p class="halus hal-ket">{{ _("Masukkan video sumber, potong jadi klip, lalu klipnya muncul di") }} <a href="/aksi?ds={{ pr.ds | urlquote }}">{{ _("Label Aksi") }}</a>{{ _(". Sudah punya dataset klip jadi? Impor di tab") }}
+      <a href="/aksi/versi?ds={{ pr.ds | urlquote }}">{{ _("Versi") }}</a> {{ _("(.zip).") }}</p>
 
     <div class="ik-kartu">
-      <div class="ik-kartu-judul"><span class="ik-no">1</span>Video sumber</div>
-      <div class="seg ik-sumber-tab" role="group" aria-label="Sumber video">
-        <button class="seg-opt" type="button" data-tab="unggah" data-on>Unggah berkas</button>
-        <button class="seg-opt" type="button" data-tab="url">Dari URL</button>
-        <button class="seg-opt" type="button" data-tab="scrape" id="ik-tab-scrape" hidden>Cari (scrape)</button>
+      <div class="ik-kartu-judul"><span class="ik-no">1</span>{{ _("Video sumber") }}</div>
+      <div class="seg ik-sumber-tab" role="group" aria-label="{{ _("Sumber video") }}">
+        <button class="seg-opt" type="button" data-tab="unggah" data-on>{{ _("Unggah berkas") }}</button>
+        <button class="seg-opt" type="button" data-tab="url">{{ _("Dari URL") }}</button>
+        <button class="seg-opt" type="button" data-tab="scrape" id="ik-tab-scrape" hidden>{{ _("Cari (scrape)") }}</button>
       </div>
       <div class="ik-tabisi" data-isi="unggah">
-        <label class="chip aksi ik-unggah-lbl">+ Pilih video
+        <label class="chip aksi ik-unggah-lbl">{{ _("+ Pilih video") }}
           <input type="file" id="ik-unggah-file"
                  accept=".mp4,.mov,.webm,.mkv,.avi,.m4v" hidden></label>
         <span class="halus ik-maju" id="ik-unggah-maju"></span>
       </div>
       <div class="ik-tabisi" data-isi="url" hidden>
         <div class="ik-baris">
-          <input type="url" id="ik-url" placeholder="Tempel URL YouTube&hellip;" autocomplete="off">
-          <button class="chip aksi" type="button" id="ik-url-btn">Unduh</button>
+          <input type="url" id="ik-url" placeholder="{{ _("Tempel URL YouTube&hellip;") }}" autocomplete="off">
+          <button class="chip aksi" type="button" id="ik-url-btn">{{ _("Unduh") }}</button>
         </div>
         <span class="halus ik-maju" id="ik-url-maju"></span>
       </div>
       <div class="ik-tabisi" data-isi="scrape" hidden>
         <div class="ik-baris">
-          <input type="text" id="ik-scrape-q" placeholder="Kata kunci&hellip;" autocomplete="off">
+          <input type="text" id="ik-scrape-q" placeholder="{{ _("Kata kunci&hellip;") }}" autocomplete="off">
           <input type="number" id="ik-scrape-maks" value="10" min="1" max="50"
-                 title="Maksimum video" class="ik-kecil">
-          <button class="chip aksi" type="button" id="ik-scrape-btn">Cari &amp; unduh</button>
+                 title="{{ _("Maksimum video") }}" class="ik-kecil">
+          <button class="chip aksi" type="button" id="ik-scrape-btn">{{ _("Cari &amp; unduh") }}</button>
         </div>
         <span class="prog ik-prog" id="ik-scrape-prog" hidden><i id="ik-scrape-fill"></i></span>
         <span class="halus ik-maju" id="ik-scrape-maju"></span>
@@ -90,47 +87,45 @@
     </div>
 
     <div class="ik-kartu" id="ik-potong-kartu" hidden>
-      <div class="ik-kartu-judul"><span class="ik-no">2</span>Potong jadi klip
+      <div class="ik-kartu-judul"><span class="ik-no">2</span>{{ _("Potong jadi klip") }}
         <span class="halus ik-potong-nama" id="ik-potong-nama"></span></div>
       <div class="ik-grid">
-        <label class="ik-f">Nama unggahan
-          <input type="text" id="ik-batch" placeholder="otomatis dari nama video"></label>
-        <label class="ik-f">Durasi klip (detik)
+        <label class="ik-f">{{ _("Nama unggahan") }}
+          <input type="text" id="ik-batch" placeholder="{{ _("otomatis dari nama video") }}"></label>
+        <label class="ik-f">{{ _("Durasi klip (detik)") }}
           <input type="number" id="ik-detik" value="1" min="0.1" max="600" step="0.1"></label>
-        <label class="ik-f">FPS <input type="number" id="ik-fps" value="25" min="0" max="120"></label>
-        <label class="ik-f">Lebar <input type="number" id="ik-w" value="224" min="16" step="2"></label>
-        <label class="ik-f">Tinggi <input type="number" id="ik-h" value="224" min="16" step="2"></label>
+        <label class="ik-f">{{ _("FPS") }} <input type="number" id="ik-fps" value="25" min="0" max="120"></label>
+        <label class="ik-f">{{ _("Lebar") }} <input type="number" id="ik-w" value="224" min="16" step="2"></label>
+        <label class="ik-f">{{ _("Tinggi") }} <input type="number" id="ik-h" value="224" min="16" step="2"></label>
         <label class="ik-f ik-cek"><input type="checkbox" id="ik-letterbox" checked>
-          Letterbox (tanpa crop)</label>
+          {{ _("Letterbox (tanpa crop)") }}</label>
       </div>
       <div class="ik-aksi">
-        <button class="cta" type="button" id="ik-potong-btn">Potong jadi klip</button>
+        <button class="cta" type="button" id="ik-potong-btn">{{ _("Potong jadi klip") }}</button>
         <span class="halus ik-maju" id="ik-potong-maju"></span>
       </div>
     </div>
 
     <div class="ik-kartu" id="ik-filter-kartu" hidden>
-      <div class="ik-kartu-judul"><span class="ik-no">3</span>Saring klip per objek
-        <span class="halus">(opsional)</span></div>
-      <p class="halus">Buang klip yang tidak memuat objek sasaran. Pratinjau dulu
-        (tak memindahkan apa pun), lalu terapkan (klip ditolak dipindah ke
-        keranjang, bisa dipulihkan).</p>
+      <div class="ik-kartu-judul"><span class="ik-no">3</span>{{ _("Saring klip per objek") }}
+        <span class="halus">{{ _("(opsional)") }}</span></div>
+      <p class="halus">{{ _("Buang klip yang tidak memuat objek sasaran. Pratinjau dulu (tak memindahkan apa pun), lalu terapkan (klip ditolak dipindah ke keranjang, bisa dipulihkan).") }}</p>
       <div class="ik-grid">
-        <label class="ik-f">Unggahan
+        <label class="ik-f">{{ _("Unggahan") }}
           <select id="ik-filter-batch" class="akg-kelas"></select></label>
-        <label class="ik-f">Metode
+        <label class="ik-f">{{ _("Metode") }}
           <select id="ik-filter-metode" class="akg-kelas">
-            <option value="warna">Warna (bola oranye, CPU)</option>
-            <option value="yolo">YOLO (model objek, GPU)</option>
+            <option value="warna">{{ _("Warna (bola oranye, CPU)") }}</option>
+            <option value="yolo">{{ _("YOLO (model objek, GPU)") }}</option>
           </select></label>
-        <label class="ik-f" id="ik-filter-conf-wrap" hidden>Confidence YOLO
+        <label class="ik-f" id="ik-filter-conf-wrap" hidden>{{ _("Confidence YOLO") }}
           <input type="number" id="ik-filter-conf" value="0.25" min="0" max="1" step="0.05"></label>
-        <label class="ik-f">Min. frame berobjek
+        <label class="ik-f">{{ _("Min. frame berobjek") }}
           <input type="number" id="ik-filter-minframe" value="2" min="1" max="100"></label>
       </div>
       <div class="ik-aksi">
-        <button class="chip" type="button" id="ik-filter-pratinjau">Pratinjau</button>
-        <button class="chip chip-bahaya" type="button" id="ik-filter-terapkan" disabled>Terapkan (buang)</button>
+        <button class="chip" type="button" id="ik-filter-pratinjau">{{ _("Pratinjau") }}</button>
+        <button class="chip chip-bahaya" type="button" id="ik-filter-terapkan" disabled>{{ _("Terapkan (buang)") }}</button>
         <span class="halus ik-maju" id="ik-filter-maju"></span>
       </div>
     </div>
@@ -148,18 +143,18 @@
      sering diperbaiki setelah melihat isinya. #}
   <div class="ug-isian">
     <div>
-      <label class="form-lbl" for="ug-nama-batch">Nama batch</label>
+      <label class="form-lbl" for="ug-nama-batch">{{ _("Nama batch") }}</label>
       <input type="text" id="ug-nama-batch" autocomplete="off"
-             placeholder="mis. sesi-pagi-2026-08-31">
+             placeholder="{{ _("mis. sesi-pagi-2026-08-31") }}">
     </div>
     <div>
-      <label class="form-lbl" for="ug-tag-input">Tag</label>
+      <label class="form-lbl" for="ug-tag-input">{{ _("Tag") }}</label>
       {# Tampak seperti satu kotak isian, isinya chip. Wadahnya yang diberi
          tepi; inputnya sendiri telanjang supaya tidak ada kotak di dalam
          kotak. #}
       <div class="ug-tag-kotak" id="ug-tag-kotak">
         <input type="text" class="ug-tag-input" id="ug-tag-input"
-               autocomplete="off" placeholder="Tambah tag, pisahkan dengan Enter">
+               autocomplete="off" placeholder="{{ _("Tambah tag, pisahkan dengan Enter") }}">
       </div>
     </div>
   </div>
@@ -169,20 +164,20 @@
 
     <div class="drop ug-drop" id="ug-drop">
       <span class="ug-drop-ikon" aria-hidden="true">&uarr;</span>
-      <b class="ug-drop-judul">Tarik gambar, folder dataset, berkas
+      <b class="ug-drop-judul">{{ _("Tarik gambar, folder dataset, berkas") }}
         <span class="mono">.zip</span>{% if not berisi or tata == 'datar' %}, atau video{% endif %}
         ke sini</b>
-      <span class="ug-drop-atau">atau pilih sendiri</span>
+      <span class="ug-drop-atau">{{ _("atau pilih sendiri") }}</span>
       <span class="ug-drop-tombol">
-        <button class="cta" type="button" id="ug-pilih-berkas">Pilih berkas</button>
-        <button class="cta garis" type="button" id="ug-pilih-folder">Pilih folder</button>
+        <button class="cta" type="button" id="ug-pilih-berkas">{{ _("Pilih berkas") }}</button>
+        <button class="cta garis" type="button" id="ug-pilih-folder">{{ _("Pilih folder") }}</button>
       </span>
       <span class="ug-drop-batas">
         {%- if berisi %}
         menyatu ke dataset yang sudah ada
         {%- if tata == "split" %}, dibagi mengikuti rasio train/valid/test yang
         sudah jalan{% elif tata == "yolo" %}, masuk ke <span class="mono">images</span>
-        dan <span class="mono">labels</span> yang sudah ada{% endif %} &middot;
+        {{ _("dan") }} <span class="mono">labels</span> yang sudah ada{% endif %} &middot;
         {%- if tata == "datar" %}
         gambar, anotasi, dan video &middot;
         maks {{ max_upload_mb }} MB/gambar, video sampai {{ max_video_mb }} MB
@@ -212,23 +207,22 @@
 
     <div class="ug-bawah">
       <section class="panel ug-format">
-        <h3>Format yang didukung</h3>
+        <h3>{{ _("Format yang didukung") }}</h3>
         <div class="ug-format-kisi">
           <div class="ug-format-grup">
-            <b>Gambar</b>
+            <b>{{ _("Gambar") }}</b>
             <span class="mono">.jpg .jpeg .png .bmp .webp .tif .tiff</span>
           </div>
           <div class="ug-format-grup">
-            <b>Anotasi</b>
+            <b>{{ _("Anotasi") }}</b>
             <span><span class="mono">.json</span> labelme &middot;
               <span class="mono">.txt</span> YOLO</span>
           </div>
           <div class="ug-format-grup">
-            <b>Kelas</b>
+            <b>{{ _("Kelas") }}</b>
             {# Sebab paling sering dataset Roboflow tampil dengan kelas berupa
                angka: data.yaml ketinggalan saat mengunggah. #}
-            <span><span class="mono">data.yaml</span> &middot; tanpa berkas ini
-              kelasnya jadi angka</span>
+            <span><span class="mono">data.yaml</span> {{ _("&middot; tanpa berkas ini kelasnya jadi angka") }}</span>
           </div>
           {# Arsip & video ditawarkan pada projek KOSONG maupun projek gambar
              DATAR (labelme) yang sudah berisi: .zip digabung ke akar (label
@@ -238,14 +232,12 @@
              Entrinya disembunyikan di sana, bukan dibiarkan lalu ditolak. #}
           {% if not berisi or tata == 'datar' %}
           <div class="ug-format-grup">
-            <b>Arsip</b>
-            <span><span class="mono">.zip</span> &middot; dibongkar &amp;
-              digabung sendiri di server</span>
+            <b>{{ _("Arsip") }}</b>
+            <span><span class="mono">.zip</span> {{ _("&middot; dibongkar &amp; digabung sendiri di server") }}</span>
           </div>
           <div class="ug-format-grup">
-            <b>Video</b>
-            <span><span class="mono">.mp4 .mov .webm</span> &middot; diekstrak
-              jadi frame gambar</span>
+            <b>{{ _("Video") }}</b>
+            <span><span class="mono">.mp4 .mov .webm</span> {{ _("&middot; diekstrak jadi frame gambar") }}</span>
           </div>
           {% endif %}
         </div>
@@ -258,26 +250,23 @@
       {% if jenis != 'video' or admin %}
       <section class="panel ug-server">
         {% if jenis == 'video' %}
-        <h3>Ambil dataset klip dari folder di server</h3>
-        <p class="ug-server-ket">Folder berisi <b>train/</b> + <b>val/</b>
-          (sub-folder per kelas berisi <code>.mp4</code>) atau sebuah
-          <b>.zip</b> di server. Didaftarkan jadi <b>versi</b> apa adanya, tanpa
-          proses ulang. Folder aslinya tidak pernah disentuh.
-          <span class="halus">Khusus admin.</span></p>
+        <h3>{{ _("Ambil dataset klip dari folder di server") }}</h3>
+        <p class="ug-server-ket">{{ _("Folder berisi") }} <b>train/</b> + <b>val/</b>
+          {{ _("(sub-folder per kelas berisi") }} <code>.mp4</code>{{ _(") atau sebuah") }}
+          <b>.zip</b> {{ _("di server. Didaftarkan jadi") }} <b>{{ _("versi") }}</b> {{ _("apa adanya, tanpa proses ulang. Folder aslinya tidak pernah disentuh.") }}
+          <span class="halus">{{ _("Khusus admin.") }}</span></p>
         <div class="row">
           <input id="ug-server-path" type="text" class="mono"
-                 placeholder="/path/folder-dataset  atau  /path/arsip.zip">
-          <button class="cta" type="button" id="ug-server-impor">Muat dari server</button>
+                 placeholder="{{ _("/path/folder-dataset atau /path/arsip.zip") }}">
+          <button class="cta" type="button" id="ug-server-impor">{{ _("Muat dari server") }}</button>
         </div>
         {% else %}
-        <h3>Ambil dari folder di server</h3>
-        <p class="ug-server-ket">Isinya <b>disalin</b> ke ruang kerja sendiri. Folder
-          aslinya tidak pernah disentuh, jadi aman disunting dan ditambahi
-          gambar.</p>
+        <h3>{{ _("Ambil dari folder di server") }}</h3>
+        <p class="ug-server-ket">{{ _("Isinya") }} <b>{{ _("disalin") }}</b> {{ _("ke ruang kerja sendiri. Folder aslinya tidak pernah disentuh, jadi aman disunting dan ditambahi gambar.") }}</p>
         <div class="row">
           <input id="ug-server-path" type="text" class="mono"
-                 placeholder="/home/paul/computer-vision/datasets/nama-folder">
-          <button class="cta" type="button" id="ug-server-impor">Salin</button>
+                 placeholder="{{ _("/home/paul/computer-vision/datasets/nama-folder") }}">
+          <button class="cta" type="button" id="ug-server-impor">{{ _("Salin") }}</button>
         </div>
         {% endif %}
         <div class="jalur-status" id="ug-server-jalur"></div>
@@ -286,7 +275,7 @@
         {# Hanya muncul saat halaman ini dibuka DARI mesin server, karena
            jendela penjelajahnya tampil di layar server itu, bukan di layarmu. #}
         <button class="cta garis ug-server-jelajah" type="button"
-                id="ug-server-jelajah">Buka penjelajah berkas di server</button>
+                id="ug-server-jelajah">{{ _("Buka penjelajah berkas di server") }}</button>
         {% endif %}
 
         {# Path dataset di server panjang, dan salah satu huruf di tengahnya
@@ -294,15 +283,15 @@
            pernah dipakai diingat, bukan diketik ulang. #}
         {% if riwayat %}
         <div class="ug-riwayat" id="ug-server-riwayat">
-          <div class="ug-riwayat-judul">Path yang pernah dipakai</div>
+          <div class="ug-riwayat-judul">{{ _("Path yang pernah dipakai") }}</div>
           {%- for r in riwayat %}
           <div class="ug-riwayat-baris">
             <button class="ug-riwayat-path mono" type="button" data-path="{{ r.path }}"
-              {% if not r.ada %}disabled title="folder ini sudah tidak ada di server"{% endif %}
+              {% if not r.ada %}disabled title="{{ _("folder ini sudah tidak ada di server") }}"{% endif %}
               >{{ r.path }}</button>
             <button class="ug-riwayat-lupa" type="button" data-path="{{ r.path }}"
-                    title="hapus dari daftar ini saja"
-                    aria-label="Lupakan path ini">&times;</button>
+                    title="{{ _("hapus dari daftar ini saja") }}"
+                    aria-label="{{ _("Lupakan path ini") }}">&times;</button>
           </div>
           {%- endfor %}
         </div>
@@ -315,18 +304,17 @@
          projek video punya alur "video sumber" sendiri. #}
       {% if jenis != 'video' %}
       <section class="panel ug-hp" id="ug-hp" data-ds="{{ pr.ds }}">
-        <h3>Unggah dari HP</h3>
-        <p class="ug-server-ket">Pindai QR dengan kamera ponsel, lalu ambil foto
-          atau pilih dari galeri. Gambarnya langsung masuk ke projek ini.</p>
-        <button class="cta garis" type="button" id="ug-hp-tampil">Tampilkan QR</button>
+        <h3>{{ _("Unggah dari HP") }}</h3>
+        <p class="ug-server-ket">{{ _("Pindai QR dengan kamera ponsel, lalu ambil foto atau pilih dari galeri. Gambarnya langsung masuk ke projek ini.") }}</p>
+        <button class="cta garis" type="button" id="ug-hp-tampil">{{ _("Tampilkan QR") }}</button>
         <div class="ug-hp-qr" id="ug-hp-qr" hidden>
-          <div class="ug-hp-kode" id="ug-hp-kode" aria-label="Kode QR unggah"></div>
+          <div class="ug-hp-kode" id="ug-hp-kode" aria-label="{{ _("Kode QR unggah") }}"></div>
           <div class="ug-hp-info">
-            <span class="form-lbl">Atau buka tautan ini di ponsel</span>
+            <span class="form-lbl">{{ _("Atau buka tautan ini di ponsel") }}</span>
             <a class="ug-hp-url mono" id="ug-hp-url" href="#" target="_blank"
                rel="noopener">&nbsp;</a>
             <p class="halus ug-hp-catatan" id="ug-hp-catatan"></p>
-            <button class="chip" type="button" id="ug-hp-baru">Perbarui QR</button>
+            <button class="chip" type="button" id="ug-hp-baru">{{ _("Perbarui QR") }}</button>
           </div>
         </div>
         <div class="jalur-status" id="ug-hp-status"></div>
@@ -338,16 +326,16 @@
   {# ============================================================= TAHAP 2 #}
   <section class="ug-tahap2" id="ug-tahap2" hidden>
 
-    <div class="seg ug-tab" id="ug-tab" role="group" aria-label="Saring berkas">
+    <div class="seg ug-tab" id="ug-tab" role="group" aria-label="{{ _("Saring berkas") }}">
       <label class="seg-opt" data-on>
         <input type="radio" name="ug-saring" value="semua" checked>
-        Semua gambar <b id="ug-n-semua">0</b></label>
+        {{ _("Semua gambar") }} <b id="ug-n-semua">0</b></label>
       <label class="seg-opt">
         <input type="radio" name="ug-saring" value="anotasi">
-        Sudah dianotasi <b id="ug-n-anotasi">0</b></label>
+        {{ _("Sudah dianotasi") }} <b id="ug-n-anotasi">0</b></label>
       <label class="seg-opt">
         <input type="radio" name="ug-saring" value="tanpa">
-        Belum dianotasi <b id="ug-n-tanpa">0</b></label>
+        {{ _("Belum dianotasi") }} <b id="ug-n-tanpa">0</b></label>
     </div>
 
     {# Seluruh panggung jadi sasaran seret, bukan cuma bilahnya: setelah
@@ -356,14 +344,14 @@
     <div class="ug-panggung" id="ug-panggung">
       <div class="ug-bilah">
         <div class="ug-bilah-ket">
-          <b>Tarik berkas lain ke sini untuk menambah</b>
+          <b>{{ _("Tarik berkas lain ke sini untuk menambah") }}</b>
           <span class="mono">{% if berisi %}.jpg .png .json .txt{% else %}.jpg .png .json .txt data.yaml .zip .mp4{% endif %}</span>
         </div>
         <span class="spacer"></span>
-        <button class="chip" type="button" id="ug-tambah-berkas">Pilih berkas</button>
-        <button class="chip" type="button" id="ug-tambah-folder">Pilih folder</button>
+        <button class="chip" type="button" id="ug-tambah-berkas">{{ _("Pilih berkas") }}</button>
+        <button class="chip" type="button" id="ug-tambah-folder">{{ _("Pilih folder") }}</button>
         <button class="chip aksi" type="button" id="ug-simpan">
-          Simpan dan lanjutkan &rarr;</button>
+          {{ _("Simpan dan lanjutkan &rarr;") }}</button>
       </div>
 
       {# Pilihan kerapatan ekstraksi video. Disembunyikan sampai ada video yang
@@ -372,8 +360,8 @@
          digambar sebagai thumbnail. #}
       <div class="ug-bilah ug-video-opsi" id="ug-video-opsi" hidden>
         <div class="ug-bilah-ket ug-video-ket">
-          <b><span id="ug-video-n">0</span> video &rarr; diekstrak jadi frame</b>
-          <span id="ug-preset-hint">2 fps (1 frame tiap 0,5 dtk).</span>
+          <b><span id="ug-video-n">0</span> {{ _("video &rarr; diekstrak jadi frame") }}</b>
+          <span id="ug-preset-hint">{{ _("2 fps (1 frame tiap 0,5 dtk).") }}</span>
         </div>
         <span class="spacer"></span>
         {# Kerapatan gaya Roboflow: FPS (frame per detik). Geser kiri = fps rendah
@@ -381,17 +369,17 @@
            spt bola masuk ring). Default 2 fps. Hanya frame yang benar-benar rusak
            (smear ekstrem/blank) yang dibuang; frame gerak-cepat tetap disimpan,
            dedup mati. Nilai fps dari langkah diskret di unggah.js. #}
-        <div class="ug-krp" role="group" aria-label="Frame per detik ekstraksi">
-          <span class="ug-krp-ujung">Jarang</span>
+        <div class="ug-krp" role="group" aria-label="{{ _("Frame per detik ekstraksi") }}">
+          <span class="ug-krp-ujung">{{ _("Jarang") }}</span>
           <input type="range" id="ug-fps" min="0" max="6" step="1"
-                 value="3" aria-label="Frame per detik ekstraksi video"
+                 value="3" aria-label="{{ _("Frame per detik ekstraksi video") }}"
                  aria-describedby="ug-preset-hint">
-          <span class="ug-krp-ujung">Rapat</span>
+          <span class="ug-krp-ujung">{{ _("Rapat") }}</span>
         </div>
       </div>
 
       <div class="ug-kisi-bungkus" id="ug-kisi-bungkus" tabindex="0"
-           aria-label="Berkas yang akan diunggah">
+           aria-label="{{ _("Berkas yang akan diunggah") }}">
         <div class="ug-kisi" id="ug-kisi">
           {# Diisi JavaScript dari #ug-ubin-tpl. Kosong di server. #}
         </div>
@@ -399,8 +387,8 @@
         {# Muncul hanya saat saringan tidak menyisakan apa pun. .pkosong sudah
            punya grid-column:1/-1, jadi ia melebar penuh di dalam kisi. #}
         <div class="pkosong" id="ug-kosong" hidden>
-          <b>Tidak ada yang cocok</b>
-          Tidak ada berkas pada saringan ini. Pilih tab lain.
+          <b>{{ _("Tidak ada yang cocok") }}</b>
+          {{ _("Tidak ada berkas pada saringan ini. Pilih tab lain.") }}
         </div>
       </div>
     </div>
@@ -415,9 +403,9 @@
              createImageBitmap mengecilkannya SAAT mendekode, jadi yang
              tersimpan cuma sebesar ubinnya. Lihat unggah.js. #}
           <canvas width="240" height="240"></canvas>
-          <span class="ug-tanda" hidden>anotasi</span>
+          <span class="ug-tanda" hidden>{{ _("anotasi") }}</span>
           <button class="ug-buang" type="button"
-                  aria-label="Keluarkan berkas ini">&times;</button>
+                  aria-label="{{ _("Keluarkan berkas ini") }}">&times;</button>
         </span>
         <figcaption class="ug-nama"></figcaption>
       </figure>
@@ -427,7 +415,7 @@
   {# ============================================================= TAHAP 3 #}
   <section class="ug-tahap3" id="ug-tahap3" hidden>
     <div class="ug-unggah">
-      <h3 class="ug-unggah-judul">Mengunggah
+      <h3 class="ug-unggah-judul">{{ _("Mengunggah") }}
         <b id="ug-unggah-nama">batch</b></h3>
 
       {# Wadah untuk Progres.mulai({di: ...}). Markup di dalamnya berbentuk
@@ -437,24 +425,23 @@
         <div class="pr-kotak" id="ug-progres">
           <div class="prog" id="ug-prog" data-on><i id="ug-fill"></i></div>
           <div class="pr-teks">
-            <span id="ug-progres-rinci">Menyiapkan&hellip;</span>
+            <span id="ug-progres-rinci">{{ _("Menyiapkan&hellip;") }}</span>
             <b id="ug-progres-persen">0%</b>
           </div>
         </div>
       </div>
 
       <p class="ug-unggah-ket" id="ug-unggah-ket">
-        Biarkan tab ini terbuka sampai selesai. Berkas yang sudah masuk tidak
-        diulang kalau unggahannya dilanjutkan nanti.</p>
+        {{ _("Biarkan tab ini terbuka sampai selesai. Berkas yang sudah masuk tidak diulang kalau unggahannya dilanjutkan nanti.") }}</p>
 
       <div class="ug-unggah-aksi">
-        <button class="chip" type="button" id="ug-batal">Batalkan</button>
+        <button class="chip" type="button" id="ug-batal">{{ _("Batalkan") }}</button>
         {#- Muncul hanya saat unggahan terputus di tengah. Sisa berkas yang
             belum berhasil dikirim ulang; yang sudah masuk tidak diulang. -#}
         <button class="chip aksi" type="button" id="ug-coba-lagi" hidden>
-          Coba lagi sisanya</button>
+          {{ _("Coba lagi sisanya") }}</button>
         <span class="spacer"></span>
-        <a class="chip aksi" id="ug-lanjut" href="/" hidden>Bagi tugas &rarr;</a>
+        <a class="chip aksi" id="ug-lanjut" href="/" hidden>{{ _("Bagi tugas &rarr;") }}</a>
       </div>
     </div>
   </section>
