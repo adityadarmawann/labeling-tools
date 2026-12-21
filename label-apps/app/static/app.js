@@ -1731,6 +1731,12 @@ const Progres = (() => {
       </div>`;
   }
 
+  // Lencana "sedang dibuka" DIBUANG 18 Desember 2026 atas permintaan
+  // pemakai. Ia menjanjikan sesuatu yang tidak ia tepati: orang membacanya
+  // sebagai "ini sudah siap, pasti cepat", lalu tetap menunggu puluhan detik,
+  // dan janji yang meleset lebih buruk daripada tidak berjanji sama sekali.
+  // Kelas .dibuka pada kartunya tetap ada: ia hanya memberi warna lembut,
+  // tanpa mengaku apa-apa.
   function kartuProjek(p) {
       const pct = p.jumlah ? Math.min(100, Math.round(p.anotasi / p.jumlah * 100)) : 0;
       return `
@@ -1742,8 +1748,7 @@ const Progres = (() => {
         </a>
         <div class="pisi">
           <a class="pnama pnama-link" href="#" data-buka="${esc(p.path)}"
-            >${esc(p.nama)}${p.dibuka
-              ? '<span class="pbuka">sedang dibuka</span>' : ''}</a>
+            >${esc(p.nama)}</a>
           <div class="pmeta">${p.lebih ? '\u2265' : ''}${n(p.jumlah)} gambar &middot;
             ${n(p.anotasi)} dilabeli &middot; <b>${pct}%</b></div>
           <div class="pbar" title="${n(p.anotasi)} dari ${n(p.jumlah)} gambar sudah dilabeli">
