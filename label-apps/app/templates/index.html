@@ -188,17 +188,17 @@
         itu yang hilang di sini. Penawarnya: tombolnya menyebut keadaan yang
         sedang berlaku BESERTA jumlahnya, dan saat tidak ada saringan ia tetap
         membawa titik oranye kalau masih ada yang perlu dicek. -#}
-    {%- set keadaan = [("all", "Semua keadaan", total, "",
-          "Semua gambar yang sudah masuk dataset.")] %}
-    {%- set _buang = keadaan.append(("issue", "Perlu dicek", n_warn, "warn",
-          "Gambar yang SUDAH punya objek, tetapi bentuknya mencurigakan: "
-          "mask sangat kecil atau memenuhi seluruh frame, poligon di bawah "
-          "8 titik, titik di luar tepi gambar, atau kelas kosong. "
-          "Gambar latar tidak termasuk, karena menandai latar itu keputusan, "
-          "bukan kecurigaan.")) %}
-    {%- set _buang = keadaan.append(("sudah", "Sudah dilabeli", n_sudah, "ok",
-          "Semua yang sudah dikerjakan, termasuk yang ditandai latar dan "
-          "yang perlu dicek.")) %}
+    {%- set keadaan = [("all", _("Semua keadaan"), total, "",
+          _("Semua gambar yang sudah masuk dataset."))] %}
+    {%- set _buang = keadaan.append(("issue", _("Perlu dicek"), n_warn, "warn",
+          _("Gambar yang SUDAH punya objek, tetapi bentuknya mencurigakan: "
+            "mask sangat kecil atau memenuhi seluruh frame, poligon di bawah "
+            "8 titik, titik di luar tepi gambar, atau kelas kosong. "
+            "Gambar latar tidak termasuk, karena menandai latar itu keputusan, "
+            "bukan kecurigaan."))) %}
+    {%- set _buang = keadaan.append(("sudah", _("Sudah dilabeli"), n_sudah, "ok",
+          _("Semua yang sudah dikerjakan, termasuk yang ditandai latar dan "
+            "yang perlu dicek."))) %}
     {#- Sepasang keadaan verifikasi hasil auto-label. Muncul hanya kalau projek
         ini memang pernah di-auto-label (atau sedang dibuka), supaya menu
         keadaan tak bertambah panjang di projek yang tidak memakainya.
@@ -208,22 +208,22 @@
         anotasi yang BENTUKNYA mencurigakan menurut pemindai. Dua arti dengan
         satu kata membuat orang mengira keduanya menghitung hal yang sama. -#}
     {%- if n_dicek or flt in ('dicek', 'verif') %}
-    {%- set _buang = keadaan.append(("dicek", "Belum diverifikasi", n_dicek, "warn",
-          "Hasil auto-label yang belum diperiksa manusia. Menyimpan gambarnya "
-          "secara manual menandainya sudah diverifikasi.")) %}
-    {%- set _buang = keadaan.append(("verif", "Terverifikasi", n_verif, "ok",
-          "Sudah dilabeli DAN sudah dilewati manusia. Termasuk yang memang "
-          "dilabeli manual sejak awal.")) %}
+    {%- set _buang = keadaan.append(("dicek", _("Belum diverifikasi"), n_dicek, "warn",
+          _("Hasil auto-label yang belum diperiksa manusia. Menyimpan gambarnya "
+            "secara manual menandainya sudah diverifikasi."))) %}
+    {%- set _buang = keadaan.append(("verif", _("Terverifikasi"), n_verif, "ok",
+          _("Sudah dilabeli DAN sudah dilewati manusia. Termasuk yang memang "
+            "dilabeli manual sejak awal."))) %}
     {%- endif %}
-    {%- set _buang = keadaan.append(("unlab", "Belum dilabeli", n_stop, "stop",
-          "Belum disentuh sama sekali: tidak punya objek dan belum "
-          "ditandai latar.")) %}
-    {%- set _buang = keadaan.append(("bg", "Latar", n_bg, "bg",
-          "Sampel negatif: gambar yang sengaja dinyatakan tidak berisi "
-          "objek apa pun. Ikut terekspor sebagai berkas label kosong.")) %}
-    {%- if ada_tugas %}{%- set _buang = keadaan.append(("tugasku", "Tugas sendiri", n_tugasku, "",
-          "Jatah sendiri yang sudah masuk dataset. Halaman ini hanya memuat isi "
-          "dataset, jadi jatah yang masih dikerjakan tidak terhitung di sini.")) %}
+    {%- set _buang = keadaan.append(("unlab", _("Belum dilabeli"), n_stop, "stop",
+          _("Belum disentuh sama sekali: tidak punya objek dan belum "
+            "ditandai latar."))) %}
+    {%- set _buang = keadaan.append(("bg", _("Latar"), n_bg, "bg",
+          _("Sampel negatif: gambar yang sengaja dinyatakan tidak berisi "
+            "objek apa pun. Ikut terekspor sebagai berkas label kosong."))) %}
+    {%- if ada_tugas %}{%- set _buang = keadaan.append(("tugasku", _("Tugas sendiri"), n_tugasku, "",
+          _("Jatah sendiri yang sudah masuk dataset. Halaman ini hanya memuat isi "
+            "dataset, jadi jatah yang masih dikerjakan tidak terhitung di sini."))) %}
     {%- endif %}
     <span class="menu menu-kiri" id="menu-keadaan">
       <button class="chip" id="keadaan-tombol"
@@ -648,7 +648,8 @@
       ellipsis supaya tinggi kartu sama rata; nama penuh tetap di `title` kartu
       & elemen namanya saat terpotong, dan di alt/aria untuk pembaca layar. -#}
   {#- Severity -> kata yang bisa dibaca, dipakai title & aria lencana keadaan. -#}
-  {%- set sev_kata = {'ok':'Sudah dilabeli','warn':'Perlu dicek','stop':'Belum dilabeli','bg':'Latar'}[sev] %}
+  {%- set sev_kata = {'ok': _("Sudah dilabeli"), 'warn': _("Perlu dicek"),
+        'stop': _("Belum dilabeli"), 'bg': _("Latar")}[sev] %}
   {#- Hasil AI yang belum diverifikasi MENDAHULUI kata severity. severity() tak
       bisa melihat perlu_dicek, jadi hasil auto-label yang mulus berlencana
       "Sudah dilabeli" -- tak terbedakan dari pekerjaan manusia yang sudah

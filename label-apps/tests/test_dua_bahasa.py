@@ -29,8 +29,12 @@ KATALOG = AKAR / "app" / "locales" / "en.json"
 PUBLIK = ("/landing", "/fitur", "/cara", "/tentang")
 
 # _("...") maupun _('...'), dipakai di teks halaman dan di {% set %}.
+# Sesudah literal pertama boleh menyusul literal lain: kalimat panjang
+# ditulis bersebelahan dan Jinja menyatukannya. Tanpa kemungkinan itu di
+# polanya, kalimat yang ditulis bersambung tak terbaca SAMA SEKALI, lalu
+# ujinya mengira ia tidak ada dan tak menuntut terjemahannya.
 POLA_MSGID = re.compile(
-    r"""_\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')\s*[,)]"""
+    r"""_\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')\s*(?=[,)"'])"""
 )
 # Sisi peramban memakai T( ) dengan katalog yang sama. Namanya beda karena
 # garis bawah sudah lama dipakai templat sebagai variabel buangan, dan di
@@ -83,11 +87,25 @@ def _bongkar(t: str) -> str:
     return "".join(keluar)
 
 
+# Kalimat panjang ditulis sebagai literal bersebelahan, dan Jinja maupun
+# Python menyatukannya sendiri. Yang jadi kunci katalog adalah hasil
+# penyatuan itu, jadi pengumpulnya harus ikut menyatukan. Tanpa ini sebuah
+# kalimat bertanda hilang dari daftar, ujinya tak menuntut terjemahannya,
+# dan kalimat itu diam-diam tetap berbahasa Indonesia di halaman Inggris.
+_LITERAL = re.compile(r"""\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')""")
+
+
 def _msgid(teks: str, pola: re.Pattern | None = None) -> list[str]:
     keluar = []
     for m in (pola or POLA_MSGID).finditer(teks):
-        mentah = m.group(1) if m.group(1) is not None else m.group(2)
-        keluar.append(_bongkar(mentah))
+        bagian = [m.group(1) if m.group(1) is not None else m.group(2)]
+        # Sambungan literal berikutnya, selama memang menempel.
+        i = m.end(1) + 1 if m.group(1) is not None else m.end(2) + 1
+        while (lanjut := _LITERAL.match(teks, i)) is not None:
+            bagian.append(lanjut.group(1) if lanjut.group(1) is not None
+                          else lanjut.group(2))
+            i = lanjut.end()
+        keluar.append(_bongkar("".join(bagian)))
     return keluar
 
 
@@ -347,3 +365,42 @@ def test_pengganti_bernama_tak_pecah_oleh_tanda_persen():
     from app import i18n
 
     assert i18n.T("50% dari %(a1)s gambar", a1=12) == "50% dari 12 gambar"
+
+
+# Halaman dalam aplikasi, bukan cuma empat halaman publik. Di sinilah tim
+# bekerja sepanjang hari, dan di sinilah terjemahan paling mudah tertinggal:
+# kalimatnya dirakit dari nilai, jadi yang tertulis di templat sering cuma
+# kepingannya.
+DALAM = ("/", "/anotasi", "/versi", "/versi/hasil", "/latih", "/unggah",
+         "/pilih", "/profil", "/akun", "/bagi",
+         # Projek VIDEO memakai halamannya sendiri, dan isinya kembar dengan
+         # halaman gambar. Kembar itulah sebabnya ia ikut diperiksa: satu
+         # kalimat diperbaiki di satu sisi dan terlupa di sisi lain.
+         "/aksi/papan", "/aksi/versi", "/aksi/latih", "/aksi/dataset")
+
+
+def test_halaman_dalam_versi_inggris_tidak_campur(klien, lingkungan):
+    """Pemeriksa sungguhan untuk halaman dalam.
+
+    Membaca halaman JADI, bukan berkas templatnya: kalimat yang lolos karena
+    lupa ditandai, atau yang ditandai setengah dan separuhnya menempel pada
+    sebuah nilai, hanya ketahuan dari sini. Dijalankan sesudah masuk dan
+    sesudah sebuah projek dibuka, supaya yang dinilai halaman yang
+    benar-benar berisi, bukan keadaan kosongnya.
+    """
+    from conftest import PW_PAUL, buat_dataset, masuk
+
+    masuk(klien, "paul", PW_PAUL)
+    d = buat_dataset(lingkungan["ruang"] / "dwibahasa", 4, 2)
+    klien.post(f"/setsrc?path={d}")
+
+    gagal = {}
+    for jalur in DALAM:
+        r = klien.get(f"{jalur}?bahasa=en")
+        assert r.status_code == 200, (jalur, r.status_code)
+        teks = _teks_terbaca(r.text)
+        sisa = sorted({m.group(0).lower() for m in KATA_INDONESIA.finditer(teks)})
+        if sisa:
+            gagal[jalur] = sisa
+        klien.cookies.delete("labelapp_bahasa")
+    assert not gagal, f"halaman dalam masih campur bahasa Indonesia: {gagal}"
