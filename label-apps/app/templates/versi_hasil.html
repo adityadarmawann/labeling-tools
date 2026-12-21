@@ -16,7 +16,7 @@
   <div class="vh-kepala">
     <div>
       <a class="vh-balik" href="/versi">{{ _("&larr; Versi") }}</a>
-      <h2 class="vh-judul">Hasil augmentasi versi {{ nomor }}</h2>
+      <h2 class="vh-judul">{{ _("Hasil augmentasi versi %(a1)s", a1=nomor) }}</h2>
     </div>
     <div class="vh-ringkas">
       <span class="vh-pil">{{ _("Total") }} <b>{{ "{:,}".format(idx.total).replace(",", ".") }}</b></span>
@@ -93,8 +93,8 @@
   {#- Hasil filter + posisi paginasi -#}
   <div class="vh-sub">
     {{ _("Menampilkan") }} <b>{{ mulai + 1 if n else 0 }}&ndash;{{ mulai + items|length }}</b>
-    {{ _("dari") }} <b>{{ "{:,}".format(n).replace(",", ".") }}</b> gambar
-    &middot; halaman {{ hal }} / {{ n_hal }}
+    {{ _("dari") }} <b>{{ "{:,}".format(n).replace(",", ".") | angka }}</b>
+    {{ _("gambar") }} &middot; {{ _("halaman %(a1)s / %(a2)s", a1=hal, a2=n_hal) }}
   </div>
 
   {% if items %}

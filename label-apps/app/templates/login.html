@@ -32,7 +32,7 @@
        pendaftar langsung aktif -- jadi catatan "minta admin" disembunyikan. #}
     <p class="kartu-kaki">{{ _("Belum punya akun?") }}
       <a href="/daftar{% if next %}?next={{ next | urlquote }}{% endif %}">{{ _("Daftar di sini") }}</a>{% if not daftar_langsung and not (next and '/undangan/' in next) %},
-      lalu minta admin menyetujuinya{% endif %}.</p>
+      {{ _("lalu minta admin menyetujuinya") }}{% endif %}.</p>
     {% endif %}
   </form>
 </main>

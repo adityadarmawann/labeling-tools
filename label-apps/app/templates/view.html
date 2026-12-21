@@ -71,8 +71,9 @@
     <span class="spacer"></span>
 
     <span class="lh-ringkas">
-      {%- if n_obj %}<b>{{ n_obj }}</b> {{ _("objek &middot;") }} <b>{{ hitung | length }}</b> kelas
-      {%- else %}tanpa objek{% endif -%}
+      {%- if n_obj %}<b>{{ n_obj }}</b> {{ _("objek &middot;") }}
+      <b>{{ hitung | length }}</b> {{ _("kelas") }}
+      {%- else %}{{ _("tanpa objek") }}{% endif -%}
     </span>
     {%- if it.split %}<span class="split lh-split">{{ it.split }}</span>{% endif %}
     <span class="lh-dim mono">{{ it.W }}&times;{{ it.H }}</span>
@@ -134,7 +135,7 @@
     {%- endif %}
 
     <section class="lh-kotak">
-      <h3>{{ _("Objek per kelas") }} <span>{{ n_obj }} objek</span></h3>
+      <h3>{{ _("Objek per kelas") }} <span>{{ _("%(a1)s objek", a1=n_obj) }}</span></h3>
       {%- if hitung %}
       <ul class="lh-kelas">
         {%- for k, n in hitung.items() %}
@@ -185,7 +186,7 @@
         <dt>{{ _("Folder") }}</dt><dd class="mono">{{ it.img.parent }}</dd>
         <dt>{{ _("Ukuran") }}</dt>
         <dd>{{ it.W }} &times; {{ it.H }} px &middot;
-          {{ 'potret' if it.H > it.W else 'lanskap' }}</dd>
+          {{ _("potret") if it.H > it.W else _("lanskap") }}</dd>
         {%- if it.split %}
         <dt>{{ _("Split") }}</dt><dd><span class="split">{{ it.split }}</span></dd>
         {%- endif %}

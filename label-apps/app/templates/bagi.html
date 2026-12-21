@@ -36,10 +36,11 @@
         <div>
           <h2 class="bg-judul">{{ _("Belum ditugaskan") }}</h2>
           <span class="bg-sub">
-            {%- if n_belum %}<b id="bg-jumlah">{{ n_belum }}</b> gambar
-            menunggu dibagi{% if n_dipotong %} &middot; {{ n_dipotong }} di
-            antaranya tidak digambar di sini, tetap ikut dibagi{% endif %}
-            {%- else %}Tidak ada gambar yang menunggu dibagi{% endif %}</span>
+            {%- if n_belum %}<b id="bg-jumlah">{{ n_belum }}</b>
+            {{ _("gambar menunggu dibagi") }}{% if n_dipotong %} &middot;
+            {{ _("%(a1)s di antaranya tidak digambar di sini, tetap ikut dibagi",
+                 a1=n_dipotong) }}{% endif %}
+            {%- else %}{{ _("Tidak ada gambar yang menunggu dibagi") }}{% endif %}</span>
         </div>
         <a class="chip" href="/unggah?ds={{ pr.ds | urlquote }}">{{ _("Unggah lagi") }}</a>
       </div>
@@ -130,7 +131,7 @@
       <div class="bg-jumlah">
         <input type="number" id="bg-n" min="1" max="{{ n_belum }}"
                value="{{ n_belum }}" inputmode="numeric">
-        <span class="bg-dari">dari {{ n_belum }}</span>
+        <span class="bg-dari">{{ _("dari %(a1)s", a1=n_belum) }}</span>
       </div>
       <input type="range" id="bg-slider" min="1" max="{{ n_belum }}"
              value="{{ n_belum }}" aria-label="{{ _("Jumlah gambar yang dibagikan") }}">
@@ -146,7 +147,7 @@
 
       <label class="form-lbl" for="bg-catatan">{{ _("Catatan untuk pelabel") }}</label>
       <textarea id="bg-catatan" rows="2"
-        placeholder="mis. abaikan botol yang terpotong tepi gambar"></textarea>
+        placeholder="{{ _("mis. abaikan botol yang terpotong tepi gambar") }}"></textarea>
 
       <p class="bg-acak-ket halus" id="bg-acak-ket"></p>
       <div class="jalur-status" id="bg-jalur"></div>

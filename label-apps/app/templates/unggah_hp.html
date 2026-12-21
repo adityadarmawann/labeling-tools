@@ -8,7 +8,7 @@
      laptop, jadi tata letaknya satu kolom penuh dan tombolnya sebesar jempol. #}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
-  <title>Unggah dari HP &middot; {{ nama_app() }}</title>
+  <title>{{ _("Unggah dari HP") }} &middot; {{ nama_app() }}</title>
 {#- Ikon tab peramban. favicon.ico berlapis (16/32/48) supaya tajam di tab
     maupun bilah bookmark; PNG untuk peramban yang lebih suka itu, dan 180px
     untuk layar utama iOS. -#}
@@ -88,9 +88,10 @@
   </div>
   {% else %}
 
-  <h1>Unggah ke {{ nama_app() }}</h1>
-  <p class="sub">{{ _("Projek") }} <b>{{ projek }}</b> &middot; foto maks {{ max_upload_mb }} MB,
-    video maks {{ max_video_mb }} MB (otomatis jadi gambar/frame)</p>
+  <h1>{{ _("Unggah ke %(a1)s", a1=nama_app()) }}</h1>
+  <p class="sub">{{ _("Projek") }} <b>{{ projek }}</b> &middot;
+    {{ _("foto maks %(a1)s MB, video maks %(a2)s MB (otomatis jadi gambar/frame)",
+         a1=max_upload_mb, a2=max_video_mb) }}</p>
 
   <div class="kartu" id="panel"
        data-token="{{ token }}" data-maks="{{ max_upload_mb }}"

@@ -28,8 +28,8 @@
       </span>
       <div class="profil-foto-aksi">
         <p class="halus" style="margin:0 0 8px">
-          JPG, PNG, atau WebP. Maksimal {{ maks_foto_mb }} MB; otomatis dipotong
-          jadi kotak.</p>
+          {{ _("JPG, PNG, atau WebP. Maksimal %(a1)s MB; otomatis dipotong "
+                "jadi kotak.", a1=maks_foto_mb) }}</p>
         {# Input berkas disembunyikan di balik tombol bergaya: <input type=file>
            bawaan tak bisa diberi gaya konsisten lintas peramban. #}
         <input type="file" id="profil-foto-berkas" accept="image/*"
@@ -73,8 +73,8 @@
     {% endif %}
     <label class="form-lbl" for="profil-sandi-baru"
            style="margin-top:12px">{{ _("Kata sandi baru") }}
-      <span class="halus" style="display:inline;margin:0">(minimal
-      {{ min_sandi }} karakter)</span></label>
+      <span class="halus" style="display:inline;margin:0">{{
+        _("(minimal %(a1)s karakter)", a1=min_sandi) }}</span></label>
     <input id="profil-sandi-baru" type="password" autocomplete="new-password">
     <div class="row" style="margin-top:14px">
       <button class="cta" type="button" id="profil-sandi-simpan"

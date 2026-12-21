@@ -83,10 +83,10 @@
   <div class="akg-hal" id="ak-hal"></div>
 
   {% if not awal.kelas %}
-  <p class="halus ak-nokelas">Projek ini belum punya daftar kelas aksi.
-    {% if boleh_kelola %}Klik <b>{{ _("&#9881; Kelas") }}</b> di atas untuk menyetelnya
-    dulu sebelum melabeli klip.{% else %}
-    Minta pemilik projek menyetel kelasnya dulu.{% endif %}</p>
+  <p class="halus ak-nokelas">{{ _("Projek ini belum punya daftar kelas aksi.") }}
+    {% if boleh_kelola %}{{ _("Klik") }} <b>{{ _("&#9881; Kelas") }}</b>
+    {{ _("di atas untuk menyetelnya dulu sebelum melabeli klip.") }}{% else %}
+    {{ _("Minta pemilik projek menyetel kelasnya dulu.") }}{% endif %}</p>
   {% endif %}
 </div>
 

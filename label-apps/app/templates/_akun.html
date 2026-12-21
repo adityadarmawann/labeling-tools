@@ -14,7 +14,7 @@
      /profil/foto dengan cap ?v= pemutus cache), kalau tidak inisial namanya. #}
   <button class="whoami akun-tombol" id="akun-tombol" type="button"
           aria-haspopup="menu" aria-expanded="false" aria-controls="akun-menu"
-          title="Masuk sebagai {{ sess.user }}">
+          title="{{ _("Masuk sebagai %(a1)s", a1=sess.user) }}">
     <span class="whoami-ava" aria-hidden="true">
       {%- if sess.foto -%}
       <img src="/profil/foto?akun={{ sess.user | urlquote }}&v={{ sess.foto }}"

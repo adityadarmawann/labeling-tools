@@ -46,7 +46,7 @@
     <span class="lab-jejak" id="lab-jejak"
           data-pelabel="{{ pelabel_terakhir }}" data-disunting="{{ disunting }}"
           {% if not pelabel_terakhir and not disunting %}hidden{% endif %}>
-      {%- if pelabel_terakhir %}oleh <b>{{ pelabel_terakhir }}</b>{% endif -%}
+      {%- if pelabel_terakhir %}{{ _("oleh") }} <b>{{ pelabel_terakhir }}</b>{% endif -%}
       {% if disunting %} <span class="mono">{{ disunting | waktusingkat }}</span>{% endif %}
     </span>
   </span>
@@ -235,7 +235,7 @@
     <div class="pan" id="pan-teks">
       <h3>{{ _("Text Editor ·") }} <span id="teksjudul">{{ _("Object Text") }}</span></h3>
       <textarea id="teks" rows="3"
-        placeholder="Pilih objek dulu, lalu tulis catatannya di sini"></textarea>
+        placeholder="{{ _("Pilih objek dulu, lalu tulis catatannya di sini") }}"></textarea>
       <p class="halus" id="teksinfo">{{ _("Belum ada objek terpilih") }}</p>
     </div>
 
@@ -302,8 +302,8 @@
           sana. -#}
       <span class="lab-verif-belum">
         <b>{{ _("Hasil auto-label, belum diverifikasi.") }}</b>
-        Periksa tiap objek: perbaiki yang kurang tepat, hapus yang bukan objek,
-        tambahkan yang terlewat.
+        {{ _("Periksa tiap objek: perbaiki yang kurang tepat, hapus yang bukan "
+              "objek, tambahkan yang terlewat.") }}
         {%- if boleh_ubah %}
         <button class="lab-verif-ok" type="button" id="lab-verif-ok">
           {{ _("Tandai terverifikasi") }}</button>
@@ -623,7 +623,7 @@
 
     <label class="form-lbl2" for="skel-flip">{{ _("Pasangan cermin kiri-kanan \"i-j\" untuk flip horizontal (opsional)") }}</label>
     <textarea id="skel-flip" rows="2" spellcheck="false"
-      placeholder="mis. kiri_mata-kanan_mata: 1-2"></textarea>
+      placeholder="{{ _("mis. kiri_mata-kanan_mata: 1-2") }}"></textarea>
     <p class="dlg-sub2">{{ _("Kosongkan kalau objek tak simetri. Flip kiri-kanan akan memakai pemetaan apa adanya (identitas).") }}</p>
 
     <p class="dlg-galat" id="skel-galat"></p>

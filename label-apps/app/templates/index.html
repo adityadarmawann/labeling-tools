@@ -233,7 +233,7 @@
         {%- if val != 'all' %} <b>{{ n }}</b>{% endif %}
         {%- endif %}{% endfor %}
         {%- if flt == 'all' and n_warn %}<i class="titik t-warn"
-           title="{{ n_warn }} gambar perlu dicek"></i>{% endif %}
+           title="{{ _("%(a1)s gambar perlu dicek", a1=n_warn) }}"></i>{% endif %}
         <i class="kd-caret" aria-hidden="true">&#9662;</i></button>
       <span class="menu-isi" id="keadaan-isi">
         {%- for val, nama, n, warna, ket in keadaan %}
@@ -277,9 +277,9 @@
             deretan chip di sebelahnya — mengulang isi dropdown di luar
             dropdownnya, dan pada nama kelas panjang deretannya memenuhi satu
             baris penuh. -#}
-        {%- if not pilihan_nama %}Semua kelas
+        {%- if not pilihan_nama %}{{ _("Semua kelas") }}
         {%- elif pilihan_nama | length == 1 %}{{ pilihan_nama[0] }}
-        {%- else %}{{ pilihan_nama | length }} pilihan{% if mode == 'dan' %} · semuanya{% endif %}
+        {%- else %}{{ _("%(a1)s pilihan", a1=pilihan_nama | length) }}{% if mode == 'dan' %} · {{ _("semuanya") }}{% endif %}
         {%- endif %} <i class="kd-caret" aria-hidden="true">▾</i></button>
       <span class="menu-isi" id="kelas-isi">
         <form method="get" action="/">
@@ -327,13 +327,13 @@
                      {% if 'latar' in tanpa %}checked{% endif %}><span class="cb"></span>
               <i style="background:var(--latar)"></i>
               <span>{{ tanpa_nama['latar'] }}</span>
-              <b title="{{ n_bg }} gambar">{{ n_bg }} <small>{{ _("gbr") }}</small></b></label>
+              <b title="{{ _("%(a1)s gambar", a1=n_bg) }}">{{ n_bg }} <small>{{ _("gbr") }}</small></b></label>
             <label class="kelas-baris">
               <input type="checkbox" name="x" value="unlab"
                      {% if 'unlab' in tanpa %}checked{% endif %}><span class="cb"></span>
               <i style="background:var(--stop)"></i>
               <span>{{ tanpa_nama['unlab'] }}</span>
-              <b title="{{ n_stop }} gambar">{{ n_stop }} <small>{{ _("gbr") }}</small></b></label>
+              <b title="{{ _("%(a1)s gambar", a1=n_stop) }}">{{ n_stop }} <small>{{ _("gbr") }}</small></b></label>
           </div>
           {#- DUA angka per kelas, masing-masing dengan satuannya.
 
@@ -354,8 +354,9 @@
                      {% if k in kelas %}checked{% endif %}><span class="cb"></span>
               <i style="background:{{ k | warnakelas(warna_peta) }}"></i>
               <span>{{ k }}</span>
-              <b title="{{ kelas_gambar.get(k, 0) }} gambar memuat kelas ini">{{ kelas_gambar.get(k, 0) }}</b>
-              <em title="{{ n }} objek berkelas ini">{{ n }}</em></label>
+              <b title="{{ _("%(a1)s gambar memuat kelas ini",
+                a1=kelas_gambar.get(k, 0)) }}">{{ kelas_gambar.get(k, 0) }}</b>
+              <em title="{{ _("%(a1)s objek berkelas ini", a1=n) }}">{{ n }}</em></label>
             {%- else %}
             <span class="menu-catatan">{{ _("Belum ada kelas terpakai di dataset ini.") }}</span>
             {%- endfor %}
@@ -378,8 +379,9 @@
         {%- elif (tag_pilih | length) + (flag_pilih | length) == 1
         %}{{ (tag_pilih + flag_pilih)[0] }}
         {%- elif tag_pilih or flag_pilih
-        %}{{ (tag_pilih | length) + (flag_pilih | length) }} penanda
-        {%- else %}Tag{% endif %} <i class="kd-caret" aria-hidden="true">&#9662;</i></button>
+        %}{{ _("%(a1)s penanda",
+             a1=(tag_pilih | length) + (flag_pilih | length)) }}
+        {%- else %}{{ _("Tag") }}{% endif %} <i class="kd-caret" aria-hidden="true">&#9662;</i></button>
       <span class="menu-isi" id="tag-isi">
         <form method="get" action="/">
           {#- 'g' dan 'b' dibuang karena form inilah yang menuliskannya. Sisanya
@@ -467,8 +469,8 @@
               {%- if split_pilih or turunan_pilih %} data-on{% endif %}>
         {%- set n_pilih = (split_pilih | length) + (turunan_pilih | length) %}
         {%- if n_pilih == 1 %}{{ (split_pilih + turunan_pilih)[0] }}
-        {%- elif n_pilih %}{{ n_pilih }} bagian
-        {%- else %}Bagian{% endif %} <i class="kd-caret" aria-hidden="true">&#9662;</i></button>
+        {%- elif n_pilih %}{{ _("%(a1)s bagian", a1=n_pilih) }}
+        {%- else %}{{ _("Bagian") }}{% endif %} <i class="kd-caret" aria-hidden="true">&#9662;</i></button>
       <span class="menu-isi" id="split-isi">
         <form method="get" action="/">
           {#- 'n' dibuang karena form inilah yang menuliskan sp dan tu. Tag dan
@@ -579,7 +581,7 @@
     {%- set saring_nama = saring_aktif | map(attribute=0) | list %}
     {%- for nama, buang in saring_aktif %}
     <a class="chip saring-pil" href="{{ buang }}"
-       title="Buang saringan ini: {{ nama }}">{{ nama }} <span aria-hidden="true">&times;</span>
+       title="{{ _("Buang saringan ini: %(a1)s", a1=nama) }}">{{ nama }} <span aria-hidden="true">&times;</span>
        <span class="sr-only">{{ _("buang saringan") }}</span></a>
     {%- endfor %}
     {%- if saring_aktif | length > 1 %}
@@ -623,8 +625,8 @@
   {%- if not pr %}
   <div class="bar ds-luar">
     {%- if tolak_tambah %}
-    <span class="path mono" title="{{ tolak_tambah }}">Tidak bisa ditambahi:
-      {{ tolak_tambah }}</span>
+    <span class="path mono" title="{{ tolak_tambah }}">{{
+      _("Tidak bisa ditambahi: %(a1)s", a1=tolak_tambah) }}</span>
     {%- endif %}
     <span class="saring-dorong"></span>
     <a class="chip" href="/pilih">{{ _("Ganti dataset") }}</a>
@@ -676,9 +678,9 @@
           tidak berebut area yang sama. -#}
       <label class="kartu-pilih">
         <input type="checkbox" class="kp-in" data-path="{{ p }}"
-               aria-label="Pilih {{ p.split('/')[-1] }}"></label>
+               aria-label="{{ _("Pilih %(a1)s", a1=p.split('/')[-1]) }}"></label>
       {%- endif %}
-      <a href="/view?path={{ p }}{{ ctx() }}" aria-label="Lihat {{ p.split('/')[-1] }}"><img loading="lazy" src="/thumb?path={{ p }}&s=320&v={{ it | thumbv }}" alt="{{ p.split('/')[-1] }}"></a>
+      <a href="/view?path={{ p }}{{ ctx() }}" aria-label="{{ _("Lihat %(a1)s", a1=p.split('/')[-1]) }}"><img loading="lazy" src="/thumb?path={{ p }}&s=320&v={{ it | thumbv }}" alt="{{ p.split('/')[-1] }}"></a>
       {#- Titik keadaan DIBUANG 17 Desember 2026 atas permintaan pemakai:
           sebuah titik berwarna tanpa keterangan di sebelahnya lebih sering
           membingungkan daripada memberi tahu. Keadaannya tetap terbaca dari
@@ -740,7 +742,7 @@
           Kecil, satu baris, hanya muncul kalau ada jejaknya. -#}
       {%- if it.meta and (it.meta.disunting or it.meta.pelabel) %}
       <div class="kartu-jejak"
-           title="{% if it.meta.pelabel %}dilabeli {{ it.meta.pelabel }}{% endif %}{% if it.meta.disunting %} pada {{ it.meta.disunting | waktusingkat }}{% endif %}">
+           title="{% if it.meta.pelabel %}{{ _("dilabeli %(a1)s", a1=it.meta.pelabel) }}{% endif %}{% if it.meta.disunting %} {{ _("pada %(a1)s", a1=it.meta.disunting | waktusingkat) }}{% endif %}">
         {%- if it.meta.disunting %}<span class="kj-wkt">{{ it.meta.disunting | waktusingkat }}</span>{% endif -%}
         {%- if it.meta.pelabel %}<span class="kj-oleh">{{ it.meta.pelabel }}</span>{% endif -%}
       </div>
@@ -753,8 +755,9 @@
           Yang ditandai latar tetap "Labeli" — tidak ada label untuk disunting
           di sana, dan ke situlah kamu masuk kalau tanda latarnya ternyata salah. -#}
       <a class="btn pri" href="/label?path={{ p }}{{ ctx() }}"
-         title="{% if it.shapes %}Perbaiki {{ it.shapes | length }} objek yang sudah ada{% else %}Buka kanvas dan mulai melabeli{% endif %}"
-         >{{ 'Edit label' if it.shapes else 'Labeli' }}</a>
+         title="{% if it.shapes %}{{ _("Perbaiki %(a1)s objek yang sudah ada",
+           a1=it.shapes | length) }}{% else %}{{ _("Buka kanvas dan mulai melabeli") }}{% endif %}"
+         >{{ _("Edit label") if it.shapes else _("Labeli") }}</a>
       <a class="btn" href="/view?path={{ p }}{{ ctx() }}">{{ _("Lihat") }}</a>
       {%- if local %}
       {#- Ikon, bukan teks. Empat tombol berteks tidak muat di kartu selebar
@@ -794,8 +797,8 @@
         saringan, dan tidak ada saringan yang akan menolongnya: datasetnya
         memang masih kosong, dan yang mengisinya ada di halaman lain. -#}
     <strong>{{ _("Belum ada gambar yang masuk dataset") }}</strong>
-    <p>Projek ini punya {{ n_projek }} gambar yang masih dikerjakan. Gambar
-      masuk ke sini setelah dilabeli lalu dimasukkan lewat
+    <p>{{ _("Projek ini punya %(a1)s gambar yang masih dikerjakan. Gambar "
+            "masuk ke sini setelah dilabeli lalu dimasukkan lewat", a1=n_projek) }}
       <b>{{ _("Tambahkan ke dataset") }}</b>.</p>
     <p><a class="btn" href="/anotasi?ds={{ pr.ds | urlquote }}">{{ _("Buka Anotasi") }}</a></p>
     {%- else %}
@@ -861,11 +864,12 @@
       berdiri sendirian sebagai satu baris utuh untuk dua kata. -#}
   {#- Satuan ditulis di KEDUA angka. "310" lalu "842" tanpa keterangan membuat
       orang menyangka saringannya rusak; yang benar "310 gambar, 842 objek". -#}
-  <span class="hal-info">{{ mulai }}&ndash;{{ akhir }} dari
-    <b>{{ n_tampil }} gambar</b>
-    <span class="hal-objek">&middot; {{ n_obj_tampil }} objek</span>
-    {%- if n_tampil != total %} <em>&middot; disaring dari {{ total }} gambar,
-      {{ n_obj }} objek</em>{% endif %}</span>
+  <span class="hal-info">{{ mulai }}&ndash;{{ akhir }} {{ _("dari") }}
+    <b>{{ _("%(a1)s gambar", a1=n_tampil | angka) }}</b>
+    <span class="hal-objek">&middot; {{ _("%(a1)s objek", a1=n_obj_tampil | angka) }}</span>
+    {%- if n_tampil != total %} <em>&middot;
+      {{ _("disaring dari %(a1)s gambar, %(a2)s objek",
+           a1=total | angka, a2=n_obj | angka) }}</em>{% endif %}</span>
 
   {%- if n_hal > 1 %}
   {#- Jendela nomor: selalu halaman 1, selalu halaman terakhir, dan tetangga
@@ -900,7 +904,7 @@
     {{ titipan('h') }}
     <label for="ke-hal">{{ _("Ke halaman") }}</label>
     <input id="ke-hal" type="number" name="hal" min="1" max="{{ n_hal }}"
-           value="{{ hal }}" title="1 sampai {{ n_hal }}">
+           value="{{ hal }}" title="{{ _("1 sampai %(a1)s", a1=n_hal) }}">
   </form>
   {%- endif %}
   {%- endif %}

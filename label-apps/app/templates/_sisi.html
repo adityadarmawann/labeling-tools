@@ -17,9 +17,11 @@
     <span class="sisi-teks">
       <b class="sisi-nama" title="{{ pr.nama }}">{{ pr.nama }}</b>
       {%- if pr.jenis == 'video' %}
-      <span class="sisi-sub">{{ "{:,}".format(pr.klip).replace(",", ".") }} klip</span>
+      <span class="sisi-sub">{{ _("%(a1)s klip",
+        a1='{:,}'.format(pr.klip).replace(",", ".") | angka) }}</span>
       {%- else %}
-      <span class="sisi-sub">{{ "{:,}".format(pr.jumlah).replace(",", ".") }} gambar</span>
+      <span class="sisi-sub">{{ _("%(a1)s gambar",
+        a1='{:,}'.format(pr.jumlah).replace(",", ".") | angka) }}</span>
       {%- endif %}
     </span>
   </div>
@@ -42,9 +44,9 @@
     {% if pr.jenis == 'video' %}
     <a class="sisi-item" href="/aksi/papan?ds={{ pr.ds | urlquote }}"
        {% if aktif == 'aksi' %}data-on aria-current="page"{% endif %}>
-      <span class="sisi-ikon" aria-hidden="true">&#9998;</span>Anotasi
+      <span class="sisi-ikon" aria-hidden="true">&#9998;</span>{{ _("Anotasi") }}
       {%- if pr.klip_belum %}<b class="sisi-angka"
-        title="{{ pr.klip_belum }} klip belum dilabeli">{{ pr.klip_belum }}</b>{% endif %}</a>
+        title="{{ _("%(a1)s klip belum dilabeli", a1=pr.klip_belum) }}">{{ pr.klip_belum }}</b>{% endif %}</a>
     {% else %}
     {#- Lencananya menghitung gambar yang BELUM masuk dataset, bukan yang belum
         dilabeli: sebuah gambar bisa sudah dianotasi tapi belum dimasukkan, dan
@@ -53,23 +55,23 @@
         seperti kesalahan. -#}
     <a class="sisi-item" href="/anotasi?ds={{ pr.ds | urlquote }}"
        {% if aktif == 'anotasi' %}data-on aria-current="page"{% endif %}>
-      <span class="sisi-ikon" aria-hidden="true">&#9998;</span>Anotasi
+      <span class="sisi-ikon" aria-hidden="true">&#9998;</span>{{ _("Anotasi") }}
       {%- if pr.belum %}<b class="sisi-angka"
-        title="{{ pr.belum }} gambar belum masuk dataset. Buka sebuah tugas lalu pilih tab 'Siap ke dataset' untuk memasukkannya">{{ pr.belum }}</b>{% endif %}</a>
+        title="{{ _("%(a1)s gambar belum masuk dataset. Buka sebuah tugas lalu pilih tab 'Siap ke dataset' untuk memasukkannya", a1=pr.belum) }}">{{ pr.belum }}</b>{% endif %}</a>
     {% endif %}
 
     {#- Projek video punya tab Dataset sendiri (/aksi/dataset) untuk KLIP — grid
         klip di-dataset + thumbnail diam + keluarkan. Image tetap ke `/`. -#}
     <a class="sisi-item" href="{% if pr.jenis == 'video' %}/aksi/dataset{% else %}/{% endif %}?ds={{ pr.ds | urlquote }}"
        {% if aktif == 'dataset' %}data-on aria-current="page"{% endif %}>
-      <span class="sisi-ikon" aria-hidden="true">&#9635;</span>Dataset
+      <span class="sisi-ikon" aria-hidden="true">&#9635;</span>{{ _("Dataset") }}
       {%- if pr.n_dataset %}<b class="sisi-angka">{{ pr.n_dataset }}</b>{% endif %}</a>
 
     {#- Projek video punya tab Versi sendiri (/aksi/versi) untuk KLIP — daftar
         versi beku + Buat versi + Impor. Projek image tetap ke /versi gambar. -#}
     <a class="sisi-item" href="{% if pr.jenis == 'video' %}/aksi/versi{% else %}/versi{% endif %}?ds={{ pr.ds | urlquote }}"
        {% if aktif == 'versi' %}data-on aria-current="page"{% endif %}>
-      <span class="sisi-ikon" aria-hidden="true">&#9707;</span>Versi
+      <span class="sisi-ikon" aria-hidden="true">&#9707;</span>{{ _("Versi") }}
       {%- if pr.versi %}<b class="sisi-angka">{{ pr.versi }}</b>{% endif %}</a>
 
     {#- Bagian kedua, bukan item kelima di bagian DATA. Training bukan
@@ -83,7 +85,7 @@
         klip + Uji produksi. Projek image tetap ke /latih gambar. -#}
     <a class="sisi-item" href="{% if pr.jenis == 'video' %}/aksi/latih{% else %}/latih{% endif %}?ds={{ pr.ds | urlquote }}"
        {% if aktif == 'latih' %}data-on aria-current="page"{% endif %}>
-      <span class="sisi-ikon" aria-hidden="true">&#9670;</span>Training
+      <span class="sisi-ikon" aria-hidden="true">&#9670;</span>{{ _("Training") }}
       {%- if pr.latih_jalan %}<b class="sisi-angka sisi-angka-jalan"
         title="{{ _("sedang berjalan") }}">{{ pr.latih_jalan }}</b>
       {%- elif pr.latih %}<b class="sisi-angka">{{ pr.latih }}</b>{% endif %}</a>

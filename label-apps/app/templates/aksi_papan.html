@@ -39,15 +39,15 @@
       <div class="an-orang-atas">
         <span class="bg-avatar">{{ o.pelabel[:1] | upper }}</span>
         <span class="an-orang-teks">
-          <b>{{ o.pelabel }}{% if o.pelabel == aku %} (sendiri){% endif %}</b>
-          <span class="halus">{{ o.job }} tugas &middot;
-            {{ o.jumlah }} klip</span>
+          <b>{{ o.pelabel }}{% if o.pelabel == aku %} {{ _("(sendiri)") }}{% endif %}</b>
+          <span class="halus">{{ _("%(a1)s tugas", a1=o.job) }} &middot;
+            {{ _("%(a1)s klip", a1=o.jumlah) }}</span>
         </span>
         <b class="an-persen">{{ o.persen }}%</b>
       </div>
       {{ bilah(o.berlabel, o.jumlah) }}
-      <span class="an-orang-kaki">{{ o.berlabel }} dikerjakan &middot;
-        {{ o.di_dataset }} di dataset</span>
+      <span class="an-orang-kaki">{{ _("%(a1)s dikerjakan", a1=o.berlabel) }}
+        &middot; {{ _("%(a1)s di dataset", a1=o.di_dataset) }}</span>
     </div>
     {%- endfor %}
     {%- if boleh_kelola %}
@@ -94,8 +94,8 @@
     <div class="an-kolom">
       <div class="an-kolom-kepala">
         <b>{{ _("Belum ditugaskan") }}</b>
-        <span class="an-hitung" title="{{ belum_ditugaskan }} klip">
-          {{ belum_ditugaskan }} klip</span>
+        <span class="an-hitung" title="{{ _("%(a1)s klip", a1=belum_ditugaskan) }}">
+          {{ _("%(a1)s klip", a1=belum_ditugaskan) }}</span>
       </div>
       {% if belum_ditugaskan %}
       {#- Klip yang sudah DILABELI tetapi belum ditugaskan boleh langsung masuk
@@ -103,7 +103,7 @@
           dianotasi" di papan gambar. -#}
       {% if boleh_bagi and belum_siap %}
       <button class="an-siap an-siap-semua" type="button" data-siap="">
-        Masukkan semua {{ belum_siap }} yang sudah dilabeli</button>
+        {{ _("Masukkan semua %(a1)s yang sudah dilabeli", a1=belum_siap) }}</button>
       {% endif %}
       {#- Satu baris per UNGGAHAN (batch), bukan satu angka gabungan: keputusan
           membaginya hampir selalu per unggahan. -#}
@@ -131,7 +131,7 @@
         </div>
         {% if boleh_bagi and b.siap %}
         <button class="an-siap" type="button" data-siap="{{ b.batch }}">
-          Masukkan {{ b.siap }} yang sudah dilabeli</button>
+          {{ _("Masukkan %(a1)s yang sudah dilabeli", a1=b.siap) }}</button>
         {% endif %}
         {% if boleh_bagi %}
         <a class="an-mulai" href="/aksi/bagi?ds={{ pr.ds | urlquote }}{% if b.batch %}&batch={{ b.batch | urlquote }}{% endif %}">
@@ -155,8 +155,8 @@
     <div class="an-kolom">
       <div class="an-kolom-kepala">
         <b>{{ _("Dikerjakan") }}</b>
-        <span class="an-hitung" title="{{ dikerjakan | length }} tugas">
-          {{ dikerjakan | length }} tugas</span>
+        <span class="an-hitung" title="{{ _("%(a1)s tugas", a1=dikerjakan | length) }}">
+          {{ _("%(a1)s tugas", a1=dikerjakan | length) }}</span>
       </div>
       {%- for k in dikerjakan %}
       <article class="an-kartu{% if k.pelabel == aku %} an-aku{% endif %}"
@@ -183,10 +183,11 @@
           </span>
           {% endif %}
         </div>
-        <span class="halus an-kartu-waktu">{{ k.pelabel }} &middot; dibagi {{ k.dibuat }}</span>
+        <span class="halus an-kartu-waktu">{{ k.pelabel }} &middot;
+          {{ _("dibagi %(a1)s", a1=k.dibuat) }}</span>
         {%- if k.hilang %}
-        <p class="an-hilang">{{ k.n_asal }} klipnya sudah tidak ada di projek
-          ini. Bubarkan tugas ini lewat menu &#8942;.</p>
+        <p class="an-hilang">{{ _("%(a1)s klipnya sudah tidak ada di projek ini. "
+            "Bubarkan tugas ini lewat menu &#8942;.", a1=k.n_asal) }}</p>
         {%- else %}
         {{ bilah(k.berlabel, k.jumlah) }}
         <div class="an-kartu-angka">
@@ -220,20 +221,20 @@
     <div class="an-kolom">
       <div class="an-kolom-kepala">
         <b>{{ _("Dataset") }}</b>
-        <span class="an-hitung" title="{{ n_dataset }} klip di dataset">
-          {{ n_dataset }} klip</span>
+        <span class="an-hitung" title="{{ _("%(a1)s klip di dataset", a1=n_dataset) }}">
+          {{ _("%(a1)s klip", a1=n_dataset) }}</span>
       </div>
       <a class="an-lihat-semua" href="/aksi/dataset?ds={{ pr.ds | urlquote }}">
-        Lihat semua {{ n_dataset }} klip di dataset &rarr;</a>
+        {{ _("Lihat semua %(a1)s klip di dataset &rarr;", a1=n_dataset) }}</a>
       {%- for dk in dataset_kartu %}
       <article class="an-kartu an-selesai an-dataset-asal">
         <div class="an-kartu-atas">
-          <span class="an-kartu-judul" title="{{ dk.batch or 'Klip di dataset' }}">
-            {{ dk.batch or 'Klip di dataset' }}</span>
+          <span class="an-kartu-judul" title="{{ dk.batch or _("Klip di dataset") }}">
+            {{ dk.batch or _("Klip di dataset") }}</span>
         </div>
         <span class="halus an-kartu-waktu">
-          {%- if dk.batch %}{{ dk.batch }}{% else %}langsung masuk dataset{% endif %}
-          &middot; {% if dk.dibuat %}masuk {{ dk.dibuat }}{% else %}&mdash;{% endif %}</span>
+          {%- if dk.batch %}{{ dk.batch }}{% else %}{{ _("langsung masuk dataset") }}{% endif %}
+          &middot; {% if dk.dibuat %}{{ _("masuk %(a1)s", a1=dk.dibuat) }}{% else %}&mdash;{% endif %}</span>
         {{ bilah(dk.jumlah, dk.jumlah) }}
         <div class="an-kartu-angka">
           <span><b>{{ dk.jumlah }}</b> {{ _("klip masuk dataset") }}</span>
@@ -267,7 +268,8 @@
           </span>
           {% endif %}
         </div>
-        <span class="halus an-kartu-waktu">{{ k.pelabel }} &middot; dibagi {{ k.dibuat }}</span>
+        <span class="halus an-kartu-waktu">{{ k.pelabel }} &middot;
+          {{ _("dibagi %(a1)s", a1=k.dibuat) }}</span>
         {{ bilah(k.berlabel, k.jumlah) }}
         <div class="an-kartu-angka">
           <span><b>{{ k.di_dataset }}</b> {{ _("klip masuk dataset") }}</span>
@@ -284,8 +286,9 @@
     </div>
   </section>
 
-  <p class="an-kaki halus">{{ n_berlabel }} dari {{ n_semua }} klip sudah
-    dikerjakan &middot; {{ n_dataset }} sudah masuk dataset</p>
+  <p class="an-kaki halus">{{ _("%(a1)s dari %(a2)s klip sudah dikerjakan",
+      a1=n_berlabel, a2=n_semua) }} &middot;
+    {{ _("%(a1)s sudah masuk dataset", a1=n_dataset) }}</p>
 </div>
 </main>
 {% endblock %}

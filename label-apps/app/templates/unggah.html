@@ -165,8 +165,8 @@
     <div class="drop ug-drop" id="ug-drop">
       <span class="ug-drop-ikon" aria-hidden="true">&uarr;</span>
       <b class="ug-drop-judul">{{ _("Tarik gambar, folder dataset, berkas") }}
-        <span class="mono">.zip</span>{% if not berisi or tata == 'datar' %}, atau video{% endif %}
-        ke sini</b>
+        <span class="mono">.zip</span>{% if not berisi or tata == 'datar' %}{{ _(", atau video") }}{% endif %}
+        {{ _("ke sini") }}</b>
       <span class="ug-drop-atau">{{ _("atau pilih sendiri") }}</span>
       <span class="ug-drop-tombol">
         <button class="cta" type="button" id="ug-pilih-berkas">{{ _("Pilih berkas") }}</button>
@@ -174,22 +174,25 @@
       </span>
       <span class="ug-drop-batas">
         {%- if berisi %}
-        menyatu ke dataset yang sudah ada
-        {%- if tata == "split" %}, dibagi mengikuti rasio train/valid/test yang
-        sudah jalan{% elif tata == "yolo" %}, masuk ke <span class="mono">images</span>
-        {{ _("dan") }} <span class="mono">labels</span> yang sudah ada{% endif %} &middot;
+        {{ _("menyatu ke dataset yang sudah ada") }}
+        {%- if tata == "split" %}{{ _(", dibagi mengikuti rasio train/valid/test "
+          "yang sudah jalan") }}{% elif tata == "yolo" %}{{ _(", masuk ke") }}
+        <span class="mono">images</span>
+        {{ _("dan") }} <span class="mono">labels</span>
+        {{ _("yang sudah ada") }}{% endif %} &middot;
         {%- if tata == "datar" %}
-        gambar, anotasi, dan video &middot;
-        maks {{ max_upload_mb }} MB/gambar, video sampai {{ max_video_mb }} MB
+        {{ _("gambar, anotasi, dan video") }} &middot;
+        {{ _("maks %(a1)s MB/gambar, video sampai %(a2)s MB",
+             a1=max_upload_mb, a2=max_video_mb) }}
         {%- else %}
-        gambar dan anotasi saja, tanpa <span class="mono">.zip</span> &middot;
-        maks {{ max_upload_mb }} MB per berkas
+        {{ _("gambar dan anotasi saja, tanpa") }} <span class="mono">.zip</span> &middot;
+        {{ _("maks %(a1)s MB per berkas", a1=max_upload_mb) }}
         {%- endif %}
         {%- else %}
-        subfolder <span class="mono">images</span> /
-        <span class="mono">labels</span> ikut terjaga &middot;
-        maks {{ max_upload_mb }} MB/gambar, {{ max_zip_mb }} MB untuk .zip,
-        video sampai {{ max_video_mb }} MB
+        {{ _("subfolder") }} <span class="mono">images</span> /
+        <span class="mono">labels</span> {{ _("ikut terjaga") }} &middot;
+        {{ _("maks %(a1)s MB/gambar, %(a2)s MB untuk .zip, video sampai %(a3)s MB",
+             a1=max_upload_mb, a2=max_zip_mb, a3=max_video_mb) }}
         {%- endif %}</span>
     </div>
 
@@ -416,7 +419,7 @@
   <section class="ug-tahap3" id="ug-tahap3" hidden>
     <div class="ug-unggah">
       <h3 class="ug-unggah-judul">{{ _("Mengunggah") }}
-        <b id="ug-unggah-nama">batch</b></h3>
+        <b id="ug-unggah-nama">{{ _("batch") }}</b></h3>
 
       {# Wadah untuk Progres.mulai({di: ...}). Markup di dalamnya berbentuk
          persis seperti yang dibangun modul itu, jadi tampilannya sama entah

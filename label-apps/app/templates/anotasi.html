@@ -32,15 +32,15 @@
       <div class="an-orang-atas">
         <span class="bg-avatar">{{ o.pelabel[:1] | upper }}</span>
         <span class="an-orang-teks">
-          <b>{{ o.pelabel }}{% if o.pelabel == aku %} (sendiri){% endif %}</b>
-          <span class="halus">{{ o.job }} tugas &middot;
-            {{ o.jumlah }} gambar</span>
+          <b>{{ o.pelabel }}{% if o.pelabel == aku %} {{ _("(sendiri)") }}{% endif %}</b>
+          <span class="halus">{{ _("%(a1)s tugas", a1=o.job) }} &middot;
+            {{ _("%(a1)s gambar", a1=o.jumlah) }}</span>
         </span>
         <b class="an-persen">{{ o.persen }}%</b>
       </div>
       {{ bilah(o.berlabel, o.jumlah) }}
-      <span class="an-orang-kaki">{{ o.berlabel }} dikerjakan &middot;
-        {{ o.di_dataset }} di dataset</span>
+      <span class="an-orang-kaki">{{ _("%(a1)s dikerjakan", a1=o.berlabel) }}
+        &middot; {{ _("%(a1)s di dataset", a1=o.di_dataset) }}</span>
     </div>
     {%- endfor %}
     {%- if boleh_kelola %}
@@ -109,7 +109,7 @@
       <button class="chip saring-lipat" id="saring-lipat" type="button"
               aria-expanded="false" aria-controls="an-saring-isi"
               title="{{ _("Tampilkan saringan papan") }}">
-        Saringan{% if n_saring %} <b>{{ n_saring }}</b>{% endif %}</button>
+        {{ _("Saringan") }}{% if n_saring %} <b>{{ n_saring }}</b>{% endif %}</button>
 
       <span class="saring-pisah"></span>
 
@@ -157,8 +157,9 @@
       {% if pelabel_f or keadaan_f or cari_papan %}
       <a class="chip saring-pil" href="/anotasi?ds={{ pr.ds | urlquote }}{% if urut != 'terbaru' %}&amp;urut={{ urut }}{% endif %}"
          title="{{ _("Bersihkan saringan papan") }}"
-         aria-label="Bersihkan saringan papan. Kini tampil {{ kartu | length }} dari {{ n_kartu_semua }} tugas.">
-        {{ kartu | length }} dari {{ n_kartu_semua }} tugas
+         aria-label="{{ _("Bersihkan saringan papan. Kini tampil %(a1)s dari %(a2)s tugas.",
+                     a1=kartu | length, a2=n_kartu_semua) }}">
+        {{ _("%(a1)s dari %(a2)s tugas", a1=kartu | length, a2=n_kartu_semua) }}
         <span aria-hidden="true">&times;</span></a>
       {% endif %}
     </form>
@@ -177,10 +178,10 @@
     <span class="menu an-jenis" id="menu-jenis">
       <button class="chip" id="jenis-tombol" type="button"
               title="{{ _("Format anotasi yang dituju projek ini") }}">
-        Format:
-        {%- if not jenis %} Otomatis
-        {%- elif jenis == 'poligon' %} Poligon
-        {%- else %} Kotak{% endif %}</button>
+        {{ _("Format:") }}
+        {%- if not jenis %} {{ _("Otomatis") }}
+        {%- elif jenis == 'poligon' %} {{ _("Poligon") }}
+        {%- else %} {{ _("Kotak") }}{% endif %}</button>
       <span class="menu-isi">
         <span class="menu-judul">{{ _("Format anotasi projek") }}</span>
         <span class="menu-catatan">{{ _("Setelan projek, berlaku untuk semua anggota.") }}</span>
@@ -188,9 +189,9 @@
           <label class="sr-only" for="an-jenis">{{ _("Format anotasi projek") }}</label>
           <select class="chip" id="an-jenis" data-ds="{{ pr.ds }}"
                   aria-describedby="an-jenis-pesan">
-            <option value=""{% if not jenis %} selected{% endif %}>Otomatis
-              ({{ "kotak" if jenis_efektif == "kotak" else "poligon" }}, dari bentuk
-              terbanyak)</option>
+            <option value=""{% if not jenis %} selected{% endif %}>{{
+              _("Otomatis (%(a1)s, dari bentuk terbanyak)",
+                a1=_("kotak") if jenis_efektif == "kotak" else _("poligon")) }}</option>
             <option value="poligon"{% if jenis == "poligon" %} selected{% endif %}>
               {{ _("Poligon (segmentasi)") }}</option>
             <option value="kotak"{% if jenis == "kotak" %} selected{% endif %}>
@@ -201,11 +202,11 @@
             keduanya harus sampai ke pembaca layar tanpa memindahkan fokus. -#}
         <span class="menu-catatan" id="an-jenis-pesan" role="status" aria-live="polite">
           {%- if jenis_efektif == "poligon" -%}
-          Kotak, titik, dan garis tidak dipakai, dan gambarnya dikembalikan ke
-          sini saat versi dibuat.
+          {{ _("Kotak, titik, dan garis tidak dipakai, dan gambarnya "
+                "dikembalikan ke sini saat versi dibuat.") }}
           {%- else -%}
-          Poligon diturunkan jadi kotak pembungkusnya saat versi dibuat. Tidak ada
-          bentuk yang ditolak.
+          {{ _("Poligon diturunkan jadi kotak pembungkusnya saat versi dibuat. "
+                "Tidak ada bentuk yang ditolak.") }}
           {%- endif -%}
         </span>
       </span>
@@ -219,12 +220,12 @@
     <div class="an-kolom">
       <div class="an-kolom-kepala">
         <b>{{ _("Belum ditugaskan") }}</b>
-        <span class="an-hitung" title="{{ belum_ditugaskan }} gambar">
-          {{ belum_ditugaskan }} gambar</span>
+        <span class="an-hitung" title="{{ _("%(a1)s gambar", a1=belum_ditugaskan) }}">
+          {{ _("%(a1)s gambar", a1=belum_ditugaskan) }}</span>
       </div>
       {% if boleh_bagi and belum_siap %}
       <button class="an-siap an-siap-semua" type="button" data-siap="">
-        Masukkan semua {{ belum_siap }} yang sudah dianotasi</button>
+        {{ _("Masukkan semua %(a1)s yang sudah dianotasi", a1=belum_siap) }}</button>
       {% endif %}
       {% if belum_ditugaskan %}
       {#- Satu baris per UNGGAHAN, bukan satu angka gabungan. Angka 378 tidak
@@ -254,7 +255,7 @@
               <button class="menu-aksi an-buang-ai" type="button"
                       data-buang-batch="{{ b.batch }}" data-n="{{ b.dicek }}"
                       data-nama="{{ b.batch or 'Tanpa nama unggahan' }}">
-                Buang {{ b.dicek }} hasil AI&hellip;</button>
+                {{ _("Buang %(a1)s hasil AI&hellip;", a1=b.dicek) }}</button>
               {% endif %}
               <button class="menu-aksi menu-bahaya an-hapus-batch" type="button"
                       data-hapus-batch="{{ b.batch }}" data-n="{{ b.n }}"
@@ -272,7 +273,7 @@
             seseorang — padahal pekerjaannya sudah selesai. -#}
         {% if b.siap %}
         <button class="an-siap" type="button" data-siap="{{ b.batch }}">
-          Masukkan {{ b.siap }} yang sudah dianotasi</button>
+          {{ _("Masukkan %(a1)s yang sudah dianotasi", a1=b.siap) }}</button>
         {% endif %}
         {#- Auto-label SEBATCH: isi anotasi otomatis untuk semua gambar unggahan
             ini sekaligus, tanpa perlu bagi tugas dulu. Hasilnya ditandai "perlu
@@ -296,7 +297,7 @@
         <a class="an-mulai an-verif"
            href="/?f=dicek&amp;dsf=belum{% if b.batch %}&amp;bt={{ b.batch | urlquote }}{% endif %}"
            title="{{ _("Periksa hasil auto-label unggahan ini satu per satu") }}">
-          Verifikasi {{ b.dicek }} hasil AI &rarr;</a>
+          {{ _("Verifikasi %(a1)s hasil AI &rarr;", a1=b.dicek) }}</a>
         {% endif %}
         <a class="an-mulai" href="/bagi?ds={{ pr.ds | urlquote }}{% if b.batch %}&batch={{ b.batch | urlquote }}{% endif %}">
           {{ _("Bagi tugas &rarr;") }}</a>
@@ -324,10 +325,10 @@
       {% if not boleh_bagi %}
       <span class="halus" style="text-align:center">
         {%- if boleh_lepas -%}
-        Pemilik projek yang membaginya. Kamu boleh mengerjakan gambar ini
-        langsung lewat tombol di tiap unggahan.
+        {{ _("Pemilik projek yang membaginya. Kamu boleh mengerjakan gambar "
+              "ini langsung lewat tombol di tiap unggahan.") }}
         {%- else -%}
-        Pemilik projek yang membaginya.
+        {{ _("Pemilik projek yang membaginya.") }}
         {%- endif -%}
       </span>
       {% endif %}
@@ -347,8 +348,8 @@
             angka 2 di sini berdiri berdampingan dengan angka 6 di bawahnya
             untuk hal yang berbeda. -#}
         <b>{{ _("Dikerjakan") }}</b>
-        <span class="an-hitung" title="{{ dikerjakan | length }} tugas">
-          {{ dikerjakan | length }} tugas</span>
+        <span class="an-hitung" title="{{ _("%(a1)s tugas", a1=dikerjakan | length) }}">
+          {{ _("%(a1)s tugas", a1=dikerjakan | length) }}</span>
       </div>
       {%- for k in dikerjakan %}
       <article class="an-kartu{% if k.pelabel == aku %} an-aku{% endif %}"
@@ -369,7 +370,7 @@
               <button class="menu-aksi an-buang-ai" type="button"
                       data-buang-job="{{ k.id }}" data-n="{{ k.dicek }}"
                       data-nama="{{ k.judul }}">
-                Buang {{ k.dicek }} hasil AI&hellip;</button>
+                {{ _("Buang %(a1)s hasil AI&hellip;", a1=k.dicek) }}</button>
               {% endif %}
               <button class="menu-aksi" type="button" data-aksi="prelabel"
                       data-id="{{ k.id }}">{{ _("Pre-label dengan AI&hellip;") }}</button>
@@ -388,13 +389,14 @@
           </span>
           {% endif %}
         </div>
-        <span class="halus an-kartu-waktu">{{ k.pelabel }} &middot; dibagi {{ k.dibuat }}</span>
+        <span class="halus an-kartu-waktu">{{ k.pelabel }} &middot;
+          {{ _("dibagi %(a1)s", a1=k.dibuat) }}</span>
         {%- if k.hilang %}
         {#- Seluruh gambarnya sudah tidak ada. Tanpa kalimat ini kartunya
             menetap di sini dengan 0 dari 0 dan tidak ada yang menjelaskan
             kenapa. -#}
-        <p class="an-hilang">{{ k.n_asal }} gambarnya sudah tidak ada di projek
-          ini. Bubarkan tugas ini lewat menu &#8942;.</p>
+        <p class="an-hilang">{{ _("%(a1)s gambarnya sudah tidak ada di projek ini. "
+            "Bubarkan tugas ini lewat menu &#8942;.", a1=k.n_asal) }}</p>
         {%- else %}
         {{ bilah(k.berlabel, k.jumlah) }}
         <div class="an-kartu-angka">
@@ -422,7 +424,7 @@
         <a class="an-mulai an-verif"
            href="/tugas/{{ k.id }}?ds={{ pr.ds | urlquote }}&amp;saring=dicek"
            title="{{ _("Periksa hasil auto-label tugas ini satu per satu") }}">
-          Verifikasi {{ k.dicek }} hasil AI &rarr;</a>
+          {{ _("Verifikasi %(a1)s hasil AI &rarr;", a1=k.dicek) }}</a>
         {% endif %}
         <a class="an-mulai" href="/tugas/{{ k.id }}?ds={{ pr.ds | urlquote }}">
           {{ _("Lihat isinya &rarr;") }}</a>
@@ -450,13 +452,13 @@
     <div class="an-kolom">
       <div class="an-kolom-kepala">
         <b>{{ _("Dataset") }}</b>
-        <span class="an-hitung" title="{{ n_dataset }} gambar di dataset">
-          {{ n_dataset }} gambar</span>
+        <span class="an-hitung" title="{{ _("%(a1)s gambar di dataset", a1=n_dataset) }}">
+          {{ _("%(a1)s gambar", a1=n_dataset) }}</span>
       </div>
       {#- Istilahnya disamakan dengan yang dipakai di seluruh aplikasi: yang
           masuk sini itulah yang di-splitting, diberi versi, dan diekspor. -#}
       <a class="an-lihat-semua" href="/?ds={{ pr.ds | urlquote }}">
-        Lihat semua {{ n_dataset }} gambar di dataset &rarr;</a>
+        {{ _("Lihat semua %(a1)s gambar di dataset &rarr;", a1=n_dataset) }}</a>
       {#- Unggahan dataset jadi (ekspor Roboflow) yang auto-masuk dataset TANPA
           lewat job: ditampilkan sebagai kartu PERSIS seperti kartu job selesai
           di bawah (bilah 100% + "N gambar masuk dataset"), hanya sumbernya
@@ -465,12 +467,12 @@
       {%- for dk in dataset_kartu %}
       <article class="an-kartu an-selesai an-dataset-asal">
         <div class="an-kartu-atas">
-          <span class="an-kartu-judul" title="{{ dk.sumber or dk.batch or 'Unggahan dataset' }}">
-            {{ dk.sumber or dk.batch or 'Unggahan dataset' }}</span>
+          <span class="an-kartu-judul" title="{{ dk.sumber or dk.batch or _("Unggahan dataset") }}">
+            {{ dk.sumber or dk.batch or _("Unggahan dataset") }}</span>
         </div>
         <span class="halus an-kartu-waktu">
-          {%- if dk.batch %}{{ dk.batch }}{% else %}langsung masuk dataset{% endif %}
-          &middot; {% if dk.dibuat %}masuk {{ dk.dibuat }}{% else %}unggahan dataset{% endif %}</span>
+          {%- if dk.batch %}{{ dk.batch }}{% else %}{{ _("langsung masuk dataset") }}{% endif %}
+          &middot; {% if dk.dibuat %}{{ _("masuk %(a1)s", a1=dk.dibuat) }}{% else %}{{ _("unggahan dataset") }}{% endif %}</span>
         {{ bilah(dk.jumlah, dk.jumlah) }}
         <div class="an-kartu-angka">
           <span><b>{{ dk.jumlah }}</b> {{ _("gambar masuk dataset") }}</span>
@@ -499,7 +501,7 @@
               <button class="menu-aksi an-buang-ai" type="button"
                       data-buang-job="{{ k.id }}" data-n="{{ k.dicek }}"
                       data-nama="{{ k.judul }}">
-                Buang {{ k.dicek }} hasil AI&hellip;</button>
+                {{ _("Buang %(a1)s hasil AI&hellip;", a1=k.dicek) }}</button>
               {% endif %}
               <button class="menu-aksi" type="button" data-aksi="prelabel"
                       data-id="{{ k.id }}">{{ _("Pre-label dengan AI&hellip;") }}</button>
@@ -518,7 +520,8 @@
           </span>
           {% endif %}
         </div>
-        <span class="halus an-kartu-waktu">{{ k.pelabel }} &middot; dibagi {{ k.dibuat }}</span>
+        <span class="halus an-kartu-waktu">{{ k.pelabel }} &middot;
+          {{ _("dibagi %(a1)s", a1=k.dibuat) }}</span>
         {#- Angkanya dihitung, bukan ditulis mati. Kartu di kolom ini pernah
             menyatakan 100% untuk job yang tak satu pun gambarnya dilabeli,
             dan bertentangan dengan halaman rinciannya sendiri. -#}
@@ -543,7 +546,7 @@
         <a class="an-mulai an-verif"
            href="/tugas/{{ k.id }}?ds={{ pr.ds | urlquote }}&amp;saring=dicek"
            title="{{ _("Periksa hasil auto-label tugas ini satu per satu") }}">
-          Verifikasi {{ k.dicek }} hasil AI &rarr;</a>
+          {{ _("Verifikasi %(a1)s hasil AI &rarr;", a1=k.dicek) }}</a>
         {% endif %}
         <a class="an-mulai" href="/tugas/{{ k.id }}?ds={{ pr.ds | urlquote }}">
           {{ _("Lihat isinya &rarr;") }}</a>
@@ -558,8 +561,9 @@
     </div>
   </section>
 
-  <p class="an-kaki halus">{{ n_berlabel }} dari {{ n_semua }} gambar sudah
-    dikerjakan &middot; {{ n_dataset }} sudah masuk dataset</p>
+  <p class="an-kaki halus">{{ _("%(a1)s dari %(a2)s gambar sudah dikerjakan",
+      a1=n_berlabel, a2=n_semua) }} &middot;
+    {{ _("%(a1)s sudah masuk dataset", a1=n_dataset) }}</p>
 </div>
 
 {#- Dialog "Tugaskan ulang": daftar akun yang bisa dicari, bukan prompt() isian

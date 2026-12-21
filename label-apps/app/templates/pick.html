@@ -98,7 +98,8 @@
         <div class="pisi">
           <a class="pnama pnama-link" href="#" data-path="{{ r.path }}"
             >{{ r.nama }}<span class="plabel">{{ _("hanya baca") }}</span></a>
-          <div class="pmeta">{% if r.lebih %}≥{% endif %}{{ r.jumlah }} gambar</div>
+          <div class="pmeta">{% if r.lebih %}≥{% endif %}{{ _("%(a1)s gambar",
+            a1=r.jumlah | angka) }}</div>
           <div class="pmeta halus">{{ _("folder bersama · tidak bisa diganti nama atau dibuang") }}</div>
         </div>
       </div>

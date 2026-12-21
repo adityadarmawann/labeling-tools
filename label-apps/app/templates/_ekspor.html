@@ -32,11 +32,12 @@
           seluruh isi dataset, sedangkan orang yang baru menyaring kisi wajar
           menyangka yang terunduh mengikuti saringannya. -#}
       <span class="menu-catatan ekspor-lingkup">
-        {%- if pr and pr.nama %}Seluruh isi dataset <b>{{ pr.nama }}</b>
-        {%- if pr.n_dataset %}, {{ "{:,}".format(pr.n_dataset).replace(",", ".") }} gambar{% endif %}.
-        {%- elif sess and sess.src %}Seluruh isi <b>{{ sess.src.name }}</b>.
-        {%- else %}Seluruh isi dataset yang sedang dibuka.{% endif %}
-        Tidak mengikuti saringan tampilan.</span>
+        {%- if pr and pr.nama %}{{ _("Seluruh isi dataset") }} <b>{{ pr.nama }}</b>
+        {%- if pr.n_dataset %}, {{ _("%(a1)s gambar",
+            a1='{:,}'.format(pr.n_dataset).replace(",", ".") | angka) }}{% endif %}.
+        {%- elif sess and sess.src %}{{ _("Seluruh isi") }} <b>{{ sess.src.name }}</b>.
+        {%- else %}{{ _("Seluruh isi dataset yang sedang dibuka.") }}{% endif %}
+        {{ _("Tidak mengikuti saringan tampilan.") }}</span>
       <span class="menu-judul">{{ _("Unduh sebagai") }}</span>
       <span class="menu-catatan" id="unduh-pakai"></span>
       <a class="unduh" href="/ekspor?format=yolo-seg">{{ _("YOLO segmentation (poligon)") }}</a>

@@ -352,10 +352,10 @@
   {% if not daftar %}
   <div class="pkosong">
     <b>{{ _("Belum ada versi") }}</b>
-    Versi adalah pembagian train/valid/test yang dibekukan: sekali dibuat,
-    isinya tetap dan bisa diunduh ulang kapan saja, walau gambar barunya sudah
-    bertambah. Itu yang membuat hasil pelatihan bisa ditelusuri kembali ke data
-    yang persis dipakai.
+    {{ _("Versi adalah pembagian train/valid/test yang dibekukan: sekali "
+          "dibuat, isinya tetap dan bisa diunduh ulang kapan saja, walau gambar "
+          "barunya sudah bertambah. Itu yang membuat hasil pelatihan bisa "
+          "ditelusuri kembali ke data yang persis dipakai.") }}
     {% if not boleh_kelola %}
     <span style="display:block;margin-top:10px">{{ _("Pemilik projek yang membuatnya.") }}</span>
     {% endif %}
@@ -376,14 +376,15 @@
           <span class="vs-waktu">{{ v.dibuat }}</span>
         </span>
         <span class="vs-ring-cap">
-          <span class="vs-pil">{{ (v.hasil or {}).get('n') or v.n }} gambar</span>
+          <span class="vs-pil">{{ _("%(a1)s gambar",
+            a1=(v.hasil or {}).get('n') or v.n) }}</span>
           {%- set rs = ((v.resep or {}).get('pra') or {}).get('resize') or {} %}
           {%- if v.hasil and v.hasil.n %}
           <span class="vs-pil">{{ rs.get('lebar', 640) }}×{{ rs.get('tinggi', 640) }}</span>
           {%- endif %}
           {%- if v.berencana %}<span class="vs-pil vs-pil-ok">{{ _("anti-bocor") }}</span>{% endif %}
         </span>
-        <span class="vs-ring-oleh">oleh {{ v.oleh }}</span>
+        <span class="vs-ring-oleh">{{ _("oleh %(a1)s", a1=v.oleh) }}</span>
         {#- Peringatan ini HANYA untuk versi yang tidak punya berkas hasil.
             Versi lama membekukan daftar nama saja, jadi menghapus gambar
             sumbernya benar-benar mengecilkan isi ZIP-nya — kartunya menyebut
@@ -395,8 +396,10 @@
             hal yang tidak terjadi. -#}
         {%- if not (v.hasil and v.hasil.n) and v.n_ada is defined and v.n_ada != v.n %}
         <span class="vs-ring-hilang"
-              title="{{ v.n - v.n_ada }} gambar sumbernya sudah tidak ada di projek ini, jadi ekspor versi ini berisi {{ v.n_ada }}, bukan {{ v.n }}">
-          {{ v.n_ada }} masih ada dari {{ v.n }}</span>
+              title="{{ _("%(a1)s gambar sumbernya sudah tidak ada di projek ini, "
+                 "jadi ekspor versi ini berisi %(a2)s, bukan %(a3)s",
+                 a1=v.n - v.n_ada, a2=v.n_ada, a3=v.n) }}">
+          {{ _("%(a1)s masih ada dari %(a2)s", a1=v.n_ada, a2=v.n) }}</span>
         {%- endif %}
       </button>
       {%- endfor %}
