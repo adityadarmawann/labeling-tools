@@ -52,7 +52,7 @@
         body: JSON.stringify({ batch: b.dataset.siap || '' }),
       });
       if (!r || !r.ok) { toast((r && r.error) || 'gagal'); b.disabled = false; return; }
-      toast(`${r.ditambah || 0} klip masuk dataset`);
+      toast(T('%(a1)s klip masuk dataset', {a1: r.ditambah || 0}));
       location.reload();
     };
   }
@@ -61,19 +61,19 @@
   for (const b of document.querySelectorAll('.an-hapus-batch[data-hapus-batch]')) {
     b.onclick = async () => {
       const batch = b.dataset.hapusBatch || '';
-      const nama = b.dataset.nama || 'unggahan ini';
+      const nama = b.dataset.nama || T('unggahan ini');
       const n = b.dataset.n || '';
-      if (!confirm(`Hapus unggahan "${nama}"${n ? ` (${n} klip)` : ''}?\n\n`
-        + 'Klip dipindah ke keranjang sampah klip (bisa dipulihkan). Klip yang '
-        + 'ditugaskan ke orang LAIN atau sudah masuk dataset dilindungi (tidak '
+      if (!confirm(T('Hapus unggahan "%(a1)s"%(a2)s?\n\n', {a1: nama, a2: n ? ` (${n} klip)` : ''})
+        + T('Klip dipindah ke keranjang sampah klip (bisa dipulihkan). Klip yang ')
+        + T('ditugaskan ke orang LAIN atau sudah masuk dataset dilindungi (tidak ')
         + 'ikut terhapus).')) return;
       const r = await send(`/api/aksi/hapus-batch?ds=${EDS}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ batch }),
       });
       if (!r || !r.ok) { toast((r && r.error) || 'gagal'); return; }
-      toast(`${r.dibuang || 0} klip dipindah ke sampah`
-            + (r.dilindungi ? ` · ${r.dilindungi} dilindungi (orang lain/dataset)` : ''));
+      toast(T('%(a1)s klip dipindah ke sampah', {a1: r.dibuang || 0})
+            + (r.dilindungi ? T(' · %(a1)s dilindungi (orang lain/dataset)', {a1: r.dilindungi}) : ''));
       location.reload();
     };
   }
@@ -87,36 +87,36 @@
 
       if (b.dataset.aksi === 'pelabel') {
         const kini = kartu.dataset.pelabel || '';
-        const v = prompt('Tugaskan ulang ke siapa?\n\n'
-                         + 'Isi nama akunnya. Klip dan label yang sudah ada '
-                         + 'tidak berubah; yang berpindah hanya siapa yang '
+        const v = prompt(T('Tugaskan ulang ke siapa?\n\n')
+                         + T('Isi nama akunnya. Klip dan label yang sudah ada ')
+                         + T('tidak berubah; yang berpindah hanya siapa yang ')
                          + 'boleh menyuntingnya.', kini);
         if (!v || v.trim() === kini) return;
         return kirim(q('&pelabel=' + encodeURIComponent(v.trim())),
-                     'Tugas dipindahkan ke ' + v.trim());
+                     T('Tugas dipindahkan ke ') + v.trim());
       }
 
       if (b.dataset.aksi === 'catatan') {
         const el = kartu.querySelector('.an-catatan');
-        const v = prompt('Catatan untuk pelabelnya:', el ? el.textContent.trim() : '');
+        const v = prompt(T('Catatan untuk pelabelnya:'), el ? el.textContent.trim() : '');
         if (v === null) return;
-        return kirim(q('&catatan=' + encodeURIComponent(v)), 'Catatan disimpan');
+        return kirim(q('&catatan=' + encodeURIComponent(v)), T('Catatan disimpan'));
       }
 
       if (b.dataset.aksi === 'judul') {
         const el = kartu.querySelector('.an-kartu-judul');
-        const v = prompt('Judul tugas ini:', el ? el.textContent.trim() : '');
+        const v = prompt(T('Judul tugas ini:'), el ? el.textContent.trim() : '');
         if (v === null) return;
         return kirim(q('&judul=' + encodeURIComponent(v)), 'Judul diganti');
       }
 
       if (b.dataset.aksi === 'bubar') {
-        const siapa = kartu.dataset.pelabel || 'orang ini';
-        if (!confirm(`Bubarkan tugas ${siapa}?\n\n`
-                     + 'Label yang sudah dibuat tetap ada. Klipnya kembali ke '
-                     + 'kolom "Belum ditugaskan" dan bisa dibagikan lagi.')) return;
+        const siapa = kartu.dataset.pelabel || T('orang ini');
+        if (!confirm(T('Bubarkan tugas %(a1)s?\n\n', {a1: siapa})
+                     + T('Label yang sudah dibuat tetap ada. Klipnya kembali ke ')
+                     + T('kolom "Belum ditugaskan" dan bisa dibagikan lagi.'))) return;
         return kirim('/api/tugas/bubarkan?id=' + encodeURIComponent(id),
-                     'Tugas dibubarkan');
+                     T('Tugas dibubarkan'));
       }
     };
   }

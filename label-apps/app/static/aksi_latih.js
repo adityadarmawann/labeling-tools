@@ -32,7 +32,7 @@ function durasi(dtk) {
 }
 const LABEL_KEADAAN = {
   antre: 'Antre', jalan: 'Berjalan', selesai: 'Selesai',
-  gagal: 'Gagal', batal: 'Dibatalkan', hilang: 'Terputus',
+  gagal: T('Gagal'), batal: T('Dibatalkan'), hilang: 'Terputus',
 };
 
 // ===========================================================================
@@ -42,7 +42,7 @@ function gambarMesin(s) {
   const g = s && s.gpu, r = s && s.ram;
   const box = el('tr-mesin-isi');
   if (!box) return;
-  if (!g && !r) { box.innerHTML = '<span class="tr-diam">keadaan mesin tidak terbaca</span>'; return; }
+  if (!g && !r) { box.innerHTML = T('<span class="tr-diam">keadaan mesin tidak terbaca</span>'); return; }
   const vp = g ? Math.round(g.vram_pakai_mb / g.vram_total_mb * 100) : 0;
   box.innerHTML =
     (g ? `<div class="tr-m"><span class="tr-m-nama">${esc(g.nama)}</span>
@@ -71,7 +71,7 @@ function metaBaris(t) {
 }
 function kepala(t) {
   return `<header class="tr-k-atas">
-    <b class="tr-k-nama">${esc(t.nama || ('Training A' + t.nomor))}</b>
+    <b class="tr-k-nama">${esc(t.nama || (T('Training A') + t.nomor))}</b>
     <span class="tr-pil tr-pil-${esc(t.keadaan)}">${LABEL_KEADAAN[t.keadaan] || t.keadaan}</span>
     <span class="spacer"></span>${metaBaris(t)}</header>`;
 }
@@ -90,16 +90,16 @@ function kartuJalan(t) {
          aria-valuemin="0" aria-valuemax="100"><i style="width:${pj}%"></i></div>
     <div class="tr-k-isi">
       <div class="tr-skor"><b>${angka(pj, 0)}<span>%</span></b>
-        <i>epoch ${angka(t.epoch)} dari ${angka(t.epochs)}</i></div>
+        <i>${T('epoch %(a1)s dari %(a2)s', {a1: angka(t.epoch), a2: angka(t.epochs)})}</i></div>
       <dl class="tr-k-angka">
         <div><dt>Terpakai</dt><dd>${durasi(t.detik)}</dd></div>
-        <div><dt>Perkiraan sisa</dt><dd>${t.sisa ? durasi(t.sisa) : '—'}</dd></div>
+        <div><dt>${T('Perkiraan sisa')}</dt><dd>${t.sisa ? durasi(t.sisa) : '—'}</dd></div>
         ${acc != null ? `<div><dt>akurasi</dt><dd>${angka(acc * 100, 1)}%</dd></div>` : ''}
       </dl>
     </div>
     <footer class="tr-k-aksi">
       <button class="chip chip-utama" type="button" data-rinci="${t.nomor}">Rincian</button>
-      ${t.punya_bobot ? `<span class="tr-unduh">Unduh sementara ${unduhBobot(t)}</span>` : ''}
+      ${t.punya_bobot ? `<span class="tr-unduh">${T('Unduh sementara %(a1)s', {a1: unduhBobot(t)})}</span>` : ''}
       <span class="spacer"></span>
       ${BOLEH ? `<button class="chip chip-bahaya" type="button" data-batal="${t.nomor}">Hentikan</button>` : ''}
     </footer>`;
@@ -116,7 +116,7 @@ function kartuHasil(t) {
     isi = `<div class="tr-k-isi">
       <div class="tr-skor">${acc != null
         ? `<b>${angka(acc * 100, 1)}<span>%</span></b><i>akurasi (${esc(t.utama || 'val')})</i>`
-        : '<b>—</b><i>belum ada metrik</i>'}</div>
+        : T('<b>—</b><i>belum ada metrik</i>')}</div>
       <dl class="tr-k-angka">
         <div><dt>Epoch</dt><dd>${angka(t.epoch)} / ${angka(t.epochs)}</dd></div>
         <div><dt>Durasi</dt><dd>${durasi(t.detik)}</dd></div>
@@ -171,7 +171,7 @@ function renderEval(panel, ev, nomor, btn) {
       + ` src="/aksi/eval/gambar?ds=${EDS}&nomor=${nomor}&t=${Date.now()}">`;
   }
   panel.innerHTML = html;
-  if (btn) { btn.disabled = false; btn.textContent = 'Uji ulang'; }
+  if (btn) { btn.disabled = false; btn.textContent = T('Uji ulang'); }
 }
 
 async function muatEval(nomor) {
@@ -193,7 +193,7 @@ async function jalankanEval(nomor) {
   if (btn) btn.disabled = true;
   const r = await send(`/api/aksi/eval/mulai?ds=${EDS}&nomor=${nomor}`, { method: 'POST' });
   if (!r || !r.ok) {
-    if (panel) panel.innerHTML = `<p class="ak-eval-galat">${esc((r && r.error) || 'gagal memulai')}</p>`;
+    if (panel) panel.innerHTML = `<p class="ak-eval-galat">${esc((r && r.error) || T('gagal memulai'))}</p>`;
     if (btn) btn.disabled = false; return;
   }
   if (!pollEval[nomor]) pollEval[nomor] = setInterval(() => muatEval(nomor), 2000);
@@ -244,14 +244,14 @@ function kurvaSvg(kurva) {
     grid += `<line x1="${pad}" y1="${y(v).toFixed(1)}" x2="${W - 12}" y2="${y(v).toFixed(1)}" class="tr-kurva-grid"/>`
       + `<text x="${pad - 6}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end" class="tr-kurva-lbl">${(v * 100).toFixed(0)}%</text>`;
   });
-  return `<svg class="tr-kurva" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurva akurasi per epoch">`
+  return `<svg class="tr-kurva" viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("Kurva akurasi per epoch")}">`
     + grid + `<path d="${line}" fill="none" class="tr-kurva-garis"/>`
     + `<text x="${(pad + (W - 12)) / 2}" y="${H - 8}" text-anchor="middle" class="tr-kurva-lbl">epoch</text></svg>`;
 }
 
 async function bukaRincian(nomor) {
   if (!tiraiR) return;
-  el('ak-tr-panel-judul').textContent = 'Rincian training A' + nomor;
+  el('ak-tr-panel-judul').textContent = T('Rincian training A') + nomor;
   el('ak-tr-panel-isi').innerHTML = '<p class="halus">memuat…</p>';
   tiraiR.hidden = false;
   const r = await send(`/api/aksi/latih/rincian?ds=${EDS}&nomor=${nomor}`);
@@ -271,7 +271,7 @@ async function bukaRincian(nomor) {
     + `<div class="tr-p-blok"><h4>Kurva akurasi (validasi)</h4>${kurvaSvg(t.kurva)}</div>`
     + (kv ? `<div class="tr-p-blok"><h4>Setelan</h4><dl class="tr-kv-grid">${kv}</dl></div>` : '')
     + (t.catatan ? `<div class="tr-p-blok"><h4>Catatan</h4><p class="halus">${esc(t.catatan)}</p></div>` : '')
-    + `<div class="tr-p-blok"><h4>Log (ekor)</h4><pre class="tr-log">${esc(t.log || '(belum ada log)')}</pre></div>`;
+    + `<div class="tr-p-blok"><h4>Log (ekor)</h4><pre class="tr-log">${esc(t.log || T('(belum ada log)'))}</pre></div>`;
 }
 
 // Delegasi klik: Rincian (data-rinci) + Hentikan (data-batal) + Uji produksi (data-eval).
@@ -378,7 +378,7 @@ if (BOLEH) {
     if (adaSiap) { isiBackendPar(); isiVersiKet(); }
     btnMulai.disabled = !(adaSiap && adaVersi);
     if (adaSiap && !adaVersi) ketEl.textContent =
-      'Belum ada versi dataset aksi. Buat versi dulu sebelum melatih.';
+      T('Belum ada versi dataset aksi. Buat versi dulu sebelum melatih.');
   }
 
   el('ak-tr-baru').addEventListener('click', () => {
@@ -392,7 +392,7 @@ if (BOLEH) {
   });
 
   function bacaKonfig() {
-    if (!selBackend.value || !selVersi.value) { toast('Pilih backend & versi'); return null; }
+    if (!selBackend.value || !selVersi.value) { toast(T('Pilih backend & versi')); return null; }
     return {
       versi: parseInt(selVersi.value, 10), backend: selBackend.value,
       backend_nama: (BACKEND[selBackend.value] || {}).nama || selBackend.value,
@@ -412,7 +412,7 @@ if (BOLEH) {
         nama: c.nama, catatan: c.catatan, par: c.par }),
     });
     if (!r || !r.ok) {
-      toast((r && r.error) || 'gagal memulai'); majuEl.textContent = (r && r.error) || '';
+      toast((r && r.error) || T('gagal memulai')); majuEl.textContent = (r && r.error) || '';
       menjalankanAntrean = false; btnMulai.disabled = false; return false;
     }
     toast(`Training A${r.nomor} dimulai`);
@@ -446,7 +446,7 @@ if (BOLEH) {
   el('ak-tr-antre').addEventListener('click', () => {
     const c = bacaKonfig(); if (!c) return;
     antrean.push(c); renderAntrean();
-    toast('Ditambahkan ke antrean');
+    toast(T('Ditambahkan ke antrean'));
     el('ak-tr-nama').value = ''; el('ak-tr-catatan').value = '';
   });
 

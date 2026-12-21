@@ -79,7 +79,9 @@ def test_konfirmasi_menyebut_nama_berkas():
     i = JS.index("async function buangGambarIni")
     blok = JS[i:i + 1200]
     assert "confirm(" in blok
-    assert "${D.nama}" in blok
+    # Namanya kini lewat pengganti bernama supaya urutan katanya boleh
+    # berbeda antar bahasa; yang dijaga tetap sama: namanya ikut disebut.
+    assert "D.nama" in blok and "%(a1)s" in blok
     assert "dipulihkan" in blok, "orang tak diberi tahu bahwa ini bisa dibatalkan"
 
 

@@ -65,16 +65,16 @@
       const n = (b.textContent.match(/\d+/) || [''])[0];
       // Ditanyakan lebih dulu karena akibatnya tidak terlihat di halaman ini:
       // gambarnya pindah ke Dataset, dan sejak itu ikut terekspor.
-      if (!confirm(`Masukkan ${n} gambar yang sudah dianotasi ke dataset?\n\n`
-                   + 'Gambarnya pindah ke halaman Dataset dan ikut terekspor. '
-                   + 'Bisa dikeluarkan lagi lewat halaman tugasnya.')) return;
+      if (!confirm(T('Masukkan %(a1)s gambar yang sudah dianotasi ke dataset?\n\n', {a1: n})
+                   + T('Gambarnya pindah ke halaman Dataset dan ikut terekspor. ')
+                   + T('Bisa dikeluarkan lagi lewat halaman tugasnya.'))) return;
       b.disabled = true;
       const j = await send('/api/tugas/dataset-siap', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ batch, semua }),
       });
       if (!j.ok) { toast(j.error); b.disabled = false; return; }
-      toast(`${j.ditambah} gambar masuk dataset`);
+      toast(T('%(a1)s gambar masuk dataset', {a1: j.ditambah}));
       location.reload();
     };
   }
@@ -87,12 +87,12 @@
     b.onclick = async () => {
       const n = b.dataset.n || '';
       const nama = b.dataset.nama || 'ini';
-      if (!confirm(`Buang ${n} hasil AI dari "${nama}"?\n\n`
-                   + 'Gambarnya TIDAK dihapus, hanya anotasi yang ditulis AI '
-                   + 'dan belum kamu verifikasi. Yang sudah kamu simpan '
-                   + 'sendiri tidak ikut terbuang.\n\n'
-                   + 'Berkasnya dipindahkan, bukan dihapus, jadi masih bisa '
-                   + 'dikembalikan dari folder penyimpanannya.')) return;
+      if (!confirm(T('Buang %(a1)s hasil AI dari "%(a2)s"?\n\n', {a1: n, a2: nama})
+                   + T('Gambarnya TIDAK dihapus, hanya anotasi yang ditulis AI ')
+                   + T('dan belum kamu verifikasi. Yang sudah kamu simpan ')
+                   + T('sendiri tidak ikut terbuang.\n\n')
+                   + T('Berkasnya dipindahkan, bukan dihapus, jadi masih bisa ')
+                   + T('dikembalikan dari folder penyimpanannya.'))) return;
       b.disabled = true;
       const ds = (document.getElementById('an-isi') || {}).dataset
         ? document.getElementById('an-isi').dataset.ds || '' : '';
@@ -105,7 +105,7 @@
       });
       if (!j.ok) { toastSesudahMuat(j.error); location.reload(); return; }
       toastSesudahMuat(`${j.dibuang} anotasi AI dibuang (${j.bentuk} objek)`
-        + (j.dilindungi ? ` · ${j.dilindungi} dilindungi karena sudah kamu sentuh` : '')
+        + (j.dilindungi ? T(' · %(a1)s dilindungi karena sudah kamu sentuh', {a1: j.dilindungi}) : '')
         + (j.folder ? ` · tersimpan di ${j.folder}` : ''));
       location.reload();
     };
@@ -115,13 +115,13 @@
     b.onclick = async () => {
       const batch = b.dataset.hapusBatch || '';
       const n = b.dataset.n || '';
-      const nama = b.dataset.nama || 'batch ini';
+      const nama = b.dataset.nama || T('batch ini');
       // Ke tempat sampah, bisa dipulihkan — tetapi tetap ditanya: ia membuang
       // SELURUH batch sekaligus, dan akibatnya tidak langsung terlihat di papan.
-      if (!confirm(`Hapus ${n} gambar dari batch "${nama}"?\n\n`
-                   + 'Berkasnya pindah ke tempat sampah projek dan bisa '
-                   + 'dipulihkan. Gambar yang ditugaskan ke orang LAIN atau sudah '
-                   + 'masuk dataset dilindungi (tidak ikut terhapus).')) return;
+      if (!confirm(T('Hapus %(a1)s gambar dari batch "%(a2)s"?\n\n', {a1: n, a2: nama})
+                   + T('Berkasnya pindah ke tempat sampah projek dan bisa ')
+                   + T('dipulihkan. Gambar yang ditugaskan ke orang LAIN atau sudah ')
+                   + T('masuk dataset dilindungi (tidak ikut terhapus).'))) return;
       b.disabled = true;
       // `ds` ikut dikirim supaya penghapusan tetap jalan walau sesi server
       // kehilangan projek yang terbuka (mis. tepat sesudah deploy/restart).
@@ -143,8 +143,8 @@
         location.reload();
         return;
       }
-      toastSesudahMuat(`${j.dibuang} gambar dibuang ke tempat sampah`
-            + (j.dilindungi ? ` · ${j.dilindungi} dilindungi (orang lain/dataset)` : ''));
+      toastSesudahMuat(T('%(a1)s gambar dibuang ke tempat sampah', {a1: j.dibuang})
+            + (j.dilindungi ? T(' · %(a1)s dilindungi (orang lain/dataset)', {a1: j.dilindungi}) : ''));
       location.reload();
     };
   }
@@ -179,28 +179,28 @@
 
       if (b.dataset.aksi === 'catatan') {
         const el = kartu.querySelector('.an-catatan');
-        const v = prompt('Catatan untuk pelabelnya:', el ? el.textContent.trim() : '');
+        const v = prompt(T('Catatan untuk pelabelnya:'), el ? el.textContent.trim() : '');
         if (v === null) return;
-        return kirim(q('&catatan=' + encodeURIComponent(v)), 'Catatan disimpan');
+        return kirim(q('&catatan=' + encodeURIComponent(v)), T('Catatan disimpan'));
       }
 
       if (b.dataset.aksi === 'judul') {
         const el = kartu.querySelector('.an-kartu-judul');
-        const v = prompt('Judul tugas ini:', el ? el.textContent.trim() : '');
+        const v = prompt(T('Judul tugas ini:'), el ? el.textContent.trim() : '');
         if (v === null) return;
         return kirim(q('&judul=' + encodeURIComponent(v)), 'Judul diganti');
       }
 
       if (b.dataset.aksi === 'bubar') {
-        const siapa = kartu.dataset.pelabel || 'orang ini';
+        const siapa = kartu.dataset.pelabel || T('orang ini');
         // Membubarkan TIDAK menghapus label yang sudah dibuat. Dikatakan di
         // pertanyaannya, karena "yakin?" tanpa akibat yang jelas membuat orang
         // menebak.
-        if (!confirm(`Bubarkan tugas ${siapa}?\n\n`
-                     + 'Label yang sudah dibuat tetap ada. Gambarnya kembali ke '
-                     + 'kolom "Belum ditugaskan" dan bisa dibagikan lagi.')) return;
+        if (!confirm(T('Bubarkan tugas %(a1)s?\n\n', {a1: siapa})
+                     + T('Label yang sudah dibuat tetap ada. Gambarnya kembali ke ')
+                     + T('kolom "Belum ditugaskan" dan bisa dibagikan lagi.'))) return;
         return kirim('/api/tugas/bubarkan?id=' + encodeURIComponent(id),
-                     'Tugas dibubarkan');
+                     T('Tugas dibubarkan'));
       }
 
       if (b.dataset.aksi === 'kirim') {
@@ -216,36 +216,36 @@
     const dsNama = isi.dataset.ds || '';
     const d = await send('/api/projek/daftar');
     const lain = ((d && d.projek) || []).filter((x) => x && x.nama && x.nama !== dsNama);
-    if (!lain.length) { toast('Belum ada projek lain untuk dikirimi'); return; }
+    if (!lain.length) { toast(T('Belum ada projek lain untuk dikirimi')); return; }
     const pil = await pilihProjek({
-      judul: `Kirim gambar "${judul}" ke projek lain`,
-      keterangan: 'Gambarnya DISALIN. Job ini di sini tidak berubah, dan '
-        + 'gambar yang sudah ada di tujuan tidak ditimpa. Di projek tujuan, '
-        + 'gambarnya mendarat di kolom "Belum ditugaskan" sebagai satu batch '
-        + 'bernama sama dengan judul job ini, belum ditugaskan ke siapa pun.',
+      judul: T('Kirim gambar "%(a1)s" ke projek lain', {a1: judul}),
+      keterangan: T('Gambarnya DISALIN. Job ini di sini tidak berubah, dan ')
+        + T('gambar yang sudah ada di tujuan tidak ditimpa. Di projek tujuan, ')
+        + T('gambarnya mendarat di kolom "Belum ditugaskan" sebagai satu batch ')
+        + T('bernama sama dengan judul job ini, belum ditugaskan ke siapa pun.'),
       daftar: lain,
-      aksi: 'Kirim ke sini',
-      labelKet: 'Anotasi hanya ikut untuk gambar yang benar-benar baru di '
-        + 'tujuan, supaya label orang lain di sana tak tertimpa.',
+      aksi: T('Kirim ke sini'),
+      labelKet: T('Anotasi hanya ikut untuk gambar yang benar-benar baru di ')
+        + T('tujuan, supaya label orang lain di sana tak tertimpa.'),
     });
     if (!pil) return;
-    toast('Menyalin gambar ke ' + pil.tujuan + '…');
+    toast(T('Menyalin gambar ke ') + pil.tujuan + '…');
     const j = await send('/api/tugas/kirim-ke-projek', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ job: id, tujuan: pil.tujuan, ds: dsNama,
                              label: !!pil.label }),
     });
-    if (!j || !j.ok) { toast((j && j.error) || 'gagal mengirim'); return; }
+    if (!j || !j.ok) { toast((j && j.error) || T('gagal mengirim')); return; }
     // Nama batch dan kolomnya ikut disebut. Tanpa keduanya pesan ini benar
     // tetapi tidak menolong: orang menutupnya, membuka projek tujuan, lalu
     // mencari kartu di kolom "Dikerjakan" dengan nama job yang ia kirim, dan
     // tidak menemukan apa pun. Gambarnya ada, di kolom lain, dengan nama yang
     // tidak ia duga.
-    toast(`${j.disalin} gambar disalin ke ${j.tujuan}`
-          + (j.batch ? ` sebagai batch "${j.batch}" di kolom Belum ditugaskan` : '')
+    toast(T('%(a1)s gambar disalin ke %(a2)s', {a1: j.disalin, a2: j.tujuan})
+          + (j.batch ? T(' sebagai batch "%(a1)s" di kolom Belum ditugaskan', {a1: j.batch}) : '')
           + (j.label ? ` · ${j.label_ikut} label ikut` : '')
-          + (j.tag_ikut ? ` · ${j.tag_ikut} gambar bertag ikut` : '')
-          + (j.sudah_ada ? ` · ${j.sudah_ada} sudah ada di sana` : ''));
+          + (j.tag_ikut ? T(' · %(a1)s gambar bertag ikut', {a1: j.tag_ikut}) : '')
+          + (j.sudah_ada ? T(' · %(a1)s sudah ada di sana', {a1: j.sudah_ada}) : ''));
   }
 
   // ---- dialog "Tugaskan ulang": periksa username/email lalu tugaskan/undang --
@@ -269,12 +269,12 @@
 
   async function tgPeriksa() {
     const q = (document.getElementById('tg-q').value || '').trim();
-    if (!q) { toast('Isi username ANNOTATE atau email dulu'); return; }
+    if (!q) { toast(T('Isi username ANNOTATE atau email dulu')); return; }
     tgPesan('<p class="halus" style="padding:12px 20px">memeriksa…</p>');
     const j = await send('/api/tugas/periksa-akun?q=' + encodeURIComponent(q));
     if (!j || !j.ok) {
       tgPesan('<p class="halus" style="padding:12px 20px">'
-        + tgEsc((j && j.error) || 'gagal memeriksa') + '</p>');
+        + tgEsc((j && j.error) || T('gagal memeriksa')) + '</p>');
       return;
     }
     if (j.ada) tgRenderKetemu(j);
@@ -286,16 +286,16 @@
     const kini = a.akun === tgKini;
     const badge = a.peran
       ? `<span class="tg-badge">${tgEsc(a.peran)}</span>`
-      : '<span class="tg-badge tg-badge-luar">bukan anggota</span>';
+      : T('<span class="tg-badge tg-badge-luar">bukan anggota</span>');
     // Bukan anggota + bukan pemilik projek: menambahkannya butuh hak kelola
     // yang tak dimiliki Editor. Tawarkan penjelasan, bukan tombol yang gagal.
     const tombol = kini
-      ? '<span class="halus">Tugas ini sudah di akun tersebut.</span>'
+      ? T('<span class="halus">Tugas ini sudah di akun tersebut.</span>')
       : (!a.anggota && !KELOLA)
-        ? '<span class="halus">Hanya pemilik projek yang bisa menambahkan orang '
-          + 'baru. Minta pemilik menambahkannya dulu, lalu tugaskan ke sini.</span>'
+        ? T('<span class="halus">Hanya pemilik projek yang bisa menambahkan orang ')
+          + T('baru. Minta pemilik menambahkannya dulu, lalu tugaskan ke sini.</span>')
         : `<button class="wz-tbl wz-tbl-pri" type="button" id="tg-ok">${
-          a.anggota ? 'Tugaskan ke sini' : 'Jadikan pelabel &amp; tugaskan'}</button>`;
+          a.anggota ? T('Tugaskan ke sini') : T('Jadikan pelabel &amp; tugaskan')}</button>`;
     tgPesan(`<div class="tg-kartu"><div class="tg-nama"><b>${tgEsc(a.nama)}</b> `
       + `<span class="halus">@${tgEsc(a.akun)}</span></div>${badge}</div>`
       + `<div class="tg-aksi">${tombol}</div>`);
@@ -309,51 +309,51 @@
     if (!a.anggota) {   // beri akses dulu; menugaskan saja tak memberi akses
       const u = await send('/api/tugas/undang?akun=' + encodeURIComponent(a.akun)
         + '&peran=pelabel&akses=semua', { method: 'POST' });
-      if (!u || !u.ok) { toast((u && u.error) || 'gagal menambahkan anggota'); if (ok) ok.disabled = false; return; }
+      if (!u || !u.ok) { toast((u && u.error) || T('gagal menambahkan anggota')); if (ok) ok.disabled = false; return; }
     }
     tgTutup();
     kirim('/api/tugas/ubah?id=' + encodeURIComponent(tgId)
       + '&pelabel=' + encodeURIComponent(a.akun),
-      'Tugas dipindahkan ke ' + (a.nama || a.akun));
+      T('Tugas dipindahkan ke ') + (a.nama || a.akun));
   }
 
   // Akun TAK ADA: kalau yang diketik email -> buat undangan (link); kalau
   // username -> minta email.
   function tgRenderTakAda(j, q) {
     if (!j.email) {
-      tgPesan(`<div class="tg-kartu"><div><b>"${tgEsc(q)}"</b> tidak ditemukan.</div></div>`
-        + '<p class="halus" style="padding:4px 20px">Itu bukan username terdaftar. '
-        + 'Untuk mengundang orang baru, masukkan <b>email</b>-nya.</p>');
+      tgPesan(`<div class="tg-kartu"><div><b>"${tgEsc(q)}"</b> ${T('tidak ditemukan.')}</div></div>`
+        + T('<p class="halus" style="padding:4px 20px">Itu bukan username terdaftar. ')
+        + T('Untuk mengundang orang baru, masukkan <b>email</b>-nya.</p>'));
       return;
     }
     if (!KELOLA) {
       // Orang baru = undangan, dan itu hak pemilik projek. Editor diberi tahu,
       // bukan ditawari tombol undang yang pasti ditolak owner-only.
-      tgPesan(`<div class="tg-kartu"><div>Email <b>${tgEsc(j.email)}</b> belum punya akun.</div></div>`
-        + '<p class="halus" style="padding:4px 20px">Hanya pemilik projek yang bisa '
-        + 'mengundang orang baru. Minta pemilik mengundangnya, lalu tugaskan ke sini.</p>');
+      tgPesan(`<div class="tg-kartu"><div>Email <b>${tgEsc(j.email)}</b> ${T('belum punya akun.')}</div></div>`
+        + T('<p class="halus" style="padding:4px 20px">Hanya pemilik projek yang bisa ')
+        + T('mengundang orang baru. Minta pemilik mengundangnya, lalu tugaskan ke sini.</p>'));
       return;
     }
-    tgPesan(`<div class="tg-kartu"><div>Email <b>${tgEsc(j.email)}</b> belum punya akun.</div></div>`
-      + '<div class="tg-aksi"><button class="wz-tbl wz-tbl-pri" type="button" id="tg-undang">Buat undangan</button></div>'
-      + '<p class="halus" style="padding:0 20px 8px">Dibuatkan link undangan untuk '
-      + 'dibagikan. Setelah dia bergabung, tugaskan lagi tugas ini.</p>');
+    tgPesan(`<div class="tg-kartu"><div>Email <b>${tgEsc(j.email)}</b> ${T('belum punya akun.')}</div></div>`
+      + T('<div class="tg-aksi"><button class="wz-tbl wz-tbl-pri" type="button" id="tg-undang">Buat undangan</button></div>')
+      + T('<p class="halus" style="padding:0 20px 8px">Dibuatkan link undangan untuk ')
+      + T('dibagikan. Setelah dia bergabung, tugaskan lagi tugas ini.</p>'));
     const b = document.getElementById('tg-undang');
     if (b) b.onclick = async () => {
       b.disabled = true;
       const r = await send('/api/tugas/undang-email?email=' + encodeURIComponent(j.email)
         + '&peran=pelabel&akses=semua', { method: 'POST' });
-      if (!r || !r.ok) { toast((r && r.error) || 'gagal membuat undangan'); b.disabled = false; return; }
+      if (!r || !r.ok) { toast((r && r.error) || T('gagal membuat undangan')); b.disabled = false; return; }
       if (r.sudah_terdaftar) {   // ternyata sudah punya akun -> langsung tugaskan
         tgTutup();
         kirim('/api/tugas/ubah?id=' + encodeURIComponent(tgId)
-          + '&pelabel=' + encodeURIComponent(r.akun), 'Tugas dipindahkan ke ' + r.akun);
+          + '&pelabel=' + encodeURIComponent(r.akun), T('Tugas dipindahkan ke ') + r.akun);
         return;
       }
       const kepala = r.terkirim
-        ? `Undangan sudah DIKIRIM ke <b>${tgEsc(j.email)}</b>. Link cadangan:`
-        : `Link undangan dibuat untuk <b>${tgEsc(j.email)}</b>. Email belum `
-          + 'terkirim otomatis, jadi bagikan link ini:';
+        ? `${T('Undangan sudah DIKIRIM ke')} <b>${tgEsc(j.email)}</b>${T('. Link cadangan:')}`
+        : `${T('Link undangan dibuat untuk')} <b>${tgEsc(j.email)}</b>${T('. Email belum')} `
+          + T('terkirim otomatis, jadi bagikan link ini:');
       tgPesan(`<div class="tg-kartu"><div>${kepala}</div></div>`
         + `<div class="tg-aksi"><input class="op-cari" id="tg-link" readonly value="${tgEsc(r.tautan)}">`
         + '<button class="wz-tbl wz-tbl-sek" type="button" id="tg-salin">Salin</button></div>');
@@ -362,7 +362,7 @@
       const s = document.getElementById('tg-salin');
       if (s) s.onclick = async () => {
         try { await navigator.clipboard.writeText(r.tautan); toast('Link disalin'); }
-        catch (e) { if (inp) { inp.focus(); inp.select(); } toast('Tekan Ctrl+C untuk menyalin'); }
+        catch (e) { if (inp) { inp.focus(); inp.select(); } toast(T('Tekan Ctrl+C untuk menyalin')); }
       };
     };
   }
@@ -404,16 +404,16 @@
     const sel = plEl('pl-model'); sel.innerHTML = '';
     const j = await send('/api/prelabel/model');
     if (!j || !j.ok || !j.model || !j.model.length) {
-      sel.innerHTML = '<option value="">(belum ada model terlatih)</option>';
+      sel.innerHTML = T('<option value="">(belum ada model terlatih)</option>');
       plEl('pl-maju').innerHTML = '<p class="halus" style="padding:12px 16px">'
-        + 'Belum ada model terlatih di projek ini. Latih dulu lewat tab '
-        + 'Training (dari gambar yang sudah dilabeli), lalu kembali ke sini.</p>';
+        + T('Belum ada model terlatih di projek ini. Latih dulu lewat tab ')
+        + T('Training (dari gambar yang sudah dilabeli), lalu kembali ke sini.</p>');
       mulai.textContent = 'Mulai';
       return;
     }
     sel.innerHTML = j.model.map((m) => '<option value="' + m.nomor + '">'
-      + 'Latihan L' + m.nomor + (m.versi != null ? ' (versi v' + m.versi + ')' : '')
-      + ' — ' + ((m.kelas || []).length) + ' kelas</option>').join('');
+      + 'Latihan L' + m.nomor + (m.versi != null ? T(' (versi v') + m.versi + ')' : '')
+      + ' — ' + ((m.kelas || []).length) + T(' kelas</option>')).join('');
     mulai.textContent = 'Mulai'; mulai.disabled = false;
   }
 
@@ -428,7 +428,7 @@
     const n = m.dilewati || 0;
     if (!n) return '';
     const bagian = [];
-    if (m.kosong) bagian.push(m.kosong + ' tanpa objek ditemukan');
+    if (m.kosong) bagian.push(m.kosong + T(' tanpa objek ditemukan'));
     if (m.ditolak) bagian.push(m.ditolak + ' tanpa izin tulis');
     return ', ' + n + ' dilewati'
       + (bagian.length ? ' (' + bagian.join(', ') + ')' : '');
@@ -445,15 +445,15 @@
           + plEsc(m.galat) + '</p>'; plSelesai(); return;
       }
       if (m.dibatalkan) {
-        box.innerHTML = '<p class="halus" style="padding:12px 16px">Dibatalkan.</p>';
+        box.innerHTML = T('<p class="halus" style="padding:12px 16px">Dibatalkan.</p>');
         plSelesai(); return;
       }
       if (m.selesai) {
         box.innerHTML = '<div style="padding:12px 16px"><p><b>Selesai.</b> '
-          + (m.diproses || 0) + ' gambar diisi, ' + (m.objek || 0) + ' objek'
+          + (m.diproses || 0) + T(' gambar diisi, ') + (m.objek || 0) + ' objek'
           + rincianLewat(m) + '.</p>'
           + '<button class="wz-tbl wz-tbl-pri" type="button" onclick="location.reload()">'
-          + 'Muat ulang untuk melihat</button></div>';
+          + T('Muat ulang untuk melihat</button></div>');
         plSelesai(); return;
       }
       const pct = m.persen || 0;
@@ -474,7 +474,7 @@
   if (plDlg) {
     plEl('pl-mulai').addEventListener('click', async () => {
       const nomor = plEl('pl-model').value;
-      if (!nomor) { toast('Pilih model dulu'); return; }
+      if (!nomor) { toast(T('Pilih model dulu')); return; }
       const batas = parseInt(plEl('pl-batas').value || '1000', 10);
       const conf = parseFloat(plEl('pl-conf').value || '0.25');
       plEl('pl-mulai').disabled = true;
@@ -483,7 +483,7 @@
         body: JSON.stringify({ tid: plTid, nomor: parseInt(nomor, 10), batas, conf }),
       });
       if (!j || !j.ok) {
-        toast((j && j.error) || 'gagal memulai');
+        toast((j && j.error) || T('gagal memulai'));
         plEl('pl-mulai').disabled = false; return;
       }
       plEl('pl-batal').hidden = false;
@@ -551,7 +551,7 @@
       // Catatan menang atas keterangan unduhan: model yang tak mengunduh apa
       // pun bisa tetap berbiaya, dan biaya itu yang perlu dibaca di sini.
       const unduh = m.catatan ? ' — ' + m.catatan
-        : (m.terunduh ? '' : ' — unduh ~' + (m.unduh_mb || '?') + ' MB sekali');
+        : (m.terunduh ? '' : T(' — unduh ~') + (m.unduh_mb || '?') + ' MB sekali');
       const bentuk = m.bentuk === 'polygon' ? 'poligon' : 'kotak';
       return '<option value="' + azEsc(m.model) + '"'
         + (m.model === j.model_bawaan ? ' selected' : '') + '>'
@@ -562,13 +562,13 @@
       ? ter.map((m) => '<option value="' + m.nomor + '" data-kelas="'
           + ((m.kelas || []).length) + '">Latihan L' + m.nomor
           + (m.versi != null ? ' (v' + m.versi + ')' : '') + ' — '
-          + ((m.kelas || []).length) + ' kelas</option>').join('')
-      : '<option value="">(belum ada model terlatih)</option>';
+          + ((m.kelas || []).length) + T(' kelas</option>')).join('')
+      : T('<option value="">(belum ada model terlatih)</option>');
     const ext = j.eksternal || [];
     azEl('az-eksternal').innerHTML = ext.length
       ? ext.map((m) => '<option value="' + azEsc(m.nama) + '">' + azEsc(m.nama)
           + (m.task ? ' (' + azEsc(m.task) + ')' : '') + '</option>').join('')
-      : '<option value="">(belum ada model diunggah)</option>';
+      : T('<option value="">(belum ada model diunggah)</option>');
     if (!azEl('az-prompt').value) {
       azEl('az-prompt').value = (j.prompt_bawaan || []).join(', ');
     }
@@ -580,12 +580,12 @@
       dl.innerHTML = (j.kelas || [])
         .map((k) => '<option value="' + azEsc(k) + '"></option>').join('');
       azEl('az-kelas-ket').textContent = (j.kelas || []).length
-        ? 'Pilih salah satu dari ' + (j.kelas || []).length + ' kelas projek, '
-          + 'atau ketik nama baru. Dikosongkan berarti memakai nama dari model '
-          + 'atau dari nama objek yang dicari.'
-        : 'Projek ini belum punya kelas, jadi ketik sendiri namanya. '
-          + 'Dikosongkan berarti memakai nama dari model atau dari nama objek '
-          + 'yang dicari.';
+        ? T('Pilih salah satu dari ') + (j.kelas || []).length + T(' kelas projek, ')
+          + T('atau ketik nama baru. Dikosongkan berarti memakai nama dari model ')
+          + T('atau dari nama objek yang dicari.')
+        : T('Projek ini belum punya kelas, jadi ketik sendiri namanya. ')
+          + T('Dikosongkan berarti memakai nama dari model atau dari nama objek ')
+          + T('yang dicari.');
     }
     // GroundingDINO hanya ditawarkan kalau paketnya ada (server GPU).
     const gd = !!j.groundingdino_siap;
@@ -617,13 +617,13 @@
     const ket = azEl('az-sasaran-ket');
     const c = azCacah && azCacah[v];
     const tambah = v === 'belum' ? ''
-      : ' Bentuk baru ditambahkan ke yang sudah ada, bukan menggantinya.';
+      : T(' Bentuk baru ditambahkan ke yang sudah ada, bukan menggantinya.');
     if (!c) { ket.textContent = tambah.trim(); azMulaiSiap(); return; }
     let t = azAngka(c.total) + ' gambar';
     // Gambar yang tak boleh ditulis akun ini tetap masuk lingkup lalu
     // dilewati saat jalan. Disebut di sini, bukan baru muncul di hasil.
     if (c.boleh < c.total) {
-      t += ', ' + azAngka(c.total - c.boleh) + ' di antaranya tak bisa kamu tulis';
+      t += ', ' + azAngka(c.total - c.boleh) + T(' di antaranya tak bisa kamu tulis');
     }
     ket.textContent = t + tambah;
     azMulaiSiap();
@@ -642,10 +642,10 @@
     let sebab = '';
     if (c && c.boleh === 0) {
       sebab = c.total === 0
-        ? 'Tidak ada gambar yang cocok. Ganti pilihan "Kerjakan".'
-        : 'Semua gambar di lingkup ini tidak bisa kamu tulis.';
+        ? T('Tidak ada gambar yang cocok. Ganti pilihan "Kerjakan".')
+        : T('Semua gambar di lingkup ini tidak bisa kamu tulis.');
     } else if (!adaSumber) {
-      sebab = 'Pilih dulu satu sumber.';
+      sebab = T('Pilih dulu satu sumber.');
     }
     azEl('az-sebab').textContent = sebab;
     mulai.disabled = !!sebab;
@@ -687,7 +687,7 @@
       + (q.toString() ? '?' + q.toString() : ''));
     if (!j || !j.ok) {
       azEl('az-maju').innerHTML = '<p class="bad" style="padding:12px 16px">'
-        + azEsc((j && j.error) || 'gagal memuat') + '</p>';
+        + azEsc((j && j.error) || T('gagal memuat')) + '</p>';
       mulai.textContent = 'Mulai'; return;
     }
     azCacah = (j.cacah && Object.keys(j.cacah).length) ? j.cacah : null;
@@ -738,11 +738,11 @@
     const atur = azEl('az-atur');
     let html = '';
     if (j.jenis === 'kerangka') {
-      html = '<b>Projek kerangka (pose) belum bisa auto-label gabungan.</b> '
-        + 'Pakai "Pre-label dengan AI", yang memakai model pose projek ini.';
+      html = T('<b>Projek kerangka (pose) belum bisa auto-label gabungan.</b> ')
+        + T('Pakai "Pre-label dengan AI", yang memakai model pose projek ini.');
     } else if (j.training_aktif) {
-      html = '<b>Training sedang berjalan di server ini</b>, jadi auto-label '
-        + 'dinonaktifkan sampai selesai. Anotasi manual tetap bisa.';
+      html = T('<b>Training sedang berjalan di server ini</b>, jadi auto-label ')
+        + T('dinonaktifkan sampai selesai. Anotasi manual tetap bisa.');
     }
     kotak.innerHTML = html;
     kotak.hidden = !html;
@@ -762,8 +762,8 @@
     // Satu nama dipakai untuk SEMUA objek dari SEMUA sumber. Pada model
     // berkelas banyak itu melenyapkan taksonominya tanpa sepatah kata pun.
     if (nama && pakaiTerlatih && nKelas > 1) {
-      wKelas.textContent = 'Semua objek dari semua sumber akan diberi nama "'
-        + nama + '", termasuk ' + nKelas + ' kelas milik model terlatih.';
+      wKelas.textContent = T('Semua objek dari semua sumber akan diberi nama "')
+        + nama + '", termasuk ' + nKelas + T(' kelas milik model terlatih.');
       wKelas.hidden = false;
     } else { wKelas.hidden = true; }
 
@@ -777,19 +777,19 @@
     const nNama = (azEl('az-prompt').value || '').split(',')
       .map((x) => x.trim()).filter(Boolean).length;
     if (pakaiTeks && nNama > 1) {
-      wPrompt.textContent = 'Ada ' + nNama + ' nama objek di satu jalan. '
-        + 'Kotaknya tetap benar, tetapi kelasnya tidak bisa dipercaya: model '
-        + 'teks kerap keliru memilih di antara beberapa nama sekaligus, '
-        + 'bahkan untuk benda yang jelas berbeda. Isi satu nama saja, lalu '
-        + 'jalankan lagi untuk nama berikutnya.';
+      wPrompt.textContent = T('Ada ') + nNama + T(' nama objek di satu jalan. ')
+        + T('Kotaknya tetap benar, tetapi kelasnya tidak bisa dipercaya: model ')
+        + T('teks kerap keliru memilih di antara beberapa nama sekaligus, ')
+        + T('bahkan untuk benda yang jelas berbeda. Isi satu nama saja, lalu ')
+        + T('jalankan lagi untuk nama berikutnya.');
       wPrompt.hidden = false;
     } else { wPrompt.hidden = true; }
 
     const wBentuk = azEl('az-awas-bentuk');
     const bentuk = azEl('az-bentuk').value;
     if (bentuk === 'kotak' && azEl('az-s-gdino').checked) {
-      wBentuk.textContent = 'Dengan bentuk "kotak", SAM tidak dijalankan, jadi '
-        + 'hasil GroundingDINO tetap kotak.';
+      wBentuk.textContent = T('Dengan bentuk "kotak", SAM tidak dijalankan, jadi ')
+        + T('hasil GroundingDINO tetap kotak.');
       wBentuk.hidden = false;
     } else { wBentuk.hidden = true; }
   }
@@ -805,15 +805,15 @@
           + azEsc(m.galat) + '</p>'; azSelesai(); return;
       }
       if (m.dibatalkan) {
-        box.innerHTML = '<p class="halus" style="padding:12px 16px">Dibatalkan.</p>';
+        box.innerHTML = T('<p class="halus" style="padding:12px 16px">Dibatalkan.</p>');
         azSelesai(); return;
       }
       if (m.selesai) {
         box.innerHTML = '<div style="padding:12px 16px"><p><b>Selesai.</b> '
-          + (m.diproses || 0) + ' gambar diisi, ' + (m.objek || 0) + ' objek'
+          + (m.diproses || 0) + T(' gambar diisi, ') + (m.objek || 0) + ' objek'
           + rincianLewat(m) + '.</p>'
           + '<button class="wz-tbl wz-tbl-pri" type="button" onclick="location.reload()">'
-          + 'Muat ulang untuk melihat</button></div>';
+          + T('Muat ulang untuk melihat</button></div>');
         azSelesai(); return;
       }
       const pct = m.persen || 0;
@@ -840,7 +840,7 @@
         const r = await fetch('/api/autolabel/model-unggah?nama='
                               + encodeURIComponent(f.name), { method: 'PUT', body: f });
         const j = await r.json();
-        if (!j || !j.ok) { st.textContent = 'Gagal: ' + ((j && j.error) || ''); return; }
+        if (!j || !j.ok) { st.textContent = T('Gagal: ') + ((j && j.error) || ''); return; }
         st.textContent = 'Terunggah: ' + j.nama;
         const info = await send('/api/autolabel/info');
         if (info && info.ok) {
@@ -848,7 +848,7 @@
           azEl('az-s-eksternal').checked = true; azToggle('az-s-eksternal');
           azEl('az-eksternal').value = j.nama;
         }
-      } catch (e) { st.textContent = 'Gagal unggah'; }
+      } catch (e) { st.textContent = T('Gagal unggah'); }
       azEl('az-file').value = '';
     });
 
@@ -874,7 +874,7 @@
       }
       if (azEl('az-s-zeroshot').checked) {
         const prompt = azEl('az-prompt').value.trim();
-        if (!prompt) { toast('Isi objek zero-shot, atau matikan sumbernya'); return; }
+        if (!prompt) { toast(T('Isi objek zero-shot, atau matikan sumbernya')); return; }
         sumber.push({ jenis: 'zeroshot', model: azEl('az-model').value,
                       prompt, conf: parseFloat(azEl('az-conf').value || '0.1'),
                       kelas_nama: kelasNama });
@@ -888,7 +888,7 @@
                       conf: parseFloat(azEl('az-conf-gdino').value || '0.25'),
                       kelas_nama: kelasNama });
       }
-      if (!sumber.length) { toast('Pilih minimal satu sumber'); return; }
+      if (!sumber.length) { toast(T('Pilih minimal satu sumber')); return; }
       const batas = parseInt(azEl('az-batas').value || '1000', 10);
       const iou = parseFloat(azEl('az-iou').value || '0.6');
       const sasaran = azEl('az-sasaran').value || 'belum';
@@ -901,7 +901,7 @@
       });
       if (!j || !j.ok) {
         azEl('az-maju').innerHTML = '<p class="bad" style="padding:12px 16px">'
-          + azEsc((j && j.error) || 'gagal memulai') + '</p>';
+          + azEsc((j && j.error) || T('gagal memulai')) + '</p>';
         azEl('az-mulai').disabled = false; return;
       }
       azEl('az-batal').hidden = false;
@@ -948,7 +948,7 @@
         `/api/tugas/jenis?ds=${encodeURIComponent(sel.dataset.ds)}`
         + `&jenis=${encodeURIComponent(sel.value)}`, { method: 'POST' })
         .then((x) => x.json());
-      if (!r || !r.ok) throw new Error((r && r.error) || 'gagal menyimpan');
+      if (!r || !r.ok) throw new Error((r && r.error) || T('gagal menyimpan'));
       location.reload();
     } catch (e) {
       sel.disabled = false;

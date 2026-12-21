@@ -32,7 +32,7 @@
     const r = await fetch(`/api/versi/isi?nomor=${n}`).then((x) => x.json())
       .catch(() => null);
     if (!r || !r.ok) {
-      detail.innerHTML = `<div class="vs-detail-muat">${(r && r.error) || 'gagal memuat'}</div>`;
+      detail.innerHTML = `<div class="vs-detail-muat">${(r && r.error) || T('gagal memuat')}</div>`;
       return;
     }
     // Kegagalan menggambar TIDAK boleh menyisakan "memuat…" yang menetap.
@@ -43,9 +43,9 @@
     try {
       gambarDetail(r.versi, r.isi || {}, r.rasio_banding || null);
     } catch (e) {
-      detail.innerHTML = '<div class="vs-detail-muat">gagal menggambar '
-        + 'rincian versi ini. Muat ulang halaman; kalau tetap begini, '
-        + 'sebutkan pesan ini: ' + (e && e.message ? e.message : e) + '</div>';
+      detail.innerHTML = T('<div class="vs-detail-muat">gagal menggambar ')
+        + T('rincian versi ini. Muat ulang halaman; kalau tetap begini, ')
+        + T('sebutkan pesan ini: ') + (e && e.message ? e.message : e) + '</div>';
       throw e;          // tetap masuk konsol, supaya bisa dilacak
     }
   }
@@ -113,7 +113,7 @@
     const timpang = kelas.length > 1 && rasio >= 3;
     const baris = kelas.map(([n, c]) => {
       const persen = total ? (c / total * 100) : 0;
-      return `<div class="vk-baris" title="${n}: ${c.toLocaleString('id')} objek (${desimal(persen)}%)">
+      return `<div class="vk-baris" title="${n}: ${T('%(jumlah)s objek', {jumlah: c.toLocaleString(BAHASA === 'en' ? 'en' : 'id')})} (${desimal(persen)}%)">
         <span class="vk-nama"><i style="background:${warnaKelas(n)}"></i>${n}</span>
         <span class="vk-bar"><i style="width:${(c / maks * 100).toFixed(1)}%;
           background:${warnaKelas(n)}"></i></span>
@@ -122,23 +122,23 @@
       </div>`;
     }).join('');
     const kaki = negatif
-      ? `<div class="vk-baris vk-negatif" title="Gambar tanpa objek, sampel negatif yang disengaja">
-           <span class="vk-nama"><i class="vk-kosong"></i>sampel negatif</span>
+      ? `<div class="vk-baris vk-negatif" title="${T('Gambar tanpa objek, sampel negatif yang disengaja')}">
+           <span class="vk-nama"><i class="vk-kosong"></i>${T('sampel negatif')}</span>
            <span class="vk-bar"></span>
            <b class="vk-n">${negatif.toLocaleString('id')}</b>
-           <em class="vk-persen">gambar</em>
+           <em class="vk-persen">${T('gambar')}</em>
          </div>`
       : '';
     return `<div class="vs-bagian">
-      <h4>Objek per kelas
-        <span class="vk-total">${total.toLocaleString('id')} objek · ${kelas.length} kelas</span>
+      <h4>${T('Objek per kelas')}
+        <span class="vk-total">${T('%(a1)s objek · %(a2)s kelas', {a1: total.toLocaleString('id'), a2: kelas.length})}</span>
       </h4>
       <div class="vk-bagan">${baris}${kaki}</div>
       ${kelas.length > 1 ? `<p class="vk-rasio${timpang ? ' vk-timpang' : ''}">
         Terbanyak <b>${kelas[0][0]}</b> berbanding tersedikit
         <b>${kelas[kelas.length - 1][0]}</b> =
         <b>${desimal(rasio)}&times;</b>${timpang
-          ? ', cukup timpang. "Seimbangkan jumlah kelas" di langkah 5 memperkecil selisih ini.'
+          ? T(', cukup timpang. "Seimbangkan jumlah kelas" di langkah 5 memperkecil selisih ini.')
           : ', cukup seimbang.'}</p>` : ''}
     </div>`;
   }
@@ -167,11 +167,8 @@
     // tanpa data.yaml versi ini tidak bisa dipakai melatih, dan orang yang
     // tidak diberi tahu akan mencarinya di halaman Training sampai menyerah.
     const rusak = isi.rusak
-      ? `<div class="vs-rusak"><b>Hasil versi ini tidak lengkap.</b>
-           Berkas penyertanya (data.yaml) tidak ada, jadi versi ini tidak bisa
-           dipilih sebagai sumber di halaman Training dan contoh gambarnya tidak
-           bisa ditampilkan. Pembagian train/valid/test di bawah tetap tercatat.
-           Buat ulang versinya untuk memakainya.</div>`
+      ? `<div class="vs-rusak"><b>${T('Hasil versi ini tidak lengkap.')}</b>
+           ${T('Berkas penyertanya (data.yaml) tidak ada, jadi versi ini tidak bisa dipilih sebagai sumber di halaman Training dan contoh gambarnya tidak bisa ditampilkan. Pembagian train/valid/test di bawah tetap tercatat. Buat ulang versinya untuk memakainya.')}</div>`
       : '';
 
     // Deretan contoh: hanya untuk versi yang benar-benar punya berkas hasil.
@@ -179,8 +176,8 @@
     // ditunjukkan — dan deretan kosong yang selalu ada lebih membingungkan
     // daripada tidak ada deretan sama sekali.
     const contoh = punyaHasil
-      ? `<div class="vs-bagian"><h4>${(isi.contoh.length)} contoh dari ${tot} gambar
-           <a class="vs-buka-hasil" href="/versi/hasil?nomor=${v.nomor}">Buka hasil augmentasi &rarr;</a></h4>
+      ? `<div class="vs-bagian"><h4>${T('%(a1)s contoh dari %(a2)s gambar', {a1: (isi.contoh.length), a2: tot})}
+           <a class="vs-buka-hasil" href="/versi/hasil?nomor=${v.nomor}">${T('Buka hasil augmentasi &rarr;')}</a></h4>
            <div class="vs-strip">` +
         isi.contoh.map((n) =>
           `<img loading="lazy" src="/versi/gambar?nomor=${v.nomor}` +
@@ -217,14 +214,14 @@
       </div>
       ${v.catatan ? `<p class="an-catatan">${v.catatan}</p>` : ''}
 
-      <div class="vs-bagian"><h4>Unduh</h4>
+      <div class="vs-bagian"><h4>${T('Unduh')}</h4>
         <div class="vs-unduh">
-          <a class="chip" href="/ekspor?nomor=${v.nomor}&format=yolo-seg">YOLO-seg</a>
+          <a class="chip" href="/ekspor?nomor=${v.nomor}&format=yolo-seg">${T('YOLO-seg')}</a>
           <a class="chip" href="/ekspor?nomor=${v.nomor}&format=yolo">YOLO</a>
           <a class="chip" href="/ekspor?nomor=${v.nomor}&format=coco">COCO</a>
           <a class="chip" href="/ekspor?nomor=${v.nomor}&format=voc">VOC</a>
           <a class="chip" href="/ekspor?nomor=${v.nomor}&format=createml">CreateML</a>
-          <a class="chip" href="/ekspor?nomor=${v.nomor}&format=yolo-seg&gambar=0">label saja</a>
+          <a class="chip" href="/ekspor?nomor=${v.nomor}&format=yolo-seg&gambar=0">${T('label saja')}</a>
         </div>
       </div>
 
@@ -237,21 +234,14 @@
           <div class="vs-kotak vs-k-test"><span>TEST</span><b>${(j.test || 0).toLocaleString('id')}</b>
             <em>${tot ? Math.round((j.test || 0) / tot * 100) : 0}%</em></div>
         </div>
-        <p class="halus">Angka di atas jumlah gambar SUMBER, bukan jumlah
-          hasil augmentasi. Rasio yang diminta
-          <b>${(v.rasio || '').replace(/,/g, ' / ')}</b>, yang terjadi
+        <p class="halus">${T('Angka di atas jumlah gambar SUMBER, bukan jumlah hasil augmentasi. Rasio yang diminta')}
+          <b>${(v.rasio || '').replace(/,/g, ' / ')}</b>${T(', yang terjadi')}
           <b>${bandingTeks}</b>.${banding && banding.pesan
             ? ` <span class="split-warn">${banding.pesan}</span>` : ''}</p>
-        ${hj.train || hj.valid || hj.test ? `<p class="halus">Sesudah
-          preprocessing dan augmentasi: train
-          ${(hj.train || 0).toLocaleString('id')}, valid
-          ${(hj.valid || 0).toLocaleString('id')}, test
-          ${(hj.test || 0).toLocaleString('id')}. Augmentasi hanya menyentuh
-          train, jadi selisih di baris ini memang wajar. Selisih di baris
-          atasnya tidak wajar, dan sebabnya disebut di situ.</p>` : ''}
+        ${hj.train || hj.valid || hj.test ? `<p class="halus">${T('Sesudah preprocessing dan augmentasi: train %(a1)s, valid %(a2)s, test %(a3)s. Augmentasi hanya menyentuh train, jadi selisih di baris ini memang wajar. Selisih di baris atasnya tidak wajar, dan sebabnya disebut di situ.', {a1: (hj.train || 0).toLocaleString('id'), a2: (hj.valid || 0).toLocaleString('id'), a3: (hj.test || 0).toLocaleString('id')})}</p>` : ''}
         <p class="halus">${v.berencana
-          ? 'Dibelah dengan pemeriksaan isi gambar (anti-bocor): foto yang sama tidak berada di train sekaligus di valid.'
-          : 'Dibelah cepat berdasarkan nama berkas; isi gambarnya tidak diperiksa.'}</p>
+          ? T('Dibelah dengan pemeriksaan isi gambar (anti-bocor): foto yang sama tidak berada di train sekaligus di valid.')
+          : T('Dibelah cepat berdasarkan nama berkas; isi gambarnya tidak diperiksa.')}</p>
       </div>
 
       ${rusak}
@@ -262,17 +252,17 @@
         <div class="vs-tinjau">
           <div><span>Preprocessing</span><b>${langkah('pra')}</b></div>
           <div><span>Augmentasi</span><b>${langkah('aug')}</b></div>
-          <div><span>Salinan per gambar</span><b>${(resep.volume || {}).per_gambar ?? '-'}</b></div>
+          <div><span>${T('Salinan per gambar')}</span><b>${(resep.volume || {}).per_gambar ?? '-'}</b></div>
           <div><span>Ukuran</span><b>${punyaHasil ? `${rs.lebar || 640}×${rs.tinggi || 640}` : '-'}</b></div>
-          <div><span>Rasio diminta</span><b>${v.rasio || '-'}</b></div>
-          ${hasil.jenis ? `<div><span>Format anotasi</span><b>${
-            ({kotak: 'Kotak (deteksi)', poligon: 'Poligon (segmentasi)',
-              campuran: 'Campuran (mask + kotak)', kerangka: 'Kerangka (pose)'}
-             [hasil.jenis]) || 'Poligon (segmentasi)'
+          <div><span>${T('Rasio diminta')}</span><b>${v.rasio || '-'}</b></div>
+          ${hasil.jenis ? `<div><span>${T('Format anotasi')}</span><b>${
+            ({kotak: T('Kotak (deteksi)'), poligon: T('Poligon (segmentasi)'),
+              campuran: T('Campuran (mask + kotak)'), kerangka: 'Kerangka (pose)'}
+             [hasil.jenis]) || T('Poligon (segmentasi)')
           }</b></div>` : ''}
           ${isi.byte ? `<div><span>Ukuran di disk</span><b>${mb(isi.byte)}</b></div>` : ''}
         </div>
-        ${hasil.dipulangkan ? `<p class="vs-pulang"><b>${hasil.dipulangkan} gambar</b> tidak ikut ke versi ini: bentuknya tidak bisa jadi mask di dataset poligon. Semuanya sudah dikembalikan ke kolom <b>Belum ditugaskan</b> di halaman Anotasi supaya ada yang membetulkannya. Anotasinya tidak dihapus; yang berubah hanya keanggotaan dataset.</p>` : ''}
+        ${hasil.dipulangkan ? `<p class="vs-pulang"><b>${T('%(a1)s gambar', {a1: hasil.dipulangkan})}</b> ${T('tidak ikut ke versi ini: bentuknya tidak bisa jadi mask di dataset poligon. Semuanya sudah dikembalikan ke kolom')} <b>${T('Belum ditugaskan')}</b> ${T('di halaman Anotasi supaya ada yang membetulkannya. Anotasinya tidak dihapus; yang berubah hanya keanggotaan dataset.')}</p>` : ''}
       </div>`;
 
     const h = detail.querySelector('.vs-hapus');
@@ -280,11 +270,11 @@
   }
 
   async function hapus(n) {
-    if (!confirm(`Hapus versi v${n}? Berkas hasilnya ikut terhapus permanen.`)) return;
+    if (!confirm(T('Hapus versi v%(a1)s? Berkas hasilnya ikut terhapus permanen.', {a1: n}))) return;
     const r = await fetch(`/api/versi/hapus?nomor=${n}`, { method: 'POST' })
       .then((x) => x.json()).catch(() => ({ ok: false }));
     if (r.ok) location.reload();
-    else alert(r.error || 'gagal menghapus');
+    else alert(r.error || T('gagal menghapus'));
   }
 
   cincin.forEach((c) => { c.onclick = () => bukaVersi(c.dataset.nomor); });
@@ -369,18 +359,18 @@
     if (ket) {
       if (m === 'color-gated') {
         ket.textContent = OP_RONA.length + ' langkah pengubah warna dimatikan '
-          + 'untuk produk asli, dan flip (cermin) ikut dimatikan (rotasi tetap). '
-          + 'Sistem juga akan membuat salinan berwarna salah '
-          + 'sebagai contoh yang ditolak. Warnanya diukur otomatis dari kotak '
-          + 'anotasi tiap kelas, tidak perlu disetel manual.';
+          + T('untuk produk asli, dan flip (cermin) ikut dimatikan (rotasi tetap). ')
+          + T('Sistem juga akan membuat salinan berwarna salah ')
+          + T('sebagai contoh yang ditolak. Warnanya diukur otomatis dari kotak ')
+          + T('anotasi tiap kelas, tidak perlu disetel manual.');
       } else if (m === 'warna') {
-        ket.textContent = OP_RONA.length + ' langkah pengubah warna dimatikan di '
-          + 'daftar bawah, dan flip (cermin) juga dimatikan supaya teks kemasan '
+        ket.textContent = OP_RONA.length + T(' langkah pengubah warna dimatikan di ')
+          + T('daftar bawah, dan flip (cermin) juga dimatikan supaya teks kemasan ')
           + 'tak tercermin. Rotasi tetap boleh. Saat melatih nanti, warna asli '
-          + 'dan flip-off juga dipertahankan.';
+          + T('dan flip-off juga dipertahankan.');
       } else {
-        ket.textContent = OP_RONA.length + ' langkah pengubah warna dinyalakan di '
-          + 'daftar bawah. Warna diacak lebar di sini dan juga saat melatih nanti.';
+        ket.textContent = OP_RONA.length + T(' langkah pengubah warna dinyalakan di ')
+          + T('daftar bawah. Warna diacak lebar di sini dan juga saat melatih nanti.');
       }
     }
     jadwalPratinjauGerbang();
@@ -429,7 +419,7 @@
       box.hidden = true; box.innerHTML = ''; return;
     }
     box.hidden = false;
-    box.innerHTML = '<p class="halus">Mengukur warna dari anotasi…</p>';
+    box.innerHTML = T('<p class="halus">Mengukur warna dari anotasi…</p>');
     let r = null;
     try {
       // Payload RINGAN (cuma mode warna) supaya tak memanggil kumpulkanResep →
@@ -440,26 +430,26 @@
       r = await resp.json();
     } catch (e) { r = null; }
     if ((resep.warna || {}).mode !== 'color-gated') { box.hidden = true; return; }
-    if (!r || !r.ok) { box.innerHTML = '<p class="halus">Gagal mengukur warna.</p>'; return; }
+    if (!r || !r.ok) { box.innerHTML = T('<p class="halus">Gagal mengukur warna.</p>'); return; }
     const judul = (t) => `<div style="font-weight:600;margin-top:8px;font-size:13px">${t}</div>`;
     const baris = (isi) => `<div style="margin:3px 0;display:flex;align-items:center;`
       + `gap:6px;flex-wrap:wrap">${isi}</div>`;
     let html = '';
     if (!r.cukup) {
-      html += '<p class="halus" style="color:#b45309">Warna produk belum terukur jelas '
-        + '(objek pucat/putih) atau hampir semua warna sudah diterima. Contoh '
-        + 'warna-salah bisa sedikit atau tidak ada. Mode ini cocok untuk produk '
-        + 'yang warnanya tegas dan berbeda dari pesaing.</p>';
+      html += T('<p class="halus" style="color:#b45309">Warna produk belum terukur jelas ')
+        + T('(objek pucat/putih) atau hampir semua warna sudah diterima. Contoh ')
+        + T('warna-salah bisa sedikit atau tidak ada. Mode ini cocok untuk produk ')
+        + T('yang warnanya tegas dan berbeda dari pesaing.</p>');
     }
-    html += judul('Warna yang DITERIMA (diukur otomatis dari anotasi):');
+    html += judul(T('Warna yang DITERIMA (diukur otomatis dari anotasi):'));
     for (const k of (r.kelas || [])) {
       html += baris(`<span style="min-width:130px;font-size:12px">${k.nama}</span>`
         + ((k.rona || []).map(chipWarna).join('') || '<span class="halus">pucat, tak terukur</span>'));
     }
-    html += judul('Contoh warna yang akan DITOLAK (jadi contoh negatif):');
-    html += baris((r.salah || []).map(chipWarna).join('') || '<span class="halus">tidak ada</span>');
-    html += `<p class="halus" style="margin-top:6px">Diukur dari ${r.contoh || 0} gambar `
-      + 'contoh. Saat versi dibangun, warnanya diukur ulang dari SELURUH gambar.</p>';
+    html += judul(T('Contoh warna yang akan DITOLAK (jadi contoh negatif):'));
+    html += baris((r.salah || []).map(chipWarna).join('') || T('<span class="halus">tidak ada</span>'));
+    html += `<p class="halus" style="margin-top:6px">${T('Diukur dari %(a1)s gambar', {a1: r.contoh || 0})} `
+      + T('contoh. Saat versi dibangun, warnanya diukur ulang dari SELURUH gambar.</p>');
     box.innerHTML = html;
   }
 
@@ -474,9 +464,9 @@
      SmartBin = bawaan lama, jalur RVM tak berubah. */
   const PRESET_DETEKSI = [
     { id: 'smartbin', nama: 'SmartBin', sub: 'botol · kaleng · tetra',
-      jelas: 'Warna diacak kuat supaya model belajar BENTUK, bukan warna. '
-           + 'Cocok untuk benda yang bentuknya sama walau warnanya beda. '
-           + 'Ukuran 640×640, memakai latar ruang detektor RVM.',
+      jelas: T('Warna diacak kuat supaya model belajar BENTUK, bukan warna. ')
+           + T('Cocok untuk benda yang bentuknya sama walau warnanya beda. ')
+           + T('Ukuran 640×640, memakai latar ruang detektor RVM.'),
       warna: 'bentuk', off: ['flip_h', 'flip_v'],
       // Objek RVM jatuh dengan orientasi apa pun dan sudut kamera berpindah,
       // jadi rotasi penuh (sampai 180 derajat) supaya sudut tak terlalu
@@ -486,8 +476,8 @@
       // RVM: pakai pelat latar bawaan + fase crop/zoom & balans ukuran (perilaku lama).
       latarRvm: true, fase: { crop_zoom: true, balans_skala: true } },
     { id: 'basket', nama: 'Basket / olahraga', sub: 'pemain · bola · lapangan',
-      jelas: 'Warna tiap tim DIJAGA supaya bisa dibedakan, tanpa bayangan yang '
-           + 'menutupi pemain, tak dibalik atas-bawah, dan TANPA latar ruang RVM. '
+      jelas: T('Warna tiap tim DIJAGA supaya bisa dibedakan, tanpa bayangan yang ')
+           + T('menutupi pemain, tak dibalik atas-bawah, dan TANPA latar ruang RVM. ')
            + 'Frame video 16:9 (1280×720); blur/pecah dibiarkan karena crop 1 '
            + 'frame kadang jelek.',
       warna: 'warna', off: ['flip_h', 'flip_v', 'bayangan'],
@@ -592,7 +582,7 @@
   async function muatSumber() {
     const r = await kirimResep('/api/versi/estimasi');
     if (!r || !r.ok) {
-      el('wz-sumber').textContent = (r && r.error) || 'gagal membaca dataset';
+      el('wz-sumber').textContent = (r && r.error) || T('gagal membaca dataset');
       return;
     }
     sumber = r;
@@ -617,11 +607,11 @@
     ket.classList.toggle('wz-filter-awas', banjir);
     ket.textContent = !buang ? ''
       : banjir
-        ? `⚠ Filter membuang ${buang} gambar (${Math.round(frac * 100)}%), `
-          + `dari ${asli} jadi ${r.n_sumber}. Pastikan ini disengaja: versi yang `
+        ? T('⚠ Filter membuang %(a1)s gambar (%(a2)s%), ', {a1: buang, a2: Math.round(frac * 100)})
+          + T('dari %(a1)s jadi %(a2)s. Pastikan ini disengaja: versi yang ', {a1: asli, a2: r.n_sumber})
           + `terlalu kecil bikin model lemah.`
-        : `${buang} gambar dibuang dari versi ini oleh filter `
-          + `(dataset sumber tetap utuh).`;
+        : T('%(a1)s gambar dibuang dari versi ini oleh filter ', {a1: buang})
+          + T('(dataset sumber tetap utuh).');
     gambarSplit();
     muatKelas();
   }
@@ -640,11 +630,11 @@
     if (kat) kat.onchange = () => muatSumber();
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) =>
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    el('wz-filter-batch').innerHTML = nb ? '<b class="wz-filter-jdl">Batch (yang dicentang ikut)</b>'
+    el('wz-filter-batch').innerHTML = nb ? T('<b class="wz-filter-jdl">Batch (yang dicentang ikut)</b>')
       + Object.entries(batch).map(([b, n]) =>
         `<label class="wz-filter-baris"><input type="checkbox" class="wz-fb" checked
           data-batch="${esc(b)}"> ${esc(b)} <i>${n}</i></label>`).join('') : '';
-    el('wz-filter-tag').innerHTML = nt ? '<b class="wz-filter-jdl">Tag (yang dicentang dibuang)</b>'
+    el('wz-filter-tag').innerHTML = nt ? T('<b class="wz-filter-jdl">Tag (yang dicentang dibuang)</b>')
       + Object.entries(tag).map(([t, n]) =>
         `<label class="wz-filter-baris"><input type="checkbox" class="wz-ft"
           data-tag="${esc(t)}"> ${esc(t)} <i>${n}</i></label>`).join('') : '';
@@ -673,9 +663,9 @@
     const pr = el('wz-belah-pesan');
     if (pr) {
       pr.hidden = !(bocor && !adaRencana);
-      pr.textContent = 'Anti-bocor dipilih, tetapi pemeriksaan isi gambarnya '
-        + 'belum dijalankan. Tekan "Jalankan splitting anti-bocor" di bawah; '
-        + 'tanpa itu pembagiannya tetap memakai nama berkas.';
+      pr.textContent = T('Anti-bocor dipilih, tetapi pemeriksaan isi gambarnya ')
+        + T('belum dijalankan. Tekan "Jalankan splitting anti-bocor" di bawah; ')
+        + T('tanpa itu pembagiannya tetap memakai nama berkas.');
     }
     const lanjut = document.querySelector(
       '[data-langkah="3"] [data-lanjut]');
@@ -735,7 +725,7 @@
     } catch (e) {
       clearInterval(pantau);
       el('wz-batal-bocor').hidden = true;
-      pr.gagal('gagal menghubungi server');
+      pr.gagal(T('gagal menghubungi server'));
     }
   };
   el('wz-batal-bocor').onclick = () => fetch('/api/split/batal', { method: 'POST' });
@@ -853,7 +843,7 @@
         baris.appendChild(x);
         kotak.appendChild(baris);
       }
-      if (!nyala.length) kotak.innerHTML = '<div class="op-kosong">Tidak ada langkah.</div>';
+      if (!nyala.length) kotak.innerHTML = T('<div class="op-kosong">Tidak ada langkah.</div>');
       wadah.appendChild(kotak);
 
       if (mati.length) {
@@ -862,18 +852,18 @@
         q.innerHTML = `${mati.length} langkah default dimatikan · `;
         const a = document.createElement('button');
         a.type = 'button';
-        a.textContent = 'Nyalakan lagi';
+        a.textContent = T('Nyalakan lagi');
         a.onclick = () => { mati.forEach((o) => delete resep[tahap][o]); gambarOperasi(); };
         q.appendChild(a);
         wadah.appendChild(q);
       }
 
       el(tahap === 'pra' ? 'wz-r3' : 'wz-r4').textContent =
-        nyala.length ? `${nyala.length} langkah` : 'tidak ada';
+        nyala.length ? `${nyala.length} langkah` : T('tidak ada');
       const tbl = document.querySelector(`[data-tambah="${tahap}"]`);
       if (tbl) {
         tbl.textContent =
-          `Atur formula · ${nyala.length} dari ${Object.keys(katalog[tahap]).length} menyala`;
+          T('Atur formula · %(a1)s dari %(a2)s menyala', {a1: nyala.length, a2: Object.keys(katalog[tahap]).length});
       }
     }
   }
@@ -899,8 +889,8 @@
       const bagian = [];
       if (gabung) bagian.push(`${gabung} digabung`);
       if (buang) bagian.push(`${buang} dibuang`);
-      if (Object.keys(nama).length) bagian.push(`${Object.keys(nama).length} ganti nama`);
-      return bagian.length ? bagian.join(' · ') : 'belum ada perubahan';
+      if (Object.keys(nama).length) bagian.push(T('%(a1)s ganti nama', {a1: Object.keys(nama).length}));
+      return bagian.length ? bagian.join(' · ') : T('belum ada perubahan');
     }
     const pel = meta.param.p;
     if (pel) {
@@ -933,12 +923,12 @@
     el('op-kembali').hidden = true;
     el('op-judul').textContent = tahap === 'pra' ? 'Preprocessing' : 'Augmentasi';
     el('op-ket').textContent = tahap === 'pra'
-      ? 'Dikenakan ke setiap gambar di train, valid, dan test.'
-      : 'Menghasilkan salinan tambahan dari data train.';
+      ? T('Dikenakan ke setiap gambar di train, valid, dan test.')
+      : T('Menghasilkan salinan tambahan dari data train.');
     // Kotak cari hanya kalau daftarnya memang panjang. Pada 8 operasi
     // preprocessing ia cuma satu kotak lagi untuk dilewati.
     el('op-cari').hidden = Object.keys(katalog[tahap]).length <= 12;
-    el('op-bawaan').textContent = 'Ubah ke default';
+    el('op-bawaan').textContent = T('Ubah ke default');
   }
 
   function bukaPopup(tahap) {
@@ -1056,8 +1046,8 @@
     const bagian = document.createElement('div');
     const daftar = (sumber && sumber.daftar_kelas) || [];
     if (!daftar.length) {
-      bagian.innerHTML = '<p class="op-hampa">Dataset ini belum punya kelas '
-        + 'bernama, jadi tidak ada yang bisa diatur.</p>';
+      bagian.innerHTML = T('<p class="op-hampa">Dataset ini belum punya kelas ')
+        + T('bernama, jadi tidak ada yang bisa diatur.</p>');
       return bagian;
     }
     const par = resep[tahap][oid] || {};
@@ -1076,18 +1066,18 @@
       const kini = (typeof peta[k.i] === 'number') ? `g:${peta[k.i]}`
         : (nama[k.i] !== undefined ? 'nama' : '');
       baris.innerHTML =
-        `<label class="kl-pakai-bungkus" title="Centang: dipakai. Lepas: jadi latar.">` +
+        `<label class="kl-pakai-bungkus" title="${T("Centang: dipakai. Lepas: jadi latar.")}">` +
         `<input class="kl-pakai" type="checkbox"${dibuang ? '' : ' checked'}></label>` +
         `<div class="kl-kiri"><b>${k.nama}</b>` +
         `<span class="kl-n">${k.objek.toLocaleString('id')} objek${
           bentukRingkas(k) ? ' · ' + bentukRingkas(k) : ''}</span></div>` +
         '<select class="kl-sel">' +
         `<option value=""${kini === '' ? ' selected' : ''}>Biarkan</option>` +
-        `<option value="nama"${kini === 'nama' ? ' selected' : ''}>Ganti nama</option>` +
+        `<option value="nama"${kini === 'nama' ? ' selected' : ''}>${T('Ganti nama')}</option>` +
         lain.map((x) => `<option value="g:${x.i}"` +
           `${kini === `g:${x.i}` ? ' selected' : ''}>Gabung ke ${x.nama}</option>`).join('') +
         '</select>' +
-        `<input class="kl-nama" type="text" maxlength="60" placeholder="nama baru" ` +
+        `<input class="kl-nama" type="text" maxlength="60" placeholder="${T("nama baru")}" ` +
         `value="${nama[k.i] !== undefined ? String(nama[k.i]).replace(/"/g, '&quot;') : ''}"` +
         `${kini === 'nama' ? '' : ' hidden'}>` +
         `<span class="kl-latar-tanda"${dibuang ? '' : ' hidden'}>&rarr; jadi latar</span>`;
@@ -1113,7 +1103,7 @@
         // cuma berisi contoh negatif dan tak bisa melatih apa pun.
         if (!cb.checked && jumlahDipakai() < 1) {
           cb.checked = true;
-          toast('Sisakan minimal satu kelas. Versi tanpa kelas cuma berisi latar.');
+          toast(T('Sisakan minimal satu kelas. Versi tanpa kelas cuma berisi latar.'));
           return;
         }
         baris.classList.toggle('kl-latar', !cb.checked);
@@ -1158,12 +1148,12 @@
     const bagian = [];
     if (latar) bagian.push(`${latar} jadi latar`);
     if (gabung) bagian.push(`${gabung} digabung`);
-    if (rename) bagian.push(`${rename} diganti nama`);
+    if (rename) bagian.push(T('%(a1)s diganti nama', {a1: rename}));
     const r = el('wz-r-kelas');
     if (r) {
       r.textContent = daftar.length
-        ? (bagian.length ? `${pakai} kelas dipakai · ${bagian.join(' · ')}`
-                         : `${daftar.length} kelas, semua dipakai`)
+        ? (bagian.length ? T('%(a1)s kelas dipakai · %(a2)s', {a1: pakai, a2: bagian.join(' · ')})
+                         : T('%(a1)s kelas, semua dipakai', {a1: daftar.length}))
         : '';
     }
     gambarBentuk();
@@ -1224,7 +1214,7 @@
     // Rincian per kelas tampil DI BARIS kelas (layarKelas, di bawah nama kelas);
     // di sini cukup totalnya saja supaya tidak ganda.
     el('wz-bentuk-hitung').innerHTML =
-      `<span class="halus">Total anotasi: ${total.kotak} kotak · `
+      `<span class="halus">${T('Total anotasi: %(a1)s kotak ·', {a1: total.kotak})} `
       + `${total.poligon} poligon${total.lain ? ` · ${total.lain} lain` : ''}</span>`;
 
     // Kompatibilitas format.
@@ -1233,9 +1223,9 @@
     awas.hidden = false;
     if (fmt === 'kotak') {
       awas.style.color = '#15803d';
-      awas.textContent = 'Semua kelas jadi kotak: polygon diringkas ke kotak '
-        + 'pembungkusnya. Semua gambar ikut, tidak ada yang dikembalikan ke '
-        + '"Belum ditugaskan".';
+      awas.textContent = T('Semua kelas jadi kotak: polygon diringkas ke kotak ')
+        + T('pembungkusnya. Semua gambar ikut, tidak ada yang dikembalikan ke ')
+        + T('"Belum ditugaskan".');
     } else if (fmt === 'campuran') {
       // Campuran (Mask R-CNN): objek kotak TETAP kotak, polygon jadi mask.
       // Tidak ada yang diblokir atau dikembalikan -- server memperlakukannya
@@ -1243,9 +1233,9 @@
       // berlaku saat jenis_ds == 'poligon'). Dulu campuran jatuh ke cabang
       // poligon di bawah, lalu kelas dominan-kotak mengunci tombol Buat.
       awas.style.color = '#15803d';
-      awas.textContent = 'Campuran: objek kotak tetap kotak, objek polygon jadi '
-        + 'mask (untuk Mask R-CNN). Semua gambar ikut, tidak ada yang '
-        + 'dikembalikan ke "Belum ditugaskan".';
+      awas.textContent = T('Campuran: objek kotak tetap kotak, objek polygon jadi ')
+        + T('mask (untuk Mask R-CNN). Semua gambar ikut, tidak ada yang ')
+        + T('dikembalikan ke "Belum ditugaskan".');
     } else {
       const blok = dipakai.filter((k) => bentukDominan(k) === 'kotak');
       const perbaiki = dipakai.filter((k) => bentukDominan(k) === 'poligon')
@@ -1253,17 +1243,17 @@
       if (blok.length) {
         formatBlokir = true;
         awas.style.color = '#b91c1c';
-        awas.innerHTML = `Tidak bisa jadi segmentasi. Kelas `
-          + `<b>${blok.map((k) => k.nama).join(', ')}</b> didominasi kotak, dan `
-          + `kotak tidak bisa jadi mask. Versi segmentasi menyingkirkan semua `
-          + `gambar ber-kotak, jadi hampir semua gambar akan hilang. Pilih `
-          + `<b>Deteksi (kotak)</b> supaya semua ikut (polygon diringkas jadi `
-          + `kotak), atau gambar ulang kotaknya jadi polygon dulu.`;
+        awas.innerHTML = T('Tidak bisa jadi segmentasi. Kelas ')
+          + `<b>${blok.map((k) => k.nama).join(', ')}</b> ${T('didominasi kotak, dan')} `
+          + T('kotak tidak bisa jadi mask. Versi segmentasi menyingkirkan semua ')
+          + T('gambar ber-kotak, jadi hampir semua gambar akan hilang. Pilih ')
+          + `<b>${T('Deteksi (kotak)')}</b> ${T('supaya semua ikut (polygon diringkas jadi')} `
+          + T('kotak), atau gambar ulang kotaknya jadi polygon dulu.');
       } else {
         awas.style.color = perbaiki ? '#b45309' : '#15803d';
-        awas.textContent = 'Objek ditulis sebagai mask.'
-          + (perbaiki ? ` ${perbaiki} anotasi kotak di kelas polygon akan `
-            + 'dikembalikan ke "Belum ditugaskan" untuk diperbaiki jadi polygon.' : '');
+        awas.textContent = T('Objek ditulis sebagai mask.')
+          + (perbaiki ? T(' %(a1)s anotasi kotak di kelas polygon akan ', {a1: perbaiki})
+            + T('dikembalikan ke "Belum ditugaskan" untuk diperbaiki jadi polygon.') : '');
       }
     }
     // Kunci lanjut (langkah 2) + tombol buat selama belum sah.
@@ -1285,7 +1275,7 @@
     // Layar kelas tidak berisi satu angka pun; menyebutnya "angka bawaan"
     // di sana menamai tombol menurut cara kerjanya, bukan akibatnya.
     el('op-bawaan').textContent = (spec.peta && spec.peta.jenis === 'peta_kelas')
-      ? 'Ubah semua kelas ke default' : 'Ubah ke default';
+      ? T('Ubah semua kelas ke default') : T('Ubah ke default');
     const wadah = el('op-isi');
     wadah.innerHTML = '';
     for (const [kunci, s] of Object.entries(spec)) {
@@ -1301,12 +1291,12 @@
       } else if (s.jenis !== 'nama_kelas') {
         const p = document.createElement('p');
         p.className = 'op-hampa';
-        p.textContent = `${s.label || kunci}: belum bisa diatur dari sini.`;
+        p.textContent = T('%(a1)s: belum bisa diatur dari sini.', {a1: s.label || kunci});
         wadah.appendChild(p);
       }
     }
     if (!wadah.children.length) {
-      wadah.innerHTML = '<p class="op-hampa">Operasi ini tidak punya angka.</p>';
+      wadah.innerHTML = T('<p class="op-hampa">Operasi ini tidak punya angka.</p>');
     }
   }
 
@@ -1354,22 +1344,22 @@
     if (tahap === 'aug' && !q) {
       const hp = document.createElement('div');
       hp.className = 'op-grup';
-      hp.textContent = 'Peran warna di projek ini';
+      hp.textContent = T('Peran warna di projek ini');
       wadah.appendChild(hp);
       const modeVal = (resep.warna || {}).mode;
       const modeKini = (modeVal === 'warna' || modeVal === 'color-gated')
         ? modeVal : 'bentuk';
       const MODE = [
-        { v: 'bentuk', nama: 'Bentuk yang menentukan kelas',
-          sub: 'Warna sengaja dirusak supaya model belajar bentuk, botol/kaleng/'
+        { v: 'bentuk', nama: T('Bentuk yang menentukan kelas'),
+          sub: T('Warna sengaja dirusak supaya model belajar bentuk, botol/kaleng/')
              + 'tetra. Rona digeser lebar.' },
-        { v: 'warna', nama: 'Warna bagian dari kelas',
-          sub: 'Rona dipertahankan; hanya terang yang divariasikan, pengenalan '
-             + 'produk/SKU atau warna jersey tim. Penggeser rona dimatikan.' },
+        { v: 'warna', nama: T('Warna bagian dari kelas'),
+          sub: T('Rona dipertahankan; hanya terang yang divariasikan, pengenalan ')
+             + T('produk/SKU atau warna jersey tim. Penggeser rona dimatikan.') },
         { v: 'color-gated', nama: 'Warna menentukan, tolak warna lain',
-          sub: 'Seperti "warna bagian dari kelas", tapi sistem juga membuat '
-             + 'salinan produk berwarna salah (biru→coklat/merah/hijau) sebagai '
-             + 'contoh yang ditolak. Untuk menolak barang sebentuk tapi warnanya '
+          sub: T('Seperti "warna bagian dari kelas", tapi sistem juga membuat ')
+             + T('salinan produk berwarna salah (biru→coklat/merah/hijau) sebagai ')
+             + T('contoh yang ditolak. Untuk menolak barang sebentuk tapi warnanya ')
              + 'beda tanpa perlu foto produk pesaing.' },
       ];
       for (const mo of MODE) {
@@ -1402,11 +1392,11 @@
         const ketatKini = (resep.warna || {}).ketat || 'sedang';
         const KETAT = [
           { v: 'longgar', nama: 'Longgar',
-            sub: 'Hanya warna yang jauh beda yang ditolak.' },
-          { v: 'sedang', nama: 'Sedang (disarankan)',
-            sub: 'Seimbang untuk kebanyakan kasus.' },
+            sub: T('Hanya warna yang jauh beda yang ditolak.') },
+          { v: 'sedang', nama: T('Sedang (disarankan)'),
+            sub: T('Seimbang untuk kebanyakan kasus.') },
           { v: 'ketat', nama: 'Ketat',
-            sub: 'Selisih warna kecil pun ditolak; contoh warna-salah dibuat '
+            sub: T('Selisih warna kecil pun ditolak; contoh warna-salah dibuat ')
                + 'lebih banyak.' },
         ];
         for (const kt of KETAT) {
@@ -1489,7 +1479,7 @@
       }
     }
     if (!wadah.children.length) {
-      wadah.innerHTML = '<p class="op-hampa">Tidak ada operasi yang cocok.</p>';
+      wadah.innerHTML = T('<p class="op-hampa">Tidak ada operasi yang cocok.</p>');
     }
     cacah();
 
@@ -1584,8 +1574,8 @@
     // layar, jadi "Seimbangkan jumlah kelas" yang dicoret gampang terbaca
     // sebagai menyala, yaitu kebalikan dari yang sebenarnya.
     const FASE = [['wz-f-crop', 'Crop & zoom'],
-                  ['wz-f-skala', 'Seimbangkan ukuran objek'],
-                  ['wz-f-kelas', 'Seimbangkan jumlah kelas'],
+                  ['wz-f-skala', T('Seimbangkan ukuran objek')],
+                  ['wz-f-kelas', T('Seimbangkan jumlah kelas')],
                   ['wz-f-neg', 'Pulihkan porsi sampel negatif']];
     const nyala = FASE.filter(([id]) => el(id).checked).map(([, n]) => n);
     const mati = FASE.filter(([id]) => !el(id).checked).map(([, n]) => n);
@@ -1609,9 +1599,9 @@
       const det = [];
       if (latarK.length) det.push(`${latarK.map((k) => k.nama).join(', ')} &rarr; latar`);
       if (gabungK.length) det.push(`${gabungK.length} digabung`);
-      if (renameK.length) det.push(`${renameK.length} diganti nama`);
-      const teks = det.length ? `${sisa} dari ${daftarK.length} kelas · ${det.join(' · ')}`
-                              : `${daftarK.length} kelas, semua dipakai`;
+      if (renameK.length) det.push(T('%(a1)s diganti nama', {a1: renameK.length}));
+      const teks = det.length ? T('%(a1)s dari %(a2)s kelas · %(a3)s', {a1: sisa, a2: daftarK.length, a3: det.join(' · ')})
+                              : T('%(a1)s kelas, semua dipakai', {a1: daftarK.length});
       kelasTinjau = `<div><span>Kelas</span><b>${teks}</b></div>`;
     }
     // Baris Latar: tinjauan langkah 6 harus menyebutnya, karena ia mengubah
@@ -1619,19 +1609,19 @@
     const pakaiLatar = el('wz-f-latar') ? el('wz-f-latar').checked : true;
     const latarTinjau = `<div><span>Foto latar</span><b>${pakaiLatar
       ? 'ruang detektor'
-      : 'tidak dipakai · crop/zoom dan seimbangkan ukuran ikut mati'}</b></div>`;
+      : T('tidak dipakai · crop/zoom dan seimbangkan ukuran ikut mati')}</b></div>`;
     t.innerHTML =
       kelasTinjau +
       latarTinjau +
       `<div><span>Preprocessing</span><b>${daftar('pra').join(', ') || '-'}</b></div>` +
       `<div><span>Augmentasi</span><b>${daftar('aug').join(', ') || 'dimatikan'}</b></div>` +
-      `<div><span>Salinan per gambar</span><b>${el('wz-salin').value}</b></div>` +
+      `<div><span>${T('Salinan per gambar')}</span><b>${el('wz-salin').value}</b></div>` +
       `<div><span>Fase lanjutan</span><b class="wz-fase-tinjau">${fase}</b></div>` +
       `<div><span>Pembagian</span><b>${rasioTeks().replace(/,/g, ' / ')}</b></div>`;
     const kf = el('wz-kelas-final');
     if (kf) {
       kf.hidden = false;
-      kf.innerHTML = '<div class="wz-kf-judul">Kelas final (hasil)</div>'
+      kf.innerHTML = T('<div class="wz-kf-judul">Kelas final (hasil)</div>')
         + '<div class="wz-kf-chips"><span class="halus">menyiapkan…</span></div>';
     }
     el('wz-perkira').textContent = 'menghitung perkiraan…';
@@ -1647,7 +1637,7 @@
       if (lst.length) {
         kf.hidden = false;
         kf.innerHTML =
-          `<div class="wz-kf-judul">Kelas final (hasil) &middot; <b>${lst.length}</b> kelas `
+          `<div class="wz-kf-judul">${T('Kelas final (hasil) &middot;')} <b>${lst.length}</b> ${T('kelas')} `
           + 'masuk model</div>'
           + '<div class="wz-kf-chips">'
           + lst.map((n, i) => `<span class="wz-kf-chip"><i>${i}</i>${kfEsc(n)}</span>`).join('')
@@ -1676,18 +1666,18 @@
     // — sementara sakelarnya di sana tetap tampak menyala dan tidak
     // menceritakan itu kepada siapa pun.
     const matiAug = r.ada_aug === false
-      ? '<span class="split-warn">Semua transform augmentasi dimatikan, jadi '
-        + 'Salinan per gambar, Seimbangkan jumlah kelas, dan Pulihkan porsi '
-        + 'sampel negatif ikut tidak berjalan.</span><br>' : '';
+      ? T('<span class="split-warn">Semua transform augmentasi dimatikan, jadi ')
+        + T('Salinan per gambar, Seimbangkan jumlah kelas, dan Pulihkan porsi ')
+        + T('sampel negatif ikut tidak berjalan.</span><br>') : '';
     el('wz-perkira').innerHTML = keluhan + bandingMinta + matiAug +
-      `<b>${r.n.toLocaleString('id')}</b> gambar diperkirakan ` +
+      `<b>${r.n.toLocaleString('id')}</b> ${T('gambar diperkirakan')} ` +
       `(${r.n_sumber.toLocaleString('id')} sumber + ${r.tambahan.toLocaleString('id')} hasil), ` +
       `sekitar <b>${mb(r.byte)}</b> di disk. ` +
-      `Disk sistem tersedia sekarang: <b>${mb(r.disk_kosong)}</b> kosong.` +
-      (r.cukup ? '' : `<span class="split-warn"> Ruang tidak cukup untuk ` +
-        `versi ini (perlu sisa cadangan di atas ukuran versinya).</span>`) +
-      `<span class="halus">Perkiraan, bukan janji: berapa hasil augmentasi ` +
-      `yang ditolak penjaga keterbacaan baru diketahui saat dijalankan.</span>`;
+      `${T('Disk sistem tersedia sekarang:')} <b>${mb(r.disk_kosong)}</b> ${T('kosong.')}` +
+      (r.cukup ? '' : `<span class="split-warn"> ${T('Ruang tidak cukup untuk')} ` +
+        `${T('versi ini (perlu sisa cadangan di atas ukuran versinya).')}</span>`) +
+      `<span class="halus">${T('Perkiraan, bukan janji: berapa hasil augmentasi')} ` +
+      `${T('yang ditolak penjaga keterbacaan baru diketahui saat dijalankan.')}</span>`;
     el('wz-buat').disabled = !r.cukup;
   }
 
@@ -1710,11 +1700,11 @@
     };
     wz.querySelector('.wz-langkah').hidden = true;
     el('wz-kerja').hidden = false;
-    el('wz-kerja-judul').textContent = 'Menyiapkan versi baru…';
+    el('wz-kerja-judul').textContent = T('Menyiapkan versi baru…');
     el('wz-fill').style.width = '0%';
     el('wz-persen').textContent = '0%';
-    el('wz-fase').textContent = 'Menyiapkan: memuat bahan dan membelah '
-      + 'train/valid/test. Pada dataset besar ini bisa sampai satu menit.';
+    el('wz-fase').textContent = T('Menyiapkan: memuat bahan dan membelah ')
+      + T('train/valid/test. Pada dataset besar ini bisa sampai satu menit.');
     const c = encodeURIComponent(el('wz-catatan').value || '');
     const r = await fetch(
       `/api/versi/mulai?split=${encodeURIComponent(rasioTeks())}&catatan=${c}`
@@ -1722,7 +1712,7 @@
       { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ resep: kumpulkanResep() }) })
       .then((x) => x.json()).catch(() => null);
-    if (!r || !r.ok) { siap(); alert((r && r.error) || 'gagal memulai'); return; }
+    if (!r || !r.ok) { siap(); alert((r && r.error) || T('gagal memulai')); return; }
     el('wz-nama').value = 'v' + r.nomor;
     el('wz-kerja-judul').textContent = `Membuat v${r.nomor}…`;
     pantauKerja();
@@ -1743,12 +1733,12 @@
       if (k.batal) { clearInterval(jam); location.reload(); }
       if (k.galat) {
         clearInterval(jam);
-        el('wz-fase').textContent = 'Gagal: ' + k.galat;
+        el('wz-fase').textContent = T('Gagal: ') + k.galat;
       }
     }, 700);
   }
   el('wz-batal').onclick = () => {
-    if (confirm('Hentikan pembuatan versi? Hasil setengah jadi dibuang.')) {
+    if (confirm(T('Hentikan pembuatan versi? Hasil setengah jadi dibuang.'))) {
       fetch('/api/versi/batal', { method: 'POST' });
     }
   };
@@ -1783,7 +1773,7 @@
   // resep lama atau permintaan langsung tidak bisa menembusnya.
   const FASE_BUTUH_PELAT = [
     ['wz-f-crop', 'Crop & zoom'],
-    ['wz-f-skala', 'Seimbangkan ukuran objek'],
+    ['wz-f-skala', T('Seimbangkan ukuran objek')],
   ];
   // Keadaan terakhir sebelum dikunci, supaya menyalakan latarnya lagi
   // mengembalikan pilihan orang, bukan memaksa semuanya menyala.
@@ -1809,11 +1799,11 @@
     if (!ket) return;
     ket.hidden = pakai;
     if (!pakai) {
-      ket.innerHTML = '<b>Crop &amp; zoom</b> dan <b>Seimbangkan ukuran objek</b> '
-        + 'ikut mati, dan tidak bisa dinyalakan selama ini mati. Keduanya bekerja '
-        + 'dengan menempel objek ke foto ruang detektor; tanpa foto itu, '
-        + 'keluarannya objek kecil di tengah bidang satu warna. Latar polos '
-        + 'sebanyak itu gampang dihafal model dan tidak mengajarkan apa pun '
+      ket.innerHTML = T('<b>Crop &amp; zoom</b> dan <b>Seimbangkan ukuran objek</b> ')
+        + T('ikut mati, dan tidak bisa dinyalakan selama ini mati. Keduanya bekerja ')
+        + T('dengan menempel objek ke foto ruang detektor; tanpa foto itu, ')
+        + T('keluarannya objek kecil di tengah bidang satu warna. Latar polos ')
+        + T('sebanyak itu gampang dihafal model dan tidak mengajarkan apa pun ')
         + 'tentang ruangan sungguhan.';
     }
   }
@@ -1834,26 +1824,26 @@
     const r = await fetch('/api/latar').then((x) => x.json()).catch(() => null);
     if (!r || !r.ok) {
       wadah.innerHTML = '';
-      info.textContent = (r && r.error) || 'gagal membaca foto latar';
+      info.textContent = (r && r.error) || T('gagal membaca foto latar');
       return;
     }
     wadah.innerHTML = r.foto.map((f) => `
       <figure class="lt-kartu">
         <img src="/api/latar/pratinjau?nama=${encodeURIComponent(f.nama)}&t=${Date.now()}"
-             alt="Pelat latar dari ${f.nama}">
+             alt="${T('Pelat latar dari %(berkas)s', {berkas: f.nama})}">
         <figcaption><span class="lt-mode-cap">${
           f.mode === 'asli' ? 'warna asli' : 'dinetralkan'}</span>
           <button class="lt-buang" type="button" data-nama="${f.nama}"
-            title="Hapus foto latar ini">&times;</button></figcaption>
+            title="${T("Hapus foto latar ini")}">&times;</button></figcaption>
       </figure>`).join('');
     const sisa = r.maks - r.foto.length;
     el('lt-berkas').disabled = sisa <= 0;
     document.querySelector('.lt-pilih').classList.toggle('lt-penuh', sisa <= 0);
     info.textContent = r.foto.length
-      ? `${r.n_pelat} pelat dari ${r.foto.length} foto, dipakai bersama `
+      ? T('%(a1)s pelat dari %(a2)s foto, dipakai bersama ', {a1: r.n_pelat, a2: r.foto.length})
         + `${r.n_bawaan} pelat default`
-        + (sisa > 0 ? ` · bisa tambah ${sisa} lagi` : ' · sudah penuh')
-      : `Belum ada. Selama sakelarnya nyala, augmentasi memakai `
+        + (sisa > 0 ? T(' · bisa tambah %(a1)s lagi', {a1: sisa}) : T(' · sudah penuh'))
+      : T('Belum ada. Selama sakelarnya nyala, augmentasi memakai ')
         + `${r.n_bawaan} pelat default aplikasi.`;
     if (!latarDisetel) {
       latarDisetel = true;
@@ -1861,7 +1851,7 @@
     }
     wadah.querySelectorAll('.lt-buang').forEach((b) => {
       b.onclick = async () => {
-        if (!confirm(`Hapus foto latar ${b.dataset.nama}? Pelat yang dibuat `
+        if (!confirm(T('Hapus foto latar %(a1)s? Pelat yang dibuat ', {a1: b.dataset.nama})
                      + 'darinya ikut hilang.')) return;
         await fetch(`/api/latar/buang?nama=${encodeURIComponent(b.dataset.nama)}`,
                     { method: 'POST' });
@@ -1875,13 +1865,13 @@
   // AKIBATNYA, bukan cara kerjanya: yang perlu diputuskan orang adalah mana
   // yang cocok untuk ruangannya.
   const KET_MODE = {
-    netral: 'Warna lampu pada foto dibuang, lalu tiap pelat diberi sedikit '
-      + 'variasi suhu warna. Pilih ini kalau lampu ruangan berganti-ganti '
-      + 'warna. Augmentasi akan menambahkan warna lampunya sendiri, dan '
-      + 'warna yang terlanjur terekam di foto akan bertumpuk dengannya.',
-    asli: 'Warna foto tidak disentuh sama sekali; yang berubah hanya '
-      + 'terang-gelapnya. Pilih ini kalau lampu ruangan memang selalu satu '
-      + 'warna itu dan pelatnya perlu persis seperti aslinya.',
+    netral: T('Warna lampu pada foto dibuang, lalu tiap pelat diberi sedikit ')
+      + T('variasi suhu warna. Pilih ini kalau lampu ruangan berganti-ganti ')
+      + T('warna. Augmentasi akan menambahkan warna lampunya sendiri, dan ')
+      + T('warna yang terlanjur terekam di foto akan bertumpuk dengannya.'),
+    asli: T('Warna foto tidak disentuh sama sekali; yang berubah hanya ')
+      + T('terang-gelapnya. Pilih ini kalau lampu ruangan memang selalu satu ')
+      + T('warna itu dan pelatnya perlu persis seperti aslinya.'),
   };
   function modeLatar() {
     const r = document.querySelector('#lt-mode input:checked');
@@ -1912,7 +1902,7 @@
         // Berhenti di kegagalan pertama, dengan sebabnya: melanjutkan diam-diam
         // membuat orang mengira semuanya masuk padahal batasnya sudah kena.
         if (!r || !r.ok) {
-          info.textContent = (r && r.error) || 'gagal mengunggah';
+          info.textContent = (r && r.error) || T('gagal mengunggah');
           break;
         }
       }
@@ -1945,7 +1935,7 @@
       } else {
         // Nomornya baru dicatat sesudah persiapan beres, jadi halaman yang
         // dibuka di tengah persiapan belum punya nomor untuk disebut.
-        el('wz-kerja-judul').textContent = 'Menyiapkan versi baru…';
+        el('wz-kerja-judul').textContent = T('Menyiapkan versi baru…');
       }
       pantauKerja();
     }

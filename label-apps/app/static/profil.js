@@ -26,7 +26,7 @@
     let j;
     try {
       j = await (await fetch(url, opts)).json();
-    } catch (e) { pr.gagal('Gagal menghubungi server'); return null; }
+    } catch (e) { pr.gagal(T('Gagal menghubungi server')); return null; }
     if (!j || !j.ok) { pr.gagal((j && j.error) || 'gagal'); if (j && j.error) toast(j.error); }
     else pr.selesai();
     return j;
@@ -89,8 +89,8 @@
     const note = $('profil-sandi-note');
     // Penjaga di sisi klien semata supaya salahnya ketahuan lebih cepat; server
     // tetap memeriksa keduanya.
-    if (punya && !lama) { toast('Isi kata sandi sekarang dulu'); return; }
-    if (!baru) { toast('Isi kata sandi baru'); return; }
+    if (punya && !lama) { toast(T('Isi kata sandi sekarang dulu')); return; }
+    if (!baru) { toast(T('Isi kata sandi baru')); return; }
     const j = await kirim('/api/profil/sandi' + qs({sandi_lama: lama, sandi_baru: baru}),
                           {method: 'POST'}, 'Mengganti sandi', note);
     if (j && j.ok) {
@@ -130,7 +130,7 @@
     const j = await kirim('/api/profil/foto/hapus', {method: 'POST'},
                           'Menghapus foto', fnote);
     if (j && j.ok) {
-      toast('Foto dihapus');
+      toast(T('Foto dihapus'));
       setAvatarKepala('');
       gambarUlangPratinjau('');
       hapus.hidden = true;

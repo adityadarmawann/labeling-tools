@@ -52,7 +52,7 @@
       const acak = $('bg-acak').checked;
       ubin.forEach((el, i) => el.toggleAttribute('data-luar', !acak && i >= k));
       $('bg-acak-ket').textContent = acak
-        ? `${k.toLocaleString('id-ID')} gambar diambil acak dari seluruh yang belum ditugaskan.`
+        ? T('%(a1)s gambar diambil acak dari seluruh yang belum ditugaskan.', {a1: k.toLocaleString('id-ID')})
         : '';
       perbaruiBagi();
     };
@@ -68,7 +68,7 @@
       const k = Math.max(1, Math.min(SEMUA, parseInt(n.value, 10) || 1));
       const tombol = $('bg-mulai');
       tombol.disabled = true;
-      const pr = Progres.mulai(`Menugaskan ${k} gambar ke ${pelabel}`,
+      const pr = Progres.mulai(T('Menugaskan %(a1)s gambar ke %(a2)s', {a1: k, a2: pelabel}),
                                { di: $('bg-jalur') });
       pr.taktentu('menyimpan pembagiannya');
       let j;
@@ -81,10 +81,10 @@
                                  judul: isi.dataset.batch || '',
                                  catatan: ($('bg-catatan').value || '').trim() }),
         });
-      } catch (e) { pr.gagal('Gagal menghubungi server'); tombol.disabled = false; return; }
+      } catch (e) { pr.gagal(T('Gagal menghubungi server')); tombol.disabled = false; return; }
       if (!j.ok) { pr.gagal(j.error); tombol.disabled = false; return; }
-      pr.selesai(`${j.n} gambar jadi tugas ${j.pelabel}`
-                 + (j.dilewati ? ` · ${j.dilewati} sudah ditugaskan lebih dulu` : ''));
+      pr.selesai(T('%(a1)s gambar jadi tugas %(a2)s', {a1: j.n, a2: j.pelabel})
+                 + (j.dilewati ? T(' · %(a1)s sudah ditugaskan lebih dulu', {a1: j.dilewati}) : ''));
       setTimeout(() => location.reload(), 900);
     };
 
@@ -96,8 +96,8 @@
     const k = parseInt($('bg-n').value, 10) || 0;
     const tombol = $('bg-mulai');
     tombol.disabled = !pelabel || !k;
-    tombol.textContent = !pelabel ? 'Pilih pelabel dulu'
-      : `Tugaskan ${k.toLocaleString('id-ID')} gambar ke ${pelabel}`;
+    tombol.textContent = !pelabel ? T('Pilih pelabel dulu')
+      : T('Tugaskan %(a1)s gambar ke %(a2)s', {a1: k.toLocaleString('id-ID'), a2: pelabel});
     for (const b of document.querySelectorAll('.bg-orang-baris')) {
       const nEl = b.querySelector('.bg-orang-n');
       if (nEl) nEl.textContent = b.dataset.akun === pelabel ? `${k} gambar` : '';
@@ -112,19 +112,19 @@
     if (a.peran === 'pelabel') {
       if (a.akses === 'spesifik') {
         const n = (a.batch_scope || []).length;
-        return n ? `Labeler · ${n} batch` : 'Labeler · scope kosong';
+        return n ? `Labeler · ${n} batch` : T('Labeler · scope kosong');
       }
-      if (a.akses === 'semua') return 'Labeler · seluruh projek';
+      if (a.akses === 'semua') return T('Labeler · seluruh projek');
       return 'Labeler · jatah papan';      // warisan (akses belum disetel)
     }
-    return 'Anggota';
+    return T('Anggota');
   }
 
   async function muatOrang() {
     const wadah = $('bg-orang');
     let j;
     try { j = await (await fetch('/api/tugas/calon')).json(); }
-    catch (e) { wadah.innerHTML = '<span class="halus">Gagal memuat daftar akun</span>'; return; }
+    catch (e) { wadah.innerHTML = T('<span class="halus">Gagal memuat daftar akun</span>'); return; }
     if (!j.ok) { wadah.innerHTML = `<span class="halus">${esc(j.error)}</span>`; return; }
 
     batchTersedia = j.batch_tersedia || [];
@@ -140,15 +140,15 @@
       el.innerHTML =
         '<span class="bg-avatar" aria-hidden="true">@</span>'
         + `<span class="bg-orang-teks"><b>${esc(u.email)}</b>`
-        + `<span class="halus">diundang ${esc(u.dibuat || '')}, belum diterima</span></span>`;
+        + `<span class="halus">${T('diundang %(a1)s, belum diterima', {a1: esc(u.dibuat || '')})}</span></span>`;
       const x = document.createElement('button');
       x.type = 'button'; x.className = 'bg-cabut'; x.textContent = '×';
-      x.title = 'Batalkan undangan ini';
+      x.title = T('Batalkan undangan ini');
       x.onclick = async () => {
         const r = await post('/api/tugas/batalkan-undangan?token='
                              + encodeURIComponent(u.token));
         if (!r.ok) { toast(r.error); return; }
-        toast('Undangan dibatalkan'); muatOrang();
+        toast(T('Undangan dibatalkan')); muatOrang();
       };
       el.appendChild(x);
       wadah.appendChild(el);
@@ -179,12 +179,12 @@
 
         const x = document.createElement('button');
         x.type = 'button'; x.className = 'bg-cabut'; x.textContent = '×';
-        x.title = 'Keluarkan dari projek ini';
+        x.title = T('Keluarkan dari projek ini');
         x.onclick = async (ev) => {
           ev.stopPropagation();
-          if (!confirm(`Keluarkan ${a.nama} dari projek ini?\n\n`
-                       + 'Tugasnya ikut dibubarkan. Label yang sudah dibuat '
-                       + 'tetap ada.')) return;
+          if (!confirm(T('Keluarkan %(a1)s dari projek ini?\n\n', {a1: a.nama})
+                       + T('Tugasnya ikut dibubarkan. Label yang sudah dibuat ')
+                       + T('tetap ada.'))) return;
           const r = await post('/api/tugas/keluarkan-anggota?akun='
                                + encodeURIComponent(a.akun));
           if (!r.ok) { toast(r.error); return; }
@@ -227,8 +227,8 @@
     const box = $('bg-scope-list');
     const pilih = new Set(terpilih || []);
     if (!batchTersedia.length) {
-      box.innerHTML = '<span class="halus">Projek ini belum punya batch '
-        + 'bernama. Beri nama batch saat mengunggah untuk membatasi scope.</span>';
+      box.innerHTML = T('<span class="halus">Projek ini belum punya batch ')
+        + T('bernama. Beri nama batch saat mengunggah untuk membatasi scope.</span>');
       return;
     }
     box.replaceChildren();
@@ -251,11 +251,11 @@
     $('bg-scope').hidden = !(peran === 'pelabel' && akses === 'spesifik');
     const ket = $('bg-peran-ket');
     ket.textContent = peran === 'editor'
-      ? 'Editor = anggota SELURUH projek: boleh unggah media + melabeli semua. '
-        + '(Tak mengelola projek/anggota.)'
+      ? T('Editor = anggota SELURUH projek: boleh unggah media + melabeli semua. ')
+        + T('(Tak mengelola projek/anggota.)')
       : akses === 'spesifik'
-        ? 'Hanya melabeli BATCH yang dicentang — bukan seluruh projek.'
-        : 'Melabeli SEMUA gambar di seluruh projek (tak mengunggah).';
+        ? T('Hanya melabeli BATCH yang dicentang — bukan seluruh projek.')
+        : T('Melabeli SEMUA gambar di seluruh projek (tak mengunggah).');
   }
 
   function resetForm() {
@@ -292,7 +292,7 @@
     setSeg('bg-peran', a.peran === 'editor' ? 'editor' : 'pelabel');
     setSeg('bg-akses', a.akses === 'spesifik' ? 'spesifik' : 'semua');
     renderScope(a.batch_scope || []);
-    $('bg-undang-kirim').textContent = 'Simpan';
+    $('bg-undang-kirim').textContent = T('Simpan');
     $('bg-undang-batal').hidden = false;
     $('bg-undang-jalur').replaceChildren();
     perbaruiFormPeran();
@@ -335,40 +335,40 @@
       try {
         j = await post('/api/tugas/atur-anggota?akun='
                        + encodeURIComponent(edit.akun) + qp);
-      } catch (e) { pr.gagal('Gagal menghubungi server'); return; }
+      } catch (e) { pr.gagal(T('Gagal menghubungi server')); return; }
       if (!j.ok) { pr.gagal(j.error); return; }
-      pr.selesai('Peran disimpan');
+      pr.selesai(T('Peran disimpan'));
       $('bg-undang').hidden = true; resetForm(); muatOrang();
       return;
     }
 
     // Mode UNDANG: akun/email baru.
     const v = ($('bg-email').value || '').trim();
-    if (!v) { toast('Isi akun atau emailnya dulu'); return; }
+    if (!v) { toast(T('Isi akun atau emailnya dulu')); return; }
     const pr = Progres.mulai('Mengundang ' + v, { di: jalur });
     pr.taktentu('menyiapkan undangan');
     const url = (v.includes('@')
       ? '/api/tugas/undang-email?email=' + encodeURIComponent(v)
       : '/api/tugas/undang?akun=' + encodeURIComponent(v)) + qp;
     let j;
-    try { j = await post(url); } catch (e) { pr.gagal('Gagal menghubungi server'); return; }
+    try { j = await post(url); } catch (e) { pr.gagal(T('Gagal menghubungi server')); return; }
     if (!j.ok) { pr.gagal(j.error); return; }
 
     if (j.tautan) {
-      pr.selesai(j.terkirim ? ('Undangan dikirim ke ' + v) : 'Undangan dibuat');
+      pr.selesai(j.terkirim ? (T('Undangan dikirim ke ') + v) : T('Undangan dibuat'));
       jalur.insertAdjacentHTML('beforeend',
         '<div class="bg-tautan"><span class="halus">'
         + (j.terkirim ? 'Email undangan terkirim. Link cadangan: '
-                      : 'Bagikan link undangan ini: ')
+                      : T('Bagikan link undangan ini: '))
         + '</span><span class="mono" id="bg-tautan-teks"></span>'
         + '<button class="chip" type="button" id="bg-salin">Salin</button></div>');
       $('bg-tautan-teks').textContent = j.tautan;
       $('bg-salin').onclick = async () => {
         if (await salinTeks(j.tautan, $('bg-tautan-teks'))) toast('Tautan disalin');
-        else toast('Tautannya sudah disorot, tekan Ctrl+C untuk menyalin');
+        else toast(T('Tautannya sudah disorot, tekan Ctrl+C untuk menyalin'));
       };
     } else {
-      pr.selesai(`${j.akun || v} jadi anggota`);
+      pr.selesai(T('%(a1)s jadi anggota', {a1: j.akun || v}));
       $('bg-undang').hidden = true; resetForm(); muatOrang();
     }
   };

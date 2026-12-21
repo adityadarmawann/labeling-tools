@@ -65,6 +65,14 @@ SUDAH = re.compile(r"T\(\s*$")
 KELAS_CSS = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)+$")
 ALAMAT = re.compile(r"^[./]|[?&=]|^https?:")
 SATU_KATA_UI = re.compile(r"^[A-Z][A-Za-z]+[.:!?]?$")
+# Daftar kelas CSS yang mencampur awalan pendek dengan kelas bertanda hubung.
+# Sengaja daftar tertutup, bukan aturan bentuk: aturan bentuk apa pun yang
+# cukup lebar untuk menangkap ini juga menangkap kalimat pendek seperti
+# "isi path-nya dulu", dan kalimat yang hilang terjemahannya tidak kelihatan.
+KELAS_CAMPURAN = {
+    "chip ak-unduh", "plabel plabel-tugas", "chip tr-akun-hapus",
+    "chip vs-hapus", "pr pr-pilih",
+}
 
 
 def _layak(teks: str) -> bool:
@@ -82,18 +90,9 @@ def _layak(teks: str) -> bool:
         # Nilai saringan dan kunci JSON ditulis huruf kecil semua, jadi
         # aturan ini menyingkirkan mereka tanpa daftar pengecualian.
         return bool(SATU_KATA_UI.match(t))
-    kata = t.split()
-    if all(KELAS_CSS.match(k) for k in kata):
+    if all(KELAS_CSS.match(k) for k in t.split()):
         return False
-    # Daftar kelas CSS yang mencampur awalan pendek dengan kelas bertanda
-    # hubung, mis. "chip ak-unduh" atau "pr pr-pilih". Semuanya huruf kecil,
-    # tanpa tanda baca, dan pendek. Kalimat untuk pemakai yang sependek itu
-    # praktis selalu punya huruf besar atau tanda baca.
-    if (len(kata) <= 4
-            and not re.search(r"[.,:;!?()\u2013\u2014]", t)
-            and t == t.lower()
-            and any("-" in k for k in kata)
-            and all(re.fullmatch(r"[a-z0-9-]+", k) for k in kata)):
+    if t in KELAS_CAMPURAN:
         return False
     return True
 

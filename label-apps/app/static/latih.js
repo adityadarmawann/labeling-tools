@@ -34,7 +34,7 @@
     {minimumFractionDigits: d, maximumFractionDigits: d});
 
   /* Durasi ditulis sebagai "2j 14m", bukan "8040 detik". Yang dibaca orang
-     dari angka ini adalah "masih lama atau sebentar lagi", dan detik mentah
+     dari angka ini adalah T("masih lama atau sebentar lagi"), dan detik mentah
      menuntut mereka membaginya sendiri. */
   function durasi(det) {
     det = Math.max(0, Math.round(Number(det) || 0));
@@ -64,32 +64,32 @@
      peringatan tetap punya satu baris pendek. */
   const PAR_UTAMA = [
     ['epochs', 'Epoch', '', 'Berapa kali seluruh data dilewati saat melatih'],
-    ['batch', 'Batch', 'terlalu besar = VRAM habis',
-     'Berapa gambar diproses sekaligus tiap langkah'],
+    ['batch', T('Batch'), T('terlalu besar = VRAM habis'),
+     T('Berapa gambar diproses sekaligus tiap langkah')],
     ['imgsz', 'Image size', 'piksel',
-     'Gambar diperkecil ke ukuran ini sebelum dilatih'],
+     T('Gambar diperkecil ke ukuran ini sebelum dilatih')],
     ['patience', 'Early stopping', 'epoch · 0 = tidak pernah',
-     'Berhenti kalau hasilnya tidak membaik selama sekian epoch'],
+     T('Berhenti kalau hasilnya tidak membaik selama sekian epoch')],
   ];
   const PAR_LANJUT = [
-    ['lr0', 'Learning rate (lr0)', '', 'Seberapa besar langkah perbaikan tiap kali'],
-    ['lrf', 'Learning rate final (lrf)', '', 'Pecahan dari laju belajar awal'],
-    ['warmup_epochs', 'Warmup', 'epoch', 'Epoch awal dengan laju belajar dinaikkan pelan'],
-    ['workers', 'Workers', 'utas', 'Berapa utas dipakai membaca gambar dari disk'],
-    ['box', 'Box loss', '', 'Seberapa penting ketepatan letak kotak'],
-    ['cls', 'Class loss', '', 'Seberapa penting ketepatan nama kelas'],
-    ['dfl', 'DFL loss', '', 'Seberapa penting ketepatan tepi kotak'],
-    ['scale', 'Scale', '', 'Objek diperbesar-perkecil acak sebanyak ini'],
-    ['degrees', 'Rotation', 'derajat', 'Gambar diputar acak sampai sekian derajat'],
-    ['translate', 'Translate', '', 'Gambar digeser acak sebanyak ini'],
-    ['fliplr', 'Flip horizontal', 'peluang', 'Peluang gambar dicerminkan mendatar'],
-    ['flipud', 'Flip vertical', 'peluang', 'Peluang gambar dicerminkan tegak'],
+    ['lr0', 'Learning rate (lr0)', '', T('Seberapa besar langkah perbaikan tiap kali')],
+    ['lrf', 'Learning rate final (lrf)', '', T('Pecahan dari laju belajar awal')],
+    ['warmup_epochs', 'Warmup', 'epoch', T('Epoch awal dengan laju belajar dinaikkan pelan')],
+    ['workers', 'Workers', 'utas', T('Berapa utas dipakai membaca gambar dari disk')],
+    ['box', 'Box loss', '', T('Seberapa penting ketepatan letak kotak')],
+    ['cls', 'Class loss', '', T('Seberapa penting ketepatan nama kelas')],
+    ['dfl', 'DFL loss', '', T('Seberapa penting ketepatan tepi kotak')],
+    ['scale', 'Scale', '', T('Objek diperbesar-perkecil acak sebanyak ini')],
+    ['degrees', 'Rotation', 'derajat', T('Gambar diputar acak sampai sekian derajat')],
+    ['translate', 'Translate', '', T('Gambar digeser acak sebanyak ini')],
+    ['fliplr', 'Flip horizontal', 'peluang', T('Peluang gambar dicerminkan mendatar')],
+    ['flipud', 'Flip vertical', 'peluang', T('Peluang gambar dicerminkan tegak')],
     ['mosaic', 'Mosaic', 'peluang',
-     'Empat gambar ditempel jadi satu. Terlalu tinggi membuat objek jadi kecil sekali'],
+     T('Empat gambar ditempel jadi satu. Terlalu tinggi membuat objek jadi kecil sekali')],
     ['close_mosaic', 'Close mosaic', 'epoch',
-     'Sekian epoch terakhir dilatih tanpa penggabungan'],
+     T('Sekian epoch terakhir dilatih tanpa penggabungan')],
     ['copy_paste', 'Copy-paste', 'peluang',
-     'Objek dari gambar lain ditempelkan. Merusak konteks ruangan'],
+     T('Objek dari gambar lain ditempelkan. Merusak konteks ruangan')],
     ['mask_ratio', 'Mask ratio', '', 'Khusus segmentasi'],
   ];
   /* hsv_h / hsv_s / hsv_v / bgr SENGAJA TIDAK ADA DI SINI.
@@ -109,30 +109,30 @@
      BAHAN.batas_rfdetr), persis pola preset YOLO. */
   const PAR_RFDETR = [
     ['epochs', 'Epoch', '', 'Berapa kali seluruh data dilewati saat melatih'],
-    ['batch_size', 'Batch', 'terlalu besar = VRAM habis',
-     'Berapa gambar diproses sekaligus tiap langkah'],
+    ['batch_size', T('Batch'), T('terlalu besar = VRAM habis'),
+     T('Berapa gambar diproses sekaligus tiap langkah')],
     ['grad_accum_steps', 'Gradient accumulation', '× batch = batch efektif',
-     'batch × ini = batch efektif. Cara menaikkan batch efektif tanpa menambah VRAM (target 16)'],
+     T('batch × ini = batch efektif. Cara menaikkan batch efektif tanpa menambah VRAM (target 16)')],
     ['resolution', 'Resolution', 'piksel · kelipatan 56',
-     'Gambar diproses pada ukuran ini. Lebih tinggi = objek kecil (bola) lebih terbaca, tapi lebih berat. Dibulatkan ke kelipatan 56'],
-    ['lr', 'Learning rate', '', 'Seberapa besar langkah perbaikan pada kepala deteksi'],
+     T('Gambar diproses pada ukuran ini. Lebih tinggi = objek kecil (bola) lebih terbaca, tapi lebih berat. Dibulatkan ke kelipatan 56')],
+    ['lr', 'Learning rate', '', T('Seberapa besar langkah perbaikan pada kepala deteksi')],
     ['lr_encoder', 'Learning rate (encoder)', '',
-     'Laju belajar untuk backbone DINOv2, lebih kecil karena sudah pralatih'],
+     T('Laju belajar untuk backbone DINOv2, lebih kecil karena sudah pralatih')],
     ['warmup_epochs', 'Warmup', 'epoch',
-     'Epoch awal dengan laju belajar dinaikkan pelan'],
+     T('Epoch awal dengan laju belajar dinaikkan pelan')],
   ];
 
   /* Mask R-CNN (torchvision): satu model = mask produk + kotak logo. Lima angka
      saja; bawaan & batas dari server (BAHAN.preset_maskrcnn / batas_maskrcnn). */
   const PAR_MASKRCNN = [
     ['epochs', 'Epoch', '', 'Berapa kali seluruh data dilewati saat melatih'],
-    ['batch_size', 'Batch', 'terlalu besar = VRAM habis',
-     'Berapa gambar diproses sekaligus tiap langkah'],
-    ['lr', 'Learning rate', 'SGD', 'Seberapa besar langkah perbaikan tiap step'],
+    ['batch_size', T('Batch'), T('terlalu besar = VRAM habis'),
+     T('Berapa gambar diproses sekaligus tiap langkah')],
+    ['lr', 'Learning rate', 'SGD', T('Seberapa besar langkah perbaikan tiap step')],
     ['resolution', 'Resolution', 'piksel (min_size)',
-     'Sisi terpendek gambar saat diproses. Lebih tinggi = objek kecil lebih terbaca, tapi lebih berat'],
+     T('Sisi terpendek gambar saat diproses. Lebih tinggi = objek kecil lebih terbaca, tapi lebih berat')],
     ['warmup_epochs', 'Warmup', 'epoch',
-     'Epoch awal dengan laju belajar dinaikkan pelan'],
+     T('Epoch awal dengan laju belajar dinaikkan pelan')],
   ];
 
   function kotakPar(kunci, label, satuan, jelas, dasar, batas) {
@@ -186,19 +186,19 @@
     const sel = $('tr-versi');
     const siap = BAHAN.versi.filter((v) => v.siap);
     if (!siap.length) {
-      sel.innerHTML = '<option value="">(belum ada versi yang bisa dilatih)</option>';
+      sel.innerHTML = T('<option value="">(belum ada versi yang bisa dilatih)</option>');
       // Versi yang ADA tapi tidak bisa dipakai harus disebut satu per satu
       // dengan alasannya. "Buat versi lebih dulu" pada projek yang sudah punya
       // v1 bukan cuma tidak menolong, tapi menyesatkan: orang membuat versi
       // kedua yang gagal dengan cara yang sama.
       const tak = (BAHAN.versi || []).filter((v) => !v.siap);
       $('tr-versi-ket').textContent = tak.length
-        ? 'Projek ini punya ' + tak.map((v) => 'v' + v.nomor
+        ? T('Projek ini punya ') + tak.map((v) => 'v' + v.nomor
             + (v.alasan ? ' (' + v.alasan + ')' : '')).join(', ')
-          + ', dan tidak ada yang bisa dilatih. Buat ulang versinya di halaman '
-          + 'Versi, lalu pilih di sini.'
-        : 'Buat versi lebih dulu di halaman Versi. Training memakai pembagian '
-          + 'train/valid/test yang sudah dibekukan di sana, bukan isi dataset mentah.';
+          + T(', dan tidak ada yang bisa dilatih. Buat ulang versinya di halaman ')
+          + T('Versi, lalu pilih di sini.')
+        : T('Buat versi lebih dulu di halaman Versi. Training memakai pembagian ')
+          + T('train/valid/test yang sudah dibekukan di sana, bukan isi dataset mentah.');
       return;
     }
     sel.innerHTML = siap.map((v) => {
@@ -263,11 +263,11 @@
       // pose tak cocok -> Ultralytics gagal "No kpt_shape".
       $('tr-tugas').value = 'pose';
       $('tr-tugas-ket').textContent =
-        'Versi kerangka (keypoint): dilatih sebagai pose, bobot awal pose.';
+        T('Versi kerangka (keypoint): dilatih sebagai pose, bobot awal pose.');
     } else if (jenis.includes('kotak')) {
       $('tr-tugas').value = 'detect';
       $('tr-tugas-ket').textContent =
-        'Versi ini beranotasi kotak, jadi segmentasi tidak bisa dilatih darinya.';
+        T('Versi ini beranotasi kotak, jadi segmentasi tidak bisa dilatih darinya.');
     } else if (jenis.includes('poligon')) {
       $('tr-tugas').value = 'segment';
       $('tr-tugas-ket').textContent = '';
@@ -337,7 +337,7 @@
   /* Satu tempat yang menggambar seluruh panel warna, dipanggil ulang tiap
      kali versinya atau modenya berganti. Isinya ditulis dari sudut pandang
      HASILNYA — apa yang akan dipelajari model — bukan dari sudut pandang
-     setelannya. "Warna dibuka di versinya" itu benar tetapi hanya berarti
+     setelannya. T("Warna dibuka di versinya") itu benar tetapi hanya berarti
      bagi yang sudah tahu apa yang dibuka dan kenapa. */
   function gambarMode() {
     const n = Number($('tr-versi').value || 0);
@@ -357,38 +357,38 @@
     // mode sah, dan menandai salah satunya "lulus" membuat yang lain terbaca
     // sebagai kesalahan. Yang tersisa cuma catatan untuk yang memang mustahil.
     $('tr-warna-judul').textContent = m === 'warna'
-      ? 'Model akan mengenali dari WARNA dan bentuk'
-      : 'Model akan mengenali dari BENTUK, bukan warna';
+      ? T('Model akan mengenali dari WARNA dan bentuk')
+      : T('Model akan mengenali dari BENTUK, bukan warna');
 
     const catat = $('tr-warna-catat');
     catat.hidden = !mustahil;
     if (mustahil) {
       // Fakta tentang DATANYA, bukan penilaian atas pilihannya — lengkap
       // dengan jalan keluarnya, supaya tidak berhenti di kabar buruk.
-      catat.innerHTML = `<b>Versi v${n} tidak menyimpan warna aslinya.</b> `
-        + 'Saat versi ini dibangun, ronanya sengaja diacak lebar, jadi tidak '
-        + 'ada lagi warna asli di dalam datanya untuk dipelajari model. Untuk '
-        + 'model yang membedakan lewat warna, buat versi baru dan pilih '
-        + '"Warna ikut menentukan" di langkah Augmentasi.';
+      catat.innerHTML = `<b>${T('Versi v%(a1)s tidak menyimpan warna aslinya.', {a1: n})}</b> `
+        + T('Saat versi ini dibangun, ronanya sengaja diacak lebar, jadi tidak ')
+        + T('ada lagi warna asli di dalam datanya untuk dipelajari model. Untuk ')
+        + T('model yang membedakan lewat warna, buat versi baru dan pilih ')
+        + T('"Warna ikut menentukan" di langkah Augmentasi.');
     }
 
     let pesan;
     if (mustahil) {
-      pesan = 'Model diminta memakai warna kemasan sebagai penanda kelas, '
-        + 'seperti untuk produk yang bentuknya mirip tapi kemasannya beda '
+      pesan = T('Model diminta memakai warna kemasan sebagai penanda kelas, ')
+        + T('seperti untuk produk yang bentuknya mirip tapi kemasannya beda ')
         + 'warna.';
     } else if (beda) {
-      pesan = `Versi v${n} dibuat dengan warna dipertahankan, tetapi model ini `
-        + 'akan dilatih untuk mengabaikan warna. Itu boleh, hanya kurang kuat '
-        + 'daripada mengacak warnanya sejak versinya dibuat.';
+      pesan = T('Versi v%(a1)s dibuat dengan warna dipertahankan, tetapi model ini ', {a1: n})
+        + T('akan dilatih untuk mengabaikan warna. Itu boleh, hanya kurang kuat ')
+        + T('daripada mengacak warnanya sejak versinya dibuat.');
     } else if (m === 'warna') {
-      pesan = 'Versi ini dibuat dengan warna dipertahankan, jadi warna kemasan '
-        + 'boleh jadi penanda kelas. Cocok untuk membedakan produk yang '
+      pesan = T('Versi ini dibuat dengan warna dipertahankan, jadi warna kemasan ')
+        + T('boleh jadi penanda kelas. Cocok untuk membedakan produk yang ')
         + 'bentuknya mirip tapi kemasannya beda warna.';
     } else {
-      pesan = 'Versi ini dibuat dengan warnanya sengaja diacak, jadi model '
-        + 'tidak bisa menebak hanya dari warna dan terpaksa belajar bentuknya. '
-        + 'Cocok untuk botol / kaleng / tetra.';
+      pesan = T('Versi ini dibuat dengan warnanya sengaja diacak, jadi model ')
+        + T('tidak bisa menebak hanya dari warna dan terpaksa belajar bentuknya. ')
+        + T('Cocok untuk botol / kaleng / tetra.');
     }
     $('tr-warna-pesan').textContent = pesan;
 
@@ -402,12 +402,12 @@
     // yang sama membuat panelnya terbaca seperti dokumen, bukan pilihan.
     $('tr-warna-nilai').hidden = mustahil;
     $('tr-warna-nilai').textContent = m === 'warna'
-      ? 'Warna asli dipertahankan, ronanya praktis tidak digeser. Yang '
-        + 'divariasikan gelap-terangnya (0,5x sampai 1,2x) dan sedikit '
+      ? T('Warna asli dipertahankan, ronanya praktis tidak digeser. Yang ')
+        + T('divariasikan gelap-terangnya (0,5x sampai 1,2x) dan sedikit ')
         + 'kepekatan warnanya, supaya model tetap tahan saat lampu berubah.'
-      : 'Objek yang sama akan dilihat model dalam banyak warna berbeda. '
-        + 'Ronanya digeser rata-rata sekitar 50 derajat dari 360, dan pada 1 '
-        + 'dari 10 gambar merah dan biru ditukar. Warna jadi tidak bisa '
+      : T('Objek yang sama akan dilihat model dalam banyak warna berbeda. ')
+        + T('Ronanya digeser rata-rata sekitar 50 derajat dari 360, dan pada 1 ')
+        + T('dari 10 gambar merah dan biru ditukar. Warna jadi tidak bisa ')
         + 'diandalkan, sehingga model terpaksa belajar bentuknya.';
   }
 
@@ -446,8 +446,8 @@
   function gambarAntrean() {
     const d = $('tr-batch-daftar');
     if (!ANTREAN.length) {
-      d.innerHTML = '<span class="tr-diam">Belum ada yang diantrekan. '
-        + 'Tombol Jalankan akan memakai setelan di atas apa adanya.</span>';
+      d.innerHTML = T('<span class="tr-diam">Belum ada yang diantrekan. ')
+        + T('Tombol Jalankan akan memakai setelan di atas apa adanya.</span>');
       return;
     }
     d.innerHTML = ANTREAN.map((x, i) => {
@@ -465,7 +465,7 @@
       return `
       <div class="tr-antre">
         <span class="tr-antre-no">${i + 1}</span>
-        <span class="tr-antre-nama">${esc(x.nama || '(tanpa nama)')}</span>
+        <span class="tr-antre-nama">${esc(x.nama || T('(tanpa nama)'))}</span>
         <span class="tr-antre-par">${ringkas}</span>
         <span class="spacer"></span>
         <button class="chip" type="button" data-buang="${i}">Buang</button>
@@ -497,14 +497,14 @@
     // RF-DETR butuh rfdetr; Mask R-CNN butuh torchvision; YOLO butuh ultralytics.
     let siap, alasan;
     if (b === 'server' && mr) {
-      siap = false; alasan = 'Server GPU lain mendukung YOLO dan RF-DETR; Mask R-CNN pakai PC ini.';
+      siap = false; alasan = T('Server GPU lain mendukung YOLO dan RF-DETR; Mask R-CNN pakai PC ini.');
     } else if (b === 'server' && rf) {
       // RF-DETR di server butuh env rfdetr terpisah di remote (remote_py_rfdetr).
       siap = BAHAN.server_rfdetr_siap;
-      alasan = BAHAN.server_rfdetr_siap ? '' : 'Server ini belum punya env RF-DETR; pakai PC ini atau Kaggle.';
-    } else if (b === 'server') { siap = BAHAN.server_siap; alasan = 'server GPU lain belum disetel'; }
+      alasan = BAHAN.server_rfdetr_siap ? '' : T('Server ini belum punya env RF-DETR; pakai PC ini atau Kaggle.');
+    } else if (b === 'server') { siap = BAHAN.server_siap; alasan = T('server GPU lain belum disetel'); }
     else if (mr && b === 'kaggle') {
-      siap = false; alasan = 'Mask R-CNN hanya tersedia LOKAL untuk sekarang.';
+      siap = false; alasan = T('Mask R-CNN hanya tersedia LOKAL untuk sekarang.');
     } else if (b === 'kaggle') { siap = BAHAN.kaggle_siap; alasan = BAHAN.kaggle_alasan; }
     else if (rf) { siap = BAHAN.rfdetr_siap; alasan = BAHAN.rfdetr_alasan; }
     else if (mr) { siap = BAHAN.maskrcnn_siap; alasan = BAHAN.maskrcnn_alasan; }
@@ -514,7 +514,7 @@
     if (mg) mg.hidden = !(rf && b === 'kaggle');
     if ($('tr-jalankan')) $('tr-jalankan').disabled = (siap === false);
     if ($('tr-tambah')) $('tr-tambah').disabled = (siap === false);
-    galat(siap === false ? (alasan || 'backend ini belum siap') : '');
+    galat(siap === false ? (alasan || T('backend ini belum siap')) : '');
   /* Teks sisa kuota GPU satu akun Kaggle.
    *
    * `sumber` menyebut ASAL angkanya: "kaggle" berarti dibaca langsung dari
@@ -543,12 +543,12 @@
         `${a.user} (${sisaKuota(a)})`
       ).join(' · ') || '-';
       ket.textContent = b === 'kaggle'
-        ? `akun: ${akun} · di luar PC ini, boleh berbarengan dengan training `
+        ? T('akun: %(a1)s · di luar PC ini, boleh berbarengan dengan training ', {a1: akun})
           + 'lokal; run panjang disambung otomatis'
         : b === 'server'
-          ? `${BAHAN.server_nama || 'server GPU lain'} · dataset dikirim lewat SSH, `
-            + 'training di GPU-nya, bobot ditarik balik; boleh berbarengan dgn lokal'
-          : 'GPU mesin ini, satu training pada satu waktu';
+          ? T('%(a1)s · dataset dikirim lewat SSH, ', {a1: BAHAN.server_nama || 'server GPU lain'})
+            + T('training di GPU-nya, bobot ditarik balik; boleh berbarengan dgn lokal')
+          : T('GPU mesin ini, satu training pada satu waktu');
     }
     gambarAkun();                 // panel kelola akun Kaggle ikut backend
   }
@@ -566,7 +566,7 @@
     const daftar = $('tr-akun-daftar');
     const akun = BAHAN.kaggle_akun || [];
     if (!akun.length) {
-      daftar.innerHTML = '<p class="tr-bantu">Belum ada akun. Tekan "+ Tambah akun", '
+      daftar.innerHTML = T('<p class="tr-bantu">Belum ada akun. Tekan "+ Tambah akun", ')
         + 'tempel username + API token Kaggle, lalu Test.</p>';
     } else {
       // Hanya username + status kuota. TOKEN tak pernah ditampilkan (bahkan
@@ -584,7 +584,7 @@
       });
       daftar.querySelectorAll('[data-hapus]').forEach((btn) => {
         btn.onclick = async () => {
-          if (!confirm(`Hapus akun Kaggle "${btn.dataset.hapus}"?`)) return;
+          if (!confirm(T('Hapus akun Kaggle "%(a1)s"?', {a1: btn.dataset.hapus}))) return;
           await aksiAkun('/api/latih/akun/hapus', { kaggle_user: btn.dataset.hapus });
         };
       });
@@ -616,9 +616,9 @@
   async function testAkun() {
     const user = ($('tr-akun-user').value || '').trim();
     const tok = ($('tr-akun-token').value || '').trim();
-    if (!user || !tok) { setelTest('gagal', 'isi username Kaggle dan API token dulu'); return; }
+    if (!user || !tok) { setelTest('gagal', T('isi username Kaggle dan API token dulu')); return; }
     const tbl = $('tr-akun-test');
-    setelTest('', 'menguji akun di Kaggle (menjalankan kernel GPU kecil, beberapa menit)…');
+    setelTest('', T('menguji akun di Kaggle (menjalankan kernel GPU kecil, beberapa menit)…'));
     if (tbl) tbl.disabled = true;
     let id;
     try {
@@ -626,7 +626,7 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ kaggle_user: user, token: tok }),
       });
-      if (r.ok === false) { setelTest('gagal', r.error || 'gagal memulai Test'); if (tbl) tbl.disabled = false; return; }
+      if (r.ok === false) { setelTest('gagal', r.error || T('gagal memulai Test')); if (tbl) tbl.disabled = false; return; }
       id = r.id;
     } catch (e) { setelTest('gagal', 'gagal: ' + e); if (tbl) tbl.disabled = false; return; }
     if (_verifPoll) clearInterval(_verifPoll);
@@ -637,7 +637,7 @@
         if (st.keadaan === 'pending') return;
         clearInterval(_verifPoll); _verifPoll = null;
         if (st.keadaan === 'berhasil') { await _simpanAkun(user, tok); }
-        else { if (tbl) tbl.disabled = false; setelTest('gagal', '✗ Gagal: ' + (st.alasan || st.keadaan)); }
+        else { if (tbl) tbl.disabled = false; setelTest('gagal', T('✗ Gagal: ') + (st.alasan || st.keadaan)); }
       } catch (e) { /* biarkan poll lanjut sampai jawaban berikut */ }
     }, 5000);
   }
@@ -650,13 +650,13 @@
         body: JSON.stringify({ kaggle_user: user, token: tok }),
       });
       if (tbl) tbl.disabled = false;
-      if (r.ok === false) { setelTest('gagal', r.error || 'gagal menyimpan'); return; }
+      if (r.ok === false) { setelTest('gagal', r.error || T('gagal menyimpan')); return; }
       if (r.akun) BAHAN.kaggle_akun = r.akun;
       $('tr-akun-user').value = ''; $('tr-akun-token').value = '';
       $('tr-akun-form').hidden = true; setelTest('', '');
       BAHAN.kaggle_siap = true; BAHAN.kaggle_alasan = '';
       gambarAkun(); terapkanBackend();
-    } catch (e) { if (tbl) tbl.disabled = false; setelTest('gagal', 'gagal menyimpan: ' + e); }
+    } catch (e) { if (tbl) tbl.disabled = false; setelTest('gagal', T('gagal menyimpan: ') + e); }
   }
   // Monitor "semua akun" ADA DI HALAMAN ADMIN (/akun), bukan di form training —
   // lihat app.js. Di sini tiap user hanya mengelola akun miliknya sendiri.
@@ -683,16 +683,16 @@
     if (wbox) wbox.hidden = !presetPakaiWarna();     // false untuk rfdetr/maskrcnn
     const ket = $('tr-arsitektur-ket');
     if (ket) ket.textContent = rf
-      ? 'Bagus untuk objek kecil yang berdesakan, misalnya bola dan pemain '
+      ? T('Bagus untuk objek kecil yang berdesakan, misalnya bola dan pemain ')
         + 'basket. RF-DETR membuat variasi gambarnya sendiri saat berlatih '
-        + '(warna, ukuran, dan posisi diubah-ubah otomatis), jadi pakai versi '
-        + 'dataset yang biasa saja, tak perlu menyalakan efek tambahan '
-        + '(variasi warna, blur, dan sejenisnya) waktu membuat versinya.'
+        + T('(warna, ukuran, dan posisi diubah-ubah otomatis), jadi pakai versi ')
+        + T('dataset yang biasa saja, tak perlu menyalakan efek tambahan ')
+        + T('(variasi warna, blur, dan sejenisnya) waktu membuat versinya.')
       : mr
-      ? 'Satu model untuk DUA jenis label sekaligus: bentuk/kemasan sebagai '
-        + 'mask (dari poligon) DAN logo sebagai kotak (dari bbox). Pakai versi '
-        + 'format "Campuran" supaya mask produk dan kotak logo ikut bersama.'
-      : 'Pilihan umum: cepat dan ringan, cocok untuk kebanyakan kebutuhan.';
+      ? T('Satu model untuk DUA jenis label sekaligus: bentuk/kemasan sebagai ')
+        + T('mask (dari poligon) DAN logo sebagai kotak (dari bbox). Pakai versi ')
+        + T('format "Campuran" supaya mask produk dan kotak logo ikut bersama.')
+      : T('Pilihan umum: cepat dan ringan, cocok untuk kebanyakan kebutuhan.');
     gambarForm();                 // tukar isian parameter
     if (!lain) terapkanPreset();  // pulihkan bawaan preset YOLO
     terapkanBackend();            // segarkan gerbang tombol Jalankan
@@ -712,14 +712,14 @@
       opt.disabled = pose;
       opt.textContent = pose
         ? 'RF-DETR (tak mendukung pose/keypoint)'
-        : 'RF-DETR, transformer, unggul objek kecil';
+        : T('RF-DETR, transformer, unggul objek kecil');
     }
     const optm = asel.querySelector('option[value="maskrcnn"]');
     if (optm) {
       optm.disabled = pose;
       optm.textContent = pose
         ? 'Mask R-CNN (tak mendukung pose/keypoint)'
-        : 'Mask R-CNN, satu model: mask + kotak';
+        : T('Mask R-CNN, satu model: mask + kotak');
     }
     if (pose && (asel.value === 'rfdetr' || asel.value === 'maskrcnn')) {  // jaring
       asel.value = 'yolo';
@@ -732,8 +732,8 @@
   // ============================================================
 
   const LABEL_KEADAAN = {
-    antre: 'Menunggu giliran', jalan: 'Berjalan', selesai: 'Selesai',
-    gagal: 'Gagal', batal: 'Dihentikan', hilang: 'Terputus',
+    antre: T('Menunggu giliran'), jalan: 'Berjalan', selesai: 'Selesai',
+    gagal: T('Gagal'), batal: 'Dihentikan', hilang: 'Terputus',
     tertunda: 'Tertunda',
   };
 
@@ -747,7 +747,7 @@
     const leg = k.leg ? ` · leg ${esc(String(k.leg))}` : '';
     const url = k.kernel_url
       ? `<a class="chip" href="${esc(k.kernel_url)}" target="_blank"
-            rel="noopener" title="Pantau log langsung di Kaggle">lihat di Kaggle ↗</a>`
+            rel="noopener" title="${T("Pantau log langsung di Kaggle")}">lihat di Kaggle ↗</a>`
       : '';
     const pesan = k.pesan ? `<span class="tr-kaggle-pesan">${esc(k.pesan)}</span>` : '';
     return `<div class="tr-kaggle">
@@ -761,19 +761,19 @@
     if (t.arsitektur === 'rfdetr') {
       const m = t.rfdetr_model ? ' ' + esc(t.rfdetr_model) : '';
       return `<span class="tr-pil tr-pil-rfdetr"
-        title="Dilatih dengan RF-DETR${m}">RF-DETR${m}</span>`;
+        title="${T('Dilatih dengan RF-DETR')}${m}">RF-DETR${m}</span>`;
     }
     if (t.arsitektur === 'maskrcnn') {
       const m = t.maskrcnn_model ? ' ' + esc(t.maskrcnn_model) : '';
       return `<span class="tr-pil tr-pil-maskrcnn"
-        title="Dilatih dengan Mask R-CNN${m} (mask produk + kotak logo)">Mask R-CNN${m}</span>`;
+        title="${T('Dilatih dengan Mask R-CNN')}${m} ${T('(mask produk + kotak logo)')}">Mask R-CNN${m}</span>`;
     }
     return '';
   }
 
   function barisMetrik(m) {
     const k = Object.keys(m || {});
-    if (!k.length) return '<span class="tr-diam">belum ada metrik</span>';
+    if (!k.length) return T('<span class="tr-diam">belum ada metrik</span>');
     return k.slice(0, 4).map((n) =>
       `<span class="tr-metrik"><i>${esc(n)}</i><b>${angka(m[n] * 100, 1)}%</b></span>`
     ).join('');
@@ -785,7 +785,7 @@
      ada bilah kemajuan, dan angka besarnya adalah PERSENNYA, bukan metrik.
 
      Persen yang jadi angka besar, bukan mAP: selagi berjalan yang ditanyakan
-     orang "masih lama atau tidak", bukan "sudah sebagus apa". mAP-nya tetap
+     orang T("masih lama atau tidak"), bukan T("sudah sebagus apa"). mAP-nya tetap
      ada di deretan pendukung. */
   /* Baris TAHAP: apa yang sedang dikerjakan sebelum epoch pertama ada.
    *
@@ -817,7 +817,7 @@
      * membatalkan pekerjaan yang baik-baik saja. */
     const diam = !t.epoch && umur != null && umur > 180;   // 12 poll terlewat
     if (!t.tahap && !diam) return '';
-    const teks = t.tahap || 'menunggu kabar dari backend';
+    const teks = t.tahap || T('menunggu kabar dari backend');
     return `<p class="tr-tahap${diam ? ' tr-tahap-diam' : ''}">
       ${esc(teks)}${diam ? ` · terakhir terdengar ${durasi(umur)} lalu` : ''}</p>`;
   }
@@ -888,7 +888,7 @@
         <span class="tr-pil tr-pil-${esc(t.keadaan)}">${LABEL_KEADAAN[t.keadaan] || t.keadaan}</span>
         ${pilArsitektur(t)}
         <span class="spacer"></span>
-        <span class="tr-k-meta">L${t.nomor}<i>dari</i>v${t.versi}<i>oleh</i>${esc(t.oleh || '?')}</span>
+        <span class="tr-k-meta">L${t.nomor}<i>${T('dari')}</i>v${t.versi}<i>oleh</i>${esc(t.oleh || '?')}</span>
       </header>
       ${barisKaggle(t)}
       ${barisTahap(t)}
@@ -902,14 +902,14 @@
           ${ep1
             ? `<b class="tr-skor-jam">${durasi(t.berlalu_epoch)}</b>
                <i>${antreKaggle
-                     ? `dalam antrean GPU Kaggle, belum melatih`
-                     : `epoch ${angka(epNo)} dari ${angka(t.epochs)} · berjalan`}</i>`
+                     ? T('dalam antrean GPU Kaggle, belum melatih')
+                     : T('epoch %(a1)s dari %(a2)s · berjalan', {a1: angka(epNo), a2: angka(t.epochs)})}</i>`
             : `<b>${angka(pj, 0)}<span>%</span></b>
-               <i>epoch ${angka(epNo)} dari ${angka(t.epochs)}${dalamEpoch ? ' (epoch ini)' : ''}</i>`}
+               <i>${T('epoch %(a1)s dari %(a2)s%(a3)s', {a1: angka(epNo), a2: angka(t.epochs), a3: dalamEpoch ? T(' (epoch ini)') : ''})}</i>`}
         </div>
         <dl class="tr-k-angka">
           <div><dt>Terpakai</dt><dd>${durasi(t.detik)}</dd></div>
-          <div><dt>Perkiraan sisa</dt><dd>${t.sisa ? durasi(t.sisa) : '&mdash;'}</dd></div>
+          <div><dt>${T('Perkiraan sisa')}</dt><dd>${t.sisa ? durasi(t.sisa) : '&mdash;'}</dd></div>
           ${mk.map((k) => `<div><dt>${esc(k)}</dt>
             <dd>${angka(m[k] * 100, 1)}%</dd></div>`).join('')}
         </dl>
@@ -917,14 +917,14 @@
 
       <footer class="tr-k-aksi">
         <button class="chip chip-utama" type="button" data-rinci="${t.nomor}">Rincian</button>
-        ${t.punya_bobot ? `<span class="tr-unduh">Unduh sementara
+        ${t.punya_bobot ? `<span class="tr-unduh">${T('Unduh sementara')}
           <a class="chip" href="/latih/bobot?nomor=${t.nomor}&jenis=best"
              download="L${t.nomor}-best.pt"
-             title="Bobot mAP terbaik SEJAUH INI, bisa diunduh selagi training jalan">best.pt</a>
+             title="${T("Bobot mAP terbaik SEJAUH INI, bisa diunduh selagi training jalan")}">best.pt</a>
           <a class="chip" href="/latih/bobot?nomor=${t.nomor}&jenis=last"
              download="L${t.nomor}-last.pt"
-             title="${rf ? 'Bobot EMA epoch terakhir SEJAUH INI (diperbarui tiap epoch)'
-                         : 'Bobot epoch terakhir yang selesai. Untuk melanjutkan training. Kalau kebetulan diunduh tepat saat epoch berakhir bisa separuh; unduh ulang.'}">last.pt</a>
+             title="${rf ? T('Bobot EMA epoch terakhir SEJAUH INI (diperbarui tiap epoch)')
+                         : T('Bobot epoch terakhir yang selesai. Untuk melanjutkan training. Kalau kebetulan diunduh tepat saat epoch berakhir bisa separuh; unduh ulang.')}">last.pt</a>
         </span>` : ''}
         <span class="spacer"></span>
         ${bolehKelola ? `<button class="chip chip-bahaya" type="button"
@@ -960,8 +960,8 @@
         <span class="tr-pil tr-pil-${esc(t.keadaan)}">${LABEL_KEADAAN[t.keadaan] || t.keadaan}</span>
         ${pilArsitektur(t)}
         <span class="spacer"></span>
-        <span class="tr-k-meta">L${t.nomor}<i>dari</i>v${t.versi}<i>oleh</i>${esc(t.oleh || '?')}
-          <i>pada</i>${esc(t.dibuat || '')}</span>
+        <span class="tr-k-meta">L${t.nomor}<i>${T('dari')}</i>v${t.versi}<i>oleh</i>${esc(t.oleh || '?')}
+          <i>${T('pada')}</i>${esc(t.dibuat || '')}</span>
       </header>
       ${barisKaggle(t)}
       ${t.keadaan === 'tertunda' && t.galat
@@ -972,7 +972,7 @@
         ${utama ? `<div class="tr-skor">
           <b>${angka(terbaik[utama] * 100, 1)}<span>%</span></b>
           <i>${esc(utama)}</i>
-        </div>` : '<div class="tr-skor tr-skor-kosong"><b>&mdash;</b><i>belum ada metrik</i></div>'}
+        </div>` : T('<div class="tr-skor tr-skor-kosong"><b>&mdash;</b><i>belum ada metrik</i></div>')}
         <dl class="tr-k-angka">
           ${lain.map((k) => `<div><dt>${esc(k)}</dt>
             <dd>${angka(terbaik[k] * 100, 1)}%</dd></div>`).join('')}
@@ -985,25 +985,25 @@
         <button class="chip chip-utama" type="button" data-rinci="${t.nomor}">Rincian</button>
         ${t.keadaan === 'tertunda' && t.backend === 'kaggle' && bolehKelola ? `
           <button class="chip chip-utama" type="button" data-sambung="${t.nomor}"
-            title="Coba lagi sekarang: lanjutkan dari epoch terakhir di Kaggle">
+            title="${T("Coba lagi sekarang: lanjutkan dari epoch terakhir di Kaggle")}">
             Lanjutkan di Kaggle</button>` : ''}
         ${bisaSambungServer(t) ? `
           <button class="chip chip-utama" type="button" data-sambungserver="${t.nomor}"
-            title="Training ini mungkin MASIH berjalan di ${esc((t.remote_run || {}).host || 'server')}. Mulai mendengarkan lagi tanpa melatih ulang.">
-            Sambungkan lagi</button>` : ''}
+            title="${T('Training ini mungkin MASIH berjalan di %(mesin)s. Mulai mendengarkan lagi tanpa melatih ulang.', {mesin: esc((t.remote_run || {}).host || 'server')})}">
+            ${T('Sambungkan lagi')}</button>` : ''}
         ${t.punya_bobot && bolehKelola ? `<button class="chip" type="button"
             data-uji="${t.nomor}">Uji produksi</button>` : ''}
         ${(bolehKelola && ((rf || mr) ? ckpt : t.punya_bobot)) ? `<button class="chip" type="button"
             data-lanjut="${t.nomor}" data-nama="${esc(t.nama)}"
             data-epochs="${t.epochs || 400}" data-ars="${rf ? 'rfdetr' : (mr ? 'maskrcnn' : 'yolo')}"
-            title="${(rf || mr) ? 'Lanjutkan training ini sampai total epoch lebih banyak (resume dari checkpoint, bukan dari nol)' : 'Latih lagi mulai dari bobot training ini'}">Lanjutkan</button>` : ''}
-        ${t.punya_bobot ? `<span class="tr-unduh">Unduh
+            title="${(rf || mr) ? T('Lanjutkan training ini sampai total epoch lebih banyak (resume dari checkpoint, bukan dari nol)') : T('Latih lagi mulai dari bobot training ini')}">Lanjutkan</button>` : ''}
+        ${t.punya_bobot ? `<span class="tr-unduh">${T('Unduh')}
           <a class="chip" href="/latih/bobot?nomor=${t.nomor}&jenis=best" download
              title="${rf ? 'Checkpoint RF-DETR terbaik (.pth dikemas sebagai .pt)'
-                         : 'Bobot dengan metrik terbaik selama training'}">best.pt</a>
+                         : T('Bobot dengan metrik terbaik selama training')}">best.pt</a>
           <a class="chip" href="/latih/bobot?nomor=${t.nomor}&jenis=last" download
              title="${rf ? 'Bobot EMA epoch terakhir RF-DETR'
-                         : 'Bobot epoch terakhir, untuk melanjutkan training'}">last.pt</a>
+                         : T('Bobot epoch terakhir, untuk melanjutkan training')}">last.pt</a>
         </span>` : ''}
         <span class="spacer"></span>
         ${bolehKelola ? `<button class="chip chip-bahaya" type="button"
@@ -1015,7 +1015,7 @@
   function gambarMesin(s) {
     const g = s.gpu, r = s.ram;
     if (!g && !r) { $('tr-mesin-isi').innerHTML =
-      '<span class="tr-diam">keadaan mesin tidak terbaca</span>'; return; }
+      T('<span class="tr-diam">keadaan mesin tidak terbaca</span>'); return; }
     const vp = g ? Math.round(g.vram_pakai_mb / g.vram_total_mb * 100) : 0;
     $('tr-mesin-isi').innerHTML = `
       ${g ? `<div class="tr-m">
@@ -1059,11 +1059,11 @@
       const cukup = !a.habis && sisa >= 11;        // muat satu leg 11 jam
       baris.push(opt(a.user, `${a.user} — ${sisaKuota(a)}`
         + (cukup ? '' : ' (tak cukup)'), cukup,
-        cukup ? '' : 'kuota tak cukup untuk satu leg 11 jam'));
+        cukup ? '' : T('kuota tak cukup untuk satu leg 11 jam')));
     });
     baris.push(opt('', 'Otomatis (akun pertama berkuota)', true, ''));
     baris.push('<button type="button" class="chip tr-akun-batal" '
-      + 'style="color:#9fb0c3">Batal</button>');
+      + T('style="color:#9fb0c3">Batal</button>'));
     pop.innerHTML = baris.join('');
     document.body.appendChild(pop);
     const r = b.getBoundingClientRect();
@@ -1082,9 +1082,9 @@
           + (o.dataset.akun ? `&akun=${encodeURIComponent(o.dataset.akun)}` : '');
         const j = await ambil(q, {method: 'POST'});
         if (!j.ok) {
-          alert(j.error || 'gagal menyambung');
+          alert(j.error || T('gagal menyambung'));
           b.disabled = false;
-          b.textContent = 'Lanjutkan di Kaggle';
+          b.textContent = T('Lanjutkan di Kaggle');
           return;
         }
         muatDaftar();
@@ -1105,14 +1105,14 @@
     $('tr-jalan-bagian').hidden = !jalan.length;
     $('tr-jalan').innerHTML = jalan.map(kartuJalan).join('');
     $('tr-hasil').innerHTML = usai.length ? usai.map(kartuHasil).join('')
-      : '<span class="tr-diam">belum ada hasil training di projek ini</span>';
+      : T('<span class="tr-diam">belum ada hasil training di projek ini</span>');
 
     document.querySelectorAll('[data-rinci]').forEach((b) => {
       b.onclick = () => bukaRincian(Number(b.dataset.rinci));
     });
     document.querySelectorAll('[data-batal]').forEach((b) => {
       b.onclick = async () => {
-        if (!confirm('Hentikan training ini? Epoch yang sudah selesai tetap tersimpan.')) return;
+        if (!confirm(T('Hentikan training ini? Epoch yang sudah selesai tetap tersimpan.'))) return;
         await fetch(`/api/latih/batal?nomor=${b.dataset.batal}`, {method: 'POST'});
         muatDaftar();
       };
@@ -1123,7 +1123,7 @@
         b.textContent = 'Menguji…';
         const j = await ambil(`/api/latih/evaluasi?nomor=${b.dataset.uji}`,
                               {method: 'POST'});
-        if (!j.ok) { alert(j.error || 'gagal memulai evaluasi'); b.disabled = false;
+        if (!j.ok) { alert(j.error || T('gagal memulai evaluasi')); b.disabled = false;
                      b.textContent = 'Uji produksi'; return; }
         // Evaluasi selesai dalam belasan detik; panelnya dibuka supaya
         // hasilnya muncul di tempat ia akan dibaca, bukan hilang di daftar.
@@ -1144,15 +1144,15 @@
         const j = await ambil(
           `/api/latih/sambung-server?nomor=${b.dataset.sambungserver}`,
           { method: 'POST' });
-        if (!j.ok) { b.disabled = false; alert(j.error || 'gagal menyambung'); return; }
+        if (!j.ok) { b.disabled = false; alert(j.error || T('gagal menyambung')); return; }
         muatDaftar();
       };
     });
     document.querySelectorAll('[data-hapus]').forEach((b) => {
       b.onclick = async () => {
-        if (!confirm('Hapus training ini beserta bobotnya? Tidak bisa dibatalkan.')) return;
+        if (!confirm(T('Hapus training ini beserta bobotnya? Tidak bisa dibatalkan.'))) return;
         const j = await ambil(`/api/latih/hapus?nomor=${b.dataset.hapus}`, {method: 'POST'});
-        if (!j.ok) alert(j.error || 'gagal menghapus');
+        if (!j.ok) alert(j.error || T('gagal menghapus'));
         muatDaftar();
       };
     });
@@ -1191,33 +1191,31 @@
       </div>
       ${k.pesan ? `<p class="tr-warna-pesan" style="margin-top:6px">${esc(k.pesan)}</p>` : ''}
       ${url ? `<p style="margin-top:6px">${url}
-        <small class="tr-bantu">log langsung ada di halaman kernel. API tak menyiarkannya</small></p>` : ''}
+        <small class="tr-bantu">${T('log langsung ada di halaman kernel. API tak menyiarkannya')}</small></p>` : ''}
     </div>`;
   }
 
   function blokEvaluasi(e) {
     if (!e) {
       return `<div class="tr-p-blok">
-        <h4>Uji produksi</h4>
-        <p class="tr-bantu">Belum diuji. Tekan <b>Uji produksi</b> di kartunya.
-          mAP saja tidak cukup: ia diukur pada data yang sedomain dengan data
-          latih, sedangkan yang menentukan adalah foto dari ruang detektor.</p>
+        <h4>${T('Uji produksi')}</h4>
+        <p class="tr-bantu">${T('Belum diuji. Tekan')} <b>${T('Uji produksi')}</b> ${T('di kartunya. mAP saja tidak cukup: ia diukur pada data yang sedomain dengan data latih, sedangkan yang menentukan adalah foto dari ruang detektor.')}</p>
       </div>`;
     }
     if (e.keadaan === 'jalan') {
-      return `<div class="tr-p-blok"><h4>Uji produksi</h4>
-        <p class="tr-diam">sedang berjalan…</p></div>`;
+      return `<div class="tr-p-blok"><h4>${T('Uji produksi')}</h4>
+        <p class="tr-diam">${T('sedang berjalan…')}</p></div>`;
     }
     if (e.keadaan !== 'selesai') {
       return `<div class="tr-p-blok"><h4>Uji produksi</h4>
-        <p class="tr-galat">${esc(e.galat || 'gagal tanpa keterangan')}</p></div>`;
+        <p class="tr-galat">${esc(e.galat || T('gagal tanpa keterangan'))}</p></div>`;
     }
     const w = e.warna || {}, a = e.akurasi || {}, d = e.default || {},
           pu = e.putusan || {};
     const baris = (e.rinci || []).filter((x) => new Set(x.jawaban).size > 1);
     return `
       <div class="tr-p-blok">
-        <h4>Uji produksi</h4>
+        <h4>${T('Uji produksi')}</h4>
         <div class="tr-putusan" data-tingkat="${esc(pu.tingkat)}">
           <b>${esc((pu.tingkat || '').toUpperCase())}</b>
           <span>${esc(pu.pesan || '')}</span>
@@ -1226,33 +1224,30 @@
           <b>Mode ${esc(e.mode)}.</b> ${esc(e.mode_ket.nilai)}</p>` : ''}
         <div class="tr-uji-angka">
           <span data-tingkat="${e.mode === 'warna' ? 'netral' : esc(w.tingkat)}">
-            <i>Berubah karena RONA</i>
+            <i>${T('Berubah karena RONA')}</i>
             <b>${w.tingkat === 'tak-terukur' ? '-' : angka(w.skor_rona, 0) + '%'}</b>
             <u>${e.mode === 'warna'
-                 ? 'wajar di mode ini, rona memang penentu kelas'
+                 ? T('wajar di mode ini, rona memang penentu kelas')
                  : angka(w.berubah_rona) + ' dari ' + angka(w.total) + ' berubah'}</u></span>
           <span data-tingkat="${w.skor_terang >= 50 ? 'buruk'
                               : (w.skor_terang >= 20 ? 'sedang' : 'baik')}">
-            <i>Berubah karena TERANG</i>
+            <i>${T('Berubah karena TERANG')}</i>
             <b>${w.tingkat === 'tak-terukur' ? '-' : angka(w.skor_terang, 0) + '%'}</b>
-            <u>buruk di mode mana pun${w.kosong
-                 ? ' · ' + angka(w.kosong) + ' tidak terdeteksi' : ''}</u></span>
+            <u>${T('buruk di mode mana pun%(a1)s', {a1: w.kosong
+                 ? ' · ' + angka(w.kosong) + T(' tidak terdeteksi') : ''})}</u></span>
           ${a.n ? `<span><i>Akurasi di test</i><b>${angka(a.persen, 0)}%</b>
             <u>${angka(a.benar)} dari ${angka(a.n)}</u></span>` : ''}
           <span data-tingkat="${esc(d.tingkat)}">
-            <i>Kelas default</i>
-            <b>${d.teratas ? esc(d.teratas) : 'tidak ada'}</b>
-            <u>${d.teratas ? angka(d.porsi, 0) + '% dari ' + angka(d.n) + ' latar'
-                           : angka(d.n) + ' latar kosong bersih'}</u></span>
+            <i>${T('Kelas default')}</i>
+            <b>${d.teratas ? esc(d.teratas) : T('tidak ada')}</b>
+            <u>${d.teratas ? angka(d.porsi, 0) + T('% dari ') + angka(d.n) + ' latar'
+                           : angka(d.n) + T(' latar kosong bersih')}</u></span>
         </div>
         ${blokPerKelas(a)}
         <p class="tr-bantu">${esc(w.pesan || '')}</p>
-        <p class="tr-bantu">Latar kosong diambil dari ${esc(e.sumber_latar || '-')}.
-          Diuji pada ${angka(e.n_foto)} foto dari split test v${e.versi},
-          ${e.perlakuan ? e.perlakuan.length : 0} perlakuan warna
-          (${esc((e.perlakuan || []).join(', '))}).</p>
+        <p class="tr-bantu">${T('Latar kosong diambil dari %(a1)s. Diuji pada %(a2)s foto dari split test v%(a3)s, %(a4)s perlakuan warna (%(a5)s).', {a1: esc(e.sumber_latar || '-'), a2: angka(e.n_foto), a3: e.versi, a4: e.perlakuan ? e.perlakuan.length : 0, a5: esc((e.perlakuan || []).join(', '))})}</p>
         ${baris.length ? `<details class="tr-lanjut">
-          <summary>${baris.length} gambar yang jawabannya goyah</summary>
+          <summary>${T('%(a1)s gambar yang jawabannya goyah', {a1: baris.length})}</summary>
           <table class="tr-tabel">
             <thead><tr><th>berkas</th><th>sebenarnya</th>
               ${(e.perlakuan || []).map((n) => `<th class="${
@@ -1292,7 +1287,7 @@
     const kelas = Object.keys(b);
     if (!kelas.length) return '';
     return `<div class="tr-kelas">
-      <h5>Akurasi per kelas</h5>
+      <h5>${T('Akurasi per kelas')}</h5>
       ${kelas.sort().map((nama) => {
         const baris = b[nama];
         const total = Object.values(baris).reduce((x, y) => x + y, 0);
@@ -1336,7 +1331,7 @@
   function blokGambar(kelompok, nomor) {
     if (!kelompok.length) return '';
     const src = (n) => `/latih/grafik?nomor=${nomor}&nama=${encodeURIComponent(n)}`;
-    const label = (n) => n.includes('_labels') ? 'poligon sebenarnya'
+    const label = (n) => n.includes('_labels') ? T('poligon sebenarnya')
       : (n.includes('_pred') ? 'tebakan model' : n.replace(/\.(png|jpg)$/, ''));
     const ubin = (n) => `<figure class="tr-gbr">
       <img loading="lazy" src="${src(n)}" alt="${esc(label(n))}"
@@ -1386,13 +1381,13 @@
      training ini dibuat sebelum daftar kelas mulai dibekukan. */
   function blokKelas(kelas) {
     if (!Array.isArray(kelas) || !kelas.length) {
-      return `<div class="tr-p-blok"><h4>Kelas model</h4>
-        <p class="tr-bantu">Daftar kelas tidak tersedia. Versi sumbernya sudah dihapus.</p></div>`;
+      return `<div class="tr-p-blok"><h4>${T('Kelas model')}</h4>
+        <p class="tr-bantu">${T('Daftar kelas tidak tersedia. Versi sumbernya sudah dihapus.')}</p></div>`;
     }
     const cip = kelas.map((n, i) =>
       `<span class="tr-kcip"><i>${i}</i>${esc(n)}</span>`).join('');
     return `<div class="tr-p-blok">
-      <h4>Kelas model <small>(${kelas.length})</small></h4>
+      <h4>${T('Kelas model')} <small>(${kelas.length})</small></h4>
       <div class="tr-kdaftar">${cip}</div></div>`;
   }
 
@@ -1442,7 +1437,7 @@
     return `<div class="tr-p-blok">
       <h4>Kemajuan per epoch</h4>
       <svg class="tr-kurva" viewBox="0 0 ${W} ${H}" role="img"
-           aria-label="Kurva ${esc(t.utama || 'metrik')} per epoch">
+           aria-label="${T('Kurva %(metrik)s per epoch', {metrik: esc(t.utama || T('metrik'))})}">
         ${kisiSvg}
         ${bMaks ? `<path d="${garis(syB, 'box')}" class="tr-garis-loss"/>` : ''}
         <path d="${garis(sy, 'nilai')}" class="tr-garis-map"/>
@@ -1465,7 +1460,7 @@
     $('tr-panel-isi').innerHTML = '<span class="tr-diam">memuat…</span>';
     let r;
     try { r = await ambil(`/api/latih/rincian?nomor=${nomor}`); }
-    catch (e) { $('tr-panel-isi').innerHTML = `<p class="tr-galat">gagal memuat: ${esc(e)}</p>`; return; }
+    catch (e) { $('tr-panel-isi').innerHTML = `<p class="tr-galat">${T('gagal memuat: %(a1)s', {a1: esc(e)})}</p>`; return; }
     if (!r.ok) { $('tr-panel-isi').innerHTML = `<p class="tr-galat">${esc(r.error)}</p>`; return; }
     const t = r.latih, w = t.warna || {}, par = t.par || {};
     // Rincian versi dataset yang dilatih (null kalau versinya sudah dihapus).
@@ -1496,50 +1491,49 @@
           : 'YOLO'}</dd></div>
         <div><dt>Epoch</dt><dd>${
           t.persen_epoch != null
-            ? `${angka(t.epoch_berjalan)} / ${angka(t.epochs)} <small>(${angka(t.persen_epoch, 0)}% epoch ini)</small>`
+            ? `${angka(t.epoch_berjalan)} / ${angka(t.epochs)} <small>${T('(%(a1)s% epoch ini)', {a1: angka(t.persen_epoch, 0)})}</small>`
             : (t.berlalu_epoch != null && (t.keadaan === 'jalan' || t.keadaan === 'antre')
-                ? `${angka(t.epoch_berjalan)} / ${angka(t.epochs)} <small>(epoch ini berjalan ${durasi(t.berlalu_epoch)})</small>`
+                ? `${angka(t.epoch_berjalan)} / ${angka(t.epochs)} <small>${T('(epoch ini berjalan %(a1)s)', {a1: durasi(t.berlalu_epoch)})}</small>`
                 : `${angka(t.epoch)} / ${angka(t.epochs)}`)}</dd></div>
-        <div><dt>Lama</dt><dd>${durasi(t.detik)}</dd></div>
-        <div><dt>Dataset</dt><dd>v${t.versi}${
+        <div><dt>${T('Lama')}</dt><dd>${durasi(t.detik)}</dd></div>
+        <div><dt>${T('Dataset')}</dt><dd>v${t.versi}${
           vm ? (vm.catatan ? ' · ' + esc(vm.catatan.slice(0, 50)) : '')
-             : ' <small>(versi dihapus)</small>'}</dd></div>
-        ${t.lanjut_dari ? `<div><dt>Lanjutan dari</dt><dd>L${t.lanjut_dari}</dd></div>` : ''}
+             : T(' <small>(versi dihapus)</small>')}</dd></div>
+        ${t.lanjut_dari ? `<div><dt>${T('Lanjutan dari')}</dt><dd>L${t.lanjut_dari}</dd></div>` : ''}
         <div><dt>Oleh</dt><dd>${esc(t.oleh || '?')}</dd></div>
       </div>
       ${blokKaggle(t)}
       ${vm ? `<div class="tr-p-blok">
-        <h4>Dataset yang dilatih, versi v${t.versi}</h4>
+        <h4>${T('Dataset yang dilatih, versi v%(a1)s', {a1: t.versi})}</h4>
         <div class="tr-kv-grid">
-          <span class="tr-kv"><i>Dibuat</i><b>${esc(vm.dibuat || '?')}${
+          <span class="tr-kv"><i>${T('Dibuat')}</i><b>${esc(vm.dibuat || '?')}${
             vm.oleh ? ' · ' + esc(vm.oleh) : ''}</b></span>
-          <span class="tr-kv"><i>Gambar</i><b>${angka(vm.n)}</b></span>
+          <span class="tr-kv"><i>${T('Gambar')}</i><b>${angka(vm.n)}</b></span>
           ${splitStr ? `<span class="tr-kv"><i>Split</i><b>${splitStr}</b></span>` : ''}
-          <span class="tr-kv"><i>Kelas</i><b>${angka(vm.kelas)}</b></span>
+          <span class="tr-kv"><i>${T('Kelas')}</i><b>${angka(vm.kelas)}</b></span>
           <span class="tr-kv"><i>Pembagian</i><b>${
-            vm.berencana ? 'anti-bocor' : 'acak nama'}${
+            vm.berencana ? 'anti-bocor' : T('acak nama')}${
             vm.rasio ? ' · ' + esc(vm.rasio) : ''}</b></span>
         </div>
         ${vm.catatan ? `<p class="tr-warna-pesan" style="margin-top:6px">
-          <i>Catatan versi:</i> ${esc(vm.catatan)}</p>` : ''}
+          <i>${T('Catatan versi:')}</i> ${esc(vm.catatan)}</p>` : ''}
       </div>` : `<div class="tr-p-blok">
-        <h4>Dataset yang dilatih, versi v${t.versi}</h4>
-        <p class="tr-diam">Versi ini sudah dihapus, jadi rincian dataset &amp;
-          catatannya tak tersedia lagi. Kelas yang dibekukan tetap di bawah.</p>
+        <h4>${T('Dataset yang dilatih, versi v%(a1)s', {a1: t.versi})}</h4>
+        <p class="tr-diam">${T('Versi ini sudah dihapus, jadi rincian dataset &amp; catatannya tak tersedia lagi. Kelas yang dibekukan tetap di bawah.')}</p>
       </div>`}
       ${w.pesan ? `<div class="tr-p-blok tr-warna">
-        <h4>Warna: setelan latih mengikuti versinya</h4>
+        <h4>${T('Warna: setelan latih mengikuti versinya')}</h4>
         <p class="tr-warna-pesan">${esc(w.pesan)}</p></div>` : ''}
       ${blokKelas(t.kelas)}
       ${blokKurva(r.kurva || [], t)}
       ${blokGambar(r.gambar || [], t.nomor)}
       ${blokEvaluasi(r.evaluasi)}
       <div class="tr-p-blok">
-        <h4>Metrik terbaik</h4>
+        <h4>${T('Metrik terbaik')}</h4>
         <div class="tr-kartu-metrik">${barisMetrik(t.terbaik)}</div>
       </div>
       <div class="tr-p-blok">
-        <h4>Setelan yang dipakai</h4>
+        <h4>${T('Setelan yang dipakai')}</h4>
         <div class="tr-kv-grid">${parBaris}</div>
       </div>
       <div class="tr-p-blok">
@@ -1562,17 +1556,17 @@
       // resume sejati: epoch LANJUT (optimizer+epoch ikut), jadi yang diisi
       // adalah TOTAL epoch baru, wajib lebih besar dari epoch sumber.
       $('tr-lanjut-ket').textContent =
-        `Melanjutkan L${nomor} dari checkpoint terakhirnya, resume state penuh `
-        + `(optimizer & epoch ikut lanjut), bukan dari nol. Isi TOTAL epoch yang `
-        + `diinginkan, harus lebih besar dari ${epochs}.`;
-      $('tr-lanjut-epochs-label').textContent = `Total epoch (sumber ${epochs})`;
+        T('Melanjutkan L%(a1)s dari checkpoint terakhirnya, resume state penuh ', {a1: nomor})
+        + T('(optimizer & epoch ikut lanjut), bukan dari nol. Isi TOTAL epoch yang ')
+        + T('diinginkan, harus lebih besar dari %(a1)s.', {a1: epochs});
+      $('tr-lanjut-epochs-label').textContent = T('Total epoch (sumber %(a1)s)', {a1: epochs});
       $('tr-lanjut-epochs').min = epochs + 1;
       $('tr-lanjut-epochs').value = epochs + 100;
     } else {
       $('tr-lanjut-ket').textContent =
-        `Training baru dimulai dari bobot L${nomor}. Setelannya (versi, hsv, mode `
-        + `warna) diwarisi apa adanya, hanya jumlah epoch yang diganti.`;
-      $('tr-lanjut-epochs-label').textContent = 'Jumlah epoch';
+        T('Training baru dimulai dari bobot L%(a1)s. Setelannya (versi, hsv, mode ', {a1: nomor})
+        + T('warna) diwarisi apa adanya, hanya jumlah epoch yang diganti.');
+      $('tr-lanjut-epochs-label').textContent = T('Jumlah epoch');
       $('tr-lanjut-epochs').min = 1;
       $('tr-lanjut-epochs').value = epochs || 400;
     }
@@ -1603,7 +1597,7 @@
         body: JSON.stringify(payload),
       }).catch(() => null);
       btn.disabled = false; btn.textContent = 'Jalankan lanjutan';
-      if (!j || !j.ok) { alert((j && j.error) || 'gagal memulai lanjutan'); return; }
+      if (!j || !j.ok) { alert((j && j.error) || T('gagal memulai lanjutan')); return; }
       tutupLanjut();
       muatDaftar();
     };
@@ -1615,7 +1609,7 @@
 
   if (bolehKelola) {
     /* Tombolnya SEMBUNYI selama formnya terbuka, tidak cuma berganti makna.
-       Formnya sudah punya "Batal" sendiri; membiarkan "+ Training baru" tetap
+       Formnya sudah punya T("Batal") sendiri; membiarkan T("+ Training baru") tetap
        di layar berarti ada dua tombol yang bertabrakan artinya, dan yang satu
        masih mengajak membuat training baru padahal orangnya sudah ada di
        dalamnya. */
@@ -1653,7 +1647,7 @@
       });
     };
     $('tr-tambah').onclick = () => {
-      if (!$('tr-versi').value) { galat('pilih versi lebih dulu'); return; }
+      if (!$('tr-versi').value) { galat(T('pilih versi lebih dulu')); return; }
       const s = bacaSatu();
       if (!s.nama) s.nama = `Percobaan ${ANTREAN.length + 1}`;
       ANTREAN.push(s);
@@ -1662,7 +1656,7 @@
     };
     $('tr-jalankan').onclick = async () => {
       const versi = Number($('tr-versi').value || 0);
-      if (!versi) { galat('pilih versi lebih dulu'); return; }
+      if (!versi) { galat(T('pilih versi lebih dulu')); return; }
       const batch = ANTREAN.length ? ANTREAN : [bacaSatu()];
       // backend berlaku untuk SELURUH kiriman (satu pilihan "Jalankan di"),
       // bukan per-percobaan. Bawaan lokal kalau selektornya tak ada.
@@ -1684,7 +1678,7 @@
           body: JSON.stringify({versi, batch, backend, preset, arsitektur,
                                 rfdetr_model, rfdetr_multigpu, maskrcnn_model}),
         });
-        if (!j.ok) { galat(j.error || 'gagal memulai'); return; }
+        if (!j.ok) { galat(j.error || T('gagal memulai')); return; }
         ANTREAN = [];
         gambarAntrean();
         galat('');
@@ -1864,7 +1858,7 @@
           terapkanArsitektur();
         }
       } catch (e) {
-        galat('gagal memuat bahan form: ' + e);
+        galat(T('gagal memuat bahan form: ') + e);
       }
     }
     muatDaftar();

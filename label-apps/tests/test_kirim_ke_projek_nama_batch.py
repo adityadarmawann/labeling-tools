@@ -142,7 +142,7 @@ def test_judul_yang_ditulis_manusia_tetap_menang(lingkungan, klien):
 def test_pesan_menyebut_nama_batch_dan_kolomnya():
     """Pesan yang benar tetapi tak menolong sama buruknya dengan diam: orang
     menutupnya, lalu mencari di kolom yang salah dengan nama yang salah."""
-    assert 'sebagai batch "${j.batch}"' in JS
+    assert 'sebagai batch "%(a1)s"' in JS and "{a1: j.batch}" in JS
     assert "Belum ditugaskan" in JS
 
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="{{ bahasa() }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -12,6 +12,8 @@
 <link rel="apple-touch-icon" href="{{ statik('logo-180.png') }}">
 <link rel="stylesheet" href="{{ statik('app.css') }}">
 <link rel="stylesheet" href="{{ statik('label.css') }}">
+<script type="application/json" id="katalog-bahasa">{{ katalog_bahasa() }}</script>
+<script src="{{ statik('i18n.js') }}"></script>
 <script>
 /* Sama seperti di base.html: tema dipasang sebelum CSS sempat melukis, supaya
    halaman tidak berkedip terang lebih dulu. Halaman ini berdiri sendiri, tidak

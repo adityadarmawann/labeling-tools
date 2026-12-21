@@ -39,10 +39,10 @@
     if (!total) { ringkas.textContent = ""; return; }
     var t = ok + " dari " + total + " terunggah";
     if (gagal) t += " · " + gagal + " gagal";
-    var ekor = (gagal ? " <span class='g'>(coba ulang yang gagal nanti)</span>" : " ✓");
+    var ekor = (gagal ? T(" <span class='g'>(coba ulang yang gagal nanti)</span>") : " ✓");
     if (adaVideo) {
-      ekor += " <span class='g'>Video diproses jadi gambar di latar; "
-        + "cek projek sebentar lagi.</span>";
+      ekor += T(" <span class='g'>Video diproses jadi gambar di latar; ")
+        + T("cek projek sebentar lagi.</span>");
     }
     ringkas.innerHTML = sel < total ? "Mengunggah… " + t : t + ekor;
     var p = total ? Math.round(sel / total * 100) : 0;
@@ -108,15 +108,15 @@
           ok++; item.tk.className = "tanda ok"; item.tk.textContent = "✓";
           if (j.ekstrak_latar) {
             adaVideo = true;
-            item.tk.title = "video terunggah, sedang diekstrak jadi gambar";
+            item.tk.title = T("video terunggah, sedang diekstrak jadi gambar");
           }
         } else {
-          gagal++; item.tk.className = "tanda gagal"; item.tk.textContent = "✕";
+          gagal++; item.tk.className = T("tanda gagal"); item.tk.textContent = "✕";
           item.tk.title = (j && j.error) || "gagal";
         }
       })
       .catch(function () {
-        gagal++; item.tk.className = "tanda gagal"; item.tk.textContent = "✕";
+        gagal++; item.tk.className = T("tanda gagal"); item.tk.textContent = "✕";
       })
       .then(perbaruiRingkas);
   }
@@ -138,8 +138,8 @@
       var lim = isVid ? maksVideoByte : maksByte;
       if (file.size > lim) {
         var tk = tambahBaris(file, total);
-        tk.className = "tanda gagal"; tk.textContent = "✕";
-        tk.title = "lebih dari " + Math.round(lim / 1048576) + " MB";
+        tk.className = T("tanda gagal"); tk.textContent = "✕";
+        tk.title = T("lebih dari ") + Math.round(lim / 1048576) + " MB";
         total++; gagal++; perbaruiRingkas();
         return;
       }

@@ -13,10 +13,10 @@
   // grup -> {nama, warna} untuk pengelompokan visual
   const GRUP = {
     warna: { nama: 'Warna & Cahaya', warna: '#2e7d32', emoji: '🎨' },
-    inti: { nama: 'Inti Training', warna: '#1565c0', emoji: '⚙️' },
+    inti: { nama: T('Inti Training'), warna: '#1565c0', emoji: '⚙️' },
     loss: { nama: 'Bobot Loss', warna: '#6a1b9a', emoji: '⚖️' },
     geo: { nama: 'Geometri', warna: '#e65100', emoji: '📐' },
-    lanjut: { nama: 'Augmentasi Lanjut', warna: '#00838f', emoji: '🧩' },
+    lanjut: { nama: T('Augmentasi Lanjut'), warna: '#00838f', emoji: '🧩' },
     teknis: { nama: 'Segmentasi & Teknis', warna: '#546e7a', emoji: '🎭' },
   };
 
@@ -26,88 +26,88 @@
     hsv_h: { nama: 'Rona (Hue)', grup: 'warna',
       arti: 'Menggeser corak warna, memutar roda warna (merah↔hijau↔biru).',
       rentang: '0-0.5', bawaan: '0.03 · WARNA: 0',
-      tip: 'Kunci ke 0 bila warna adalah identitas kelas.' },
+      tip: T('Kunci ke 0 bila warna adalah identitas kelas.') },
     hsv_s: { nama: 'Kepekatan (Saturation)', grup: 'warna',
       arti: 'Mengubah pekat/pucatnya warna (kalem ↔ ngejreng).',
       rentang: '0-1', bawaan: '0.7 · WARNA: 0.20',
-      tip: 'Tekan bila dua kelas beda hanya di kepekatan warna (mis. navy vs hitam).' },
+      tip: T('Tekan bila dua kelas beda hanya di kepekatan warna (mis. navy vs hitam).') },
     hsv_v: { nama: 'Kecerahan (Value)', grup: 'warna',
       arti: 'Mengubah gelap↔terang, meniru variasi pencahayaan.',
       rentang: '0-1', bawaan: '0.5',
-      tip: 'Boleh lebar; tidak merusak rona, malah bikin tahan cahaya.' },
+      tip: T('Boleh lebar; tidak merusak rona, malah bikin tahan cahaya.') },
     bgr: { nama: 'Tukar Merah↔Biru', grup: 'warna',
       arti: 'Peluang menukar kanal warna (membalik warna total).',
       rentang: '0-1', bawaan: '0.1 · WARNA: 0',
-      tip: 'Selalu 0 untuk tugas yang bergantung warna.' },
+      tip: T('Selalu 0 untuk tugas yang bergantung warna.') },
     // ---- inti ----
     epochs: { nama: 'Epoch', grup: 'inti',
       arti: 'Berapa kali seluruh data dibaca saat melatih.',
       rentang: '1-1000', bawaan: '250',
-      tip: 'Naikkan bila belum konvergen; turunkan bila cepat overfit.' },
+      tip: T('Naikkan bila belum konvergen; turunkan bila cepat overfit.') },
     imgsz: { nama: 'Image size', grup: 'inti',
-      arti: 'Gambar diperkecil ke ukuran ini (piksel) sebelum dilatih.',
+      arti: T('Gambar diperkecil ke ukuran ini (piksel) sebelum dilatih.'),
       rentang: '320-1280', bawaan: '640',
-      tip: 'Naikkan (960/1280) untuk objek kecil, asal sumbernya resolusi tinggi.' },
-    batch: { nama: 'Batch', grup: 'inti',
-      arti: 'Berapa gambar diproses sekaligus tiap langkah.',
+      tip: T('Naikkan (960/1280) untuk objek kecil, asal sumbernya resolusi tinggi.') },
+    batch: { nama: T('Batch'), grup: 'inti',
+      arti: T('Berapa gambar diproses sekaligus tiap langkah.'),
       rentang: '1-64', bawaan: '16',
       tip: 'Turunkan bila kehabisan VRAM (OOM).' },
     patience: { nama: 'Early stopping', grup: 'inti',
-      arti: 'Berhenti bila hasil tak membaik selama sekian epoch.',
+      arti: T('Berhenti bila hasil tak membaik selama sekian epoch.'),
       rentang: '0-500', bawaan: '50',
       tip: 'Naikkan agar lebih sabar. 0 = tak pernah berhenti dini.' },
     lr0: { nama: 'Learning rate (lr0)', grup: 'inti',
-      arti: 'Seberapa besar langkah perbaikan model tiap update.',
+      arti: T('Seberapa besar langkah perbaikan model tiap update.'),
       rentang: '0.000001-0.1', bawaan: '0.0003',
-      tip: 'Jarang diubah; kecil untuk fine-tune dari bobot pra-latih.' },
+      tip: T('Jarang diubah; kecil untuk fine-tune dari bobot pra-latih.') },
     lrf: { nama: 'Learning rate final (lrf)', grup: 'inti',
-      arti: 'Pecahan dari laju awal (lr akhir = lr0 × lrf).',
+      arti: T('Pecahan dari laju awal (lr akhir = lr0 × lrf).'),
       rentang: '0.0001-1', bawaan: '0.01', tip: 'Umumnya dibiarkan.' },
     warmup_epochs: { nama: 'Warmup', grup: 'inti',
-      arti: 'Epoch awal dengan laju belajar dinaikkan pelan agar stabil.',
+      arti: T('Epoch awal dengan laju belajar dinaikkan pelan agar stabil.'),
       rentang: '0-20', bawaan: '3', tip: 'Umumnya dibiarkan.' },
     workers: { nama: 'Workers', grup: 'inti',
-      arti: 'Berapa utas dipakai membaca gambar dari disk.',
+      arti: T('Berapa utas dipakai membaca gambar dari disk.'),
       rentang: '0-16', bawaan: '8', tip: 'Turunkan bila CPU/RAM terbatas.' },
     // ---- loss ----
     box: { nama: 'Box loss', grup: 'loss',
-      arti: 'Seberapa penting ketepatan letak & ukuran kotak.',
-      rentang: '0-20', bawaan: '7.5', tip: 'Naikkan bila kotak sering meleset.' },
+      arti: T('Seberapa penting ketepatan letak & ukuran kotak.'),
+      rentang: '0-20', bawaan: '7.5', tip: T('Naikkan bila kotak sering meleset.') },
     cls: { nama: 'Class loss', grup: 'loss',
-      arti: 'Seberapa penting ketepatan nama kelas.',
-      rentang: '0-20', bawaan: '2.0', tip: 'Naikkan bila sering salah kelas.' },
+      arti: T('Seberapa penting ketepatan nama kelas.'),
+      rentang: '0-20', bawaan: '2.0', tip: T('Naikkan bila sering salah kelas.') },
     dfl: { nama: 'DFL loss', grup: 'loss',
-      arti: 'Seberapa penting ketepatan tepi kotak.',
+      arti: T('Seberapa penting ketepatan tepi kotak.'),
       rentang: '0-20', bawaan: '1.5', tip: 'Ubah hati-hati.' },
     // ---- geo ----
     scale: { nama: 'Scale', grup: 'geo',
-      arti: 'Objek diperbesar-perkecil acak sebanyak ini.',
+      arti: T('Objek diperbesar-perkecil acak sebanyak ini.'),
       rentang: '0-1', bawaan: '0.3', tip: 'Membantu model tahan perubahan skala.' },
     degrees: { nama: 'Rotation', grup: 'geo',
-      arti: 'Gambar diputar acak sampai sekian derajat.',
+      arti: T('Gambar diputar acak sampai sekian derajat.'),
       rentang: '0-180', bawaan: '25', tip: '' },
     translate: { nama: 'Translate', grup: 'geo',
-      arti: 'Gambar digeser acak sebanyak ini.',
+      arti: T('Gambar digeser acak sebanyak ini.'),
       rentang: '0-1', bawaan: '0.15', tip: '' },
     fliplr: { nama: 'Flip horizontal', grup: 'geo',
-      arti: 'Peluang gambar dicerminkan mendatar.',
+      arti: T('Peluang gambar dicerminkan mendatar.'),
       rentang: '0-1', bawaan: '0.5', tip: '' },
     flipud: { nama: 'Flip vertical', grup: 'geo',
-      arti: 'Peluang gambar dicerminkan tegak.',
+      arti: T('Peluang gambar dicerminkan tegak.'),
       rentang: '0-1', bawaan: '0.3', tip: '' },
     // ---- lanjut ----
     mosaic: { nama: 'Mosaic', grup: 'lanjut',
-      arti: 'Empat gambar ditempel jadi satu (bagus untuk objek kecil).',
-      rentang: '0-1', bawaan: '0.3', tip: 'Terlalu tinggi membuat objek jadi sangat kecil.' },
+      arti: T('Empat gambar ditempel jadi satu (bagus untuk objek kecil).'),
+      rentang: '0-1', bawaan: '0.3', tip: T('Terlalu tinggi membuat objek jadi sangat kecil.') },
     close_mosaic: { nama: 'Close mosaic', grup: 'lanjut',
-      arti: 'Sekian epoch terakhir dilatih tanpa penggabungan.',
+      arti: T('Sekian epoch terakhir dilatih tanpa penggabungan.'),
       rentang: '0-200', bawaan: '30', tip: '' },
     copy_paste: { nama: 'Copy-paste', grup: 'lanjut',
-      arti: 'Objek dari gambar lain ditempelkan.',
-      rentang: '0-1', bawaan: '0', tip: 'Bisa merusak konteks ruangan detektor.' },
+      arti: T('Objek dari gambar lain ditempelkan.'),
+      rentang: '0-1', bawaan: '0', tip: T('Bisa merusak konteks ruangan detektor.') },
     // ---- teknis ----
     mask_ratio: { nama: 'Mask ratio', grup: 'teknis',
-      arti: 'Rasio downsample mask (khusus segmentasi). Kecil = presisi, berat.',
+      arti: T('Rasio downsample mask (khusus segmentasi). Kecil = presisi, berat.'),
       rentang: '1-8', bawaan: '2', tip: '' },
   };
 
@@ -181,16 +181,16 @@
     modal.id = 'km-modal';
     modal.className = 'km-tirai';
     modal.innerHTML =
-      `<div class="km-panel" role="dialog" aria-label="Kamus parameter">
+      `<div class="km-panel" role="dialog" aria-label="${T('Kamus parameter')}">
          <div class="km-panel-atas">
-           <b>📖 Kamus Parameter</b>
-           <input id="km-cari" class="km-cari" type="search" placeholder="Cari parameter…">
-           <button class="chip" type="button" id="km-tutup">Tutup</button>
+           <b>${T('📖 Kamus Parameter')}</b>
+           <input id="km-cari" class="km-cari" type="search" placeholder="${T('Cari parameter…')}">
+           <button class="chip" type="button" id="km-tutup">${T('Tutup')}</button>
          </div>
          <div class="km-isi">${seksi}
-           <p class="km-catatan">💡 <b>Mode Warna</b> menentukan hsv otomatis:
-             <b>BENTUK</b> (warna diacak → belajar bentuk) untuk kemasan bebas warna;
-             <b>WARNA</b> (warna dikunci) bila warna adalah identitas kelas.</p>
+           <p class="km-catatan">💡 <b>${T('Mode Warna')}</b> ${T('menentukan hsv otomatis:')}
+             <b>${T('BENTUK')}</b> ${T('(warna diacak → belajar bentuk) untuk kemasan bebas warna;')}
+             <b>WARNA</b> ${T('(warna dikunci) bila warna adalah identitas kelas.')}</p>
          </div>
        </div>`;
     document.body.appendChild(modal);

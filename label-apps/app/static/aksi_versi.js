@@ -65,7 +65,7 @@ async function bukaVersi(nomor) {
   if (detailBox) detailBox.innerHTML = '<div class="vs-detail-muat">memuat…</div>';
   const r = await send(`/api/aksi/versi/isi?ds=${EDS}&nomor=${nomor}`);
   if (!r || !r.ok) {
-    if (detailBox) detailBox.innerHTML = `<div class="vs-detail-muat">${(r && r.error) || 'gagal memuat'}</div>`;
+    if (detailBox) detailBox.innerHTML = `<div class="vs-detail-muat">${(r && r.error) || T('gagal memuat')}</div>`;
     return;
   }
   renderDetail(r.versi);
@@ -90,14 +90,14 @@ function renderDetail(v) {
   const rs = v.resep || {};
   let resepHtml;
   if (v.diimpor) {
-    resepHtml = '<p class="halus">Diimpor apa adanya dari dataset jadi — '
-      + 'tidak diproses ulang di ANNOTATE.</p>';
+    resepHtml = T('<p class="halus">Diimpor apa adanya dari dataset jadi — ')
+      + T('tidak diproses ulang di ANNOTATE.</p>');
   } else {
     const uk = rs.ukuran || [];
     resepHtml = '<div class="vs-tinjau">'
       + `<div><span>Pembagian</span><b>train ${Math.round(100 * (1 - (rs.rasio_val ?? 0.2)))}% / valid ${Math.round(100 * (rs.rasio_val ?? 0.2))}%</b></div>`
       + `<div><span>Ukuran</span><b>${(uk[0] || '?')}×${(uk[1] || '?')} · ${rs.fps || '?'} fps (letterbox)</b></div>`
-      + `<div><span>Augmentasi</span><b>${rs.varian ?? '?'} salinan/klip di train</b></div>`
+      + `<div><span>Augmentasi</span><b>${T('%(a1)s salinan/klip di train', {a1: rs.varian ?? '?'})}</b></div>`
       + `<div><span>Penyeimbang</span><b>cap ${rs.cap ?? '?'}× · sasaran ${esc(rs.sasaran || 'median')}</b></div>`
       + '</div>';
   }
@@ -109,17 +109,17 @@ function renderDetail(v) {
     + `<span class="vs-detail-judul">${esc(v.dibuat || '')}</span>`
     + `<span class="halus">oleh ${esc(v.oleh || '')}</span></div>`
     + (v.catatan ? `<p class="halus vs-contoh-nota">“${esc(v.catatan)}”</p>` : '')
-    + '<div class="vs-bagian"><h4>Unduh</h4>'
-    + `<a class="chip ak-unduh" href="/api/aksi/versi/unduh?ds=${EDS}&nomor=${v.nomor}">Unduh arsip klip v${v.nomor}</a>`
-    + '<p class="halus">Folder per kelas, train/valid bersebelahan.</p></div>'
+    + T('<div class="vs-bagian"><h4>Unduh</h4>')
+    + `<a class="chip ak-unduh" href="/api/aksi/versi/unduh?ds=${EDS}&nomor=${v.nomor}">${T('Unduh arsip klip v%(a1)s', {a1: v.nomor})}</a>`
+    + T('<p class="halus">Folder per kelas, train/valid bersebelahan.</p></div>')
     + '<div class="vs-bagian"><h4>Pembagian</h4><div class="vs-split">'
     + `<div class="vs-kotak vs-k-train"><b>${j.train || 0}</b><span>train</span></div>`
     + `<div class="vs-kotak vs-k-valid"><b>${j.valid || 0}</b><span>valid</span></div>`
     + `<div class="vs-kotak"><b>${v.n || 0}</b><span>total · ${v.kelas || 0} kelas</span></div>`
     + '</div></div>'
-    + (kelasBar ? `<div class="vs-bagian"><h4>Per kelas</h4><div class="vk-bagan">${kelasBar}</div></div>` : '')
+    + (kelasBar ? `<div class="vs-bagian"><h4>${T('Per kelas')}</h4><div class="vk-bagan">${kelasBar}</div></div>` : '')
     + `<div class="vs-bagian"><h4>Resep</h4>${resepHtml}</div>`
-    + (contoh ? `<div class="vs-bagian"><h4>Contoh klip</h4><ul class="vs-contoh halus">${contoh}</ul></div>` : '');
+    + (contoh ? `<div class="vs-bagian"><h4>${T('Contoh klip')}</h4><ul class="vs-contoh halus">${contoh}</ul></div>` : '');
 }
 
 renderRing();
@@ -161,10 +161,10 @@ if (wz) {
     const baris = Object.keys(pk).sort().map(nm =>
       `<span class="akv-sum-kelas"><b>${pk[nm]}</b> ${nm}</span>`).join('');
     el('wz-sumber').innerHTML =
-      `<div class="akv-sum-besar"><b>${EST.n_berlabel}</b> klip berlabel`
-      + `<span class="halus"> · dari ${EST.n_sumber} video sumber</span></div>`
+      `<div class="akv-sum-besar"><b>${EST.n_berlabel}</b> ${T('klip berlabel')}`
+      + `<span class="halus"> ${T('· dari %(a1)s video sumber', {a1: EST.n_sumber})}</span></div>`
       + (baris ? `<div class="akv-sum-kelas-baris">${baris}</div>` : '')
-      + (EST.n_berlabel < 2 ? '<p class="halus wz-peringatan">Butuh minimal beberapa klip berlabel untuk membuat versi.</p>' : '');
+      + (EST.n_berlabel < 2 ? T('<p class="halus wz-peringatan">Butuh minimal beberapa klip berlabel untuk membuat versi.</p>') : '');
   }
 
   // ---- Langkah 2: pembagian ----
@@ -185,7 +185,7 @@ if (wz) {
     bilah.innerHTML = `<i class="p-ok" style="flex-grow:${nt || 0.001}"></i>`
       + `<i class="p-stop" style="flex-grow:${nv || 0.001}"></i>`;
     el('wz-split').innerHTML = `≈ <b>${nt}</b> train · <b>${nv}</b> valid `
-      + `<span class="halus">(dibelah per video sumber, jadi bisa meleset sedikit)</span>`;
+      + `<span class="halus">${T('(dibelah per video sumber, jadi bisa meleset sedikit)')}</span>`;
   }
   inTrain.addEventListener('input', () => sinkronSplit('train'));
   inValid.addEventListener('input', () => sinkronSplit('valid'));
@@ -194,7 +194,7 @@ if (wz) {
   function ketUkuran() {
     const w = +el('wz-lebar').value, h = +el('wz-tinggi').value;
     el('wz-uk-ket').textContent = (w && h)
-      ? `Tiap klip jadi ${w}×${h}. Dimensi dibulatkan ke angka genap (syarat encoder).`
+      ? T('Tiap klip jadi %(a1)s×%(a2)s. Dimensi dibulatkan ke angka genap (syarat encoder).', {a1: w, a2: h})
       : '';
   }
   ['wz-lebar', 'wz-tinggi', 'wz-fps'].forEach(id => el(id).addEventListener('input', ketUkuran));
@@ -203,7 +203,7 @@ if (wz) {
   function renderVarian() {
     const pri = (D.katalog && D.katalog.prioritas) || [];
     el('wz-varian-pratinjau').innerHTML = pri.length
-      ? '<span class="halus akv-varian-judul">Katalog varian (urut dari paling alami):</span>'
+      ? T('<span class="halus akv-varian-judul">Katalog varian (urut dari paling alami):</span>')
         + pri.map(n => `<span class="akv-varian-chip">${n}</span>`).join('')
       : '';
   }
@@ -220,10 +220,10 @@ if (wz) {
     const r = bacaResep();
     const nv = Math.round(EST.n_berlabel * r.rasio_val), nt = EST.n_berlabel - nv;
     el('wz-tinjau').innerHTML =
-      `<div><span>Klip sumber</span><b>${EST.n_berlabel} klip · ${Object.keys(EST.per_kelas).length} kelas</b></div>`
+      `<div><span>${T('Klip sumber')}</span><b>${T('%(a1)s klip · %(a2)s kelas', {a1: EST.n_berlabel, a2: Object.keys(EST.per_kelas).length})}</b></div>`
       + `<div><span>Pembagian</span><b>≈ ${nt} train / ${nv} valid</b></div>`
       + `<div><span>Ukuran</span><b>${r.ukuran[0]}×${r.ukuran[1]} · ${r.fps} fps (letterbox)</b></div>`
-      + `<div><span>Augmentasi</span><b>${r.varian}× per klip · cap ${r.cap}× (${r.sasaran})</b></div>`;
+      + `<div><span>Augmentasi</span><b>${T('%(a1)s× per klip · cap %(a2)s× (%(a3)s)', {a1: r.varian, a2: r.cap, a3: r.sasaran})}</b></div>`;
   }
 
   function bacaResep() {
@@ -267,8 +267,8 @@ if (wz) {
   function tampilKerja(k) {
     kerja.hidden = false;
     const fase = el('wz-fase'), persen = el('wz-persen'), fill = el('wz-fill');
-    if (k.galat) { fase.textContent = 'Gagal: ' + k.galat; return; }
-    if (k.batal) { fase.textContent = 'Dibatalkan.'; return; }
+    if (k.galat) { fase.textContent = T('Gagal: ') + k.galat; return; }
+    if (k.batal) { fase.textContent = T('Dibatalkan.'); return; }
     if (k.selesai) { fase.textContent = `Versi v${k.nomor || ''} selesai.`; persen.textContent = '100%'; fill.style.width = '100%'; return; }
     fase.textContent = k.fase_nama || 'Menyiapkan…';
     const p = (k.persen != null) ? k.persen : 0;
@@ -301,7 +301,7 @@ if (wz) {
       body: JSON.stringify({ resep }),
     });
     el('wz-buat').disabled = false;
-    if (!r || !r.ok) { toast((r && r.error) || 'gagal memulai'); tampilKerja({ galat: (r && r.error) || 'gagal' }); return; }
+    if (!r || !r.ok) { toast((r && r.error) || T('gagal memulai')); tampilKerja({ galat: (r && r.error) || 'gagal' }); return; }
     poll = setInterval(pantau, 1000); pantau();
   });
   el('wz-batal').addEventListener('click', async () => {
@@ -329,7 +329,7 @@ if (wz) {
 
     function impTampil(k) {
       impMaju.hidden = false;
-      if (k.galat) { impMaju.textContent = 'Gagal: ' + k.galat; return; }
+      if (k.galat) { impMaju.textContent = T('Gagal: ') + k.galat; return; }
       if (k.selesai) { impMaju.textContent = `Versi v${k.nomor || ''} selesai.`; return; }
       const p = (k.persen != null) ? ` ${k.persen}%` : '';
       impMaju.textContent = (k.fase_nama || 'Memproses') + p;
@@ -362,7 +362,7 @@ if (wz) {
         impMaju.textContent = `Mengunggah ${(f.size / 1048576).toFixed(0)} MB…`;
         const r = await send(`/api/aksi/impor?ds=${EDS}`, { method: 'POST', body: f });
         impFile.value = '';
-        if (!r || !r.ok) { impMaju.textContent = (r && r.error) || 'gagal'; toast((r && r.error) || 'gagal impor'); return; }
+        if (!r || !r.ok) { impMaju.textContent = (r && r.error) || 'gagal'; toast((r && r.error) || T('gagal impor')); return; }
         mulaiPoll();
       });
     }
@@ -370,14 +370,14 @@ if (wz) {
       const pathInp = el('ak-impor-path');
       pathBtn.addEventListener('click', async () => {
         const path = (pathInp && pathInp.value || '').trim();
-        if (!path) { toast('isi path-nya dulu'); return; }
+        if (!path) { toast(T('isi path-nya dulu')); return; }
         impMaju.hidden = false;
-        impMaju.textContent = 'Memuat dari server…';
+        impMaju.textContent = T('Memuat dari server…');
         const r = await send(`/api/aksi/impor-path?ds=${EDS}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ path }),
         });
-        if (!r || !r.ok) { impMaju.textContent = (r && r.error) || 'gagal'; toast((r && r.error) || 'gagal impor'); return; }
+        if (!r || !r.ok) { impMaju.textContent = (r && r.error) || 'gagal'; toast((r && r.error) || T('gagal impor')); return; }
         mulaiPoll();
       });
     }

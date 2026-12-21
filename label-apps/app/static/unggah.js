@@ -127,15 +127,15 @@
     if (!berkas.size) {
       toast(BERISI
         ? (BOLEH_ARSIP
-           ? 'Tidak ada gambar, anotasi, data.yaml, atau .zip di pilihan itu'
-           : 'Tidak ada gambar, anotasi, atau data.yaml di pilihan itu')
-        : 'Tidak ada gambar, anotasi, data.yaml, .zip, atau video di pilihan itu');
+           ? T('Tidak ada gambar, anotasi, data.yaml, atau .zip di pilihan itu')
+           : T('Tidak ada gambar, anotasi, atau data.yaml di pilihan itu'))
+        : T('Tidak ada gambar, anotasi, data.yaml, .zip, atau video di pilihan itu'));
       return;
     }
-    if (ditolak) toast(ditolak + ' berkas dilewati karena formatnya tidak didukung');
+    if (ditolak) toast(ditolak + T(' berkas dilewati karena formatnya tidak didukung'));
     if (arsipDitolak) {
-      toast(arsipDitolak + ' berkas .zip dilewati: dataset ini sudah berisi, '
-            + 'bongkar dulu di laptop lalu tarik isinya');
+      toast(arsipDitolak + T(' berkas .zip dilewati: dataset ini sudah berisi, ')
+            + T('bongkar dulu di laptop lalu tarik isinya'));
     }
     if (baru) gambarUlang();
     keTahap(2);
@@ -276,14 +276,14 @@
         if (nArsip) apa.push(`${nArsip} arsip .zip`);
         if (nVideo) apa.push(`${nVideo} video`);
         kosong.innerHTML =
-          `<b>${apa.join(' dan ')} siap diunggah</b>`
-          + 'Arsip dan video tak perlu pratinjau. Isinya dibongkar/diekstrak '
-          + 'di server. Klik <b>“Simpan dan lanjutkan &rarr;”</b> di atas, lalu '
-          + '<b>Unggah</b>, untuk memprosesnya.';
+          `<b>${T('%(a1)s siap diunggah', {a1: apa.join(' dan ')})}</b>`
+          + T('Arsip dan video tak perlu pratinjau. Isinya dibongkar/diekstrak ')
+          + T('di server. Klik <b>“Simpan dan lanjutkan &rarr;”</b> di atas, lalu ')
+          + T('<b>Unggah</b>, untuk memprosesnya.');
       } else {
         kosong.innerHTML =
-          '<b>Tidak ada yang cocok</b>'
-          + 'Tidak ada berkas pada saringan ini. Pilih tab lain.';
+          T('<b>Tidak ada yang cocok</b>')
+          + T('Tidak ada berkas pada saringan ini. Pilih tab lain.');
       }
     }
 
@@ -304,7 +304,7 @@
       const sisa = document.createElement('div');
       sisa.className = 'ug-lebih';
       sisa.textContent = (tampil.length - MAKS_UBIN).toLocaleString('id-ID')
-        + ' gambar lagi tidak digambar di sini. Semuanya tetap ikut diunggah.';
+        + T(' gambar lagi tidak digambar di sini. Semuanya tetap ikut diunggah.');
       kisi.appendChild(sisa);
     }
 
@@ -315,7 +315,7 @@
       const bagian = [`${semua.length} gambar`];
       if (arsip) bagian.push(`${arsip} arsip .zip`);
       if (video) bagian.push(`${video} video`);
-      ket.textContent = bagian.join(' dan ') + ' siap diunggah';
+      ket.textContent = bagian.join(' dan ') + T(' siap diunggah');
     }
     // Panel pilihan kerapatan hanya relevan kalau ada video yang akan diekstrak.
     const opsi = $('ug-video-opsi');
@@ -353,7 +353,7 @@
       el.textContent = t;
       const x = document.createElement('button');
       x.type = 'button';
-      x.setAttribute('aria-label', 'Hapus tag ' + t);
+      x.setAttribute('aria-label', T('Hapus tag ') + t);
       x.textContent = '×';
       x.onclick = () => { tag.splice(tag.indexOf(t), 1); gambarTag(); };
       el.appendChild(x);
@@ -469,15 +469,15 @@
     const tiap = det >= 1
       ? `${Math.round(det)} dtk`
       : `${det.toFixed(2).replace(/\.?0+$/, '').replace('.', ',')} dtk`;
-    const fpsTxt = `${String(fps).replace('.', ',')} fps (1 frame tiap ${tiap})`;
-    const ekor = ' Hanya frame yang benar-benar rusak (smear ekstrem/blank) dibuang; frame gerak-cepat & mirip tetap disimpan. Resolusi asli, maks 5000/video.';
+    const fpsTxt = T('%(a1)s fps (1 frame tiap %(a2)s)', {a1: String(fps).replace('.', ','), a2: tiap});
+    const ekor = T(' Hanya frame yang benar-benar rusak (smear ekstrem/blank) dibuang; frame gerak-cepat & mirip tetap disimpan. Resolusi asli, maks 5000/video.');
     const vids = [...berkas.values()].filter((b) => b.video);
     const berDurasi = vids.filter((b) => b.durasi > 0);
     if (berDurasi.length) {
       const total = berDurasi.reduce((s, b) => s + targetFrameJS(b.durasi, fps), 0);
       h.textContent = `${fpsTxt}: sampai ≈ ${total} gambar`
-        + (vids.length > 1 ? ` dari ${vids.length} video` : '')
-        + (berDurasi.length < vids.length ? ' (sebagian durasi belum terbaca)' : '')
+        + (vids.length > 1 ? T(' dari %(a1)s video', {a1: vids.length}) : '')
+        + (berDurasi.length < vids.length ? T(' (sebagian durasi belum terbaca)') : '')
         + '.' + ekor;
     } else {
       h.textContent = `${fpsTxt}: video 1 mnt ≈ ${targetFrameJS(60, fps)} gambar.` + ekor;
@@ -504,7 +504,7 @@
         if (r.keadaan === 'jalan') {
           const n = r.sudah != null ? ` · ${Number(r.sudah).toLocaleString('id-ID')} frame` : '';
           return `<div class="ug-ekstrak-baris ug-ekstrak-jalan"><span class="ug-ekstrak-spin">`
-            + `</span><span>${nm} sedang diekstrak jadi gambar${n}…</span></div>`;
+            + `</span><span>${T('%(a1)s sedang diekstrak jadi gambar%(a2)s…', {a1: nm, a2: n})}</span></div>`;
         }
         // Baris yang SUDAH kelar (selesai/gagal) bisa ditutup supaya tak
         // menetap selamanya tiap halaman dibuka. Yang 'jalan' tanpa tombol.
@@ -556,7 +556,7 @@
       // Masih ada yang jalan, atau rekaman statusnya belum sempat muncul.
       if (jalan.length || mine.length < nama.size) {
         const sudah = jalan.reduce((s, r) => s + (Number(r.sudah) || 0), 0);
-        pr.taktentu('Mengubah video jadi gambar… '
+        pr.taktentu(T('Mengubah video jadi gambar… ')
           + `${sudah.toLocaleString('id-ID')} frame`);
         await new Promise((r) => setTimeout(r, 1500));
         continue;
@@ -604,14 +604,14 @@
 
     // Progres.mulai menghapus isi wadahnya, jadi tidak boleh ada rujukan ke
     // bilah di dalamnya yang disimpan lebih dulu.
-    const pr = Progres.mulai('Mengunggah ke ' + PROJEK, { di: $('ug-progres-jalur') });
+    const pr = Progres.mulai(T('Mengunggah ke ') + PROJEK, { di: $('ug-progres-jalur') });
 
     // /tambah bekerja pada dataset yang SEDANG dibuka sesi ini, jadi projeknya
     // harus dibuka lebih dulu. Dilakukan sekali di sini, bukan per berkas.
     if (BERISI) {
-      pr.taktentu('Membuka dataset…');
+      pr.taktentu(T('Membuka dataset…'));
       const buka = await post('/setsrc?path=' + encodeURIComponent(PATH));
-      if (!buka.ok) { pr.gagal(buka.error || 'Gagal membuka dataset'); return; }
+      if (!buka.ok) { pr.gagal(buka.error || T('Gagal membuka dataset')); return; }
     }
 
     // Bilah bergerak per-BYTE, bukan per-berkas: total byte seluruh pilihan
@@ -635,14 +635,14 @@
       const laju = dtk > 0.3 ? total / dtk : 0;
       const sisa = laju > 0 ? (byteTotal - total) / laju : 0;
       pr.set(total / byteTotal,
-        `${ke.toLocaleString('id-ID')} dari ${semua.length.toLocaleString('id-ID')} berkas`
+        T('%(a1)s dari %(a2)s berkas', {a1: ke.toLocaleString('id-ID'), a2: semua.length.toLocaleString('id-ID')})
         + ` · ${mb(total)} / ${mb(byteTotal)}`
         + (laju > 0 ? ` · ${mb(laju)}/dtk · sisa ${jam(sisa)}` : '')
         + (gagal ? ` · ${gagal} gagal` : ''));
     };
 
     for (const b of semua) {
-      if (batal) { pr.gagal(`Dibatalkan setelah ${selesai} berkas`); return; }
+      if (batal) { pr.gagal(T('Dibatalkan setelah %(a1)s berkas', {a1: selesai})); return; }
       // Video & arsip SELALU lewat /upload (lalu /ekstrak, atau /unzip|
       // /gabung-zip): /tambah tak bisa mengekstrak/membongkar. Berkas lain di
       // projek berisi tetap lewat /tambah supaya tata letaknya terjaga.
@@ -659,8 +659,8 @@
       // yang sudah masuk diamankan, dan sisanya bisa disambung.
       if (j.putus) {
         pr.gagal(`Terputus di ${selesai.toLocaleString('id-ID')} dari `
-          + `${semua.length.toLocaleString('id-ID')} berkas. Periksa koneksi, `
-          + 'lalu Coba lagi sisanya.');
+          + T('%(a1)s berkas. Periksa koneksi, ', {a1: semua.length.toLocaleString('id-ID')})
+          + T('lalu Coba lagi sisanya.'));
         $('ug-batal').hidden = true;
         $('ug-coba-lagi').hidden = false;
         return;
@@ -686,7 +686,7 @@
       lukisBilah(0, selesai);
     }
 
-    if (selesai <= gagal) { pr.gagal('Semua berkas gagal terkirim'); return; }
+    if (selesai <= gagal) { pr.gagal(T('Semua berkas gagal terkirim')); return; }
 
     // Semua terkirim, tak satu pun BARU: isinya sudah ada di projek. Ini bukan
     // keberhasilan. Tidak ada gambar yang bertambah, nama batch tak punya
@@ -694,9 +694,9 @@
     // Dulu keadaan ini lewat sebagai "Selesai, N gambar di dataset" (N itu
     // total projek, bukan yang baru), sehingga tampak berhasil padahal nihil.
     if (!baru && dilewati && !arsip.length && !video.length) {
-      pr.gagal(`Tidak ada gambar baru. ${dilewati.toLocaleString('id-ID')} berkas `
-        + 'dilewati karena nama dan isinya sudah ada di projek ini. Periksa isi '
-        + 'foldernya, kemungkinan itu salinan batch yang sudah pernah diunggah.');
+      pr.gagal(T('Tidak ada gambar baru. %(a1)s berkas ', {a1: dilewati.toLocaleString('id-ID')})
+        + T('dilewati karena nama dan isinya sudah ada di projek ini. Periksa isi ')
+        + T('foldernya, kemungkinan itu salinan batch yang sudah pernah diunggah.'));
       $('ug-batal').hidden = true;
       return;
     }
@@ -707,16 +707,16 @@
       // satukan di akar sebagai batch). Keduanya membongkar di server;
       // persentasenya tak diketahui, tetapi bahwa ia berjalan perlu terlihat.
       pr.taktentu((BERISI ? 'Menggabungkan ' : 'Membongkar ') + nama
-        + '… (berkas besar perlu waktu)');
+        + T('… (berkas besar perlu waktu)'));
       try {
         const rute = BERISI ? '/gabung-zip' : '/unzip';
         const j = await post(rute + '?ds=' + encodeURIComponent(PROJEK) +
                              '&name=' + encodeURIComponent(nama));
         if (!j.ok) {
-          pr.gagal((BERISI ? 'Gagal menggabung: ' : 'Gagal membongkar: ') + j.error);
+          pr.gagal((BERISI ? T('Gagal menggabung: ') : T('Gagal membongkar: ')) + j.error);
           return;
         }
-      } catch (e) { pr.gagal('Gagal menghubungi server saat memproses arsip'); return; }
+      } catch (e) { pr.gagal(T('Gagal menghubungi server saat memproses arsip')); return; }
     }
 
     // Video diekstrak jadi frame DI LATAR di server: prosesnya lanjut walau tab
@@ -732,11 +732,11 @@
           + '&name=' + encodeURIComponent(nama)
           + '&fps=' + encodeURIComponent(fps));
         if (j.ok) adaEkstrak = true;
-        else toast('Gagal memulai ekstraksi ' + nama + ': ' + j.error);
-      } catch (e) { toast('Gagal menghubungi server saat memulai ekstraksi'); }
+        else toast(T('Gagal memulai ekstraksi ') + nama + ': ' + j.error);
+      } catch (e) { toast(T('Gagal menghubungi server saat memulai ekstraksi')); }
     }
 
-    pr.taktentu('Memindai isi dataset…');
+    pr.taktentu(T('Memindai isi dataset…'));
     // /useupload membuka folder unggahan sebagai dataset; untuk yang sudah
     // terbuka cukup dipindai ulang supaya gambar barunya ikut terhitung.
     let buka = BERISI
@@ -751,7 +751,7 @@
       if (adaEkstrak) {
         buka = { ok: true, n: 0, masuk_dataset: 0 };
       } else {
-        pr.gagal(buka.error || 'Gagal memindai dataset');
+        pr.gagal(buka.error || T('Gagal memindai dataset'));
         return;
       }
     }
@@ -762,7 +762,7 @@
     // Mengembalikan nama batch yang terbentuk (kalau berhasil).
     async function tandai() {
       if (!(namaBatch || tag.length)) return null;
-      pr.taktentu('Menandai gambar…');
+      pr.taktentu(T('Menandai gambar…'));
       try {
         // tanpa_batch: yang baru masuk adalah yang belum punya nama batch.
         const j = await send('/api/tag/pasang', {
@@ -776,13 +776,13 @@
         // frame-nya diekstrak di latar sesudah ini berjalan.
         if (j && (j.kosong || j.n === 0) && namaBatch) {
           toast(dilewati && !baru
-            ? 'Nama batch tak menempel: semua berkas yang dikirim sudah ada di '
-              + 'projek ini, jadi tidak ada gambar baru untuk diberi nama.'
-            : 'Gambar terunggah, tapi nama batch belum menempel ke satu '
-              + 'gambar pun. Beri namanya lewat kartu batch di Anotasi.');
+            ? T('Nama batch tak menempel: semua berkas yang dikirim sudah ada di ')
+              + T('projek ini, jadi tidak ada gambar baru untuk diberi nama.')
+            : T('Gambar terunggah, tapi nama batch belum menempel ke satu ')
+              + T('gambar pun. Beri namanya lewat kartu batch di Anotasi.'));
         }
         return j && j.batch ? j.batch : null;
-      } catch (e) { toast('Gambar terunggah, tapi tagnya gagal disimpan'); return null; }
+      } catch (e) { toast(T('Gambar terunggah, tapi tagnya gagal disimpan')); return null; }
     }
 
     // Menyiapkan tombol langkah berikut sesuai isi akhir unggahan.
@@ -792,18 +792,18 @@
       if (masuk > 0 && sisa === 0) {
         // Semua gambar sudah berlabel (ekspor Roboflow lengkap) -> langsung Versi.
         lanjut.href = '/versi?ds=' + encodeURIComponent(PROJEK);
-        lanjut.textContent = 'Buat versi →';
-        ket.textContent = `${masuk.toLocaleString('id-ID')} gambar sudah berlabel, `
-          + 'otomatis masuk dataset. Berikutnya: buat Versi lalu latih model.';
+        lanjut.textContent = T('Buat versi →');
+        ket.textContent = T('%(a1)s gambar sudah berlabel, ', {a1: masuk.toLocaleString('id-ID')})
+          + T('otomatis masuk dataset. Berikutnya: buat Versi lalu latih model.');
       } else if (masuk > 0) {
         lanjut.href = '/bagi?ds=' + encodeURIComponent(PROJEK);
-        lanjut.textContent = 'Bagi tugas →';
-        ket.textContent = `${masuk.toLocaleString('id-ID')} gambar berlabel otomatis masuk dataset; `
-          + `${sisa.toLocaleString('id-ID')} gambar belum berlabel, bagi ke pelabel dulu.`;
+        lanjut.textContent = T('Bagi tugas →');
+        ket.textContent = T('%(a1)s gambar berlabel otomatis masuk dataset; ', {a1: masuk.toLocaleString('id-ID')})
+          + T('%(a1)s gambar belum berlabel, bagi ke pelabel dulu.', {a1: sisa.toLocaleString('id-ID')});
       } else {
         lanjut.href = '/bagi?ds=' + encodeURIComponent(PROJEK);
-        lanjut.textContent = 'Bagi tugas →';
-        ket.textContent = 'Berikutnya: bagi gambarnya ke anggota tim.';
+        lanjut.textContent = T('Bagi tugas →');
+        ket.textContent = T('Berikutnya: bagi gambarnya ke anggota tim.');
       }
       if ((buka.peringatan || []).length) {
         ket.innerHTML = '<b>Perlu dicek:</b><br>'
@@ -832,10 +832,10 @@
       const hasil = await tungguEkstrak(pr, video);
       if (hasil.n > 0) {
         await tandai();                      // beri nama batch ke frame hasil
-        pr.selesai(`Ekstraksi selesai · ${hasil.n.toLocaleString('id-ID')} gambar`);
+        pr.selesai(T('Ekstraksi selesai · %(a1)s gambar', {a1: hasil.n.toLocaleString('id-ID')}));
         siapkanLanjut(hasil.n, 0, hasil.n);  // semua frame mentah -> Bagi tugas
       } else {
-        pr.gagal(hasil.galat || 'Ekstraksi tidak menghasilkan gambar');
+        pr.gagal(hasil.galat || T('Ekstraksi tidak menghasilkan gambar'));
         $('ug-coba-lagi').hidden = false;
       }
     } else {
@@ -843,18 +843,18 @@
       // video ikut, frame-nya menyusul di latar dan dipantau spanduk.
       const namaBatchMasuk = await tandai();
       const ekstra = adaEkstrak
-        ? ' · video sedang diekstrak jadi frame di latar (lihat status di atas)'
+        ? T(' · video sedang diekstrak jadi frame di latar (lihat status di atas)')
         : '';
       // Yang BARU disebut lebih dulu, sebelum total projek: angka total
       // sendirian membuat kiriman yang nihil tampak berhasil.
       let stat = `${baru.toLocaleString('id-ID')} masuk`;
       if (dilewati) stat += `, ${dilewati.toLocaleString('id-ID')} duplikat`;
-      if (senama) stat += `, ${senama.toLocaleString('id-ID')} nama baru`;
+      if (senama) stat += T(', %(a1)s nama baru', {a1: senama.toLocaleString('id-ID')});
       if (gagal) stat += `, ${gagal} gagal`;
       // Tambah nama batch kalau ada.
-      let pesan = `Selesai. Berkas yang dikirim: ${stat}.`;
+      let pesan = T('Selesai. Berkas yang dikirim: %(a1)s.', {a1: stat});
       if (namaBatchMasuk) {
-        pesan += ` Sudah ditambahkan ke batch "${esc(namaBatchMasuk)}".`;
+        pesan += T(' Sudah ditambahkan ke batch "%(a1)s".', {a1: esc(namaBatchMasuk)});
       }
       pesan += ` ${nTotal.toLocaleString('id-ID')} gambar di dataset` + ekstra;
       pr.selesai(pesan);
@@ -885,7 +885,7 @@
     $('ug-unggah-nama').textContent = PROJEK;
     $('ug-lanjut').hidden = true;
     $('ug-batal').hidden = true;
-    const pr = Progres.mulai('Memuat dataset klip ke ' + PROJEK,
+    const pr = Progres.mulai(T('Memuat dataset klip ke ') + PROJEK,
                              { di: $('ug-progres-jalur') });
     pr.taktentu('Menyiapkan…');
     const pantau = setInterval(async () => {
@@ -903,7 +903,7 @@
         pr.selesai(`Versi v${k.nomor || ''} dibuat di ${PROJEK}`);
         $('ug-lanjut').hidden = false;
         $('ug-unggah-ket').textContent =
-          'Dataset klip terdaftar sebagai versi. Buka Label Aksi untuk melatih.';
+          T('Dataset klip terdaftar sebagai versi. Buka Label Aksi untuk melatih.');
         return;
       }
       pr.set((k.persen != null) ? (k.persen / 100) : 0, k.fase_nama || 'Memproses');
@@ -916,7 +916,7 @@
         clearInterval(pantau); pr.gagal(j.error || 'gagal'); tombol.disabled = false;
       }
     } catch (e) {
-      clearInterval(pantau); pr.gagal('Gagal menghubungi server'); tombol.disabled = false;
+      clearInterval(pantau); pr.gagal(T('Gagal menghubungi server')); tombol.disabled = false;
     }
   }
 
@@ -924,7 +924,7 @@
     const tombol = $('ug-server-impor');
     const jalur = $('ug-server-jalur');
     const path = ($('ug-server-path').value || '').trim();
-    if (!path) { toast('Path masih kosong'); return; }
+    if (!path) { toast(T('Path masih kosong')); return; }
 
     // Projek video: daftarkan dataset klip jadi sebagai versi (impor aksi),
     // bukan jalur salin-gambar dua-tahap.
@@ -932,12 +932,12 @@
 
     if (!survei || survei.path !== path) {
       const pr = Progres.mulai('Memeriksa isi folder', { di: jalur });
-      pr.taktentu('Menghitung berkas di ' + path);
+      pr.taktentu(T('Menghitung berkas di ') + path);
       let s;
       try {
         s = await (await fetch('/api/impor/survei?path='
                                + encodeURIComponent(path))).json();
-      } catch (e) { pr.gagal('Gagal menghubungi server'); return; }
+      } catch (e) { pr.gagal(T('Gagal menghubungi server')); return; }
       if (!s.ok) { pr.gagal(s.error); return; }
       const mb = s.bytes / 1048576;
       const ukuran = mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB'
@@ -959,15 +959,15 @@
     $('ug-unggah-nama').textContent = PROJEK;
     $('ug-lanjut').hidden = true;
     $('ug-batal').hidden = true;
-    const pr = Progres.mulai('Menyalin ke ' + PROJEK, { di: $('ug-progres-jalur') });
+    const pr = Progres.mulai(T('Menyalin ke ') + PROJEK, { di: $('ug-progres-jalur') });
     // Sama seperti berkas dari laptop: projek yang sudah berisi harus lewat
     // jalur yang menghormati tata letaknya. /impor menyalin folder apa adanya
     // ke akar projek, dan pada dataset bersplit itu menumpahkan isinya di luar
     // train/valid/test.
     if (BERISI) {
-      pr.taktentu('Membuka dataset…');
+      pr.taktentu(T('Membuka dataset…'));
       const buka = await post('/setsrc?path=' + encodeURIComponent(PATH));
-      if (!buka.ok) { pr.gagal(buka.error || 'Gagal membuka dataset');
+      if (!buka.ok) { pr.gagal(buka.error || T('Gagal membuka dataset'));
                       tombol.disabled = false; return; }
     }
     // Penyalinan berjalan di thread terpisah di server sementara permintaan
@@ -981,7 +981,7 @@
       if (k.tahap === 'pindai') { pr.taktentu('Tersalin, memindai isinya…'); return; }
       if (k.tahap !== 'salin' || !k.total) return;
       pr.set(k.berkas / k.total,
-             `${k.berkas.toLocaleString('id-ID')} dari ${k.total.toLocaleString('id-ID')} berkas`);
+             T('%(a1)s dari %(a2)s berkas', {a1: k.berkas.toLocaleString('id-ID'), a2: k.total.toLocaleString('id-ID')}));
     }, 500);
 
     try {
@@ -991,13 +991,13 @@
           + '&ds=' + encodeURIComponent(PROJEK));
       clearInterval(pantau);
       if (!j.ok) { pr.gagal(j.error); tombol.disabled = false; return; }
-      pr.selesai(`${(j.n || 0).toLocaleString('id-ID')} gambar masuk ke ${PROJEK}`);
+      pr.selesai(T('%(a1)s gambar masuk ke %(a2)s', {a1: (j.n || 0).toLocaleString('id-ID'), a2: PROJEK}));
       $('ug-lanjut').hidden = false;
       $('ug-unggah-ket').textContent =
-        'Salinan selesai. Berkasnya sekarang ada di ' + PROJEK + '.';
+        T('Salinan selesai. Berkasnya sekarang ada di ') + PROJEK + '.';
     } catch (e) {
       clearInterval(pantau);
-      pr.gagal('Gagal menghubungi server saat menyalin');
+      pr.gagal(T('Gagal menghubungi server saat menyalin'));
       tombol.disabled = false;
     }
   }
@@ -1074,7 +1074,7 @@
     const jelajah = $('ug-server-jelajah');
     if (jelajah) {
       jelajah.onclick = async () => {
-        toast('Dialog terbuka di layar server…');
+        toast(T('Dialog terbuka di layar server…'));
         const j = await post('/pickdir');
         if (!j.ok) { toast(j.error); return; }
         // /pickdir membuka folder itu di tempat, bukan menyalin. Halaman ini
@@ -1148,7 +1148,7 @@
           + encodeURIComponent(panel.dataset.ds || PROJEK), { method: 'POST' });
         const j = await r.json();
         if (!j || !j.ok) {
-          st.textContent = (j && j.error) || 'gagal membuat QR';
+          st.textContent = (j && j.error) || T('gagal membuat QR');
           tampil.disabled = false;
           return;
         }
@@ -1159,13 +1159,13 @@
         // keamanan sekali — disebutkan di muka supaya tidak terlihat seperti
         // tautan rusak.
         catatan.textContent = 'Tautan berlaku 2 jam. Kalau ponsel menampilkan '
-          + 'peringatan keamanan, pilih Lanjutkan (sertifikatnya milik server '
+          + T('peringatan keamanan, pilih Lanjutkan (sertifikatnya milik server ')
           + 'sendiri).';
         qrBox.hidden = false;
         tampil.hidden = true;
         st.textContent = '';
       } catch (e) {
-        st.textContent = 'gagal menghubungi server';
+        st.textContent = T('gagal menghubungi server');
         tampil.disabled = false;
       }
     };

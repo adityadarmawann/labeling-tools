@@ -72,7 +72,7 @@ async function muat(hal) {
   memuat = false;
   if (!r || !r.ok) {
     grid.innerHTML = ''; kosongEl.hidden = false;
-    kosongEl.textContent = (r && r.error) || 'gagal memuat'; return;
+    kosongEl.textContent = (r && r.error) || T('gagal memuat'); return;
   }
   page = (r.klips || []).map(c => ({ ...c }));
   meta = { hal: r.hal, n_hal: r.n_hal, per: r.per, mulai: r.mulai || 0,
@@ -88,7 +88,7 @@ async function muat(hal) {
 function isiKelas() {
   const ada = Object.keys(meta.kelas_hitung).sort();
   const lama = selKelas.value;
-  selKelas.innerHTML = '<option value="">Semua</option>'
+  selKelas.innerHTML = T('<option value="">Semua</option>')
     + ada.map(k => `<option value="${k}">${k} (${meta.kelas_hitung[k]})</option>`).join('');
   selKelas.value = ada.includes(lama) ? lama : (fkelas || '');
 }
@@ -99,7 +99,7 @@ function isiFilterBatch() {
   const ada = Object.keys(meta.batch_hitung || {}).sort();
   wrap.hidden = ada.length < 2 && !fbatch;
   const lama = sel.value;
-  sel.innerHTML = '<option value="">Semua unggahan</option>'
+  sel.innerHTML = T('<option value="">Semua unggahan</option>')
     + ada.map(b => `<option value="${b}">${b} (${meta.batch_hitung[b]})</option>`).join('');
   sel.value = ada.includes(lama) ? lama : (fbatch || '');
 }
@@ -117,7 +117,7 @@ function render() {
   grid.innerHTML = '';
   kosongEl.hidden = page.length > 0;
   if (!page.length && !kosongEl.textContent) kosongEl.textContent =
-    'Belum ada klip di dataset pada saringan ini.';
+    T('Belum ada klip di dataset pada saringan ini.');
   page.forEach(it => grid.appendChild(kartu(it)));
   renderHal();
   if (cbSemua) cbSemua.checked = page.length > 0
@@ -183,7 +183,7 @@ function renderHal() {
   const goto = (h) => { muat(h); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   const pp = document.createElement('div');
-  pp.className = 'hal-pp'; pp.appendChild(document.createTextNode('Per halaman '));
+  pp.className = 'hal-pp'; pp.appendChild(document.createTextNode(T('Per halaman ')));
   const selPer = document.createElement('select');
   [24, 60, 120, 200].forEach(n => {
     const o = document.createElement('option'); o.value = n; o.textContent = n;
@@ -224,7 +224,7 @@ function renderHal() {
 
   if (meta.n_hal > 10) {
     const j = document.createElement('div'); j.className = 'hal-loncat';
-    j.appendChild(document.createTextNode('Ke halaman '));
+    j.appendChild(document.createTextNode(T('Ke halaman ')));
     const inp = document.createElement('input');
     inp.type = 'number'; inp.min = 1; inp.max = meta.n_hal; inp.value = meta.hal;
     inp.addEventListener('keydown', (e) => {
@@ -260,7 +260,7 @@ if (btnKeluar) {
       body: JSON.stringify({ klip: rels }),
     });
     if (!r || !r.ok) { toast((r && r.error) || 'gagal'); btnKeluar.disabled = false; return; }
-    toast(`${r.dikeluarkan || rels.length} klip dikeluarkan`);
+    toast(T('%(a1)s klip dikeluarkan', {a1: r.dikeluarkan || rels.length}));
     terpilih.clear();
     muat(meta.hal);
   });
@@ -294,7 +294,7 @@ const vid = el('akg-video');
 const vnama = el('akg-vnama');
 function putar(it) {
   vid.src = `/klip?ds=${EDS}&name=${enc(it.rel)}`;
-  vnama.textContent = `${it.label || '(belum dilabeli)'} · ${it.rel.split('/').pop()}`;
+  vnama.textContent = `${it.label || T('(belum dilabeli)')} · ${it.rel.split('/').pop()}`;
   overlay.hidden = false;
   vid.play().catch(() => {});
 }

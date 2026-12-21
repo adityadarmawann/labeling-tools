@@ -15,7 +15,7 @@ async function send(url, opts) {
   let j = {};
   try { j = await r.json(); } catch (e) { /* bukan JSON */ }
   if (r.status === 401) {
-    toast(j.detail || 'Sesi habis, masuk lagi');
+    toast(j.detail || T('Sesi habis, masuk lagi'));
     setTimeout(() => location.href = '/login', 900);
     return { ok: false, error: j.detail || 'sesi habis' };
   }
@@ -261,16 +261,16 @@ async function openIn(p, btn) {
   btn.textContent = 'Membuka...';
   try {
     const j = await post('/open?path=' + encodeURIComponent(p));
-    toast(j.ok ? ('AnyLabeling: ' + (j.msg || 'dibuka')) : 'Gagal: ' + j.error);
+    toast(j.ok ? ('AnyLabeling: ' + (j.msg || 'dibuka')) : T('Gagal: ') + j.error);
   } catch (e) {
-    toast('Gagal menghubungi server');
+    toast(T('Gagal menghubungi server'));
   }
   btn.textContent = old;
 }
 
 async function markbg(p, on) {
   const j = await post((on ? '/markbg' : '/unmarkbg') + '?path=' + encodeURIComponent(p));
-  toast(j.ok ? j.msg : 'Gagal: ' + j.error);
+  toast(j.ok ? j.msg : T('Gagal: ') + j.error);
   if (j.ok) setTimeout(() => location.reload(), 450);
 }
 
@@ -298,30 +298,30 @@ async function markbg(p, on) {
   if (!b) return;
   b.onclick = async () => {
     b.disabled = true;
-    const pr = Progres.mulai('Menyiapkan ZIP dataset asli');
-    pr.taktentu('menghitung isi dataset…');
+    const pr = Progres.mulai(T('Menyiapkan ZIP dataset asli'));
+    pr.taktentu(T('menghitung isi dataset…'));
     let j;
     try {
       j = await (await fetch('/api/ekspor/asli')).json();
     } catch (e) {
-      pr.gagal('Gagal menghubungi server');
+      pr.gagal(T('Gagal menghubungi server'));
       b.disabled = false;
       return;
     }
-    if (!j.ok) { pr.gagal(j.error); toast('Gagal: ' + j.error); b.disabled = false; return; }
+    if (!j.ok) { pr.gagal(j.error); toast(T('Gagal: ') + j.error); b.disabled = false; return; }
     if (!j.n) {
-      pr.gagal('tidak ada foto asli untuk diunduh');
-      toast('Seluruh isi dataset ini hasil augmentasi atau penyeimbangan.');
+      pr.gagal(T('tidak ada foto asli untuk diunduh'));
+      toast(T('Seluruh isi dataset ini hasil augmentasi atau penyeimbangan.'));
       b.disabled = false;
       return;
     }
     const buang = j.aug + j.bal;
     if (buang && !confirm(
-        `${j.n} foto asli (${j.n_obj} objek) akan diunduh sebagai satu ZIP `
-        + 'berisi images/ dan labels/, tanpa split train/valid/test.\n\n'
-        + `TIDAK ikut: ${j.aug} hasil augmentasi dan ${j.bal} hasil `
-        + 'penyeimbangan. Keduanya salinan yang dibuat mesin, dan bisa dibuat '
-        + 'ulang kapan saja lewat halaman Versi.')) {
+        T('%(a1)s foto asli (%(a2)s objek) akan diunduh sebagai satu ZIP ', {a1: j.n, a2: j.n_obj})
+        + T('berisi images/ dan labels/, tanpa split train/valid/test.\n\n')
+        + T('TIDAK ikut: %(a1)s hasil augmentasi dan %(a2)s hasil ', {a1: j.aug, a2: j.bal})
+        + T('penyeimbangan. Keduanya salinan yang dibuat mesin, dan bisa dibuat ')
+        + T('ulang kapan saja lewat halaman Versi.'))) {
       pr.selesai('dibatalkan');
       b.disabled = false;
       return;
@@ -331,21 +331,21 @@ async function markbg(p, on) {
     // dataset besar butuh menit-menit untuk dibentuk.
     const tanda = String(Date.now());
     const mulai = Date.now();
-    pr.taktentu('jangan tutup tab ini');
+    pr.taktentu(T('jangan tutup tab ini'));
     location.href = '/ekspor/asli?tanda=' + tanda;
     const pantau = setInterval(() => {
       const lewat = (Date.now() - mulai) / 1000;
       if (document.cookie.includes('unduh_siap=' + tanda)) {
         clearInterval(pantau);
         document.cookie = 'unduh_siap=; Max-Age=0; path=/';
-        pr.selesai(`ZIP siap, ${j.n} gambar`);
+        pr.selesai(T('ZIP siap, %(a1)s gambar', {a1: j.n}));
         b.disabled = false;
       } else if (lewat > 1800) {
         clearInterval(pantau);
-        pr.gagal('Belum selesai setelah 30 menit; periksa log server');
+        pr.gagal(T('Belum selesai setelah 30 menit; periksa log server'));
         b.disabled = false;
       } else {
-        pr.taktentu(`${lewat.toFixed(0)} dtk, jangan tutup tab ini`);
+        pr.taktentu(T('%(a1)s dtk, jangan tutup tab ini', {a1: lewat.toFixed(0)}));
       }
     }, 500);
   };
@@ -362,8 +362,8 @@ document.addEventListener('keydown', e => {
 // ---------------------------------------------------------------- pilih dataset
 
 async function setsrc(p) {
-  if (!p) { toast('Path masih kosong'); return; }
-  const pr = Progres.mulai('Membuka dataset');
+  if (!p) { toast(T('Path masih kosong')); return; }
+  const pr = Progres.mulai(T('Membuka dataset'));
   pr.taktentu('memindai isinya…');
   try {
     const j = await post('/setsrc?path=' + encodeURIComponent(p));
@@ -389,7 +389,7 @@ async function setsrc(p) {
     }
     else { pr.gagal(j.error); toast(j.error); }
   } catch (e) {
-    pr.gagal('Gagal menghubungi server');
+    pr.gagal(T('Gagal menghubungi server'));
   }
 }
 
@@ -614,7 +614,7 @@ const pilihProjek = (() => {
           <h3 id="sp-judul"></h3>
           <p class="halus" id="sp-ket"></p>
           <input class="op-cari" id="sp-cari" type="search" autocomplete="off"
-                 placeholder="Cari projek&hellip;" aria-label="Cari projek">
+                 placeholder="${T('Cari projek&hellip;')}" aria-label="${T('Cari projek')}">
         </div>
         <div class="op-gulung" id="sp-daftar" role="radiogroup"
              aria-labelledby="sp-judul"></div>
@@ -622,12 +622,12 @@ const pilihProjek = (() => {
           <label class="sp-centang">
             <input type="checkbox" id="sp-label">
             <span>
-              <b>Salin beserta label</b>
+              <b>${T('Salin beserta label')}</b>
               <i id="sp-label-ket"></i>
             </span>
           </label>
           <span class="spacer"></span>
-          <button class="wz-tbl wz-tbl-sek" type="button" data-sp-tutup>Batal</button>
+          <button class="wz-tbl wz-tbl-sek" type="button" data-sp-tutup>${T('Batal')}</button>
           <button class="wz-tbl wz-tbl-pri" type="button" id="sp-ok" disabled></button>
         </div>
       </div>`;
@@ -710,12 +710,12 @@ const pilihProjek = (() => {
     const d = bangun();
     const daftar = (o.daftar || []).filter(x => x && x.nama);
 
-    d.querySelector('#sp-judul').textContent = o.judul || 'Salin ke projek lain';
+    d.querySelector('#sp-judul').textContent = o.judul || T('Salin ke projek lain');
     d.querySelector('#sp-ket').textContent = o.keterangan || '';
     d.querySelector('#sp-ok').textContent = o.aksi || 'Salin';
     d.querySelector('#sp-label').checked = o.labelAwal !== false;
     d.querySelector('#sp-label-ket').textContent = o.labelKet
-      || 'Kalau tidak dicentang, gambarnya saja yang disalin.';
+      || T('Kalau tidak dicentang, gambarnya saja yang disalin.');
     d.querySelector('#sp-cari').value = '';
 
     const isi = d.querySelector('#sp-daftar');
@@ -730,8 +730,8 @@ const pilihProjek = (() => {
                 <span class="sp-nama">${esc(x.nama)}</span>
                 <span class="sp-ket">${ket.join(' · ')}</span>
               </button>`;
-    }).join('') + '<p class="op-hampa" id="sp-hampa" hidden>Tak ada projek '
-      + 'yang cocok dengan pencarianmu</p>';
+    }).join('') + T('<p class="op-hampa" id="sp-hampa" hidden>Tak ada projek ')
+      + T('yang cocok dengan pencarianmu</p>');
     for (const b of isi.querySelectorAll('.sp-baris')) {
       b.addEventListener('click', () => pilih(b));
       // Klik ganda = pilih lalu jalankan: kebiasaan daftar berkas di mana pun.
@@ -792,11 +792,11 @@ const TiraiBuka = (() => {
     el.innerHTML = '<div class="bk-kotak">'
       + '<div class="bk-cincin" aria-hidden="true"></div>'
       + '<p class="bk-judul"></p>'
-      + '<p class="bk-sub">Menyiapkan daftar gambarnya. Mohon tunggu, '
-      + 'jangan menutup halaman ini.</p>'
-      + '<p class="bk-lama" hidden>Projek dengan puluhan ribu gambar bisa '
-      + 'perlu sampai satu menit. Tekan Escape kalau ingin menutup pesan '
-      + 'ini.</p></div>';
+      + T('<p class="bk-sub">Menyiapkan daftar gambarnya. Mohon tunggu, ')
+      + T('jangan menutup halaman ini.</p>')
+      + T('<p class="bk-lama" hidden>Projek dengan puluhan ribu gambar bisa ')
+      + T('perlu sampai satu menit. Tekan Escape kalau ingin menutup pesan ')
+      + T('ini.</p></div>');
     document.body.appendChild(el);
     judul = el.querySelector('.bk-judul');
     lama = el.querySelector('.bk-lama');
@@ -929,10 +929,10 @@ const Progres = (() => {
       + '<span class="kg-cincin" aria-hidden="true"></span>'
       + '<span class="kg-judul"></span><span class="kg-teks"></span></button>'
       + '<div class="kg-panel" id="kg-panel" role="group"'
-      + ' aria-label="Pekerjaan berjalan" hidden>'
+      + T(' aria-label="Pekerjaan berjalan" hidden>')
       + '<div class="kg-kepala"><h4>Pekerjaan berjalan</h4>'
       + '<button class="kg-tutup" type="button"'
-      + ' aria-label="Tutup daftar pekerjaan">×</button></div>'
+      + T(' aria-label="Tutup daftar pekerjaan">×</button></div>')
       + '<ul class="kg-daftar"></ul></div>';
     document.body.appendChild(wadah);
     pil = wadah.querySelector('.kg-pil');
@@ -1037,8 +1037,8 @@ const Progres = (() => {
       keadaan = 'gagal';
       nilai = 1;
       judul.textContent = gagal[0].judul;
-      label = gagal.length > 1 ? `${gagal.length} gagal` : 'Gagal';
-      sebut = `${gagal.length} pekerjaan gagal. Buka daftar untuk melihatnya.`;
+      label = gagal.length > 1 ? `${gagal.length} gagal` : T('Gagal');
+      sebut = T('%(a1)s pekerjaan gagal. Buka daftar untuk melihatnya.', {a1: gagal.length});
     } else {
       keadaan = 'selesai';
       nilai = 1;
@@ -1078,7 +1078,7 @@ const Progres = (() => {
       li.querySelector('.kg-nama').textContent = s.judul;
       const dtk = ((hidup ? Date.now() : s.tutupPada) - s.mulai) / 1000;
       li.querySelector('.kg-angka').textContent = !hidup
-        ? (s.keadaan === 'gagal' ? 'Gagal' : jam(dtk))
+        ? (s.keadaan === 'gagal' ? T('Gagal') : jam(dtk))
         : (s.persen != null ? `${Math.round(s.persen * 100)}%` : jam(dtk));
       const bar = li.querySelector('.prog');
       const isi = bar.querySelector('i');
@@ -1091,7 +1091,7 @@ const Progres = (() => {
       else bar.setAttribute('aria-valuenow',
                             String(Math.round((s.persen == null ? 1 : s.persen) * 100)));
       bar.setAttribute('aria-valuetext', hidup && s.persen == null
-        ? `sedang berjalan, ${jam(dtk)}` : `${li.querySelector('.kg-angka').textContent}`
+        ? T('sedang berjalan, %(a1)s', {a1: jam(dtk)}) : `${li.querySelector('.kg-angka').textContent}`
           + (s.rinci ? ', ' + s.rinci : ''));
       li.querySelector('.kg-rinci').textContent = s.rinci || '';
       if (!hidup && !li.querySelector('.kg-buang')) {
@@ -1116,7 +1116,7 @@ const Progres = (() => {
       jalan.forEach(s => {
         if (s.persen == null && now - (s.ucapPada || s.mulai) > 60000) {
           s.ucapPada = now;
-          ucap(`${s.judul} masih berjalan, ${jam((now - s.mulai) / 1000)}.`);
+          ucap(T('%(a1)s masih berjalan, %(a2)s.', {a1: s.judul, a2: jam((now - s.mulai) / 1000)}));
         }
       });
       bersihkanArsip();
@@ -1209,7 +1209,7 @@ const Progres = (() => {
       if (!jalan.delete(this)) return this;
       this.keadaan = keadaan;
       this.tutupPada = Date.now();
-      this.rinci = pesan || (keadaan === 'gagal' ? 'Gagal' : 'Selesai');
+      this.rinci = pesan || (keadaan === 'gagal' ? T('Gagal') : 'Selesai');
       const dtk = (this.tutupPada - this.mulai) / 1000;
       if (this.el) {
         this.el.dataset.keadaan = keadaan;
@@ -1226,7 +1226,7 @@ const Progres = (() => {
       return this;
     }
     selesai(pesan) { return this._tutup('selesai', pesan || 'Selesai'); }
-    gagal(pesan) { return this._tutup('gagal', pesan || 'Gagal'); }
+    gagal(pesan) { return this._tutup('gagal', pesan || T('Gagal')); }
     buang() {
       jalan.delete(this);
       const i = arsip.indexOf(this);
@@ -1276,7 +1276,7 @@ const Progres = (() => {
     // Server membentuk seluruh ZIP lebih dulu, jadi persentasenya tidak bisa
     // diketahui — yang bisa cuma menandai bahwa ia masih bekerja.
     const pr = Progres.mulai('Menyiapkan ZIP', {di: unduhInfo});
-    pr.taktentu('jangan tutup tab ini');
+    pr.taktentu(T('jangan tutup tab ini'));
     const mulai = Date.now();
     const pantau = setInterval(() => {
       const siap = document.cookie.includes('unduh_siap=' + tanda);
@@ -1288,9 +1288,9 @@ const Progres = (() => {
         setTimeout(() => { unduhInfo.innerHTML = unduhAsli; }, 8000);
       } else if (lewat > 1800) {
         clearInterval(pantau);
-        pr.gagal('Belum selesai setelah 30 menit; periksa log server');
+        pr.gagal(T('Belum selesai setelah 30 menit; periksa log server'));
       } else {
-        pr.taktentu(`${lewat.toFixed(0)} dtk, jangan tutup tab ini`);
+        pr.taktentu(T('%(a1)s dtk, jangan tutup tab ini', {a1: lewat.toFixed(0)}));
       }
     }, 500);
   }
@@ -1311,7 +1311,7 @@ const Progres = (() => {
       const r = await fetch('/api/ekspor/ringkasan?format=yolo-seg&split='
                             + encodeURIComponent(rasio()));
       const j = await r.json();
-      if (!j.ok) { info.textContent = 'Gagal: ' + (j.error || j.detail); return; }
+      if (!j.ok) { info.textContent = T('Gagal: ') + (j.error || j.detail); return; }
       const s = j.split, pc = j.persen;
       const n = v => v.toFixed(1).replace('.', ',');
       // Baris pertama: persentase yang benar-benar tercapai, karena angka yang
@@ -1323,8 +1323,8 @@ const Progres = (() => {
       // unduh ditekan. ZIP berisi 28 dari 476 gambar tanpa satu kata pun
       // terlihat seperti ekspor yang gagal separuh.
       const catatanDataset = (!j.warisan && j.n_semua !== j.n_dataset)
-        ? `<br><b>${j.n_dataset} dari ${j.n_semua} gambar</b> ada di dataset; `
-          + 'sisanya masih dikerjakan dan tidak ikut diunduh.'
+        ? `<br><b>${T('%(a1)s dari %(a2)s gambar', {a1: j.n_dataset, a2: j.n_semua})}</b> ${T('ada di dataset;')} `
+          + T('sisanya masih dikerjakan dan tidak ikut diunduh.')
         : '';
       // Rasio yang tidak bisa dibaca tetap dipakai sebagai 80/10/10 supaya
       // panel ini tidak gagal, TETAPI ia dikatakan. Diam di sini persis yang
@@ -1341,22 +1341,22 @@ const Progres = (() => {
         ? `<span class="split-warn">${j.rasio_banding.pesan}</span><br>` : '';
       info.innerHTML = keluhanRasio + bandingRasio +
         (j.split_bawaan
-          ? '<b>memakai split asli dataset</b><br>'
+          ? T('<b>memakai split asli dataset</b><br>')
           : `<b>nyata: ${n(pc.train)}% : ${n(pc.valid)}% : ${n(pc.test)}%</b><br>`)
         + `train ${s.train} · valid ${s.valid} · test ${s.test}`
-        + `, dari ${j.gambar} gambar, ${j.objek} objek, ${j.kelas} kelas`
+        + T(', dari %(a1)s gambar, %(a2)s objek, %(a3)s kelas', {a1: j.gambar, a2: j.objek, a3: j.kelas})
         // Valid kosong pada pembelahan cepat: model akan dilatih tanpa satu pun
         // gambar validasi. Mudah terlewat sebagai angka "valid 0" di atas, jadi
         // dikatakan terang-terangan. Test kosong tidak diperingatkan — itu
         // lumrah di dataset kecil; yang mematikan evaluasi cuma valid.
         + (j.valid_kosong
-           ? '<br><span class="split-warn">split validasi kosong. Dataset '
-             + 'terlalu kecil untuk pembagian otomatis, model akan dilatih '
-             + 'tanpa validasi. Tambah gambar, atau jalankan splitting '
-             + 'anti-bocor di bawah.</span>' : '')
+           ? T('<br><span class="split-warn">split validasi kosong. Dataset ')
+             + T('terlalu kecil untuk pembagian otomatis, model akan dilatih ')
+             + T('tanpa validasi. Tambah gambar, atau jalankan splitting ')
+             + T('anti-bocor di bawah.</span>') : '')
         + (j.split_bawaan
-          ? '<br>Dataset ini sudah terbagi train/valid/test, jadi pembagiannya '
-            + 'dipertahankan dan angka rasio di atas tidak dipakai.'
+          ? T('<br>Dataset ini sudah terbagi train/valid/test, jadi pembagiannya ')
+            + T('dipertahankan dan angka rasio di atas tidak dipakai.')
           : '')
         + catatanDataset
         + (j.latar ? `<br>${j.latar} ditandai latar (contoh negatif)` : '')
@@ -1364,27 +1364,27 @@ const Progres = (() => {
         // siapa pun terekspor persis seperti latar yang disengaja, dan sesudah
         // ZIP-nya jadi keduanya tidak bisa dibedakan lagi.
         + (j.belum_dilabeli
-           ? `<br><span class="split-warn">${j.belum_dilabeli} belum dilabeli `
-             + 'sama sekali, ikut terekspor sebagai label kosong</span>' : '')
-        + (j.bentuk_dilewati ? ` · ${j.bentuk_dilewati} bentuk dilewati` : '')
+           ? `<br><span class="split-warn">${T('%(a1)s belum dilabeli', {a1: j.belum_dilabeli})} `
+             + T('sama sekali, ikut terekspor sebagai label kosong</span>') : '')
+        + (j.bentuk_dilewati ? T(' · %(a1)s bentuk dilewati', {a1: j.bentuk_dilewati}) : '')
         // Tanpa rencana, splitting-nya cuma mengelompokkan lewat nama berkas
         // dan isi gambarnya tidak pernah dibuka. Itu HARUS terbaca sebelum
         // orang menekan unduh: kalau tidak, satu-satunya penanda bahwa hasil
         // ekspornya bocor adalah tombol yang kebetulan tidak ditekan.
         // Dilipat, tapi baris ringkasnya tetap berwarna peringatan: yang
         // penting terbaca sekilas, penjelasannya sekali klik.
-        + (j.rencana ? '' : lipat('peringatan', 'Isi gambar belum diperiksa',
-           'Proses splitting ini masih mengandalkan nama berkas saja, sehingga '
-           + 'foto yang sebenarnya sama bisa masuk ke data train dan validasi. '
-           + 'Akibatnya, hasil validasi bisa terlihat lebih tinggi dari kondisi '
-           + 'sebenarnya. Karena itu, sebaiknya jalankan <b>splitting '
-           + 'anti-bocor</b> di bawah terlebih dahulu agar pembagian datanya '
-           + 'lebih aman dan hasil evaluasinya lebih akurat.'))
+        + (j.rencana ? '' : lipat('peringatan', T('Isi gambar belum diperiksa'),
+           T('Proses splitting ini masih mengandalkan nama berkas saja, sehingga ')
+           + T('foto yang sebenarnya sama bisa masuk ke data train dan validasi. ')
+           + T('Akibatnya, hasil validasi bisa terlihat lebih tinggi dari kondisi ')
+           + T('sebenarnya. Karena itu, sebaiknya jalankan <b>splitting ')
+           + T('anti-bocor</b> di bawah terlebih dahulu agar pembagian datanya ')
+           + T('lebih aman dan hasil evaluasinya lebih akurat.')))
         + (!j.split_bawaan ? '' : lipat('peringatan',
-           'Memakai pembagian default dataset',
-           'Dipakai apa adanya, termasuk kebocorannya kalau ada. Ekspor '
-           + 'Roboflow sering membelah per gambar. Menjalankan splitting '
-           + 'anti-bocor akan menyatukannya ulang lalu membelah dari nol.'));
+           T('Memakai pembagian default dataset'),
+           T('Dipakai apa adanya, termasuk kebocorannya kalau ada. Ekspor ')
+           + T('Roboflow sering membelah per gambar. Menjalankan splitting ')
+           + T('anti-bocor akan menyatukannya ulang lalu membelah dari nol.')));
       kotak.forEach(k => { if (k) k.disabled = !!j.split_bawaan; });
       // Rencana bertahan di sesi, jadi setelah halaman dimuat ulang keadaannya
       // harus ikut tampil kembali — kalau tidak, tombolnya tampak belum
@@ -1395,8 +1395,8 @@ const Progres = (() => {
       const up = document.getElementById('unduh-pakai');
       if (up && !up.textContent.includes('ZIP')) {
         up.innerHTML = j.rencana
-          ? 'memakai <b>hasil splitting</b> di bawah'
-          : 'memakai pembagian cepat berbasis nama berkas';
+          ? T('memakai <b>hasil splitting</b> di bawah')
+          : T('memakai pembagian cepat berbasis nama berkas');
       }
       if (j.rencana) {
         // Bilahnya hanya disembunyikan kalau splitting-nya tidak dijalankan
@@ -1408,7 +1408,7 @@ const Progres = (() => {
         tampilkanRencana(j.rencana);
       }
     } catch (e) {
-      info.textContent = 'Gagal menghubungi server';
+      info.textContent = T('Gagal menghubungi server');
     }
     perbaruiTautan();
   }
@@ -1465,21 +1465,21 @@ const Progres = (() => {
          + ` · ${angka(objek(s))} objek<br>`;
     }
     if (pindah) {
-      h += `${angka(pindah)} gambar dipindah ke train karena punya kembaran `
-         + 'di sana<br>';
+      h += T('%(a1)s gambar dipindah ke train karena punya kembaran ', {a1: angka(pindah)})
+         + T('di sana<br>');
     }
     if (r.tanpa_stempel) {
-      h += `${angka(r.tanpa_stempel)} berkas tanpa stempel waktu; untuk yang `
-         + 'ini hanya isi gambarnya yang menjaga<br>';
+      h += T('%(a1)s berkas tanpa stempel waktu; untuk yang ', {a1: angka(r.tanpa_stempel)})
+         + T('ini hanya isi gambarnya yang menjaga<br>');
     }
     // Ambangnya diukur dari dataset ini sendiri, bukan angka tetap. Disebut
     // supaya angkanya bisa ditelusuri kalau hasilnya terasa aneh.
     const kal = r.kalibrasi;
     if (kal && kal.contoh) {
-      h += `ambang kemiripan <b>${r.ambang}</b> dari 256 bit, diukur dari `
-         + `${kal.contoh} foto dataset ini`
+      h += `${T('ambang kemiripan')} <b>${r.ambang}</b> ${T('dari 256 bit, diukur dari')} `
+         + T('%(a1)s foto dataset ini', {a1: kal.contoh})
          + (kal.beda_p1 != null
-            ? ` (olah ulang ${Math.round(kal.kembaran_p99)} · `
+            ? T(' (olah ulang %(a1)s · ', {a1: Math.round(kal.kembaran_p99)})
               + `beda sesi ${Math.round(kal.beda_p1)})`
             : '')
          + '<br>';
@@ -1492,9 +1492,9 @@ const Progres = (() => {
         const b = m[s];
         if (!b || !b.n || b.kemandirian == null) continue;
         const nilai = b.kemandirian;
-        const kata = nilai >= 0.95 ? 'semandiri yang data ini bisa'
+        const kata = nilai >= 0.95 ? T('semandiri yang data ini bisa')
                    : nilai >= 0.8 ? 'cukup mandiri'
-                   : 'masih mirip train';
+                   : T('masih mirip train');
         h += `${s} <b>${nilai.toFixed(2)}x</b> mandiri (${kata}) · `
            + `${angka(b.n_sesi)} sesi<br>`;
       }
@@ -1506,7 +1506,7 @@ const Progres = (() => {
     const w = r.peringatan || [];
     if (w.length) {
       h += `<details class="catatan-lipat"><summary>${w.length} catatan `
-         + 'tentang hasil ini</summary>'
+         + T('tentang hasil ini</summary>')
          + w.map(x => `<span class="split-warn">${x}</span>`).join('')
          + '</details>';
     }
@@ -1547,7 +1547,7 @@ const Progres = (() => {
       if (!j.ok) {
         sHasil.innerHTML = j.batal
           ? '<span class="split-warn">Dihentikan. Splitting cepat berbasis '
-            + 'nama berkas tetap dipakai.</span>'
+            + T('nama berkas tetap dipakai.</span>')
           : `<span class="split-warn">Gagal: ${esc(j.error || '')}</span>`;
         return;
       }
@@ -1560,7 +1560,7 @@ const Progres = (() => {
       // Ringkasan di atas masih menyebut pembagian yang lama.
       muatRingkasan();
     } catch (e) {
-      sHasil.innerHTML = '<span class="split-warn">Gagal menghubungi server</span>';
+      sHasil.innerHTML = T('<span class="split-warn">Gagal menghubungi server</span>');
     } finally {
       hentikanPantau();
       sJalan.disabled = false;
@@ -1674,16 +1674,16 @@ const Progres = (() => {
 
   async function muat() {
     let j;
-    const pr = Progres.mulai('Memuat daftar projek', {di: note});
-    pr.taktentu('menghitung isi tiap folder…');
+    const pr = Progres.mulai(T('Memuat daftar projek'), {di: note});
+    pr.taktentu(T('menghitung isi tiap folder…'));
     try { j = await (await fetch('/api/projek/daftar')).json(); }
-    catch (e) { pr.gagal('Gagal menghubungi server'); return; }
+    catch (e) { pr.gagal(T('Gagal menghubungi server')); return; }
     // Jalur !ok DULU diam saja: progresnya dibuang, fungsinya return, dan
     // panelnya tetap tersembunyi selamanya. Yang hilang bukan cuma daftar
     // projek — tempat sampah ada di dalam panel yang sama, jadi folder yang
     // baru dibuang tampak lenyap tanpa satu pun keterangan.
     if (!j || !j.ok) {
-      pr.gagal((j && j.error) || 'Gagal memuat daftar projek');
+      pr.gagal((j && j.error) || T('Gagal memuat daftar projek'));
       return;
     }
     pr.buang();
@@ -1707,11 +1707,11 @@ const Progres = (() => {
     const pct = p.jumlah ? Math.min(100, Math.round(p.anotasi / p.jumlah * 100)) : 0;
     const ds = encodeURIComponent(p.ds);
     const peran = p.peran === 'editor' ? 'Editor'
-                : p.peran === 'pelabel' ? 'Labeler' : 'Anggota';
+                : p.peran === 'pelabel' ? 'Labeler' : T('Anggota');
     return `
       <div class="pcard">
         <a class="psampul${p.sampul ? '' : ' kosong'}" href="/?ds=${ds}"
-           aria-label="Buka projek ${esc(p.nama)}"
+           aria-label="${T('Buka projek %(nama)s', {nama: esc(p.nama)})}"
            tabindex="-1" aria-hidden="true">
           ${p.sampul ? `<img loading="lazy" alt="" src="/api/projek/sampul?path=`
                        + `${encodeURIComponent(p.sampul)}">` : '\u25a4'}
@@ -1720,13 +1720,11 @@ const Progres = (() => {
           <a class="pnama pnama-link" href="/?ds=${ds}">${esc(p.nama)}${
             p.tugasku ? `<span class="plabel plabel-tugas">${n(p.gambarku)} jatah sendiri</span>`
                       : `<span class="plabel">${esc(peran)}</span>`}</a>
-          <div class="pmeta">milik ${esc(p.pemilik)} &middot; ${esc(peran)}
-            &middot; ${n(p.jumlah)} gambar &middot; ${n(p.anotasi)} dilabeli
-            &middot; <b>${pct}%</b></div>
-          <div class="pbar" title="${n(p.anotasi)} dari ${n(p.jumlah)} gambar sudah dilabeli">
+          <div class="pmeta">${T('milik %(a1)s &middot; %(a2)s &middot; %(a3)s gambar &middot; %(a4)s dilabeli &middot;', {a1: esc(p.pemilik), a2: esc(peran), a3: n(p.jumlah), a4: n(p.anotasi)})} <b>${pct}%</b></div>
+          <div class="pbar" title="${T('%(a1)s dari %(a2)s gambar sudah dilabeli', {a1: n(p.anotasi), a2: n(p.jumlah)})}">
             <i style="width:${pct}%"></i></div>
           <div class="pmeta halus">
-            <a href="/anotasi?ds=${ds}">Lihat tugas di Anotasi &rarr;</a></div>
+            <a href="/anotasi?ds=${ds}">${T('Lihat tugas di Anotasi &rarr;')}</a></div>
         </div>
       </div>`;
   }
@@ -1749,30 +1747,29 @@ const Progres = (() => {
         <div class="pisi">
           <a class="pnama pnama-link" href="#" data-buka="${esc(p.path)}"
             >${esc(p.nama)}</a>
-          <div class="pmeta">${p.lebih ? '\u2265' : ''}${n(p.jumlah)} gambar &middot;
-            ${n(p.anotasi)} dilabeli &middot; <b>${pct}%</b></div>
-          <div class="pbar" title="${n(p.anotasi)} dari ${n(p.jumlah)} gambar sudah dilabeli">
+          <div class="pmeta">${T('%(a1)s%(a2)s gambar &middot; %(a3)s dilabeli &middot;', {a1: p.lebih ? '\u2265' : '', a2: n(p.jumlah), a3: n(p.anotasi)})} <b>${pct}%</b></div>
+          <div class="pbar" title="${T('%(a1)s dari %(a2)s gambar sudah dilabeli', {a1: n(p.anotasi), a2: n(p.jumlah)})}">
             <i style="width:${pct}%"></i></div>
           <div class="pmeta halus">diubah ${esc(p.usia)}</div>
         </div>
-        <button class="ptitik" type="button" title="Fitur projek"
+        <button class="ptitik" type="button" title="${T("Fitur projek")}"
                 aria-haspopup="menu" aria-expanded="false">\u22ee</button>
         <div class="pmenu" role="menu" hidden>
-          <button type="button" role="menuitem" data-aksi="buka">Buka projek ini</button>
-          <button type="button" role="menuitem" data-aksi="salin">Salin path</button>
+          <button type="button" role="menuitem" data-aksi="buka">${T('Buka projek ini')}</button>
+          <button type="button" role="menuitem" data-aksi="salin">${T('Salin path')}</button>
           <span class="menu-pisah"></span>
-          <button type="button" role="menuitem" data-aksi="ganti">Ganti nama\u2026</button>
+          <button type="button" role="menuitem" data-aksi="ganti">${T('Ganti nama\u2026')}</button>
           <button type="button" role="menuitem" data-aksi="duplikat">Duplikat</button>
-          <button type="button" role="menuitem" data-aksi="gabung">Gabungkan ke projek lain\u2026</button>
+          <button type="button" role="menuitem" data-aksi="gabung">${T('Gabungkan ke projek lain\u2026')}</button>
           <span class="menu-pisah"></span>
           <button type="button" role="menuitem" class="bahaya" data-aksi="sampah">
-            Buang ke tempat sampah\u2026</button>
+            ${T('Buang ke tempat sampah\u2026')}</button>
         </div>
       </div>`;
   }
 
   const kosongCocok = () =>
-    '<div class="pkosong"><b>Tidak ada yang cocok</b>Ubah kata pencarian.</div>';
+    T('<div class="pkosong"><b>Tidak ada yang cocok</b>Ubah kata pencarian.</div>');
   const kosongBox = (judul, pesan) =>
     `<div class="pkosong"><b>${judul}</b>${pesan}</div>`;
 
@@ -1791,24 +1788,24 @@ const Progres = (() => {
     const vidRows = urutkan(semua.filter(p => isVideo(p) && cocok(p)));
     grid.innerHTML = imgRows.length ? imgRows.map(kartuProjek).join('')
       : (semua.some(p => !isVideo(p)) ? kosongCocok()
-         : kosongBox('Belum ada Projek Image',
-             'Buka "+ Projek baru" di atas untuk membuat yang pertama.'));
+         : kosongBox(T('Belum ada Projek Image'),
+             T('Buka "+ Projek baru" di atas untuk membuat yang pertama.')));
     if (gridVideo) gridVideo.innerHTML = vidRows.length ? vidRows.map(kartuProjek).join('')
       : (semua.some(isVideo) ? kosongCocok()
-         : kosongBox('Belum ada Projek Video',
-             'Pelabelan video akan muncul di sini begitu fiturnya siap.'));
+         : kosongBox(T('Belum ada Projek Video'),
+             T('Pelabelan video akan muncul di sini begitu fiturnya siap.')));
 
     // ---- Sharing Project (projek yang mengundangku)
     const tImg = urutkan(tamu.filter(p => !isVideo(p) && cocok(p)));
     const tVid = urutkan(tamu.filter(p => isVideo(p) && cocok(p)));
     if (gridTamuImg) gridTamuImg.innerHTML = tImg.length ? tImg.map(kartuTamu).join('')
       : (tamu.some(p => !isVideo(p)) ? kosongCocok()
-         : kosongBox('Belum ada Projek Image yang dibagikan',
-             'Projek image milik orang lain yang dibagikan ke akun ini muncul di sini.'));
+         : kosongBox(T('Belum ada Projek Image yang dibagikan'),
+             T('Projek image milik orang lain yang dibagikan ke akun ini muncul di sini.')));
     if (gridTamuVid) gridTamuVid.innerHTML = tVid.length ? tVid.map(kartuTamu).join('')
       : (tamu.some(isVideo) ? kosongCocok()
-         : kosongBox('Belum ada Projek Video yang dibagikan',
-             'Projek video milik orang lain yang dibagikan ke akun ini muncul di sini.'));
+         : kosongBox(T('Belum ada Projek Video yang dibagikan'),
+             T('Projek video milik orang lain yang dibagikan ke akun ini muncul di sini.')));
 
     hitungTab();
 
@@ -1821,7 +1818,7 @@ const Progres = (() => {
     const tampilAktif = (sharing ? (subTab === 'video' ? tVid : tImg)
                                  : (subTab === 'video' ? vidRows : imgRows)).length;
     hit.hidden = !q;
-    hit.textContent = q ? `menampilkan ${tampilAktif} dari ${totalAktif}` : '';
+    hit.textContent = q ? T('menampilkan %(a1)s dari %(a2)s', {a1: tampilAktif, a2: totalAktif}) : '';
 
     // Folder bersama ikut daftar server-rendered (statis), jadi disaring di DOM,
     // bukan digambar ulang. Subjudulnya ikut hilang kalau pencarian menyisakan
@@ -1846,7 +1843,7 @@ const Progres = (() => {
   let sampahDisorotSekali = false;
 
   function sorotSampah() {
-    if (lipatSampah.hidden) { toast('Tempat sampah kosong'); return; }
+    if (lipatSampah.hidden) { toast(T('Tempat sampah kosong')); return; }
     lipatSampah.open = true;
     lipatSampah.scrollIntoView({block: 'nearest', behavior: 'smooth'});
   }
@@ -1861,8 +1858,8 @@ const Progres = (() => {
     if (tombol) {
       tombol.disabled = !pilih.length;
       tombol.textContent = pilih.length
-        ? `Hapus permanen terpilih (${pilih.length})`
-        : 'Hapus permanen terpilih';
+        ? T('Hapus permanen terpilih (%(a1)s)', {a1: pilih.length})
+        : T('Hapus permanen terpilih');
     }
     const semua = document.getElementById('sampah-semua');
     if (semua) {
@@ -1878,7 +1875,7 @@ const Progres = (() => {
       // Diminta lewat menu tapi kosong: beri tahu, jangan diam.
       if (!sampahDisorotSekali && location.hash === '#sampah') {
         sampahDisorotSekali = true;
-        toast('Tempat sampah kosong');
+        toast(T('Tempat sampah kosong'));
       }
       return;
     }
@@ -1888,27 +1885,27 @@ const Progres = (() => {
     isiSampah.innerHTML =
       `<div class="sampah-bar">
         <label><input type="checkbox" id="sampah-semua">
-          Pilih semua</label>
+          ${T('Pilih semua')}</label>
         <span class="spacer"></span>
         <button class="chip chip-bahaya" id="sampah-hapus-pilih" type="button" disabled>
-          Hapus permanen terpilih</button>
+          ${T('Hapus permanen terpilih')}</button>
       </div>`
       + isi.map(s => `
       <div class="sampah-baris">
         <input type="checkbox" class="sampah-cek" data-folder="${esc(s.folder)}"
-               aria-label="Pilih ${esc(s.nama)}">
+               aria-label="${T('Pilih %(nama)s', {nama: esc(s.nama)})}">
         <div class="sampah-info">
           <div class="sampah-nama">${esc(s.nama)}</div>
           <div class="sampah-meta">dibuang ${esc(s.usia)}${s.ukuran ? ' · ' + esc(s.ukuran) : ''}</div>
         </div>
         <button class="chip" data-pulih="${esc(s.folder)}">Kembalikan</button>
         <button class="chip chip-bahaya" data-hapus="${esc(s.folder)}"
-                data-nama="${esc(s.nama)}">Hapus permanen</button>
+                data-nama="${esc(s.nama)}">${T('Hapus permanen')}</button>
       </div>`).join('')
       + '<div class="sampah-ket">'
-      + '<b>Kembalikan</b> mengembalikan projek utuh. '
-      + '<b>Hapus permanen</b> menghapus berkasnya dari disk dan membebaskan '
-      + 'ruang. Tidak bisa dibatalkan.</div>';
+      + T('<b>Kembalikan</b> mengembalikan projek utuh. ')
+      + T('<b>Hapus permanen</b> menghapus berkasnya dari disk dan membebaskan ')
+      + T('ruang. Tidak bisa dibatalkan.</div>');
     perbaruiPilihSampah();
     if (!sampahDisorotSekali && location.hash === '#sampah') {
       sampahDisorotSekali = true;
@@ -1926,7 +1923,7 @@ const Progres = (() => {
    */
   async function kirim(url, params, pesan, pantau, batalUrl) {
     const pr = Progres.mulai(pesan, {di: note});
-    pr.taktentu('menunggu server…');
+    pr.taktentu(T('menunggu server…'));
     // Tombolnya disisipkan SEBELAH panel progres, bukan di dalamnya: modul
     // Progres memiliki isi wadahnya dan menulisnya ulang tiap kali berubah.
     let stop = null;
@@ -1961,7 +1958,7 @@ const Progres = (() => {
       j = await (await fetch(url + '?' + new URLSearchParams(params),
                              {method: 'POST'})).json();
     } catch (e) {
-      pr.gagal('Gagal menghubungi server');
+      pr.gagal(T('Gagal menghubungi server'));
       return null;
     } finally {
       if (ketuk) clearInterval(ketuk);
@@ -2011,7 +2008,7 @@ const Progres = (() => {
         return;
       }
       const p = bukaLink ? bukaLink.dataset.buka : proj.path;
-      const j = await kirim('/setsrc', {path: p}, 'Membuka projek');
+      const j = await kirim('/setsrc', {path: p}, T('Membuka projek'));
       // ?ds= ikut, alasannya sama seperti di setsrc() di atas. Cabang video
       // tepat di atas sudah melakukannya sejak dulu.
       if (j && j.ok) {
@@ -2027,14 +2024,14 @@ const Progres = (() => {
     if (a === 'salin') {
       const p = semua.find(x => x.nama === nama).path;
       if (await salinTeks(p)) toast('Path disalin');
-      else prompt('Salin path ini:', p);
+      else prompt(T('Salin path ini:'), p);
       return;
     }
     if (a === 'ganti') {
-      const baru = prompt(`Nama baru untuk "${nama}":`, nama);
+      const baru = prompt(T('Nama baru untuk "%(a1)s":', {a1: nama}), nama);
       if (!baru || baru === nama) return;
       const j = await kirim('/api/projek/ganti-nama', {nama, baru},
-                            'Mengganti nama');
+                            T('Mengganti nama'));
       if (j && j.ok) { toast(`Jadi "${j.nama}"`); muat(); }
       return;
     }
@@ -2046,20 +2043,20 @@ const Progres = (() => {
       const j = await kirim('/api/projek/duplikat', {nama},
                             `Menduplikat ${nama}`, '/api/projek/kemajuan',
                             '/api/projek/batal');
-      if (j && j.ok) { toast(`Salinan dibuat: ${j.nama}`); muat(); }
+      if (j && j.ok) { toast(T('Salinan dibuat: %(a1)s', {a1: j.nama})); muat(); }
       return;
     }
     if (a === 'gabung') {
       const lain = semua.filter(x => x.nama !== nama);
-      if (!lain.length) { toast('Belum ada projek lain untuk digabung'); return; }
+      if (!lain.length) { toast(T('Belum ada projek lain untuk digabung')); return; }
       const pil = await pilihProjek({
-        judul: `Salin isi "${nama}" ke projek lain`,
-        keterangan: `"${nama}" sendiri tidak dihapus. Berkas yang sudah ada `
-          + 'di tujuan tidak ditimpa.',
+        judul: T('Salin isi "%(a1)s" ke projek lain', {a1: nama}),
+        keterangan: T('"%(a1)s" sendiri tidak dihapus. Berkas yang sudah ada ', {a1: nama})
+          + T('di tujuan tidak ditimpa.'),
         daftar: lain,
-        aksi: 'Salin ke sini',
-        labelKet: 'Kalau tidak dicentang, gambarnya saja yang disalin dan '
-          + 'tujuan mulai dari nol.',
+        aksi: T('Salin ke sini'),
+        labelKet: T('Kalau tidak dicentang, gambarnya saja yang disalin dan ')
+          + T('tujuan mulai dari nol.'),
       });
       if (!pil) return;
       const tujuan = pil.tujuan;
@@ -2068,10 +2065,10 @@ const Progres = (() => {
                             `Menggabungkan ${nama} ke ${tujuan}`,
                             '/api/impor/kemajuan');
       if (j && j.ok) {
-        const ikut = pil.label ? 'beserta label' : 'gambar saja';
+        const ikut = pil.label ? T('beserta label') : T('gambar saja');
         toast(`${n(j.ditambah)} berkas masuk ke ${j.tujuan} (${ikut})`);
         note.textContent = `${n(j.ditambah)} berkas ditambahkan ke `
-          + `${j.tujuan} (${ikut}), ${n(j.sudah_ada)} sudah ada di sana.`;
+          + T('%(a1)s (%(a2)s), %(a3)s sudah ada di sana.', {a1: j.tujuan, a2: ikut, a3: n(j.sudah_ada)});
         muat();
       }
       return;
@@ -2080,15 +2077,15 @@ const Progres = (() => {
       // Namanya harus DIKETIK. Ini memindahkan ribuan berkas sekaligus, dan
       // dialog "yakin?" biasa hilang hanya dengan menekan Enter.
       const jwb = prompt(
-        `Buang projek "${nama}" ke tempat sampah?\n\n`
-        + 'Berkasnya dipindah, bukan dihapus, dan bisa dikembalikan.\n\n'
-        + `Ketik nama projeknya untuk melanjutkan:`);
+        T('Buang projek "%(a1)s" ke tempat sampah?\n\n', {a1: nama})
+        + T('Berkasnya dipindah, bukan dihapus, dan bisa dikembalikan.\n\n')
+        + T('Ketik nama projeknya untuk melanjutkan:'));
       if (jwb !== nama) {
-        if (jwb !== null) toast('Nama tidak cocok, dibatalkan');
+        if (jwb !== null) toast(T('Nama tidak cocok, dibatalkan'));
         return;
       }
       const j = await kirim('/api/projek/sampah', {nama},
-                            'Memindahkan ke tempat sampah');
+                            T('Memindahkan ke tempat sampah'));
       if (j && j.ok) { toast(`"${j.nama}" masuk tempat sampah`); muat(); }
     }
   };
@@ -2101,7 +2098,7 @@ const Progres = (() => {
   if (gridTamuVid) gridTamuVid.addEventListener('click', ev => {
     if (!ev.target.closest('.pcard')) return;
     ev.preventDefault();
-    toast('Pelabelan video sedang disiapkan. Projek ini belum bisa dibuka.');
+    toast(T('Pelabelan video sedang disiapkan. Projek ini belum bisa dibuka.'));
   });
 
   // Centang berubah (pilih semua / per-baris) → perbarui tombol borongan.
@@ -2125,22 +2122,22 @@ const Progres = (() => {
       // Permanen & tak terbalikkan. Mengetik tiap nama tak masuk akal untuk
       // banyak projek sekaligus, jadi konfirmasinya satu kata tegas: "HAPUS".
       const jwb = prompt(
-        `HAPUS PERMANEN ${folders.length} projek dari disk?\n\n`
-        + 'Berkasnya dihapus betulan dan ruang disk dibebaskan. '
-        + 'TIDAK BISA dikembalikan lagi.\n\n'
-        + 'Ketik HAPUS untuk melanjutkan:');
-      if (jwb !== 'HAPUS') {
-        if (jwb !== null) toast('Dibatalkan. Ketik HAPUS persis');
+        T('HAPUS PERMANEN %(a1)s projek dari disk?\n\n', {a1: folders.length})
+        + T('Berkasnya dihapus betulan dan ruang disk dibebaskan. ')
+        + T('TIDAK BISA dikembalikan lagi.\n\n')
+        + T('Ketik HAPUS untuk melanjutkan:'));
+      if (jwb !== T('HAPUS')) {
+        if (jwb !== null) toast(T('Dibatalkan. Ketik HAPUS persis'));
         return;
       }
       // Satu bilah progres untuk seluruh rentetan, bukan satu per projek.
       // Tiap folder lewat rute satuan yang sama (penjagaannya di sana): satu
       // gagal tidak menghentikan sisanya.
-      const pr = Progres.mulai(`Menghapus permanen ${folders.length} projek`,
+      const pr = Progres.mulai(T('Menghapus permanen %(a1)s projek', {a1: folders.length}),
                                {di: note});
       let ok = 0, gagal = 0;
       for (let i = 0; i < folders.length; i++) {
-        pr.taktentu(`Menghapus ${i + 1} dari ${folders.length}…`);
+        pr.taktentu(T('Menghapus %(a1)s dari %(a2)s…', {a1: i + 1, a2: folders.length}));
         try {
           const r = await (await fetch('/api/projek/hapus-permanen?'
             + new URLSearchParams({folder: folders[i]}), {method: 'POST'})).json();
@@ -2148,8 +2145,8 @@ const Progres = (() => {
         } catch (e) { gagal++; }
       }
       if (gagal) pr.gagal(`${ok} dihapus, ${gagal} gagal`);
-      else pr.selesai(`${ok} projek dihapus permanen`);
-      toast(`${ok} projek dihapus permanen${gagal ? `, ${gagal} gagal` : ''}`);
+      else pr.selesai(T('%(a1)s projek dihapus permanen', {a1: ok}));
+      toast(T('%(a1)s projek dihapus permanen%(a2)s', {a1: ok, a2: gagal ? `, ${gagal} gagal` : ''}));
       muat();
       return;
     }
@@ -2157,7 +2154,7 @@ const Progres = (() => {
     if (pulih) {
       ev.preventDefault();
       const j = await kirim('/api/projek/pulihkan', {folder: pulih.dataset.pulih},
-                            'Mengembalikan dari tempat sampah');
+                            T('Mengembalikan dari tempat sampah'));
       if (j && j.ok) { toast(`"${j.nama}" dikembalikan`); muat(); }
       return;
     }
@@ -2168,18 +2165,18 @@ const Progres = (() => {
       // "buang ke sampah": namanya harus DIKETIK, bukan sekadar klik "yakin?".
       const nama = hapus.dataset.nama || '';
       const jwb = prompt(
-        `HAPUS PERMANEN projek "${nama}" dari disk?\n\n`
-        + 'Berkasnya dihapus betulan dan ruang disk dibebaskan. '
-        + 'TIDAK BISA dikembalikan lagi.\n\n'
-        + 'Ketik nama projeknya untuk melanjutkan:');
+        T('HAPUS PERMANEN projek "%(a1)s" dari disk?\n\n', {a1: nama})
+        + T('Berkasnya dihapus betulan dan ruang disk dibebaskan. ')
+        + T('TIDAK BISA dikembalikan lagi.\n\n')
+        + T('Ketik nama projeknya untuk melanjutkan:'));
       if (jwb !== nama) {
-        if (jwb !== null) toast('Nama tidak cocok, dibatalkan');
+        if (jwb !== null) toast(T('Nama tidak cocok, dibatalkan'));
         return;
       }
       const j = await kirim('/api/projek/hapus-permanen',
                             {folder: hapus.dataset.hapus},
-                            'Menghapus permanen dari disk');
-      if (j && j.ok) { toast(`"${j.nama}" dihapus permanen`); muat(); }
+                            T('Menghapus permanen dari disk'));
+      if (j && j.ok) { toast(T('"%(a1)s" dihapus permanen', {a1: j.nama})); muat(); }
       return;
     }
   });
@@ -2255,11 +2252,11 @@ const Progres = (() => {
     const buat = async () => {
       const isian = document.getElementById('dsname');
       const nama = (isian.value || '').trim();
-      if (!nama) { toast('Beri nama projeknya dulu'); isian.focus(); return; }
+      if (!nama) { toast(T('Beri nama projeknya dulu')); isian.focus(); return; }
       const jr = document.querySelector('input[name="projek-jenis"]:checked');
       const jenis = jr && jr.value === 'video' ? 'video' : 'image';
       tombolBuat.disabled = true;
-      const pr = Progres.mulai('Membuat projek ' + nama,
+      const pr = Progres.mulai(T('Membuat projek ') + nama,
                                { di: document.getElementById('projek-baru-jalur') });
       pr.taktentu('Menyiapkan foldernya');
       try {
@@ -2269,16 +2266,16 @@ const Progres = (() => {
         if (jenis === 'video') {
           // Workflow pelabelan video masih disiapkan — jangan ke /unggah (image).
           // Projeknya sudah dibuat dan akan muncul di tab Video setelah muat ulang.
-          pr.selesai('Projek video dibuat');
-          toast('Projek video "' + nama + '" dibuat. Pelabelan video sedang disiapkan.');
+          pr.selesai(T('Projek video dibuat'));
+          toast(T('Projek video "') + nama + T('" dibuat. Pelabelan video sedang disiapkan.'));
           bukaDlg(false);
           location.reload();
           return;
         }
-        pr.selesai('Projek dibuat, membuka halaman unggah');
+        pr.selesai(T('Projek dibuat, membuka halaman unggah'));
         location.href = '/unggah?ds=' + encodeURIComponent(j.nama);
       } catch (e) {
-        pr.gagal('Gagal menghubungi server');
+        pr.gagal(T('Gagal menghubungi server'));
         tombolBuat.disabled = false;
       }
     };
@@ -2293,9 +2290,9 @@ const Progres = (() => {
   segPasang(document.getElementById('dlg-jenis'), v => {
     const ket = document.getElementById('dlg-jenis-ket');
     if (ket) ket.textContent = v === 'video'
-      ? 'Projek video: pelabelan video sedang disiapkan. Projeknya tetap dibuat '
-        + 'dan muncul di tab Video.'
-      : 'Projek image: unggah gambar (atau video yang otomatis diekstrak jadi frame).';
+      ? T('Projek video: pelabelan video sedang disiapkan. Projeknya tetap dibuat ')
+        + T('dan muncul di tab Video.')
+      : T('Projek image: unggah gambar (atau video yang otomatis diekstrak jadi frame).');
   });
   // Klik pada tirainya menutup; klik di dalam kotaknya tidak.
   dlgProjek.addEventListener('click', ev => {
@@ -2359,10 +2356,10 @@ const Progres = (() => {
   (async () => {
     let j;
     try { j = await (await fetch('/api/latih/akun/semua')).json(); }
-    catch (e) { box.textContent = 'gagal memuat'; return; }
-    if (!j || j.ok === false) { box.textContent = (j && j.error) || 'gagal memuat'; return; }
+    catch (e) { box.textContent = T('gagal memuat'); return; }
+    if (!j || j.ok === false) { box.textContent = (j && j.error) || T('gagal memuat'); return; }
     const semua = j.semua || [];
-    if (!semua.length) { box.textContent = 'Belum ada anggota yang mendaftarkan akun Kaggle.'; return; }
+    if (!semua.length) { box.textContent = T('Belum ada anggota yang mendaftarkan akun Kaggle.'); return; }
     box.innerHTML = semua.map(u =>
       `<div class="akun-kaggle-baris"><b>${esc(u.pemilik)}</b>: `
       + (u.akun || []).map(a =>
@@ -2387,7 +2384,7 @@ const Progres = (() => {
   async function muat() {
     let j;
     try { j = await (await fetch('/api/akun/daftar')).json(); } catch (e) { return; }
-    if (!j || !j.ok) { note.textContent = (j && j.error) || 'gagal memuat'; return; }
+    if (!j || !j.ok) { note.textContent = (j && j.error) || T('gagal memuat'); return; }
     semua = j.akun; nAdmin = j.n_admin;
     render();
   }
@@ -2405,11 +2402,11 @@ const Progres = (() => {
            data-akun="${esc(a.akun)}">
         <div class="akun-kiri">
           <div class="akun-nama">${esc(a.nama)}
-            ${a.menunggu ? '<span class="lencana tunggu">menunggu persetujuan</span>' : ''}
+            ${a.menunggu ? T('<span class="lencana tunggu">menunggu persetujuan</span>') : ''}
             ${a.admin ? '<span class="lencana adm">admin</span>' : ''}
             ${a.diri_sendiri ? '<span class="lencana aku">sendiri</span>' : ''}</div>
           <div class="akun-email${a.email ? '' : ' kosong'}">${
-            a.email ? esc(a.email) : 'belum ada email'}</div>
+            a.email ? esc(a.email) : T('belum ada email')}</div>
           ${a.dibuat ? `<div class="akun-meta">dibuat ${esc(a.dibuat)}${
             a.oleh ? ' oleh ' + esc(a.oleh) : ''}</div>` : ''}
         </div>
@@ -2421,13 +2418,13 @@ const Progres = (() => {
           <button class="chip" data-aksi="admin">${
             a.admin ? 'Cabut admin' : 'Jadikan admin'}</button>
           ${a.diri_sendiri ? ''
-            : '<button class="chip bahaya" data-aksi="hapus">Hapus</button>'}
+            : T('<button class="chip bahaya" data-aksi="hapus">Hapus</button>')}
         </div>
-      </div>`).join('') || '<p class="sub" style="margin:0">Tidak ada yang cocok.</p>';
+      </div>`).join('') || T('<p class="sub" style="margin:0">Tidak ada yang cocok.</p>');
     const tunggu = semua.filter(a => a.menunggu).length;
-    note.textContent = `${baris.length} dari ${semua.length} akun`
+    note.textContent = T('%(a1)s dari %(a2)s akun', {a1: baris.length, a2: semua.length})
       + ` · ${nAdmin} admin`
-      + (tunggu ? ` · ${tunggu} menunggu persetujuan` : '');
+      + (tunggu ? T(' · %(a1)s menunggu persetujuan', {a1: tunggu}) : '');
   }
 
   async function kirim(url, params, judul) {
@@ -2437,7 +2434,7 @@ const Progres = (() => {
     try {
       j = await (await fetch(url + '?' + new URLSearchParams(params),
                              {method: 'POST'})).json();
-    } catch (e) { pr.gagal('Gagal menghubungi server'); return null; }
+    } catch (e) { pr.gagal(T('Gagal menghubungi server')); return null; }
     if (!j.ok) { pr.gagal(j.error); toast(j.error); } else pr.selesai();
     return j;
   }
@@ -2451,12 +2448,12 @@ const Progres = (() => {
 
     if (a === 'setujui') {
       const j = await kirim('/api/akun/setujui', {akun}, `Menyetujui ${akun}`);
-      if (j && j.ok) { toast(`"${akun}" sekarang bisa masuk`); muat(); }
+      if (j && j.ok) { toast(T('"%(a1)s" sekarang bisa masuk', {a1: akun})); muat(); }
       return;
     }
     if (a === 'email') {
-      const email = prompt(`Email untuk "${akun}":\n\n`
-        + 'Dipakai untuk login Google. Kosongkan untuk menghapusnya.',
+      const email = prompt(T('Email untuk "%(a1)s":\n\n', {a1: akun})
+        + T('Dipakai untuk login Google. Kosongkan untuk menghapusnya.'),
         rec.email || '');
       if (email === null) return;
       const j = await kirim('/api/akun/ubah', {akun, email}, 'Menyimpan email');
@@ -2464,9 +2461,9 @@ const Progres = (() => {
       return;
     }
     if (a === 'sandi') {
-      const sandi = prompt(`Kata sandi baru untuk "${akun}":\n\n`
-        + 'Minimal 8 karakter. Beri tahu orangnya lewat jalur lain,\n'
-        + 'jangan lewat pesan yang bisa dibaca orang banyak.');
+      const sandi = prompt(T('Kata sandi baru untuk "%(a1)s":\n\n', {a1: akun})
+        + T('Minimal 8 karakter. Beri tahu orangnya lewat jalur lain,\n')
+        + T('jangan lewat pesan yang bisa dibaca orang banyak.'));
       if (!sandi) return;
       const j = await kirim('/api/akun/ubah', {akun, sandi}, 'Mengganti sandi');
       if (j && j.ok) { toast(`Sandi "${akun}" diganti`); muat(); }
@@ -2475,7 +2472,7 @@ const Progres = (() => {
     if (a === 'admin') {
       const jadi = rec.admin ? 0 : 1;
       if (!jadi && nAdmin <= 1) {
-        toast('Ini admin terakhir; angkat admin lain lebih dulu');
+        toast(T('Ini admin terakhir; angkat admin lain lebih dulu'));
         return;
       }
       const j = await kirim('/api/akun/ubah', {akun, admin: jadi},
@@ -2486,11 +2483,11 @@ const Progres = (() => {
     if (a === 'hapus') {
       // Namanya harus DIKETIK: ini melenyapkan akses orang, dan dialog
       // "yakin?" biasa hilang hanya dengan menekan Enter.
-      const jwb = prompt(`Hapus akun "${akun}"?\n\n`
-        + 'Orangnya langsung kehilangan akses. Dataset yang sudah dia unggah\n'
-        + 'TIDAK ikut terhapus.\n\nKetik nama akunnya untuk melanjutkan:');
+      const jwb = prompt(T('Hapus akun "%(a1)s"?\n\n', {a1: akun})
+        + T('Orangnya langsung kehilangan akses. Dataset yang sudah dia unggah\n')
+        + T('TIDAK ikut terhapus.\n\nKetik nama akunnya untuk melanjutkan:'));
       if (jwb !== akun) {
-        if (jwb !== null) toast('Nama tidak cocok, dibatalkan');
+        if (jwb !== null) toast(T('Nama tidak cocok, dibatalkan'));
         return;
       }
       const j = await kirim('/api/akun/hapus', {akun}, `Menghapus ${akun}`);
@@ -2505,15 +2502,15 @@ const Progres = (() => {
     const sandi = document.getElementById('a-sandi').value;
     const admin = document.getElementById('a-admin').checked ? 1 : 0;
     const n2 = document.getElementById('a-note');
-    if (!nama) { toast('Nama akun masih kosong'); return; }
-    if (sandi.length < 8) { toast('Kata sandi minimal 8 karakter'); return; }
+    if (!nama) { toast(T('Nama akun masih kosong')); return; }
+    if (sandi.length < 8) { toast(T('Kata sandi minimal 8 karakter')); return; }
     const pr = Progres.mulai(`Menambah ${nama}`, {di: n2});
     pr.taktentu('menyimpan…');
     let j;
     try {
       j = await (await fetch('/api/akun/tambah?' + new URLSearchParams(
         {nama, sandi, email, admin}), {method: 'POST'})).json();
-    } catch (e) { pr.gagal('Gagal menghubungi server'); return; }
+    } catch (e) { pr.gagal(T('Gagal menghubungi server')); return; }
     if (!j.ok) { pr.gagal(j.error); toast(j.error); return; }
     pr.selesai(`Akun "${j.akun}" dibuat`);
     ['a-nama', 'a-email', 'a-sandi'].forEach(i => {
@@ -2730,13 +2727,13 @@ window.pilihRentang = function (wadah, sel, saatUbah) {
     if (!pilih.length) return;
     const tombol = ev.currentTarget;
     if (!confirm(
-        `${pilih.length} gambar dikeluarkan dari dataset.\n\n`
-        + 'Anotasinya TIDAK dihapus dan penugasannya TIDAK dilepas: gambarnya '
-        + 'tetap di batch dan pelabelnya, kembali terhitung "siap ke dataset", '
-        + 'dan bisa dimasukkan lagi kapan saja.')) return;
+        T('%(a1)s gambar dikeluarkan dari dataset.\n\n', {a1: pilih.length})
+        + T('Anotasinya TIDAK dihapus dan penugasannya TIDAK dilepas: gambarnya ')
+        + T('tetap di batch dan pelabelnya, kembali terhitung "siap ke dataset", ')
+        + T('dan bisa dimasukkan lagi kapan saja.'))) return;
     tombol.disabled = true;
     const pr = Progres.mulai(
-      `Mengembalikan ${pilih.length} gambar ke Anotasi`, { di: grid })
+      T('Mengembalikan %(a1)s gambar ke Anotasi', {a1: pilih.length}), { di: grid })
       .taktentu('menyimpan');
     let j;
     try {
@@ -2756,7 +2753,7 @@ window.pilihRentang = function (wadah, sel, saatUbah) {
                                keluarkan: true, lepas_tugas: false }),
       }).then((r) => r.json());
     } catch (e) {
-      pr.gagal('Gagal menghubungi server');
+      pr.gagal(T('Gagal menghubungi server'));
       tombol.disabled = false;
       return;
     }
@@ -2765,7 +2762,7 @@ window.pilihRentang = function (wadah, sel, saatUbah) {
       tombol.disabled = false;
       return;
     }
-    pr.selesai(`${j.dikeluarkan} gambar keluar dari dataset, kembali siap ke dataset`
+    pr.selesai(T('%(a1)s gambar keluar dari dataset, kembali siap ke dataset', {a1: j.dikeluarkan})
                + (j.ditolak ? ` · ${j.ditolak} bukan jatah sendiri` : ''));
     setTimeout(() => location.reload(), 900);
   };

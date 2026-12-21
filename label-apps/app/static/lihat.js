@@ -27,7 +27,7 @@
         // Kotak yang mendadak kosong tanpa kalimat apa pun terbaca seperti
         // bagian yang gagal dimuat.
         wadah.insertAdjacentHTML('beforeend',
-          '<span class="halus" id="lh-tag-kosong">Belum ada tag.</span>');
+          T('<span class="halus" id="lh-tag-kosong">Belum ada tag.</span>'));
       }
     };
   }
@@ -39,7 +39,7 @@
     const v = (isian.value || '').trim();
     if (!v) return;
     if ([...wadah.querySelectorAll('.tg-pil')].some(x => x.dataset.tag === v)) {
-      toast('Tag itu sudah ada'); isian.value = ''; return;
+      toast(T('Tag itu sudah ada')); isian.value = ''; return;
     }
     isian.disabled = true;
     const ok = await kirim([v], []);
@@ -57,7 +57,7 @@
     // hanya membuang koma dan titik koma — '<' lolos — jadi tanpa esc() satu
     // tag cukup untuk menitipkan skrip ke layar seluruh tim.
     el.innerHTML = `${esc(v)}<button type="button" class="tg-buang" data-tag="${esc(v)}"
-                     aria-label="Hapus tag ${esc(v)}">&times;</button>`;
+                     aria-label="${T('Hapus tag %(tag)s', {tag: esc(v)})}">&times;</button>`;
     wadah.appendChild(el);
     pasangBuang(el);
   });

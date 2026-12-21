@@ -1,6 +1,8 @@
 <!doctype html>
-<html lang="id">
+<html lang="{{ bahasa() }}">
 <head>
+<script type="application/json" id="katalog-bahasa">{{ katalog_bahasa() }}</script>
+<script src="{{ statik('i18n.js') }}"></script>
   <meta charset="utf-8">
   {# Lebar perangkat + tanpa zoom-paksa: halaman ini dibuka di ponsel, bukan
      laptop, jadi tata letaknya satu kolom penuh dan tombolnya sebesar jempol. #}

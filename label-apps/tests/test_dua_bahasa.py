@@ -30,7 +30,13 @@ PUBLIK = ("/landing", "/fitur", "/cara", "/tentang")
 
 # _("...") maupun _('...'), dipakai di teks halaman dan di {% set %}.
 POLA_MSGID = re.compile(
-    r"""_\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')\s*\)"""
+    r"""_\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')\s*[,)]"""
+)
+# Sisi peramban memakai T( ) dengan katalog yang sama. Namanya beda karena
+# garis bawah sudah lama dipakai templat sebagai variabel buangan, dan di
+# JavaScript nama sependek itu terlalu mudah bertabrakan.
+POLA_MSGID_JS = re.compile(
+    r"""(?<![\w$])T\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')\s*[,)]"""
 )
 # Katalog ditanam di halaman sebagai JSON dan isinya memang bahasa Indonesia.
 # Ia harus dibuang sebelum halaman diperiksa, kalau tidak setiap halaman
@@ -45,13 +51,43 @@ SIMPUL_KATALOG = re.compile(
 SKRIP = re.compile(r"<(script|style)\b[^>]*>.*?</\1\s*>", re.S | re.I)
 
 
-def _msgid(teks: str) -> list[str]:
+# Bentuk sumber -> bentuk saat dijalankan. Yang jadi kunci katalog adalah
+# yang KEDUA: T('Hapus?\\n\\n') mengirim dua pindah baris sungguhan, bukan
+# empat aksara. Kalau pelarian tidak dibongkar di sini, tesnya menuntut
+# baris katalog yang tak akan pernah dicari siapa pun saat halaman jalan.
+LARI = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}
+
+
+def _bongkar(t: str) -> str:
+    keluar: list[str] = []
+    i = 0
+    while i < len(t):
+        c = t[i]
+        if c != "\\" or i + 1 >= len(t):
+            keluar.append(c)
+            i += 1
+            continue
+        d = t[i + 1]
+        if d == "u":
+            keluar.append(chr(int(t[i + 2:i + 6], 16)))
+            i += 6
+        elif d == "x":
+            keluar.append(chr(int(t[i + 2:i + 4], 16)))
+            i += 4
+        elif d in LARI:
+            keluar.append(LARI[d])
+            i += 2
+        else:
+            keluar.append(d)
+            i += 2
+    return "".join(keluar)
+
+
+def _msgid(teks: str, pola: re.Pattern | None = None) -> list[str]:
     keluar = []
-    for m in POLA_MSGID.finditer(teks):
+    for m in (pola or POLA_MSGID).finditer(teks):
         mentah = m.group(1) if m.group(1) is not None else m.group(2)
-        keluar.append(
-            mentah.replace('\\"', '"').replace("\\'", "'").replace("\\\\", "\\")
-        )
+        keluar.append(_bongkar(mentah))
     return keluar
 
 
@@ -60,7 +96,12 @@ def _semua_msgid() -> set[str]:
     for f in sorted(TEMPLAT.glob("*.html")):
         pakai.update(_msgid(f.read_text(encoding="utf-8")))
     for f in sorted((AKAR / "app" / "static").glob("*.js")):
-        pakai.update(_msgid(f.read_text(encoding="utf-8")))
+        # i18n.js adalah penolongnya sendiri; contoh di komentarnya bukan
+        # kalimat antarmuka, dan kalau ikut dihitung katalognya jadi menuntut
+        # terjemahan untuk dokumentasi.
+        if f.name == "i18n.js":
+            continue
+        pakai.update(_msgid(f.read_text(encoding="utf-8"), POLA_MSGID_JS))
     return pakai
 
 

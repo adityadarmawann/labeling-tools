@@ -28,7 +28,7 @@
     if (s.scraper) el('ik-tab-scrape').hidden = false;
     if (s.filter_yolo && !s.filter_yolo.ok) {
       const o = el('ik-filter-metode').querySelector('option[value="yolo"]');
-      if (o) { o.disabled = true; o.textContent += ' — tidak tersedia'; }
+      if (o) { o.disabled = true; o.textContent += T(' — tidak tersedia'); }
     }
   })();
 
@@ -48,10 +48,10 @@
     if (!r || !r.ok) { box.innerHTML = ''; return; }
     const list = r.sumber || [];
     if (!list.length) {
-      box.innerHTML = '<p class="halus">Belum ada video sumber. Unggah berkas atau tempel URL di atas.</p>';
+      box.innerHTML = T('<p class="halus">Belum ada video sumber. Unggah berkas atau tempel URL di atas.</p>');
       return;
     }
-    box.innerHTML = '<div class="ik-sumber-judul halus">Video di server:</div>';
+    box.innerHTML = T('<div class="ik-sumber-judul halus">Video di server:</div>');
     list.forEach(v => {
       const row = document.createElement('div');
       row.className = 'ik-sumber-baris' + (v.nama === terpilih ? ' ik-on' : '');
@@ -102,23 +102,23 @@
     try {
       const { ok, j } = await putKlip(`/upload?ds=${EDS}&name=${enc(f.name)}`, f);
       fin.value = '';
-      if (!ok || j.ok === false) { maju.textContent = j.error || 'gagal unggah'; toast(j.error || 'gagal unggah'); return; }
+      if (!ok || j.ok === false) { maju.textContent = j.error || T('gagal unggah'); toast(j.error || T('gagal unggah')); return; }
       maju.textContent = 'Terunggah.';
       await muatSumber();
       pilihSumber(f.name);
-    } catch (e) { maju.textContent = 'gagal menghubungi server'; }
+    } catch (e) { maju.textContent = T('gagal menghubungi server'); }
   });
 
   // ---- URL ----
   const urlBtn = el('ik-url-btn');
   if (urlBtn) urlBtn.addEventListener('click', async () => {
     const url = (el('ik-url').value || '').trim();
-    if (!url) { toast('Tempel URL dulu'); return; }
+    if (!url) { toast(T('Tempel URL dulu')); return; }
     const maju = el('ik-url-maju');
-    urlBtn.disabled = true; maju.textContent = 'Mengunduh… (bisa beberapa menit)';
+    urlBtn.disabled = true; maju.textContent = T('Mengunduh… (bisa beberapa menit)');
     const r = await send(`/api/video/url?ds=${EDS}&url=${enc(url)}`, { method: 'POST' });
     urlBtn.disabled = false;
-    if (!r || !r.ok) { maju.textContent = (r && r.error) || 'gagal'; toast((r && r.error) || 'gagal unduh'); return; }
+    if (!r || !r.ok) { maju.textContent = (r && r.error) || 'gagal'; toast((r && r.error) || T('gagal unduh')); return; }
     maju.textContent = `Terunduh: ${r.judul || r.nama}`;
     el('ik-url').value = '';
     await muatSumber();
@@ -140,7 +140,7 @@
         if (scrPoll) { clearInterval(scrPoll); scrPoll = null; }
         scrBtn.disabled = false;
         maju.textContent = k.tahap === 'gagal'
-          ? 'Gagal: ' + (k.error || '')
+          ? T('Gagal: ') + (k.error || '')
           : `Selesai: ${k.diunduh || 0} video terunduh.`;
         muatSumber();
       }
@@ -160,9 +160,9 @@
   // ---- potong ----
   const potBtn = el('ik-potong-btn');
   if (potBtn) potBtn.addEventListener('click', async () => {
-    if (!terpilih) { toast('Pilih video sumber dulu'); return; }
+    if (!terpilih) { toast(T('Pilih video sumber dulu')); return; }
     const maju = el('ik-potong-maju');
-    potBtn.disabled = true; maju.textContent = 'Memotong… (bisa beberapa menit, jangan tutup tab)';
+    potBtn.disabled = true; maju.textContent = T('Memotong… (bisa beberapa menit, jangan tutup tab)');
     const resep = {
       fps: parseInt(el('ik-fps').value, 10),
       potong: { setiap_detik: parseFloat(el('ik-detik').value) || 1 },
@@ -174,10 +174,10 @@
     if (batch) u += `&batch=${enc(batch)}`;
     const r = await send(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(resep) });
     potBtn.disabled = false;
-    if (!r || !r.ok) { maju.textContent = (r && r.error) || 'gagal'; toast((r && r.error) || 'gagal potong'); return; }
-    maju.innerHTML = `${r.ditulis} klip dibuat${r.dikarantina ? ` (${r.dikarantina} dikarantina)` : ''} di unggahan "${r.batch}". `
+    if (!r || !r.ok) { maju.textContent = (r && r.error) || 'gagal'; toast((r && r.error) || T('gagal potong')); return; }
+    maju.innerHTML = T('%(a1)s klip dibuat%(a2)s di unggahan "%(a3)s". ', {a1: r.ditulis, a2: r.dikarantina ? ` (${r.dikarantina} dikarantina)` : '', a3: r.batch})
       + `<a href="/aksi?ds=${EDS}">Lihat di Label Aksi &rarr;</a>`;
-    toast(`${r.ditulis} klip dibuat`);
+    toast(T('%(a1)s klip dibuat', {a1: r.ditulis}));
     el('ik-filter-kartu').hidden = false;
     isiFilterBatch(r.batch);
   });
@@ -204,7 +204,7 @@
   }
   async function jalankanFilter(pratinjau) {
     const batch = el('ik-filter-batch').value;
-    if (!batch) { toast('Pilih unggahan dulu'); return; }
+    if (!batch) { toast(T('Pilih unggahan dulu')); return; }
     const maju = el('ik-filter-maju');
     maju.textContent = pratinjau ? 'Memeriksa…' : 'Menyaring…';
     const r = await send(`/api/video/filter?ds=${EDS}&batch=${enc(batch)}&pratinjau=${pratinjau}`,
@@ -212,11 +212,11 @@
     if (!r || !r.ok) { maju.textContent = (r && r.error) || 'gagal'; toast((r && r.error) || 'gagal'); return; }
     const pr = Math.round((r.pass_rate || 0) * 100);
     if (pratinjau) {
-      maju.textContent = `${r.lolos}/${r.total} lolos (${pr}%); ${r.ditolak} akan dibuang.`;
+      maju.textContent = T('%(a1)s/%(a2)s lolos (%(a3)s%); %(a4)s akan dibuang.', {a1: r.lolos, a2: r.total, a3: pr, a4: r.ditolak});
       el('ik-filter-terapkan').disabled = r.ditolak === 0;
     } else {
-      maju.innerHTML = `${(r.dipindah || []).length} klip dibuang. <a href="/aksi?ds=${EDS}">Lihat &rarr;</a>`;
-      toast(`${(r.dipindah || []).length} klip dibuang`);
+      maju.innerHTML = `${T('%(a1)s klip dibuang.', {a1: (r.dipindah || []).length})} <a href="/aksi?ds=${EDS}">Lihat &rarr;</a>`;
+      toast(T('%(a1)s klip dibuang', {a1: (r.dipindah || []).length}));
       el('ik-filter-terapkan').disabled = true;
     }
   }

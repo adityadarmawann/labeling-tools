@@ -58,7 +58,8 @@ def test_teks_antre_menyebut_mesinnya():
 def test_teks_berjalan_diganti_saat_antre():
     i = JS.index("dalam antrean GPU Kaggle")
     blok = JS[max(0, i - 260):i + 160]
-    assert "epoch ${angka(epNo)} dari ${angka(t.epochs)} · berjalan" in blok, \
+    assert ("T('epoch %(a1)s dari %(a2)s · berjalan', "
+            "{a1: angka(epNo), a2: angka(t.epochs)})") in blok, \
         "cabang 'berjalan' tidak lagi bersebelahan dengan cabang antre"
 
 

@@ -466,7 +466,7 @@ function gambarBentuk(s, terpilih) {
 function gambarTeksBentuk(s, p) {
   if (!S.v.teks && !S.v.grup && !S.v.namaKelas) return;
   const bagian = [];
-  if (S.v.namaKelas) bagian.push(s.label || '(tanpa kelas)');
+  if (S.v.namaKelas) bagian.push(s.label || T('(tanpa kelas)'));
   if (S.v.teks && s.text) bagian.push(s.text);
   if (S.v.grup && s.group_id != null) bagian.push('grup ' + s.group_id);
   if (!bagian.length) return;
@@ -764,7 +764,7 @@ function dekatSisi(gx, gy) {
    lalu jadikan vertex itu yang aktif — di AnyLabeling titik baru langsung
    bisa digeser (moving_shape = True). */
 function tambahTitikDiSisi() {
-  if (!S.sisi) { toast('Dekatkan kursor ke sisi poligon dulu (mode Sunting)'); return; }
+  if (!S.sisi) { toast(T('Dekatkan kursor ke sisi poligon dulu (mode Sunting)')); return; }
   const { i, e, titik } = S.sisi;
   simpanUndo();
   S.shapes[i].points.splice(e + 1, 0, [kurungX(titik[0]), kurungY(titik[1])]);
@@ -788,7 +788,7 @@ let geserBerjalan = false;
 
 function geserDenganPanah(dx, dy) {
   const idx = adaTerpilih() ? S.terpilih : (S.sel >= 0 ? [S.sel] : []);
-  if (!idx.length) { toast('Pilih objeknya dulu'); return; }
+  if (!idx.length) { toast(T('Pilih objeknya dulu')); return; }
   const semua = idx.flatMap(i => S.shapes[i].points);
   const xs = semua.map(a => a[0]), ys = semua.map(a => a[1]);
   dx = Math.min(Math.max(dx, -Math.min(...xs)), D.W - Math.max(...xs));
@@ -874,7 +874,7 @@ function simpanUndo() {
   S.redo.length = 0;
 }
 function urungkan() {
-  if (!S.undo.length) { toast('Tidak ada yang bisa diurungkan'); return; }
+  if (!S.undo.length) { toast(T('Tidak ada yang bisa diurungkan')); return; }
   S.redo.push(JSON.stringify(S.shapes));
   if (S.redo.length > 40) S.redo.shift();
   S.shapes = JSON.parse(S.undo.pop());
@@ -891,7 +891,7 @@ function urungkan() {
  * paling sering terjadi saat menggambar poligon berpuluh titik.
  */
 function ulangi() {
-  if (!S.redo.length) { toast('Tidak ada yang bisa diulangi'); return; }
+  if (!S.redo.length) { toast(T('Tidak ada yang bisa diulangi')); return; }
   S.undo.push(JSON.stringify(S.shapes));
   if (S.undo.length > 40) S.undo.shift();
   S.shapes = JSON.parse(S.redo.pop());
@@ -903,7 +903,7 @@ function ulangi() {
 function tandaiKotor() {
   S.kotor = true;
   el('btn-simpan').setAttribute('data-kotor', '');
-  status('Belum tersimpan');
+  status(T('Belum tersimpan'));
   jadwalkanAutosave();
 }
 
@@ -940,14 +940,14 @@ function jadwalkanAutosave() {
 // ---------------------------------------------------------------- mode
 
 const NAMA_MODE = { 'p+': '+Point', 'p-': '−Point', rect: '+Rect',
-                    kotak: 'Rectangle manual', poly: 'Poligon manual',
+                    kotak: 'Rectangle manual', poly: T('Poligon manual'),
                     circle: 'Circle', line: 'Line', linestrip: 'LineStrip',
                     point: 'Point', pose: 'Keypoint', edit: 'Sunting',
                     geser: 'Geser' };
 // Mode menggambar -> tipe bentuk yang dihasilkannya.
 const JENIS_DARI_MODE = { poly: 'polygon', kotak: 'rectangle', circle: 'circle',
                           line: 'line', linestrip: 'linestrip', point: 'point' };
-const NAMA_JENIS = { polygon: 'Poligon', rectangle: 'Rectangle', circle: 'Circle',
+const NAMA_JENIS = { polygon: T('Poligon'), rectangle: 'Rectangle', circle: 'Circle',
                      line: 'Line', linestrip: 'LineStrip', point: 'Point' };
 
 /* set_editing (canvas.py:234-239): berpindah ke mode menggambar melepas
@@ -1011,24 +1011,18 @@ async function mintaSam(muatan) {
         <div class="lb-gpu-atas">
           <div class="lb-gpu-ikon" aria-hidden="true">!</div>
           <div>
-            <h3 class="lb-gpu-judul" id="lb-gpu-judul">GPU sedang dipakai training</h3>
-            <p class="lb-gpu-sub">Pelabelan dengan SAM ditunda sebentar</p>
+            <h3 class="lb-gpu-judul" id="lb-gpu-judul">${T('GPU sedang dipakai training')}</h3>
+            <p class="lb-gpu-sub">${T('Pelabelan dengan SAM ditunda sebentar')}</p>
           </div>
         </div>
         <div class="lb-gpu-isi">
-          <p>Ada training berjalan di GPU server ini, dan sisa memorinya
-             sedang tidak cukup untuk SAM. Training didahulukan supaya tidak
-             gagal di tengah jalan.</p>
-          <p><b>SAM sengaja tidak dipindahkan ke CPU.</b> Di CPU satu klik
-             bisa memakan 20 sampai 35 detik, dan bebannya justru membuat
-             seluruh server melambat.</p>
-          <p>Yang bisa dilakukan:</p>
+          <p>${T('Ada training berjalan di GPU server ini, dan sisa memorinya sedang tidak cukup untuk SAM. Training didahulukan supaya tidak gagal di tengah jalan.')}</p>
+          <p><b>${T('SAM sengaja tidak dipindahkan ke CPU.')}</b> ${T('Di CPU satu klik bisa memakan 20 sampai 35 detik, dan bebannya justru membuat seluruh server melambat.')}</p>
+          <p>${T('Yang bisa dilakukan:')}</p>
           <ul class="lb-gpu-daftar">
-            <li>Tunggu sampai trainingnya selesai, lalu klik lagi.</li>
-            <li>Atau hentikan training itu dari halaman Training kalau memang
-                bisa ditunda.</li>
-            <li>Melabeli dengan kotak atau poligon manual tetap bisa
-                dilakukan sekarang.</li>
+            <li>${T('Tunggu sampai trainingnya selesai, lalu klik lagi.')}</li>
+            <li>${T('Atau hentikan training itu dari halaman Training kalau memang bisa ditunda.')}</li>
+            <li>${T('Melabeli dengan kotak atau poligon manual tetap bisa dilakukan sekarang.')}</li>
           </ul>
           <div class="lb-gpu-teknis"></div>
         </div>
@@ -1039,7 +1033,7 @@ async function mintaSam(muatan) {
     // Alasan teknis disisipkan sebagai TEKS, bukan HTML: isinya datang dari
     // server dan tidak boleh bisa menyuntik markup.
     tirai.querySelector('.lb-gpu-teknis').textContent =
-      alasan || 'VRAM tidak cukup untuk SAM saat ini.';
+      alasan || T('VRAM tidak cukup untuk SAM saat ini.');
     const tutup = () => tirai.remove();
     tirai.querySelector('.lb-gpu-ok').addEventListener('click', tutup);
     tirai.addEventListener('click', (e) => { if (e.target === tirai) tutup(); });
@@ -1065,14 +1059,14 @@ async function mintaSam(muatan) {
       }),
     });
     const j = await r.json();
-    if (r.status === 401) { toast('Sesi habis, masuk lagi'); location.href = '/login'; return null; }
+    if (r.status === 401) { toast(T('Sesi habis, masuk lagi')); location.href = '/login'; return null; }
     if (!j.ok && j.gpu_penuh) { popupGpuPenuh(j.error); return null; }
     if (!j.ok) { pesan('SAM: ' + (j.error || j.detail || 'gagal')); return null; }
     pesan(`Selesai · ${j.points.length} titik · ${Math.round(performance.now() - t0)} ms`
           + (j.dari_cache ? '' : ' (encoder jalan)') + '. Periksa hasilnya, lalu Finish Object (F)');
     return j;
   } catch (e) {
-    pesan('Gagal menghubungi server');
+    pesan(T('Gagal menghubungi server'));
     return null;
   } finally {
     samSibuk = false;
@@ -1111,7 +1105,7 @@ function bersihkanPrompt() {
 
 /** Sahkan pratinjau jadi objek — setara Finish Object (f) di AnyLabeling. */
 async function finishObject() {
-  if (!S.pratinjau) { toast('Belum ada pratinjau. Klik objeknya dulu.'); return; }
+  if (!S.pratinjau) { toast(T('Belum ada pratinjau. Klik objeknya dulu.')); return; }
   let titik = S.pratinjau.points;
   let jenis = 'polygon';
   if (el('output').value === 'rectangle') {
@@ -1125,7 +1119,7 @@ async function finishObject() {
   S.kotak = null;
   S.pratinjau = null;
   el('ab-finish').removeAttribute('data-siap');
-  pesan(`Objek disahkan sebagai "${b.label}"`);
+  pesan(T('Objek disahkan sebagai "%(a1)s"', {a1: b.label}));
   render();
 }
 
@@ -1370,13 +1364,13 @@ function petunjuk(h) {
   if (!h || !h.jenis) { c.style.cursor = ''; n.textContent = ''; return; }
   if (h.jenis === 'titik') {
     c.style.cursor = 'pointer';
-    n.textContent = 'Seret memindahkan titik · Shift+klik menghapusnya';
+    n.textContent = T('Seret memindahkan titik · Shift+klik menghapusnya');
   } else if (h.jenis === 'sisi') {
     c.style.cursor = 'copy';
-    n.textContent = 'Klik menyisipkan titik di sisi ini';
+    n.textContent = T('Klik menyisipkan titik di sisi ini');
   } else {
     c.style.cursor = 'grab';
-    n.textContent = `Seret memindahkan objek "${h.s.label || 'tanpa kelas'}"`;
+    n.textContent = T('Seret memindahkan objek "%(kelas)s"', {kelas: h.s.label || T('tanpa kelas')});
   }
 }
 
@@ -1409,7 +1403,7 @@ function tikusNaik(ev) {
     const cx = keGambarX(s.x0), cy = keGambarY(s.y0);
     const ex = keGambarX(s.x1), ey = keGambarY(s.y1);
     if (Math.hypot(ex - cx, ey - cy) * S.zoom <= 4) {
-      toast('Lingkarannya terlalu kecil');
+      toast(T('Lingkarannya terlalu kecil'));
     } else {
       sahkanBentuk('circle',
         [[kurungX(cx), kurungY(cy)], [kurungX(ex), kurungY(ey)]]);
@@ -1424,7 +1418,7 @@ function tikusNaik(ev) {
     const x0 = kurungX(keGambarX(Math.min(s.x0, s.x1))), y0 = kurungY(keGambarY(Math.min(s.y0, s.y1)));
     const x1 = kurungX(keGambarX(Math.max(s.x0, s.x1))), y1 = kurungY(keGambarY(Math.max(s.y0, s.y1)));
     if (Math.abs(x1 - x0) <= 3 || Math.abs(y1 - y0) <= 3) {
-      toast('Kotaknya terlalu kecil');
+      toast(T('Kotaknya terlalu kecil'));
     } else if (s.jenis === 'kotakmanual') {
       // Rectangle manual (R): langsung jadi objek, tanpa SAM — persis
       // create_rectangle di AnyLabeling.
@@ -1588,24 +1582,24 @@ function bukaMenu(x, y) {
   const n = S.terpilih.length;
   const adaSalinan = !!(sessionStorage.getItem(KUNCI_TEMPEL) || '').length;
   pasangMenu(x, y, [
-    ['judul', n ? `${n} objek terpilih` : 'tidak ada yang terpilih'],
-    ['aksi', 'Ubah kelas', 'Ctrl+E', n === 1, ubahKelasTerpilih, false],
+    ['judul', n ? T('%(a1)s objek terpilih', {a1: n}) : T('tidak ada yang terpilih')],
+    ['aksi', T('Ubah kelas'), 'Ctrl+E', n === 1, ubahKelasTerpilih, false],
     ['aksi', 'Duplikat', 'Ctrl+D', n >= 1, duplikatTerpilih, false],
     ['aksi', 'Salin', 'Ctrl+C', n >= 1, salinTerpilih, false],
     ['aksi', 'Tempel', 'Ctrl+V', adaSalinan, tempel, false],
-    ['aksi', n > 1 ? `Sembunyikan ${n} objek` : 'Sembunyikan', '', n >= 1,
+    ['aksi', n > 1 ? T('Sembunyikan %(a1)s objek', {a1: n}) : 'Sembunyikan', '', n >= 1,
      () => { S.terpilih.forEach(i => { S.shapes[i].sembunyi = true; }); render(); }, false],
     ['pisah'],
     ['aksi', 'Gabungkan jadi satu grup', 'G', n >= 1, grupTerpilih, false],
-    ['aksi', 'Lepas dari grup', 'U',
+    ['aksi', T('Lepas dari grup'), 'U',
      n >= 1 && S.terpilih.some(i => S.shapes[i].group_id != null),
      lepasGrupTerpilih, false],
     ['pisah'],
-    ['aksi', 'Sisip titik di sisi', 'klik di sisi', !!S.sisi, tambahTitikDiSisi, false],
-    ['aksi', 'Hapus titik terpilih', 'Shift+klik', S.sel >= 0 && S.selv >= 0,
+    ['aksi', T('Sisip titik di sisi'), T('klik di sisi'), !!S.sisi, tambahTitikDiSisi, false],
+    ['aksi', T('Hapus titik terpilih'), 'Shift+klik', S.sel >= 0 && S.selv >= 0,
      hapusTitikTerpilih, false],
     ['pisah'],
-    ['aksi', n > 1 ? `Hapus ${n} objek` : 'Hapus objek', 'Del', n >= 1,
+    ['aksi', n > 1 ? T('Hapus %(a1)s objek', {a1: n}) : T('Hapus objek'), 'Del', n >= 1,
      hapusTerpilih, true],
     ['aksi', 'Urungkan', 'Ctrl+Z', S.undo.length > 0, urungkan, false],
   ]);
@@ -1618,9 +1612,9 @@ function bukaMenu(x, y) {
 function bukaMenuSalinan(x, y) {
   const n = S.salinanSeret ? S.salinanSeret.length : 0;
   pasangMenu(x, y, [
-    ['judul', n > 1 ? `${n} objek` : '1 objek'],
-    ['aksi', 'Salin ke sini', '', true, () => akhiriSalinanSeret(true), false],
-    ['aksi', 'Pindahkan ke sini', '', true, () => akhiriSalinanSeret(false), false],
+    ['judul', n > 1 ? `${n} objek` : T('1 objek')],
+    ['aksi', T('Salin ke sini'), '', true, () => akhiriSalinanSeret(true), false],
+    ['aksi', T('Pindahkan ke sini'), '', true, () => akhiriSalinanSeret(false), false],
   ], batalSalinanSeret);
 }
 
@@ -1758,10 +1752,10 @@ function akhiriSalinanSeret(salin) {
       S.shapes.push({ ...JSON.parse(JSON.stringify(S.shapes[a.i])), points: a.pts });
       S.terpilih.push(S.shapes.length - 1);
     });
-    pesan(`${S.salinanSeret.length} objek disalin ke sini`);
+    pesan(T('%(a1)s objek disalin ke sini', {a1: S.salinanSeret.length}));
   } else {
     S.salinanSeret.forEach(a => { S.shapes[a.i].points = a.pts; });
-    pesan(`${S.salinanSeret.length} objek dipindahkan`);
+    pesan(T('%(a1)s objek dipindahkan', {a1: S.salinanSeret.length}));
   }
   S.sel = S.terpilih.length ? S.terpilih[S.terpilih.length - 1] : -1;
   S.salinanSeret = null;
@@ -1807,7 +1801,7 @@ function tutupDraft() {
   const jenis = S.draft.jenis || 'polygon';
   const minimal = JENIS_BENTUK[jenis];
   if (S.draft.points.length < minimal) {
-    toast(`${NAMA_JENIS[jenis]} perlu minimal ${minimal} titik`);
+    toast(T('%(a1)s perlu minimal %(a2)s titik', {a1: NAMA_JENIS[jenis], a2: minimal}));
     return;
   }
   // `line` disimpan tepat 2 titik; klik berlebih diabaikan, bukan disimpan.
@@ -1846,7 +1840,7 @@ const KUNCI_LIPAT = 'labelapp_panel_lipat';
     if (lipat[kunci]) pan.setAttribute('data-lipat', '');
     h.tabIndex = 0;
     h.setAttribute('role', 'button');
-    h.title = 'Klik untuk melipat / membuka bagian ini';
+    h.title = T('Klik untuk melipat / membuka bagian ini');
     const alih = () => {
       pan.toggleAttribute('data-lipat');
       lipat[kunci] = pan.hasAttribute('data-lipat');
@@ -1893,25 +1887,25 @@ const KUNCI_LIPAT = 'labelapp_panel_lipat';
     if (o.dataset.catatan) return o.dataset.catatan;
     return o.dataset.terunduh === '1'
       ? ''
-      : `model ini perlu diunduh dulu, ±${o.dataset.unduh} MB (sekali saja)`;
+      : T('model ini perlu diunduh dulu, ±%(a1)s MB (sekali saja)', {a1: o.dataset.unduh});
   }
   pilih.onchange = () => { info.textContent = biaya(); };
   info.textContent = biaya();
 
   tombol.onclick = async () => {
     const teks = kotak.value.trim();
-    if (!teks) { toast('Tulis dulu nama kelas yang dicari'); kotak.focus(); return; }
+    if (!teks) { toast(T('Tulis dulu nama kelas yang dicari')); kotak.focus(); return; }
     const o = pilih.selectedOptions[0];
     if (o && o.dataset.terunduh !== '1' &&
-        !confirm(`Model "${o.textContent}" belum ada di server dan perlu diunduh `
+        !confirm(T('Model "%(a1)s" belum ada di server dan perlu diunduh ', {a1: o.textContent})
                + `sekitar ${o.dataset.unduh} MB. Unduhannya sekali saja, tapi `
-               + `deteksi pertama akan lama. Lanjutkan?`)) return;
+               + T('deteksi pertama akan lama. Lanjutkan?'))) return;
 
     tombol.disabled = true;
     const semula = tombol.textContent;
     tombol.textContent = 'Mendeteksi…';
     info.textContent = o && o.dataset.terunduh !== '1'
-      ? 'mengunduh model dulu, ini bisa beberapa menit' : 'memindai gambar…';
+      ? T('mengunduh model dulu, ini bisa beberapa menit') : T('memindai gambar…');
     try {
       const j = await send('/api/deteksi', {
         method: 'POST',
@@ -1922,7 +1916,7 @@ const KUNCI_LIPAT = 'labelapp_panel_lipat';
       });
       if (!j.ok && j.gpu_penuh) { info.textContent = ''; popupGpuPenuh(j.error); return; }
       if (!j.ok) { info.textContent = ''; toast(j.error); return; }
-      if (!j.bentuk.length) { info.textContent = ''; toast('Tidak ada yang cocok'); return; }
+      if (!j.bentuk.length) { info.textContent = ''; toast(T('Tidak ada yang cocok')); return; }
 
       simpanUndo();
       j.bentuk.forEach(b => {
@@ -1936,12 +1930,12 @@ const KUNCI_LIPAT = 'labelapp_panel_lipat';
       S.terpilih = [S.sel];
       tandaiKotor();
       render();
-      info.textContent = `${j.n} objek ditemukan. Ctrl+Z membatalkan semuanya`;
-      toast(`${j.n} objek ditambahkan dari "${teks}"`);
+      info.textContent = T('%(a1)s objek ditemukan. Ctrl+Z membatalkan semuanya', {a1: j.n});
+      toast(T('%(a1)s objek ditambahkan dari "%(a2)s"', {a1: j.n, a2: teks}));
       if (o) o.dataset.terunduh = '1';
     } catch (e) {
       info.textContent = '';
-      toast('Gagal menghubungi server');
+      toast(T('Gagal menghubungi server'));
     } finally {
       tombol.disabled = false;
       tombol.textContent = semula;
@@ -1997,7 +1991,7 @@ let dlgSelesai = null;          // resolve() dialog yang sedang terbuka
  * Tanyakan kelas, group id, dan flag untuk satu objek.
  * Mengembalikan {label, group_id, flags} atau null kalau dibatalkan.
  */
-function tanyaKelas({ label = '', group_id = null, flags = {}, judul = 'Kelas untuk objek ini' } = {}) {
+function tanyaKelas({ label = '', group_id = null, flags = {}, judul = T('Kelas untuk objek ini') } = {}) {
   const kotak = el('dlg');
   const teks = el('dlg-teks');
   const grup = el('dlg-grup');
@@ -2138,18 +2132,18 @@ function tanyaKelas({ label = '', group_id = null, flags = {}, judul = 'Kelas un
     const v = teks.value.trim();
     // validate() di AnyLabeling hanya menerima teks tidak kosong; validator
     // kotaknya yang menolak nama yang diawali spasi atau cuma satu huruf.
-    if (!v) { galat.textContent = 'Nama kelas belum diisi.'; teks.focus(); return; }
+    if (!v) { galat.textContent = T('Nama kelas belum diisi.'); teks.focus(); return; }
     if (!namaKelasSah(v)) {
       // Spasi di tepi sudah dipangkas di atas, jadi kalimatnya tidak boleh
       // menjanjikan aturan yang tidak dijalankan.
-      galat.textContent = 'Nama kelas minimal dua karakter.';
+      galat.textContent = T('Nama kelas minimal dua karakter.');
       teks.focus(); return;
     }
     const pesanGuard = periksaKelas(v);
     if (pesanGuard) { galat.textContent = pesanGuard; teks.focus(); return; }
     const g = grup.value.trim();
     if (g && !/^\d+$/.test(g)) {
-      galat.textContent = 'Group ID hanya boleh angka.'; grup.focus(); return;
+      galat.textContent = T('Group ID hanya boleh angka.'); grup.focus(); return;
     }
     tutupDialog({ label: v, group_id: g === '' ? null : parseInt(g, 10),
                   flags: flagSekarang });
@@ -2263,9 +2257,9 @@ window.addEventListener('keydown', ev => {
       // membawa ke pemilihan kelas; "Batal" membuang bentuknya TANPA menandai
       // gambar jadi latar (karena tak pernah masuk S.shapes).
       if (S.pratinjau) {
-        if (confirm('Objek yang sudah Anda labeli belum dijadikan objek.\n\n'
-                    + 'OK: jadikan objek (pilih kelas).\n'
-                    + 'Batal: hapus objek ini (gambar tidak dijadikan latar).')) {
+        if (confirm(T('Objek yang sudah Anda labeli belum dijadikan objek.\n\n')
+                    + T('OK: jadikan objek (pilih kelas).\n')
+                    + T('Batal: hapus objek ini (gambar tidak dijadikan latar).'))) {
           finishObject();
         } else {
           bersihkanPrompt();
@@ -2328,7 +2322,7 @@ window.addEventListener('keydown', ev => {
       ev.preventDefault();
       const kb = el('v-keepprev');
       if (kb) { kb.checked = !kb.checked; kb.dispatchEvent(new Event('change')); }
-      toast('Pertahankan anotasi sebelumnya: ' + (kb && kb.checked ? 'nyala' : 'mati'));
+      toast(T('Pertahankan anotasi sebelumnya: ') + (kb && kb.checked ? 'nyala' : 'mati'));
     }
     return;
   }
@@ -2406,15 +2400,15 @@ window.addEventListener('blur', () => { S.altDitekan = false; spasi = false; });
 const KUNCI_TEMPEL = 'labelapp_salinan';
 
 function salinTerpilih() {
-  if (!adaTerpilih()) { toast('Pilih objeknya dulu'); return; }
+  if (!adaTerpilih()) { toast(T('Pilih objeknya dulu')); return; }
   const salinan = S.terpilih.map(i => JSON.parse(JSON.stringify(S.shapes[i])));
   try {
     sessionStorage.setItem(KUNCI_TEMPEL, JSON.stringify(salinan));
   } catch (e) {
-    toast('Gagal menyalin');
+    toast(T('Gagal menyalin'));
     return;
   }
-  pesan(`${salinan.length} objek disalin. Ctrl+V untuk menempel, juga di gambar lain`);
+  pesan(T('%(a1)s objek disalin. Ctrl+V untuk menempel, juga di gambar lain', {a1: salinan.length}));
 }
 
 function tempel() {
@@ -2424,7 +2418,7 @@ function tempel() {
   } catch (e) {
     salinan = [];
   }
-  if (!salinan.length) { toast('Belum ada yang disalin'); return; }
+  if (!salinan.length) { toast(T('Belum ada yang disalin')); return; }
   simpanUndo();
   S.terpilih = [];
   salinan.forEach(s => {
@@ -2436,7 +2430,7 @@ function tempel() {
   });
   S.sel = S.shapes.length - 1;
   tandaiKotor();
-  pesan(`${salinan.length} objek ditempel`);
+  pesan(T('%(a1)s objek ditempel', {a1: salinan.length}));
   render();
 }
 
@@ -2452,7 +2446,7 @@ function idGrupBaru() {
 }
 
 function grupTerpilih() {
-  if (!adaTerpilih()) { toast('Pilih dulu objek yang mau digabung'); return; }
+  if (!adaTerpilih()) { toast(T('Pilih dulu objek yang mau digabung')); return; }
   simpanUndo();
   const id = S.terpilih.map(i => S.shapes[i].group_id).filter(v => v != null);
   const baru = id.length ? Math.min(...id) : idGrupBaru();
@@ -2462,24 +2456,24 @@ function grupTerpilih() {
   }
   S.terpilih.forEach(i => { S.shapes[i].group_id = baru; });
   tandaiKotor();
-  pesan(`${S.terpilih.length} objek jadi grup ${baru}`);
+  pesan(T('%(a1)s objek jadi grup %(a2)s', {a1: S.terpilih.length, a2: baru}));
   render();
 }
 
 function lepasGrupTerpilih() {
-  if (!adaTerpilih()) { toast('Pilih objeknya dulu'); return; }
+  if (!adaTerpilih()) { toast(T('Pilih objeknya dulu')); return; }
   const id = new Set(S.terpilih.map(i => S.shapes[i].group_id).filter(v => v != null));
-  if (!id.size) { toast('Objek terpilih memang belum bergrup'); return; }
+  if (!id.size) { toast(T('Objek terpilih memang belum bergrup')); return; }
   simpanUndo();
   let n = 0;
   S.shapes.forEach(s => { if (id.has(s.group_id)) { s.group_id = null; n++; } });
   tandaiKotor();
-  pesan(`${n} objek dilepas dari grup`);
+  pesan(T('%(a1)s objek dilepas dari grup', {a1: n}));
   render();
 }
 
 function hapusTerpilih() {
-  if (!adaTerpilih()) { toast('Pilih objeknya dulu: klik objek, Ctrl+klik untuk beberapa'); return; }
+  if (!adaTerpilih()) { toast(T('Pilih objeknya dulu: klik objek, Ctrl+klik untuk beberapa')); return; }
   simpanUndo();
   const n = S.terpilih.length;
   // Dihapus dari indeks terbesar supaya indeks yang belum dihapus tidak bergeser.
@@ -2488,7 +2482,7 @@ function hapusTerpilih() {
   S.selv = -1;
   S.terpilih = [];
   tandaiKotor();
-  pesan(`${n} objek dihapus`);
+  pesan(T('%(a1)s objek dihapus', {a1: n}));
   render();
 }
 
@@ -2501,8 +2495,8 @@ function hapusTerpilih() {
 function hapusTitikDi(i, v) {
   const s = S.shapes[i];
   if (!s || v < 0 || v >= s.points.length) return;
-  if (s.shape_type === 'rectangle') { toast('Rectangle tidak bisa dikurangi titiknya'); return; }
-  if (s.points.length <= 3) { toast('Poligon minimal 3 titik. Pakai Delete untuk membuang objeknya'); return; }
+  if (s.shape_type === 'rectangle') { toast(T('Rectangle tidak bisa dikurangi titiknya')); return; }
+  if (s.points.length <= 3) { toast(T('Poligon minimal 3 titik. Pakai Delete untuk membuang objeknya')); return; }
   simpanUndo();
   s.points.splice(v, 1);
   if (S.sel === i && S.selv === v) S.selv = -1;
@@ -2513,7 +2507,7 @@ function hapusTitikDi(i, v) {
 
 function hapusTitikTerpilih() {
   if (S.sel < 0 || S.selv < 0) {
-    toast('Klik dulu titik yang mau dibuang, atau Shift+klik langsung di titiknya');
+    toast(T('Klik dulu titik yang mau dibuang, atau Shift+klik langsung di titiknya'));
     return;
   }
   hapusTitikDi(S.sel, S.selv);
@@ -2527,12 +2521,12 @@ function hapusTitikTerpilih() {
  * bawaan peramban tanpa satu pun pemeriksaan.
  */
 async function ubahKelasTerpilih() {
-  if (S.sel < 0) { toast('Pilih objeknya dulu'); return; }
+  if (S.sel < 0) { toast(T('Pilih objeknya dulu')); return; }
   const s0 = S.shapes[S.sel];
   const hasil = await tanyaKelas({
     label: s0.label, group_id: s0.group_id, flags: s0.flags || {},
     judul: S.terpilih.length > 1
-      ? `Ubah ${S.terpilih.length} objek terpilih` : 'Ubah kelas objek ini' });
+      ? T('Ubah %(a1)s objek terpilih', {a1: S.terpilih.length}) : T('Ubah kelas objek ini') });
   if (!hasil) return;
   const v = hasil.label;
   simpanUndo();
@@ -2549,7 +2543,7 @@ async function ubahKelasTerpilih() {
 
 /** Ctrl+D: duplikat objek terpilih, digeser sedikit supaya terlihat. */
 function duplikatTerpilih() {
-  if (!adaTerpilih()) { toast('Pilih objeknya dulu'); return; }
+  if (!adaTerpilih()) { toast(T('Pilih objeknya dulu')); return; }
   simpanUndo();
   const baru = [];
   S.terpilih.forEach(i => {
@@ -2579,7 +2573,7 @@ function renderKelas() {
   // data.yaml — dan seluruhnya harus diketik ulang dengan tangan.
   const daftar = semuaKelas();
   if (!daftar.length) {
-    box.innerHTML = '<div class="obj-kosong">Belum ada kelas, tulis di bawah.</div>';
+    box.innerHTML = T('<div class="obj-kosong">Belum ada kelas, tulis di bawah.</div>');
   }
   const resmi = new Set(D.kelas_resmi || []);
   daftar.forEach(k => {
@@ -2592,20 +2586,20 @@ function renderKelas() {
     // warna. Pelabel biasa hanya melihat (swatch tak bisa diklik).
     if (D.boleh_warna) {
       i.classList.add('kelas-warna');
-      i.title = 'Klik untuk mengubah warna kelas ini';
+      i.title = T('Klik untuk mengubah warna kelas ini');
       i.onclick = (ev) => { ev.stopPropagation(); pilihWarnaKelas(k); };
     }
     const sp = document.createElement('span');
     sp.textContent = k;
     d.append(i, sp);
-    if (resmi.has(k) && !i.title) d.title = 'kelas resmi dataset (data.yaml)';
+    if (resmi.has(k) && !i.title) d.title = T('kelas resmi dataset (data.yaml)');
     // Tombol hapus HANYA untuk kelas yang aman dibuang: kelas tambahan
     // (kelas_awal) milik pemilik yang BELUM dipakai satu objek pun dan bukan
     // kelas resmi. Kelas yang dipakai/resmi tak diutak-atik dari sini.
     if (kelasBisaHapus(k)) {
       const x = document.createElement('button');
       x.type = 'button'; x.className = 'kelas-hapus'; x.textContent = '×';
-      x.title = 'Hapus kelas ini dari daftar projek';
+      x.title = T('Hapus kelas ini dari daftar projek');
       x.onclick = (ev) => { ev.stopPropagation(); hapusKelas(k); };
       d.appendChild(x);
     }
@@ -2634,7 +2628,7 @@ function pilihWarnaKelas(k) {
   pop.className = 'warna-pop';
   const judul = document.createElement('div');
   judul.className = 'warna-pop-judul';
-  judul.textContent = `Warna kelas "${k}"`;
+  judul.textContent = T('Warna kelas "%(a1)s"', {a1: k});
   pop.appendChild(judul);
   const grid = document.createElement('div');
   grid.className = 'warna-grid';
@@ -2683,7 +2677,7 @@ async function simpanWarnaKelas(k, hex) {
       body: JSON.stringify({ nama: k, warna: hex || '' }),
     });
     const j = await r.json();
-    if (!j.ok) { toast(j.error || 'Gagal menyimpan warna'); return; }
+    if (!j.ok) { toast(j.error || T('Gagal menyimpan warna')); return; }
     // Peta dari server adalah kebenaran: kelas yang dikembalikan ke bawaan
     // hilang dari peta, jadi ganti seluruhnya, bukan sekadar menimpa satu.
     for (const key of Object.keys(KELAS_WARNA)) delete KELAS_WARNA[key];
@@ -2691,9 +2685,9 @@ async function simpanWarnaKelas(k, hex) {
     D.kelas_warna = Object.assign({}, KELAS_WARNA);
     tutupPemilihWarna();
     render();                       // kanvas + swatch panel ikut berubah
-    toast(hex ? 'Warna kelas diperbarui' : 'Warna kelas kembali ke bawaan');
+    toast(hex ? T('Warna kelas diperbarui') : T('Warna kelas kembali ke bawaan'));
   } catch (e) {
-    toast('Gagal menghubungi server');
+    toast(T('Gagal menghubungi server'));
   }
 }
 
@@ -2738,15 +2732,15 @@ function perbaruiLatar() {
   // membatalkannya. Ikonnya tetap, cuma keadaannya yang berubah.
   btn.toggleAttribute('data-on', !!sudahLatar);
   btn.title = sudahLatar
-    ? 'Gambar ini latar. Klik untuk membatalkan (kembali belum dilabeli)'
+    ? T('Gambar ini latar. Klik untuk membatalkan (kembali belum dilabeli)')
     : (S.shapes.length
-        ? `Tandai latar. ${S.shapes.length} objeknya akan dihapus lebih dulu`
-        : 'Tandai gambar ini sebagai latar (tanpa objek)');
+        ? T('Tandai latar. %(a1)s objeknya akan dihapus lebih dulu', {a1: S.shapes.length})
+        : T('Tandai gambar ini sebagai latar (tanpa objek)'));
 }
 
 async function toggleLatar() {
   if (BACA_SAJA) {
-    toast('Gambar ini ditugaskan ke orang lain; hanya bisa dilihat');
+    toast(T('Gambar ini ditugaskan ke orang lain; hanya bisa dilihat'));
     return;
   }
   const f = gambarIni();
@@ -2756,22 +2750,22 @@ async function toggleLatar() {
       const r = await fetch('/unmarkbg?path=' + encodeURIComponent(D.path),
                             { method: 'POST' });
       const j = await r.json();
-      if (!j.ok) { toast(j.error || 'Gagal membatalkan latar'); return; }
-    } catch (e) { toast('Gagal menghubungi server'); return; }
+      if (!j.ok) { toast(j.error || T('Gagal membatalkan latar')); return; }
+    } catch (e) { toast(T('Gagal menghubungi server')); return; }
     if (f) { f.sev = 'stop'; f.n = 0; }
     S.kotor = false;
     el('btn-simpan').removeAttribute('data-kotor');
-    status('Tanda latar dilepas');
+    status(T('Tanda latar dilepas'));
     renderBerkas();
     perbaruiLatar();
-    toast('Tanda latar dilepas. Gambar kembali belum dilabeli');
+    toast(T('Tanda latar dilepas. Gambar kembali belum dilabeli'));
     return;
   }
   // Tandai latar: kosongkan objeknya lalu simpan. Menyimpan tanpa objek
   // menuliskannya sebagai latar (lihat /api/simpan).
   if (S.shapes.length && !confirm(
-      `Hapus ${S.shapes.length} objek dan tandai gambar ini sebagai latar?\n\n`
-      + 'Latar berarti gambar sengaja dinyatakan tanpa objek, contoh negatif.')) return;
+      T('Hapus %(a1)s objek dan tandai gambar ini sebagai latar?\n\n', {a1: S.shapes.length})
+      + T('Latar berarti gambar sengaja dinyatakan tanpa objek, contoh negatif.'))) return;
   simpanUndo();
   S.shapes = [];
   S.sel = -1;
@@ -2789,7 +2783,7 @@ function renderObjek() {
   perbaruiLatar();
   box.innerHTML = '';
   if (!S.shapes.length) {
-    box.innerHTML = '<div class="obj-kosong">Belum ada objek. Klik objeknya, '
+    box.innerHTML = T('<div class="obj-kosong">Belum ada objek. Klik objeknya, ')
                   + 'lalu Finish Object.</div>';
     return;
   }
@@ -2807,7 +2801,7 @@ function renderObjek() {
     ik.style.background = warna(s.label, 1);
     d.appendChild(ik);
     const sp = document.createElement('span');
-    sp.textContent = s.label || '(tanpa kelas)';
+    sp.textContent = s.label || T('(tanpa kelas)');
     d.appendChild(sp);
     const b = document.createElement('b');
     b.textContent = RINGKAS_JENIS[s.shape_type]
@@ -2834,12 +2828,12 @@ function renderObjek() {
       setMode('edit');
       render();
       pasangMenu(ev.clientX, ev.clientY, [
-        ['judul', s.label || '(tanpa kelas)'],
-        ['aksi', 'Ubah kelas', 'Ctrl+E', true, ubahKelasTerpilih, false],
+        ['judul', s.label || T('(tanpa kelas)')],
+        ['aksi', T('Ubah kelas'), 'Ctrl+E', true, ubahKelasTerpilih, false],
         ['aksi', s.sembunyi ? 'Tampilkan' : 'Sembunyikan', '', true,
          () => { s.sembunyi = !s.sembunyi; render(); }, false],
         ['pisah'],
-        ['aksi', 'Hapus objek', 'Del', true, hapusTerpilih, true],
+        ['aksi', T('Hapus objek'), 'Del', true, hapusTerpilih, true],
       ]);
     };
 
@@ -2923,15 +2917,15 @@ function renderBerkas() {
       a.appendChild(b);
     }
     a.onclick = e => {
-      if (S.kotor && !confirm('Ada perubahan belum disimpan. Tinggalkan?')) e.preventDefault();
+      if (S.kotor && !confirm(T('Ada perubahan belum disimpan. Tinggalkan?'))) e.preventDefault();
     };
     box.appendChild(a);
   });
   const sisa = cocok.length - Math.min(cocok.length, MAKS_BERKAS);
   const info = el('berkasinfo');
   if (sisa > 0) {
-    info.textContent = `${sisa.toLocaleString('id-ID')} berkas lagi tidak `
-      + `ditampilkan. Pakai kotak cari di atas untuk mempersempit.`;
+    info.textContent = T('%(a1)s berkas lagi tidak ', {a1: sisa.toLocaleString('id-ID')})
+      + T('ditampilkan. Pakai kotak cari di atas untuk mempersempit.');
   } else {
     info.textContent = `${cocok.length.toLocaleString('id-ID')} berkas`;
   }
@@ -2956,13 +2950,13 @@ function renderTeks() {
   if (S.sel < 0) {
     if (document.activeElement !== ta) ta.value = S.teksGambar || '';
     judul.textContent = 'Image Text';
-    info.textContent = 'Catatan untuk gambar ini (tanpa objek terpilih)';
+    info.textContent = T('Catatan untuk gambar ini (tanpa objek terpilih)');
     return;
   }
   const s = S.shapes[S.sel];
   if (document.activeElement !== ta) ta.value = s.text || '';
   judul.textContent = 'Object Text';
-  info.textContent = `Catatan untuk objek "${s.label || 'tanpa kelas'}"`;
+  info.textContent = T('Catatan untuk objek "%(kelas)s"', {kelas: s.label || T('tanpa kelas')});
 }
 
 /* Panel Flags: flag tingkat gambar, disimpan di `flags` tingkat atas .json. */
@@ -2971,7 +2965,7 @@ function renderFlags() {
   el('nflag').textContent = nama.filter(k => S.flags[k]).length;
   box.innerHTML = '';
   if (!nama.length) {
-    box.innerHTML = '<div class="flag-kosong">Belum ada flag, tulis di bawah.</div>';
+    box.innerHTML = T('<div class="flag-kosong">Belum ada flag, tulis di bawah.</div>');
     return;
   }
   nama.forEach(k => {
@@ -2985,7 +2979,7 @@ function renderFlags() {
     sp.textContent = k;
     const x = document.createElement('button');
     x.textContent = '\u00d7';
-    x.title = 'Buang flag ini';
+    x.title = T('Buang flag ini');
     x.onclick = e => { e.preventDefault(); delete S.flags[k]; tandaiKotor(); renderFlags(); };
     d.append(cb, sp, x);
     box.appendChild(d);
@@ -3125,11 +3119,11 @@ async function _simpanSekali(diam = false) {
   // simpan otomatis semuanya lewat sini. Menjaganya di sini saja berarti tidak
   // ada jalur yang lupa dijaga.
   if (BACA_SAJA) {
-    if (!diam) toast('Gambar ini ditugaskan ke orang lain; hanya bisa dilihat');
+    if (!diam) toast(T('Gambar ini ditugaskan ke orang lain; hanya bisa dilihat'));
     return;
   }
   const tanpaKelas = S.shapes.filter(s => !s.label).length;
-  if (tanpaKelas) { toast(`${tanpaKelas} bentuk belum punya kelas`); return; }
+  if (tanpaKelas) { toast(T('%(a1)s bentuk belum punya kelas', {a1: tanpaKelas})); return; }
   status('Menyimpan…');
   // Gambar yang SEDANG disimpan. Jawabannya bisa tiba sesudah orangnya pindah
   // gambar -- tombol kembali peramban memanggil muatGambar tanpa menunggu
@@ -3169,17 +3163,17 @@ async function _simpanSekali(diam = false) {
       // orang tak pernah membaca pesan yang berkedip. Ditahan sampai dijawab.
       // Sudah pindah gambar: konfliknya milik gambar tadi. Memuat ulang
       // halaman di sini justru membuang pekerjaan di gambar yang sekarang.
-      if (!masihDisini) { toast(j.error || 'Anotasi berubah di disk'); return; }
+      if (!masihDisini) { toast(j.error || T('Anotasi berubah di disk')); return; }
       S.kotor = true;
-      status('Tidak disimpan: berubah di disk');
-      if (window.confirm((j.error || 'Anotasi berubah di disk.')
-          + '\n\nMuat ulang gambar ini sekarang? Perubahan yang belum '
-          + 'tersimpan di layar akan hilang.')) {
+      status(T('Tidak disimpan: berubah di disk'));
+      if (window.confirm((j.error || T('Anotasi berubah di disk.'))
+          + T('\n\nMuat ulang gambar ini sekarang? Perubahan yang belum ')
+          + T('tersimpan di layar akan hilang.'))) {
         location.reload();
       }
       return;
     }
-    if (!j.ok) { toast('Gagal simpan: ' + (j.error || j.detail)); status('Gagal simpan'); return; }
+    if (!j.ok) { toast(T('Gagal simpan: ') + (j.error || j.detail)); status(T('Gagal simpan')); return; }
     // Berhasil, tetapi orangnya sudah di gambar lain: berkasnya tersimpan,
     // dan itu saja yang perlu. Keadaan kanvas sekarang milik gambar lain.
     if (!masihDisini) return;
@@ -3198,7 +3192,7 @@ async function _simpanSekali(diam = false) {
     const f = D.berkas.find(x => x.path === D.path);
     if (f) { f.n = j.n; f.sev = j.sev; renderBerkas(); }
     perbaruiLatar();
-    pesan(`Tersimpan · ${j.n} objek · ${(j.issues || []).join(' · ') || 'tidak ada temuan'}`);
+    pesan(`Tersimpan · ${j.n} objek · ${(j.issues || []).join(' · ') || T('tidak ada temuan')}`);
     // Peringatan dari penulisan label YOLO selalu ditampilkan, termasuk saat
     // autosave: kalau sebuah bentuk atau kelas tidak ikut tersimpan ke berkas
     // latihan, itu justru hal yang tidak boleh lewat tanpa terlihat.
@@ -3206,21 +3200,21 @@ async function _simpanSekali(diam = false) {
     // Bentuk yang titiknya kurang dibuang server. Diam soal itu membuat orang
     // mengira seluruh yang digambarnya tersimpan.
     else if (j.kurang_titik) {
-      toast(`Tersimpan · ${j.kurang_titik} bentuk dibuang karena titiknya kurang`);
+      toast(T('Tersimpan · %(a1)s bentuk dibuang karena titiknya kurang', {a1: j.kurang_titik}));
     } else if (!diam) toast('Tersimpan');
   } catch (e) {
-    toast('Gagal menghubungi server');
-    status('Gagal simpan');
+    toast(T('Gagal menghubungi server'));
+    status(T('Gagal simpan'));
   }
 }
 
 async function pindah(path) {
-  if (!path) { toast('Sudah di ujung'); return; }
+  if (!path) { toast(T('Sudah di ujung')); return; }
   // AnyLabeling bawaannya auto_save: True — pindah gambar menyimpan sendiri.
   if (S.kotor && S.v.autosave) {
     await simpan();
-    if (S.kotor) { toast('Belum tersimpan, pindah dibatalkan'); return; }
-  } else if (S.kotor && !confirm('Ada perubahan belum disimpan. Tinggalkan?')) {
+    if (S.kotor) { toast(T('Belum tersimpan, pindah dibatalkan')); return; }
+  } else if (S.kotor && !confirm(T('Ada perubahan belum disimpan. Tinggalkan?'))) {
     return;
   }
   titipUntukKeepPrev();
@@ -3435,12 +3429,12 @@ el('ab-finish').onclick = finishObject;
  */
 async function buangGambarIni() {
   if (!D.boleh_buang) return;
-  if (!confirm(`Buang "${D.nama}" dari projek?\n\n`
-      + 'Gambar dan anotasinya pindah ke tempat sampah projek, lalu hilang '
-      + 'dari grid, batch anotasi, dan dataset. Masih bisa dipulihkan dari '
+  if (!confirm(T('Buang "%(a1)s" dari projek?\n\n', {a1: D.nama})
+      + T('Gambar dan anotasinya pindah ke tempat sampah projek, lalu hilang ')
+      + T('dari grid, batch anotasi, dan dataset. Masih bisa dipulihkan dari ')
       + 'tempat sampah.')) return;
   const lanjut = D.next || D.prev || '';
-  status('Membuang gambar…');
+  status(T('Membuang gambar…'));
   let j = null;
   try {
     const r = await fetch('/api/tugas/hapus-gambar', {
@@ -3452,7 +3446,7 @@ async function buangGambarIni() {
   } catch (e) { j = null; }
   if (!j || !j.ok) {
     status('');
-    alert((j && j.error) || 'gagal membuang gambar');
+    alert((j && j.error) || T('gagal membuang gambar'));
     return;
   }
   S.kotor = false;
@@ -3561,11 +3555,11 @@ function periksaKelas(v) {
   const resmi = D.kelas_resmi || [];
   if (mirip) {
     kelasMenunggu = v;
-    return `"${v}" mirip dengan "${mirip}". Salah ketik? Tegaskan sekali lagi kalau memang kelas baru.`;
+    return T('"%(a1)s" mirip dengan "%(a2)s". Salah ketik? Tegaskan sekali lagi kalau memang kelas baru.', {a1: v, a2: mirip});
   }
   if (resmi.length) {
     kelasMenunggu = v;
-    return `"${v}" belum ada di daftar ${resmi.length} kelas dataset. Tegaskan sekali lagi kalau memang kelas baru.`;
+    return T('"%(a1)s" belum ada di daftar %(a2)s kelas dataset. Tegaskan sekali lagi kalau memang kelas baru.', {a1: v, a2: resmi.length});
   }
   return '';                       // dataset tanpa daftar resmi: tidak ada yang dilanggar
 }
@@ -3602,11 +3596,11 @@ function simpanKelasAwal(v) {
   }).then(x => x.json()).then(r => {
     if (!r || !r.ok) {
       kelasAwal = kelasAwal.filter(k => k !== v);   // batal catat kalau gagal
-      toast((r && r.error) || 'gagal menyimpan kelas ke projek');
+      toast((r && r.error) || T('gagal menyimpan kelas ke projek'));
     }
   }).catch(() => {
     kelasAwal = kelasAwal.filter(k => k !== v);
-    toast('gagal menyimpan kelas (jaringan)');
+    toast(T('gagal menyimpan kelas (jaringan)'));
   });
 }
 
@@ -3621,8 +3615,8 @@ function kelasBisaHapus(k) {
 }
 
 function hapusKelas(k) {
-  if (!confirm(`Hapus kelas "${k}" dari daftar projek?\n\nBelum dipakai di objek `
-    + 'mana pun, jadi aman dibuang. Bisa ditambahkan lagi kapan saja.')) return;
+  if (!confirm(T('Hapus kelas "%(a1)s" dari daftar projek?\n\nBelum dipakai di objek ', {a1: k})
+    + T('mana pun, jadi aman dibuang. Bisa ditambahkan lagi kapan saja.'))) return;
   const semula = kelasAwal.slice();
   kelasAwal = kelasAwal.filter(x => x !== k);
   S.kelas = S.kelas.filter(x => x !== k);
@@ -3636,7 +3630,7 @@ function hapusKelas(k) {
       kelasAwal = semula;
       if (!S.kelas.includes(k)) { S.kelas.push(k); S.kelas.sort(); }
       render();
-      toast((r && r.error) || 'gagal menghapus kelas');
+      toast((r && r.error) || T('gagal menghapus kelas'));
     } else {
       toast(`Kelas "${k}" dihapus`);
     }
@@ -3644,7 +3638,7 @@ function hapusKelas(k) {
     kelasAwal = semula;
     if (!S.kelas.includes(k)) { S.kelas.push(k); S.kelas.sort(); }
     render();
-    toast('gagal menghapus kelas (jaringan)');
+    toast(T('gagal menghapus kelas (jaringan)'));
   });
 }
 
@@ -3656,7 +3650,7 @@ el('kelasbaru').addEventListener('keydown', ev => {
   if (!v) return;
 
   if (!namaKelasSah(v)) {
-    toast('Nama kelas minimal dua karakter.');
+    toast(T('Nama kelas minimal dua karakter.'));
     return;
   }
   const pesanGuard = periksaKelas(v);
@@ -3697,7 +3691,7 @@ img.onload = () => {
   praambilTetangga();
   panaskanSam();
 };
-img.onerror = () => { pesan('Gambar gagal dimuat'); toast('Gambar gagal dimuat'); };
+img.onerror = () => { pesan(T('Gambar gagal dimuat')); toast(T('Gambar gagal dimuat')); };
 
 /* Siapkan embedding SAM gambar INI lebih awal, di latar.
 
@@ -3846,7 +3840,7 @@ function pakaiKeepPrev() {
   S.shapes = sebelumnya.map(s => ({
     ...s, points: s.points.map(([x, y]) => [kurungX(x), kurungY(y)]) }));
   tandaiKotor();
-  pesan(`${S.shapes.length} objek disalin dari gambar sebelumnya, periksa dulu`);
+  pesan(T('%(a1)s objek disalin dari gambar sebelumnya, periksa dulu', {a1: S.shapes.length}));
   render();
 }
 
@@ -3958,7 +3952,7 @@ function tampilkanSemuaObjek(tampil) {
   S.shapes.forEach(s => { s.sembunyi = !tampil; });
   if (!tampil) { S.hover = null; S.sisi = null; petunjuk(null); }
   render();
-  toast(tampil ? 'Semua objek ditampilkan' : 'Semua objek disembunyikan');
+  toast(tampil ? T('Semua objek ditampilkan') : T('Semua objek disembunyikan'));
 }
 
 el('v-tampilsemua').onclick = () => tampilkanSemuaObjek(true);
@@ -4184,10 +4178,10 @@ render();
       g.fillText(nama[i] != null ? nama[i] : i, x + 8, y - 7);
     });
     el('skel-petunjuk').textContent = SK.mode === 'tata'
-      ? 'Seret titik untuk menyusun bentuknya. Kisi membantu membuat garis lurus.'
+      ? T('Seret titik untuk menyusun bentuknya. Kisi membantu membuat garis lurus.')
       : (SK.pilih == null
-          ? 'Klik titik pertama, lalu titik kedua, untuk menyambung atau memutus garis.'
-          : `Titik "${nama[SK.pilih] ?? SK.pilih}" dipilih. Klik titik kedua.`);
+          ? T('Klik titik pertama, lalu titik kedua, untuk menyambung atau memutus garis.')
+          : T('Titik "%(a1)s" dipilih. Klik titik kedua.', {a1: nama[SK.pilih] ?? SK.pilih}));
   }
 
   /* Saat sebuah titik diseret, titik lain yang SEBARIS dengannya ditandai
@@ -4277,9 +4271,9 @@ render();
     // oleh orang yang baru saja melihat kanvasnya berantakan.
     el('skel-reset-tata').onclick = () => {
       if (!SK.tata.length
-          || confirm('Kosongkan susunan di kanvas dan mulai dari lingkaran?\n\n'
-                   + 'Yang tersimpan di server belum berubah: selama kamu tidak '
-                   + 'menekan Simpan template, susunan lama masih bisa '
+          || confirm(T('Kosongkan susunan di kanvas dan mulai dari lingkaran?\n\n')
+                   + T('Yang tersimpan di server belum berubah: selama kamu tidak ')
+                   + T('menekan Simpan template, susunan lama masih bisa ')
                    + 'dikembalikan.')) {
         SK.tata = []; skSesuaikanPanjang(); skGambar();
       }
@@ -4290,8 +4284,8 @@ render();
       SK.edge = (sk.edge || []).map(e => [e[0], e[1]]);
       skSesuaikanPanjang(); skTulisEdge(); skGambar();
       toast((sk.tata || []).length
-        ? 'Kembali ke susunan yang tersimpan'
-        : 'Projek ini memang belum punya susunan tersimpan');
+        ? T('Kembali ke susunan yang tersimpan')
+        : T('Projek ini memang belum punya susunan tersimpan'));
     };
     el('skel-dari-gambar').onclick = skDariGambar;
     el('skel-dari-contoh').onclick = skDariContoh;
@@ -4326,27 +4320,27 @@ render();
                 Math.min(1, Math.max(0, (p[1] - y0) / h))];
       });
       skGambar();
-      toast('Susunan diambil dari instance di gambar ini');
+      toast(T('Susunan diambil dari instance di gambar ini'));
       return;
     }
-    toast('Butuh satu instance LENGKAP (semua titik + kotak) di gambar ini');
+    toast(T('Butuh satu instance LENGKAP (semua titik + kotak) di gambar ini'));
   }
 
   async function skDariContoh() {
     const n = skNama().length;
     const c = await ambilTataContoh(n);
     if (c && c.belum_ada_rute) {
-      toast('Fitur ini menunggu pembaruan server. Sementara itu pakai '
-            + '"Dari gambar ini" atau susun sendiri di kanvas');
+      toast(T('Fitur ini menunggu pembaruan server. Sementara itu pakai ')
+            + T('"Dari gambar ini" atau susun sendiri di kanvas'));
       return;
     }
     if (!c || !c.tata) {
-      toast('Belum ada gambar berlabel lengkap di projek ini');
+      toast(T('Belum ada gambar berlabel lengkap di projek ini'));
       return;
     }
     SK.tata = c.tata.map(p => p.slice());
     skGambar();
-    toast('Susunan diambil dari gambar projek yang sudah dilabeli');
+    toast(T('Susunan diambil dari gambar projek yang sudah dilabeli'));
   }
 
   function isiForm() {
@@ -4369,7 +4363,7 @@ render();
     const nama = baris(el('skel-titik').value);
     el('skel-nomor').textContent = nama.length
       ? nama.map((n, i) => i + '=' + n).join('   ')
-      : 'Belum ada keypoint.';
+      : T('Belum ada keypoint.');
   }
 
   // "i-j" per baris -> [[i,j]] dengan i,j di [0,K); melempar kalau salah.
@@ -4377,10 +4371,10 @@ render();
     const out = [];
     for (const b of baris(teks)) {
       const m = b.match(/^(\d+)\s*[-,:]\s*(\d+)$/);
-      if (!m) throw new Error('format harus "i-j", mis. 0-1 : ' + b);
+      if (!m) throw new Error(T('format harus "i-j", mis. 0-1 : ') + b);
       const i = +m[1], j = +m[2];
-      if (i >= K || j >= K) throw new Error('indeks di luar jumlah keypoint: ' + b);
-      if (i === j) throw new Error('tak boleh menghubungkan titik ke dirinya: ' + b);
+      if (i >= K || j >= K) throw new Error(T('indeks di luar jumlah keypoint: ') + b);
+      if (i === j) throw new Error(T('tak boleh menghubungkan titik ke dirinya: ') + b);
       out.push([i, j]);
     }
     return out;
@@ -4393,9 +4387,9 @@ render();
       const titik = kosong ? [] : baris(el('skel-titik').value);
       const K = titik.length;
       if (!kosong) {
-        if (K < 2) throw new Error('minimal 2 keypoint');
-        if (new Set(titik).size !== K) throw new Error('nama keypoint harus unik');
-        if (!(el('skel-kelas').value || '').trim()) throw new Error('isi kelas objeknya');
+        if (K < 2) throw new Error(T('minimal 2 keypoint'));
+        if (new Set(titik).size !== K) throw new Error(T('nama keypoint harus unik'));
+        if (!(el('skel-kelas').value || '').trim()) throw new Error(T('isi kelas objeknya'));
       }
       const edge = kosong ? [] : parsePasangan(el('skel-edge').value, K);
       // `tata` IKUT dikirim. Sebelum ini tidak, jadi menyimpan template --
@@ -4415,7 +4409,7 @@ render();
           titik, edge, flip_idx, tata } }),
       });
       const j = await r.json();
-      if (!j.ok) { galat.textContent = j.error || 'gagal menyimpan'; return; }
+      if (!j.ok) { galat.textContent = j.error || T('gagal menyimpan'); return; }
       D.skeleton = j.skeleton;
       dlg.hidden = true;
       // Muat ulang supaya mode menggambar keypoint ikut tersedia/hilang.
@@ -4430,8 +4424,8 @@ render();
   el('skel-batal').onclick = () => { dlg.hidden = true; };
   el('skel-simpan').onclick = () => simpan(false);
   el('skel-hapus').onclick = () => {
-    if (confirm('Kosongkan template keypoint projek ini?\n\nAnotasi yang sudah '
-              + 'ada tidak dihapus, tapi projek lepas dari mode keypoint.')) simpan(true);
+    if (confirm(T('Kosongkan template keypoint projek ini?\n\nAnotasi yang sudah ')
+              + T('ada tidak dihapus, tapi projek lepas dari mode keypoint.'))) simpan(true);
   };
   el('skel-titik').addEventListener('input', nomori);
   dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.hidden = true; });
@@ -4465,12 +4459,12 @@ function petunjukPose() {
   info.textContent = (S.pose && S.pose.idx < t.length)
     ? `Keypoint. Taruh: ${t[S.pose.idx]} (${S.pose.idx + 1}/${t.length}) · `
       + `Shift = occluded · tombol "Lewati" = absen`
-    : `Keypoint. Klik objek untuk mulai instance baru (${t.length} titik)`;
+    : T('Keypoint. Klik objek untuk mulai instance baru (%(a1)s titik)', {a1: t.length});
 }
 
 function tempatKeypoint(x, y, v) {
   const t = skelTpl().titik || [];
-  if (!t.length) { toast('Projek ini belum punya template keypoint'); return; }
+  if (!t.length) { toast(T('Projek ini belum punya template keypoint')); return; }
   if (!S.pose || S.pose.idx >= t.length) S.pose = { gid: gidBaru(), idx: 0 };
   simpanUndo();
   S.shapes.push({ label: t[S.pose.idx], shape_type: 'point', points: [[x, y]],
@@ -4482,7 +4476,7 @@ function tempatKeypoint(x, y, v) {
 
 function lewatiTitik() {                 // keypoint sekarang = absen (v=0)
   const t = skelTpl().titik || [];
-  if (S.mode !== 'pose' || !t.length) { toast('Masuk mode Keypoint dulu'); return; }
+  if (S.mode !== 'pose' || !t.length) { toast(T('Masuk mode Keypoint dulu')); return; }
   if (!S.pose || S.pose.idx >= t.length) S.pose = { gid: gidBaru(), idx: 0 };
   simpanUndo();
   S.shapes.push({ label: t[S.pose.idx], shape_type: 'point',
@@ -4565,7 +4559,7 @@ function rapikanBbox() {              // re-fit semua bbox auto ke keypoint-nya
   const gids = new Set(titikGrupSemua());
   gids.forEach(gid => perbaruiBbox(gid));
   tandaiKotor(); render();
-  toast('Bbox dirapikan ke keypoint');
+  toast(T('Bbox dirapikan ke keypoint'));
 }
 function titikGrupSemua() {
   return S.shapes.filter(s => s.shape_type === 'point' && s.group_id != null)
@@ -4608,12 +4602,12 @@ async function ambilTataContoh(n) {
 
 async function dropTemplate() {
   const t = skelTpl().titik || [];
-  if (!t.length) { toast('Projek ini belum punya template keypoint'); return; }
+  if (!t.length) { toast(T('Projek ini belum punya template keypoint')); return; }
   if (S.pose) { perbaruiBbox(S.pose.gid); S.pose = null; }
 
   const simpan = skelTpl().tata;
   let tata = (simpan && simpan.length === t.length) ? simpan : null;
-  let asal = 'tata letak default projek';
+  let asal = T('tata letak default projek');
   // Kotak tempat template dijatuhkan. Bawaannya 40% di tengah bingkai, yang
   // memang cocok untuk cadangan melingkar. Begitu tata letaknya diambil dari
   // pekerjaan nyata, letaknya pun diambil dari sana: pada lapangan basket
@@ -4625,7 +4619,7 @@ async function dropTemplate() {
     if (c && c.tata) {
       tata = c.tata;
       if (c.kotak && c.kotak.length === 4) box = c.kotak;
-      asal = 'dicontoh dari gambar yang sudah dilabeli';
+      asal = T('dicontoh dari gambar yang sudah dilabeli');
     }
   }
 
@@ -4645,9 +4639,9 @@ async function dropTemplate() {
   perbaruiBbox(gid);
   tandaiKotor(); setMode('edit'); render();
   toast(tata
-    ? `Template dijatuhkan (${asal}). Geser tiap titik ke posisinya`
-    : 'Belum ada contoh tata letak di projek ini, jadi titiknya ditaruh '
-      + 'melingkar. Rapikan satu gambar lalu tekan "Jadikan tata letak default"');
+    ? T('Template dijatuhkan (%(a1)s). Geser tiap titik ke posisinya', {a1: asal})
+    : T('Belum ada contoh tata letak di projek ini, jadi titiknya ditaruh ')
+      + T('melingkar. Rapikan satu gambar lalu tekan "Jadikan tata letak default"'));
 }
 
 function visibilitasKeypoint(v) {
@@ -4669,7 +4663,7 @@ function visibilitasKeypoint(v) {
 
 function jadikanTataDefault() {
   const t = skelTpl().titik || [];
-  if (!t.length) { toast('Belum ada template'); return; }
+  if (!t.length) { toast(T('Belum ada template')); return; }
   const gids = [...new Set(titikGrupSemua())].reverse();
   for (const gid of gids) {
     const pts = titikGrup(gid);
@@ -4688,12 +4682,12 @@ function jadikanTataDefault() {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ skeleton: { ...skelTpl(), tata } }),
     }).then(r => r.json()).then(j => {
-      if (j.ok) { D.skeleton = j.skeleton; toast('Tata letak default disimpan dari instance ini'); }
-      else toast(j.error || 'gagal menyimpan tata');
+      if (j.ok) { D.skeleton = j.skeleton; toast(T('Tata letak default disimpan dari instance ini')); }
+      else toast(j.error || T('gagal menyimpan tata'));
     });
     return;
   }
-  toast('Butuh satu instance LENGKAP (semua titik) untuk jadikan tata default');
+  toast(T('Butuh satu instance LENGKAP (semua titik) untuk jadikan tata default'));
 }
 
 function gambarSkeleton() {
@@ -4816,7 +4810,7 @@ function sorotInstanceDalamBbox(gid) {
 function flipInstance(gid, arah) {
   if (gid == null || !poseProjek()) return;
   const pts = titikGrup(gid);
-  if (!pts.length) { toast('Instance ini tak punya keypoint'); return; }
+  if (!pts.length) { toast(T('Instance ini tak punya keypoint')); return; }
   const k = kotakInstance(gid);
   if (!k) return;
   const titik = skelTpl().titik || [];
@@ -4870,7 +4864,7 @@ function jadikanBox(gid) {
   if (rect.titipan) delete rect.titipan.kp_auto;
   S.sel = -1; S.selv = -1; S.terpilih = [];
   tandaiKotor(); render();
-  toast('Instance jadi box biasa (titik dibuang)');
+  toast(T('Instance jadi box biasa (titik dibuang)'));
 }
 
 /* Duplikat seluruh instance. Menumpang duplikatTerpilih, lalu salinannya diberi
@@ -4897,7 +4891,7 @@ function hapusInstance(gid) {
     if (S.shapes[k].group_id === gid) S.shapes.splice(k, 1);
   S.sel = -1; S.selv = -1; S.terpilih = [];
   tandaiKotor(); render();
-  toast('Instance dihapus');
+  toast(T('Instance dihapus'));
 }
 
 /* z-order instance: urutan S.shapes ADALAH urutan gambar (belakangan = di atas,
@@ -4914,7 +4908,7 @@ function instanceZ(gid, kedepan) {
   S.shapes = kedepan ? [...lain, ...inst] : [...inst, ...lain];
   S.sel = -1; S.selv = -1; S.terpilih = [];
   tandaiKotor(); render();
-  toast(kedepan ? 'Instance dibawa ke depan' : 'Instance dikirim ke belakang');
+  toast(kedepan ? T('Instance dibawa ke depan') : T('Instance dikirim ke belakang'));
 }
 
 /* Jadikan contoh negatif: buang shape instance; kalau gambar jadi tanpa objek
@@ -4928,7 +4922,7 @@ function jadikanNegatif(gid) {
   S.sel = -1; S.selv = -1; S.terpilih = [];
   tandaiKotor(); render();
   toast(S.shapes.length ? 'Instance dibuang'
-        : 'Gambar kosong, jadi contoh negatif (disengaja)');
+        : T('Gambar kosong, jadi contoh negatif (disengaja)'));
 }
 
 /* Menu klik-kanan untuk SATU keypoint (point ber-group). Semua butir menumpang
@@ -4947,7 +4941,7 @@ function bukaMenuKeypoint(x, y, i) {
     ['aksi', `Hapus "${nama}" (Deleted)`, '0', v !== 0, () => visibilitasKeypoint(0), true],
     ['pisah'],
     ['aksi', 'Edit visibilitas keypoint…', '', true, () => bukaDlgKpVis(gid), false],
-    ['aksi', 'Jadikan Box (buang titik)', '', true, () => jadikanBox(gid), false],
+    ['aksi', T('Jadikan Box (buang titik)'), '', true, () => jadikanBox(gid), false],
   ]);
 }
 
@@ -4965,13 +4959,13 @@ function bukaMenuInstance(x, y, gid) {
     ['aksi', 'Edit visibilitas keypoint…', '', true, () => bukaDlgKpVis(gid), false],
     ['pisah'],
     ['aksi', 'Duplikat instance', 'Ctrl+D', true, () => duplikatInstance(gid), false],
-    ['aksi', 'Jadikan Box (buang titik)', '', true, () => jadikanBox(gid), false],
+    ['aksi', T('Jadikan Box (buang titik)'), '', true, () => jadikanBox(gid), false],
     ['pisah'],
-    ['aksi', 'Bawa ke depan', '', true, () => instanceZ(gid, true), false],
-    ['aksi', 'Kirim ke belakang', '', true, () => instanceZ(gid, false), false],
+    ['aksi', T('Bawa ke depan'), '', true, () => instanceZ(gid, true), false],
+    ['aksi', T('Kirim ke belakang'), '', true, () => instanceZ(gid, false), false],
     ['pisah'],
     ['aksi', 'Jadikan contoh negatif', '', true, () => jadikanNegatif(gid), true],
-    ['aksi', 'Hapus instance', 'Del', true, () => hapusInstance(gid), true],
+    ['aksi', T('Hapus instance'), 'Del', true, () => hapusInstance(gid), true],
   ]);
 }
 
@@ -4998,7 +4992,7 @@ function _isiDlgKpVis(gid) {
       '<i class="kpvis-sw"></i>'
       + '<span class="kpvis-no mono"></span>'
       + '<span class="kpvis-nama"></span>'
-      + '<select class="kpvis-sel" aria-label="visibilitas">'
+      + T('<select class="kpvis-sel" aria-label="visibilitas">')
       + '<option value="2">Visible</option>'
       + '<option value="1">Occluded</option>'
       + '<option value="0">Deleted</option></select>';
@@ -5010,8 +5004,8 @@ function _isiDlgKpVis(gid) {
     sel.value = String(v);
     sel.disabled = !s;                   // slot absen tak bisa diubah di sini
     sel.dataset.nama = nama;
-    sel.title = 'Visible = terlihat · Occluded = tertutup objek lain (X) · '
-              + 'Deleted = tak ada di gambar (slot disimpan, ekspor 0 0 0)';
+    sel.title = T('Visible = terlihat · Occluded = tertutup objek lain (X) · ')
+              + T('Deleted = tak ada di gambar (slot disimpan, ekspor 0 0 0)');
     wrap.appendChild(row);
   });
   el('kpvis-galat').textContent = '';
@@ -5033,12 +5027,12 @@ function _simpanDlgKpVis() {
   tandaiKotor();
   el('dlg-kp-vis').hidden = true;
   render();
-  toast(n ? `${n} keypoint diperbarui` : 'Tak ada perubahan');
+  toast(n ? `${n} keypoint diperbarui` : T('Tak ada perubahan'));
 }
 
 function bukaDlgKpVis(gid) {
-  if (gid == null) { toast('Pilih satu instance dulu'); return; }
-  if (!titikGrup(gid).length) { toast('Instance ini tak punya keypoint'); return; }
+  if (gid == null) { toast(T('Pilih satu instance dulu')); return; }
+  if (!titikGrup(gid).length) { toast(T('Instance ini tak punya keypoint')); return; }
   _isiDlgKpVis(gid);
   const dlg = el('dlg-kp-vis');
   if (dlg) dlg.hidden = false;
@@ -5054,7 +5048,7 @@ function bukaDlgKpVis(gid) {
   // Tombol "Opsi" palet: buka menu instance untuk instance yang sedang fokus.
   w('btn-opsi-instance', () => {
     const gid = gidTerpilih();
-    if (gid == null) { toast('Pilih dulu satu instance (klik kotak atau titiknya)'); return; }
+    if (gid == null) { toast(T('Pilih dulu satu instance (klik kotak atau titiknya)')); return; }
     const b = el('btn-opsi-instance');
     const r = b.getBoundingClientRect();
     bukaMenuInstance(r.right, r.top, gid);

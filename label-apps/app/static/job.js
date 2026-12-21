@@ -71,17 +71,17 @@
 
   function perbarui() {
     const n = terpilih().length;
-    $('jb-terpilih').textContent = n ? `${n} dipilih` : '0 dipilih';
+    $('jb-terpilih').textContent = n ? `${n} dipilih` : T('0 dipilih');
     // Tombolnya menyebut angkanya. "Tambahkan ke dataset" tanpa jumlah membuat
     // orang menghitung sendiri centangnya sebelum berani menekan.
     $('jb-masukkan').textContent = n ? `Tambahkan ${n} ke dataset`
-                                     : 'Tambahkan ke dataset';
+                                     : T('Tambahkan ke dataset');
     $('jb-masukkan').disabled = !n;
     $('jb-keluarkan').disabled = !n || !BOLEH_UNGGAH;
-    $('jb-latar').textContent = n ? `Tandai ${n} latar` : 'Tandai latar';
+    $('jb-latar').textContent = n ? `Tandai ${n} latar` : T('Tandai latar');
     $('jb-latar').disabled = !n;
     $('jb-batal-latar').disabled = !n;
-    $('jb-hapus').textContent = n ? `Hapus ${n} dari projek` : 'Hapus dari projek';
+    $('jb-hapus').textContent = n ? T('Hapus %(a1)s dari projek', {a1: n}) : T('Hapus dari projek');
     $('jb-hapus').disabled = !n || !BOLEH_UNGGAH;
     const semua = $('jb-centang-semua');
     semua.checked = n > 0 && n === ubin.length;
@@ -122,23 +122,23 @@
       if (polos.length) {
         kirim = dipilih.filter(u => u.dataset.label === '1');
         if (!kirim.length) {
-          alert(`${polos.length} gambar yang dipilih belum dianotasi.\n\n`
-            + 'Hanya gambar yang sudah dianotasi, berlabel atau ditandai '
-            + 'latar, yang bisa masuk dataset. Anotasi dulu, atau tandai latar '
-            + 'kalau memang tanpa objek.');
+          alert(T('%(a1)s gambar yang dipilih belum dianotasi.\n\n', {a1: polos.length})
+            + T('Hanya gambar yang sudah dianotasi, berlabel atau ditandai ')
+            + T('latar, yang bisa masuk dataset. Anotasi dulu, atau tandai latar ')
+            + T('kalau memang tanpa objek.'));
           return;
         }
-        if (!confirm(`${polos.length} dari ${dipilih.length} gambar belum `
-            + `dianotasi dan akan dilewati.\n\nMasukkan ${kirim.length} gambar `
-            + 'yang sudah dianotasi ke dataset?')) return;
+        if (!confirm(T('%(a1)s dari %(a2)s gambar belum ', {a1: polos.length, a2: dipilih.length})
+            + T('dianotasi dan akan dilewati.\n\nMasukkan %(a1)s gambar ', {a1: kirim.length})
+            + T('yang sudah dianotasi ke dataset?'))) return;
       }
     }
 
     const tombol = keluarkan ? $('jb-keluarkan') : $('jb-masukkan');
     tombol.disabled = true;
     const pr = Progres.mulai(
-      keluarkan ? `Mengeluarkan ${kirim.length} gambar dari dataset`
-                : `Memasukkan ${kirim.length} gambar ke dataset`,
+      keluarkan ? T('Mengeluarkan %(a1)s gambar dari dataset', {a1: kirim.length})
+                : T('Memasukkan %(a1)s gambar ke dataset', {a1: kirim.length}),
       { di: $('jb-jalur') });
     pr.taktentu('menyimpan');
     let j;
@@ -155,12 +155,12 @@
         body: JSON.stringify({ gambar: kirim.map(u => u.dataset.path),
                                keluarkan: !!keluarkan, lepas_tugas: false }),
       });
-    } catch (e) { pr.gagal('Gagal menghubungi server'); tombol.disabled = false; return; }
+    } catch (e) { pr.gagal(T('Gagal menghubungi server')); tombol.disabled = false; return; }
     if (!j.ok) { pr.gagal(j.error); tombol.disabled = false; return; }
 
     pr.selesai(keluarkan
-      ? `${j.dikeluarkan} gambar keluar dari dataset, kembali siap ke dataset`
-      : `${j.ditambah} gambar masuk dataset`);
+      ? T('%(a1)s gambar keluar dari dataset, kembali siap ke dataset', {a1: j.dikeluarkan})
+      : T('%(a1)s gambar masuk dataset', {a1: j.ditambah}));
     setTimeout(() => location.reload(), 800);
   }
 
@@ -176,24 +176,24 @@
     const dipilih = terpilih();
     if (!dipilih.length) return;
     if (!confirm(
-        `Hapus ${dipilih.length} gambar dari projek?\n\n`
-        + 'Gambar dan anotasinya dipindah ke tempat sampah projek. Bisa '
-        + 'dipulihkan dari sana, tetapi hilang dari grid, tugas, dan dataset.')) return;
+        T('Hapus %(a1)s gambar dari projek?\n\n', {a1: dipilih.length})
+        + T('Gambar dan anotasinya dipindah ke tempat sampah projek. Bisa ')
+        + T('dipulihkan dari sana, tetapi hilang dari grid, tugas, dan dataset.'))) return;
 
     $('jb-hapus').disabled = true;
-    const pr = Progres.mulai(`Menghapus ${dipilih.length} gambar dari projek`,
+    const pr = Progres.mulai(T('Menghapus %(a1)s gambar dari projek', {a1: dipilih.length}),
                              { di: $('jb-jalur') });
-    pr.taktentu('memindahkan ke sampah');
+    pr.taktentu(T('memindahkan ke sampah'));
     let j;
     try {
       j = await send('/api/tugas/hapus-gambar', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ gambar: dipilih.map(u => u.dataset.path) }),
       });
-    } catch (e) { pr.gagal('Gagal menghubungi server'); $('jb-hapus').disabled = false; return; }
+    } catch (e) { pr.gagal(T('Gagal menghubungi server')); $('jb-hapus').disabled = false; return; }
     if (!j.ok) { pr.gagal(j.error); $('jb-hapus').disabled = false; return; }
 
-    pr.selesai(`${j.dibuang} gambar dipindah ke sampah`
+    pr.selesai(T('%(a1)s gambar dipindah ke sampah', {a1: j.dibuang})
                + (j.ditolak ? ` · ${j.ditolak} ditolak (bukan jatah sendiri)` : ''));
     setTimeout(() => location.reload(), 800);
   }
@@ -216,15 +216,15 @@
     const berisi = lepas ? []
       : dipilih.filter(u => u.dataset.label === '1' && u.dataset.bg !== '1');
     if (berisi.length && !confirm(
-        `${berisi.length} dari ${dipilih.length} gambar yang dipilih sudah `
-        + 'berisi objek, dan itu akan dilewati. Objeknya tidak dihapus.\n\n'
+        T('%(a1)s dari %(a2)s gambar yang dipilih sudah ', {a1: berisi.length, a2: dipilih.length})
+        + T('berisi objek, dan itu akan dilewati. Objeknya tidak dihapus.\n\n')
         + `Tandai ${dipilih.length - berisi.length} sisanya sebagai latar?`)) return;
 
     const tombol = lepas ? $('jb-batal-latar') : $('jb-latar');
     tombol.disabled = true;
     const pr = Progres.mulai(
-      lepas ? `Melepas tanda latar dari ${dipilih.length} gambar`
-            : `Menandai ${dipilih.length} gambar sebagai latar`,
+      lepas ? T('Melepas tanda latar dari %(a1)s gambar', {a1: dipilih.length})
+            : T('Menandai %(a1)s gambar sebagai latar', {a1: dipilih.length}),
       { di: $('jb-jalur') });
     pr.taktentu('menyimpan');
     let j;
@@ -234,13 +234,13 @@
         body: JSON.stringify({ gambar: dipilih.map(u => u.dataset.path),
                                lepas: !!lepas }),
       });
-    } catch (e) { pr.gagal('Gagal menghubungi server'); tombol.disabled = false; return; }
+    } catch (e) { pr.gagal(T('Gagal menghubungi server')); tombol.disabled = false; return; }
     if (!j.ok) { pr.gagal(j.error); tombol.disabled = false; return; }
 
     // Yang ditolak disebutkan, tidak ditelan. Satu daftar bisa memuat gambar
     // milik pelabel lain, dan diam soal itu membuat orang mengira semuanya
     // berhasil.
-    pr.selesai(`${j.n} gambar ${lepas ? 'lepas dari' : 'ditandai'} latar`
+    pr.selesai(T('%(a1)s gambar %(a2)s latar', {a1: j.n, a2: lepas ? T('lepas dari') : T('ditandai')})
                + (j.ditolak ? ` · ${j.ditolak} ditolak (bukan jatah sendiri)` : ''));
     setTimeout(() => location.reload(), 800);
   }

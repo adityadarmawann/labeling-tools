@@ -88,7 +88,7 @@ async function muat(hal) {
   memuat = true;
   const r = await send(urlKet(Math.max(1, hal)));
   memuat = false;
-  if (!r || !r.ok) { toast((r && r.error) || 'gagal memuat'); return false; }
+  if (!r || !r.ok) { toast((r && r.error) || T('gagal memuat')); return false; }
   page = (r.klips || []).map(c => ({ ...c }));
   meta = {
     hal: r.hal, n_hal: r.n_hal, per: r.per, mulai: r.mulai || 0,
@@ -111,7 +111,7 @@ function angka() {
 function isiFilterKelas() {
   const ada = Object.keys(meta.kelas_hitung).sort();
   const lama = selFKelas.value;
-  selFKelas.innerHTML = '<option value="">Semua</option>'
+  selFKelas.innerHTML = T('<option value="">Semua</option>')
     + ada.map(k => `<option value="${k}">${k} (${meta.kelas_hitung[k]})</option>`).join('');
   selFKelas.value = ada.includes(lama) ? lama : (fkelas || '');
 }
@@ -137,7 +137,7 @@ function isiFilterBatch() {
   const ada = Object.keys(meta.batch_hitung || {}).sort();
   wrap.hidden = ada.length < 2 && !fbatch;
   const lama = sel.value;
-  sel.innerHTML = '<option value="">Semua unggahan</option>'
+  sel.innerHTML = T('<option value="">Semua unggahan</option>')
     + ada.map(b => `<option value="${b}">${b} (${meta.batch_hitung[b]})</option>`).join('');
   sel.value = ada.includes(lama) ? lama : (fbatch || '');
 }
@@ -180,7 +180,7 @@ function kartu(it) {
   bar.className = 'akg-kartu-bar';
   const lihat = document.createElement('button');
   lihat.type = 'button'; lihat.className = 'chip akg-lihat';
-  lihat.textContent = 'Lihat / label';
+  lihat.textContent = T('Lihat / label');
   lihat.addEventListener('click', () => bukaLabel(it));
   bar.appendChild(lihat);
   if (cbSemua) {
@@ -219,7 +219,7 @@ function renderHal() {
 
   // Per halaman
   const pp = document.createElement('div');
-  pp.className = 'hal-pp'; pp.appendChild(document.createTextNode('Per halaman '));
+  pp.className = 'hal-pp'; pp.appendChild(document.createTextNode(T('Per halaman ')));
   const selPer = document.createElement('select');
   [24, 60, 120, 200].forEach(n => {
     const o = document.createElement('option'); o.value = n; o.textContent = n;
@@ -264,7 +264,7 @@ function renderHal() {
   // Lompat ke halaman (saat banyak halaman)
   if (meta.n_hal > 10) {
     const j = document.createElement('div'); j.className = 'hal-loncat';
-    j.appendChild(document.createTextNode('Ke halaman '));
+    j.appendChild(document.createTextNode(T('Ke halaman ')));
     const inp = document.createElement('input');
     inp.type = 'number'; inp.min = 1; inp.max = meta.n_hal; inp.value = meta.hal;
     inp.addEventListener('keydown', (e) => {
@@ -336,8 +336,8 @@ if (btnDsSemua) {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ semua_berlabel: true, job: JOB }),
     });
-    if (!r || !r.ok) { toast((r && r.error) || 'gagal memasukkan'); return; }
-    toast(`${r.ditambah || 0} klip masuk dataset`);
+    if (!r || !r.ok) { toast((r && r.error) || T('gagal memasukkan')); return; }
+    toast(T('%(a1)s klip masuk dataset', {a1: r.ditambah || 0}));
     terpilih.clear();
     muat(meta.hal);
   });
@@ -345,13 +345,13 @@ if (btnDsSemua) {
 
 async function kirimDataset(rels) {
   rels = [...new Set(rels)];
-  if (!rels.length) { toast('Tidak ada klip untuk dimasukkan'); return; }
+  if (!rels.length) { toast(T('Tidak ada klip untuk dimasukkan')); return; }
   const r = await send(`/api/aksi/dataset?ds=${EDS}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ klip: rels }),
   });
-  if (!r || !r.ok) { toast((r && r.error) || 'gagal memasukkan'); return; }
-  toast(`${r.ditambah || 0} klip masuk dataset`);
+  if (!r || !r.ok) { toast((r && r.error) || T('gagal memasukkan')); return; }
+  toast(T('%(a1)s klip masuk dataset', {a1: r.ditambah || 0}));
   terpilih.clear();
   muat(meta.hal);
 }
@@ -405,7 +405,7 @@ function renderLabel() {
   el('ak-lbl-pos').textContent = `${absolut} / ${meta.n_tampil}`;
   el('ak-lbl-nama').textContent = c.rel.split('/').pop();
   el('ak-lbl-ket').textContent = c.label
-    ? (c.di_dataset ? `${c.label} · di dataset` : c.label) : '(belum dilabeli)';
+    ? (c.di_dataset ? `${c.label} · di dataset` : c.label) : T('(belum dilabeli)');
   tombolKelas.forEach((b, nm) => {
     if (nm === c.label) b.setAttribute('data-on', ''); else b.removeAttribute('data-on');
   });
@@ -416,7 +416,7 @@ async function setLabelKini(cls) {
   const r = await send(
     `/api/aksi/label?ds=${EDS}&klip=${enc(c.rel)}&label=${enc(cls)}`,
     { method: 'POST' });
-  if (!r || !r.ok) { toast((r && r.error) || 'gagal menyimpan label'); return; }
+  if (!r || !r.ok) { toast((r && r.error) || T('gagal menyimpan label')); return; }
   // Angka ringkas disesuaikan optimistik (otoritatif saat overlay ditutup).
   const adaDulu = !!c.label;
   if (r.label && !adaDulu) meta.n_label++;
@@ -486,10 +486,10 @@ document.addEventListener('keydown', e => {
   dlg.addEventListener('click', e => { if (e.target === dlg) tampilDlg(false); });
   simpan.addEventListener('click', async () => {
     const kelas = taKelas.value.split('\n').map(s => s.trim()).filter(Boolean);
-    if (!kelas.length) { toast('Isi minimal satu kelas aksi'); return; }
+    if (!kelas.length) { toast(T('Isi minimal satu kelas aksi')); return; }
     const negatif = (inNeg.value || '').trim();
     if (negatif && !kelas.includes(negatif)) {
-      toast('Kelas negatif harus salah satu kelas di daftar'); return;
+      toast(T('Kelas negatif harus salah satu kelas di daftar')); return;
     }
     simpan.disabled = true;
     const r = await send(`/api/tugas/aksi?ds=${EDS}`, {
@@ -497,7 +497,7 @@ document.addEventListener('keydown', e => {
       body: JSON.stringify({ aksi: { kelas, negatif } }),
     });
     simpan.disabled = false;
-    if (!r || !r.ok) { toast((r && r.error) || 'gagal menyimpan kelas'); return; }
+    if (!r || !r.ok) { toast((r && r.error) || T('gagal menyimpan kelas')); return; }
     location.reload();
   });
 })();
