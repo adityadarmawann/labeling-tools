@@ -388,6 +388,14 @@ async def halaman(request: Request, path: str = "",
     if it is None:
         return templates.TemplateResponse(request, "notfound.html", {"sess": sess},
                                           status_code=404)
+    # Geometri dipisahkan dari cache pindai supaya membuka projek tetap cepat,
+    # lalu diisi kembali oleh utas latar. Halaman ini bisa tiba SEBELUM utas itu
+    # selesai -- dan memang tiba, sebab orang menekan "Perbaiki" lalu langsung
+    # sampai di sini. Tanpa baris ini, bentuknya datang tanpa `pts` dan
+    # bentuk_untuk_kanvas melempar KeyError: 1.520 "Internal Server Error" di
+    # produksi sejak 18 Desember 2026. Satu item saja, jadi ongkosnya satu
+    # berkas, bukan 4,78 detik milik seluruh projek.
+    await asyncio.to_thread(sess.pastikan_geometri_item, it)
     mentah = baca_mentah(it["img"].with_suffix(".json"))
     # Masuk labeler = BEKUKAN snapshot navigasi untuk konteks ini (job+filter).
     # Panah berikutnya (/api/label-data) memakai snapshot yang sama sampai keluar

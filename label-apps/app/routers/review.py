@@ -579,6 +579,14 @@ async def thumb(request: Request, path: str = "", s: int = 320,
     # Sumbernya bisa terhapus/terpindah di tengah churn (buang ke sampah,
     # re-ekstraksi) -> pembuatan thumbnail atau pembacaannya gagal. 404 bersih,
     # bukan 500: satu thumbnail hilang tak boleh menjatuhkan seluruh halaman grid.
+    # Thumbnail MENGGAMBAR anotasinya di atas gambar, jadi ia butuh geometri --
+    # dan geometri sengaja tidak ikut dibongkar dari cache pindai supaya buka
+    # projek tetap cepat. Grid meminta puluhan thumbnail beberapa ratus
+    # milidetik sesudah projek terbuka, jauh sebelum utas latar selesai
+    # mengisinya, dan tanpa baris ini render.py:271 melempar KeyError: seluruh
+    # kotak preview kosong di tab Dataset. Satu item, satu berkas; sesudah
+    # terisi, panggilan ini tak berbuat apa-apa.
+    await asyncio.to_thread(sess.pastikan_geometri_item, it)
     try:
         tp = await asyncio.to_thread(render.thumb_path, sess, it, side)
         if not tp:
