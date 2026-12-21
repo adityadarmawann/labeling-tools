@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import pathlib
 import re
+import subprocess
 
 import pytest
 
@@ -41,14 +42,37 @@ POLA = ("app/**/*.py", "app/**/*.html", "app/**/*.js", "app/**/*.css",
         "tests/**/*.py", "env/*.env", "env/*.contoh", "*.py", "*.sh", "*.md")
 
 
+def _terlacak() -> set:
+    """Berkas yang DILACAK git, sebagai path mutlak.
+
+    Yang disapu di bawah hanya isi repo. Berkas rahasia milik mesin --
+    env/rahasia.env, yang memuat kunci SSH dan berkas akun Kaggle -- berada di
+    luar git dan nama setelannya memang masih berawalan LABELAPP_, dan itu
+    SENGAJA: app/env.py membacanya lewat AWALAN_LAMA, jadi menggantinya di
+    mesin yang sedang jalan justru memutus Kaggle dan training remote.
+
+    Tanpa saringan ini tes merek lolos di dev (yang tak punya berkas itu) dan
+    gagal di prod (yang punya), sehingga gerbang deploy menolak justru di
+    mesin yang paling perlu dideploy.
+    """
+    r = subprocess.run(["git", "ls-files", "-z"], cwd=AKAR,
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        return set()
+    return {(AKAR / n).resolve() for n in r.stdout.split("\0") if n}
+
+
 def _berkas():
     sendiri = pathlib.Path(__file__).resolve()
+    terlacak = _terlacak()
+    assert terlacak, "git ls-files kosong; sapuan merek jadi tak menguji apa pun"
     for pola in POLA:
         for p in AKAR.glob(pola):
             # Berkas ini sendiri dilewati: daftar pengecualian di atas memang
             # memuat nama lama, dan menyapunya hanya menemukan dirinya.
             if p.is_file() and "__pycache__" not in str(p) \
-                    and p.resolve() != sendiri:
+                    and p.resolve() != sendiri \
+                    and p.resolve() in terlacak:
                 yield p
 
 

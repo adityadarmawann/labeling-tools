@@ -74,7 +74,8 @@ mkdir -p logs run
 
 pid_prod() { pgrep -f "run\.py .*--port $PORT" || true; }
 
-# Apakah prod yang sedang jalan DIPEGANG systemd (higolab.service)?
+# Nama unit systemd yang MEMEGANG prod. Kosong berarti prod bukan milik
+# systemd (dinyalakan dengan tangan, atau oleh skrip ini sendiri).
 #
 # Sejak prod punya unit systemd, langkah "matikan lalu nyalakan" di bawah tak
 # lagi aman dijalankan apa adanya. Membunuh prod membuat wrapper unitnya ikut
@@ -82,12 +83,21 @@ pid_prod() { pgrep -f "run\.py .*--port $PORT" || true; }
 # saat yang sama skrip ini sudah menyalakan prod yang kedua sendiri. Keduanya
 # lalu berebut port yang sama, dan dev ikut mati tanpa ada yang memintanya.
 #
+# Namanya DIBACA dari cgroup prosesnya, tidak lagi dipaku. Dulu baris ini
+# mencari nama unit yang lama secara harfiah, dan begitu unitnya berganti nama
+# jadi annotate.service pemeriksaan ini diam-diam selalu menjawab "bukan milik
+# systemd". Akibatnya terjadi sungguhan 21 Desember 2026: deploy membunuh prod
+# milik unit lalu menyalakan prod sendiri di luar systemd, unitnya gagal
+# mengikat port 8142, dan systemd mencoba lagi 269 kali tanpa ada yang tahu.
+# Dibaca dari prosesnya, pergantian nama berikutnya tak bisa merusak ini lagi.
+#
 # Diperiksa lewat cgroup prosesnya, bukan sekadar "unitnya aktif": prod bisa
 # saja dinyalakan dengan tangan sementara unitnya kebetulan juga hidup.
-prod_milik_systemd() {
+unit_prod() {
   local p; p=$(pid_prod)
-  [[ -n "$p" ]] || return 1
-  grep -qi "higolab" "/proc/$p/cgroup" 2>/dev/null
+  [[ -n "$p" ]] || return 0
+  sed -n 's#.*/\([A-Za-z0-9_.@-]*\.service\).*#\1#p' "/proc/$p/cgroup" \
+    2>/dev/null | head -1
 }
 
 ringkas() {
@@ -232,12 +242,13 @@ fi
 
 # ---------------------------------------------------------------- 4. ganti
 echo "     --- $(date '+%F %T') deploy $KINI ---" >> "$LOG"
-if prod_milik_systemd; then
-  echo "4/5  Menyalakan ulang lewat systemd (higolab.service)"
+UNIT=$(unit_prod)
+if [[ -n "$UNIT" ]]; then
+  echo "4/5  Menyalakan ulang lewat systemd ($UNIT)"
   kuning "     Unitnya menyalakan prod DAN dev, jadi keduanya ikut restart."
-  if ! sudo systemctl restart higolab; then
+  if ! sudo systemctl restart "$UNIT"; then
     merah "     Gagal menyalakan ulang unitnya. Kodenya sudah telanjur naik,"
-    merah "     jadi jalankan 'sudo systemctl restart higolab' sendiri."
+    merah "     jadi jalankan 'sudo systemctl restart $UNIT' sendiri."
     exit 1
   fi
 else
