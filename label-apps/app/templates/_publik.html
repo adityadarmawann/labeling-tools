@@ -64,17 +64,27 @@
 <script>
 (function () {
   // Tinggi navbar diukur, bukan dipaku: di ponsel navbar jadi dua baris, dan
-  // bilah bab yang melayang harus menempel tepat di bawahnya. Dipakai juga
-  // oleh scroll-margin-top tiap bagian lewat --tinggi-nav.
+  // di halaman berstrip bab ia tumbuh lagi satu baris saat strip itu menempel.
+  // --tinggi-nav dipakai scroll-margin-top tiap bagian; --tinggi-nav-rata
+  // mengunci tinggi tempat navbar di aliran halaman pada keadaan TANPA baris
+  // bab, supaya pil yang tumbuh tidak mendorong seluruh halaman turun.
+  var akar = document.documentElement;
   var kepala = document.querySelector('.nav-shell');
-  function ukurNav() {
-    if (!kepala) return;
-    var t = Math.round(kepala.getBoundingClientRect().height);
-    document.documentElement.style.setProperty('--tinggi-nav', t + 'px');
+  var pil = document.querySelector('.nav');
+  function perbaruiTinggi() {
+    if (!pil) return;
+    var bawah = Math.round(pil.getBoundingClientRect().bottom);
+    if (bawah > 0) akar.style.setProperty('--tinggi-nav', bawah + 'px');
   }
-  ukurNav();
-  window.addEventListener('resize', ukurNav);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ukurNav);
+  function kunciTinggiRata() {
+    if (!kepala) return;
+    akar.style.removeProperty('--tinggi-nav-rata');
+    akar.style.setProperty('--tinggi-nav-rata',
+      Math.round(kepala.getBoundingClientRect().height) + 'px');
+    perbaruiTinggi();
+  }
+  kunciTinggiRata();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(kunciTinggiRata);
 
   // Saklar tema. Sama di semua halaman publik, jadi tempatnya di kerangka.
   var btn = document.getElementById('tema');
@@ -118,24 +128,48 @@
   });
 
   // Strip bab duduk di hero, sebaris dengan paragraf yang memperkenalkannya.
-  // Sesudah tergulir lewat navbar ia dilepas jadi bilah melayang selebar
-  // halaman. Tinggi tempatnya dikunci lebih dulu supaya halaman tidak
-  // tersentak saat peralihan.
+  // Sesudah tergulir lewat navbar, strip yang SAMA pindah masuk ke pil navbar
+  // sebagai baris kedua. Dulu ia jadi bilah tersendiri yang melayang di bawah
+  // navbar, dengan celah di antaranya tempat isi halaman lewat. Satu wadah
+  // lebih jelas daripada dua benda mengambang.
   var slot = document.getElementById('chapslot');
-  if (slot) {
+  var bab = document.getElementById('chapnav');
+  var rumahBab = document.getElementById('navbab');
+  if (slot && bab && rumahBab) {
     var ambang = function () {
-      return kepala ? Math.round(kepala.getBoundingClientRect().height) : 78;
+      var v = parseInt(getComputedStyle(akar).getPropertyValue('--tinggi-nav-rata'), 10);
+      return v > 0 ? v : 90;
+    };
+    var tempel = function () {
+      if (slot.classList.contains('menempel')) return;
+      // Tinggi tempatnya dikunci DULU, supaya hero tidak mengerut saat isinya
+      // pergi dan halaman tidak tersentak.
+      slot.style.minHeight = Math.round(slot.getBoundingClientRect().height) + 'px';
+      rumahBab.appendChild(bab);
+      rumahBab.classList.add('isi');
+      if (pil) pil.classList.add('ada-bab');
+      slot.classList.add('menempel');
+      perbaruiTinggi();
+    };
+    var lepas = function () {
+      if (!slot.classList.contains('menempel')) return;
+      slot.appendChild(bab);
+      rumahBab.classList.remove('isi');
+      if (pil) pil.classList.remove('ada-bab');
+      slot.classList.remove('menempel');
+      slot.style.minHeight = '';
+      perbaruiTinggi();
     };
     var atur = function () {
-      var r = slot.getBoundingClientRect();
-      if (!slot.classList.contains('melayang')) {
-        if (r.top <= ambang()) {
-          slot.style.minHeight = r.height + 'px';
-          slot.classList.add('melayang');
-        }
-      } else if (r.top > ambang()) {
-        slot.classList.remove('melayang');
-        slot.style.minHeight = '';
+      // Di ponsel navbar sudah dua baris sendiri. Menambah baris bab membuatnya
+      // memakan sepertiga layar terus-menerus, dan yang dibaca malah tinggal
+      // sedikit. Di lebar itu strip bab cukup ikut tergulir bersama hero.
+      if (window.innerWidth <= 760) { lepas(); return; }
+      var atas = slot.getBoundingClientRect().top;
+      if (!slot.classList.contains('menempel')) {
+        if (atas <= ambang()) tempel();
+      } else if (atas > ambang()) {
+        lepas();
       }
     };
     var tertunda = false;
@@ -146,8 +180,8 @@
     };
     window.addEventListener('scroll', pacu, {passive: true});
     window.addEventListener('resize', function () {
-      slot.classList.remove('melayang');
-      slot.style.minHeight = '';
+      lepas();
+      kunciTinggiRata();
       pacu();
     });
     atur();

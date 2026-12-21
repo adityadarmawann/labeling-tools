@@ -22,16 +22,14 @@
       <h1>{{ hero_judul|safe }}</h1>
       <p class="intro">{{ hero_intro }}</p>
       {%- if bab %}
+      {#- Wadah yang tetap tinggal di hero saat isinya pindah ke navbar,
+          supaya tinggi hero tidak berubah dan halaman tidak tersentak. -#}
       <div class="chap-slot" id="chapslot">
-        <div class="chap-bar">
-          <div class="chap-wrap">
-            <nav class="chap" id="chapnav" aria-label="Pindah antar bagian halaman ini">
-              {%- for b in bab %}
-              <a href="#{{ b.id }}"><span class="d"></span>{{ b.teks }}</a>
-              {%- endfor %}
-            </nav>
-          </div>
-        </div>
+        <nav class="chap" id="chapnav" aria-label="Pindah antar bagian halaman ini">
+          {%- for b in bab %}
+          <a href="#{{ b.id }}"><span class="d"></span>{{ b.teks }}</a>
+          {%- endfor %}
+        </nav>
       </div>
       {%- endif %}
     </div>

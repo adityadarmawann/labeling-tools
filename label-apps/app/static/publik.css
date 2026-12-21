@@ -75,10 +75,14 @@ p{margin:0}
 .label.sl{color:var(--slate-ink)}
 .label.am{color:var(--amber-ink)}
 /* ======================== NAV ======================== */
-.nav-shell{position:sticky;top:0;z-index:60;padding:16px 0;pointer-events:none}
+/* Tingginya dikunci pada keadaan TANPA baris bab (diukur JS). Tanpa kunci
+   itu, pil yang tumbuh jadi dua baris ikut mendorong seluruh halaman turun,
+   dan pembaca tersentak persis saat barisnya menempel. Pil boleh meluber ke
+   bawah: tak ada yang memotongnya di sini. */
+.nav-shell{position:sticky;top:0;z-index:60;padding:16px 0;pointer-events:none;height:var(--tinggi-nav-rata,auto)}
 .nav{pointer-events:auto;width:min(92%,1440px);margin:0 auto;display:flex;align-items:center;gap:16px;
   background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);
-  border:1px solid var(--line);border-radius:var(--r-pill);padding:9px 10px 9px 20px;box-shadow:var(--shadow-sm)}
+  border:1px solid var(--line);border-radius:var(--r-pill);padding:9px 10px 9px 20px;box-shadow:var(--shadow-sm);flex-wrap:wrap}
 .brand{display:inline-flex;align-items:center;gap:10px;font-family:"Schibsted Grotesk",sans-serif;font-weight:800;font-size:1.1rem;letter-spacing:-.03em}
 .brand .mark{width:28px;height:28px;flex:none;object-fit:contain}
 .nav-links{display:flex;gap:4px;margin:0 auto}
@@ -104,9 +108,9 @@ p{margin:0}
 .btn-ghost:hover{background:var(--surface-2);transform:translateY(-2px)}
 .btn-lg{padding:13px 24px;font-size:1rem}
 /* ======================== SECTION ======================== */
-/* --tinggi-nav diukur JS di kerangka, karena di ponsel navbar jadi dua baris.
-   74px = tinggi bilah bab saat melayang (60) plus sedikit napas. */
-.section{padding:88px 0;scroll-margin-top:calc(var(--tinggi-nav,78px) + 74px)}
+/* --tinggi-nav diukur JS di kerangka: tinggi navbar APA ADANYA saat itu,
+   termasuk baris bab kalau sedang menempel. 20px sisanya sekadar napas. */
+.section{padding:88px 0;scroll-margin-top:calc(var(--tinggi-nav,90px) + 20px)}
 .section.wash{background:var(--accent-wash)}
 /* Skala judul sengaja diturunkan satu tingkat dari sebelumnya: saat semua
    judul berteriak, tak ada yang terdengar, dan halamannya terasa penuh. */
@@ -188,23 +192,30 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 /* ======================== STRIP BAB ========================
    Daftar isi SATU halaman. Tempatnya di hero, tepat di bawah paragraf yang
    memperkenalkannya, supaya kalimat pengantar langsung disusul isinya.
-   Begitu tergulir lewat navbar, baris yang sama melayang jadi bilah selebar
-   halaman dan tetap jadi penunjuk jalan sampai bab terakhir. */
+
+   Begitu tergulir lewat navbar, baris yang SAMA pindah MASUK ke dalam pil
+   navbar sebagai baris kedua. Dulu ia jadi bilah tersendiri yang melayang di
+   bawah navbar, dan di antara keduanya ada celah tempat isi halaman lewat:
+   dua benda mengambang yang tak jelas hubungannya. Sekarang cuma ada satu
+   wadah, dan wadah itu navbar. */
 .chap-slot{margin-top:28px}
-.chap-wrap{width:100%}
 .chap{display:flex;flex-wrap:wrap;gap:8px}
 .chap::-webkit-scrollbar{display:none}
 .chap a{white-space:nowrap;font-size:.86rem;font-weight:500;color:var(--muted);min-height:40px;padding:7px 14px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);transition:color .15s,background .15s,border-color .15s;display:inline-flex;align-items:center;gap:8px}
 .chap a .d{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5}
 .chap a:hover{color:var(--ink);background:var(--surface-2);border-color:var(--line-2)}
 .chap a.active{color:var(--accent-ink);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
-.chap-slot.melayang .chap-bar{position:fixed;top:var(--tinggi-nav,78px);left:0;right:0;z-index:55;padding:10px 0;
-  background:color-mix(in srgb,var(--ground) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.chap-slot.melayang .chap-wrap{width:min(92%,1440px);margin-inline:auto}
-.chap-slot.melayang .chap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-.chap-slot.melayang .chap a{background:transparent;border-color:transparent}
-.chap-slot.melayang .chap a:hover{background:var(--surface-2);border-color:transparent}
-.chap-slot.melayang .chap a.active{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
+/* Baris bab saat sudah menempel di navbar. Ia memakai latar, batas, bayangan,
+   dan sudut milik pil navbar, karena memang berada DI DALAMNYA. Pilnya ganti
+   lengkung dari stadium jadi persegi membulat supaya sudutnya tak menyabit
+   pil bab di baris kedua. */
+.nav-bab{display:none;order:4;width:100%;margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
+.nav-bab.isi{display:block}
+.nav.ada-bab{border-radius:28px}
+.nav-bab .chap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px}
+.nav-bab .chap a{background:transparent;border-color:transparent;min-height:34px;padding:5px 12px}
+.nav-bab .chap a:hover{background:var(--surface-2);border-color:transparent}
+.nav-bab .chap a.active{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
 
 /* ======================== HERO HALAMAN DALAM ========================
    Dipakai halaman Fitur, Cara penggunaan, dan Tentang: ilustrasi di kiri,
@@ -213,12 +224,11 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 .page-head .bg{position:absolute;inset:0;z-index:0;pointer-events:none}
 .page-head .arc{position:absolute;width:900px;height:900px;border-radius:50%;top:-480px;left:-320px;filter:blur(2px);background:radial-gradient(circle, color-mix(in srgb,var(--accent) 15%,transparent), transparent 58%)}
 /* TANPA z-index, dan itu disengaja. z-index di sini membuat seluruh hero jadi
-   satu konteks penumpukan, dan bilah bab yang melayang ikut terkurung di
-   dalamnya: z-index 55 miliknya jadi hanya berlaku di dalam hero, sedangkan
-   di halaman ia tetap setinggi hero, yaitu 1. Akibatnya isi halaman yang
-   ber-z-index (gelembung langkah di /cara) tergambar MENEMBUS bilah itu saat
-   digulir. Lapisannya cukup diurus urutan DOM: .bg di atas ada di z-index 0,
-   .wrap sesudahnya, jadi .wrap tetap di atas tanpa perlu angka. */
+   satu konteks penumpukan, dan apa pun di dalamnya ikut terkurung: nomornya
+   cuma berlaku di dalam hero, sedangkan terhadap halaman ia tetap setinggi
+   hero. Itu yang dulu membuat gelembung langkah di /cara tergambar menembus
+   strip bab. Lapisannya cukup diurus urutan DOM: .bg di atas ada di z-index
+   0, .wrap sesudahnya, jadi .wrap tetap di atas tanpa perlu angka. */
 .page-head .wrap{position:relative}
 .head-grid{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1fr);gap:56px;align-items:center}
 .head-copy{max-width:560px}
