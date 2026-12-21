@@ -61,7 +61,7 @@ def _folder_unggah(sess: Session, settings: Settings, ds: str):
     if d is not None:
         tdata = tugas.baca_projek(d, settings.uploads_root)
         if not tugas.boleh_unggah(tdata, sess.user):
-            return None, "tidak berhak mengunggah ke projek ini"
+            return None, i18n.T("tidak berhak mengunggah ke projek ini")
         return d, ""
     return sess.upload_dir(ds), ""
 
@@ -928,7 +928,7 @@ async def impor_dari_server(path: str = "", ds: str = "",
 
 def _siap_ditambahi(sess: Session, settings: Settings) -> str:
     if sess.src is None:
-        return "belum ada dataset yang dibuka"
+        return i18n.T("belum ada dataset yang dibuka")
     # Pemilik atau Editor boleh menambah ke projek yang sedang dibuka, walau
     # foldernya milik owner lain (projek sharing). boleh_unggah yang menjamin
     # haknya. Dataset yang dibuka langsung dari folder server tidak punya

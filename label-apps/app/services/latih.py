@@ -487,10 +487,11 @@ def _periksa_warna_warna(resep: dict, m: str) -> dict:
         # datasetnya — tetapi tetap dilaporkan supaya resepnya bisa dirapikan.
         return {"dibuka": False, "mode": m, "tingkat": "ok", "saran": saran,
                 "op_nyala": bocor, "pelat": "",
-                "pesan": ("Mode warna: rona dipertahankan, jadi setelan "
-                          "waktu-latih mengunci hsv_h dan bgr. Operasi "
-                          "penggeser rona di resep (%s) diabaikan saat "
-                          "augmentasi." % ", ".join(bocor))}
+                "pesan": i18n.T(
+                    "Mode warna: rona dipertahankan, jadi setelan waktu-latih "
+                    "mengunci hsv_h dan bgr. Operasi penggeser rona di resep "
+                    "(%(a1)s) diabaikan saat augmentasi.",
+                    a1=", ".join(bocor))}
     return {"dibuka": False, "mode": m, "tingkat": "ok", "saran": saran,
             "op_nyala": [], "pelat": "",
             "pesan": (i18n.T(

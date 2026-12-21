@@ -17,6 +17,7 @@ from ..security import (COOKIE_NAME, authenticate, daftar_sendiri,
                         load_users, menunggu_setujuan, user_slug)
 from ..session import store
 from ..templating import templates
+from .. import i18n
 
 log = catat("labelapp.auth")
 
@@ -166,10 +167,11 @@ async def login_form(request: Request, next: str = "", e: str = "",
     # Pesan galat datang sebagai KODE lewat query, bukan teks. Teks bebas di
     # query berarti siapa pun bisa membuat tautan yang menampilkan kalimat
     # apa pun di halaman masuk kita sendiri.
-    pesan = GALAT_LOGIN.get(e, "")
+    pesan = i18n.T(GALAT_LOGIN.get(e, ""))
     if e == "limit" and detik > 0:
-        pesan = (f"Terlalu banyak percobaan gagal. Coba lagi sekitar "
-                 f"{int(detik)} detik lagi.")
+        pesan = i18n.T(
+            "Terlalu banyak percobaan gagal. Coba lagi sekitar %(a1)s detik lagi.",
+            a1=int(detik))
     return templates.TemplateResponse(request, "login.html", {
         "akun": akun, "next": next,
         "boleh_daftar": _boleh_daftar(s),
@@ -281,7 +283,7 @@ async def daftar_form(request: Request, next: str = "", e: str = "",
         # Teks bebas hanya diterima bersama kode "layanan"; selain itu
         # kalimatnya diambil dari kamus, bukan dari query.
         "error": (pesan[:120] if e == "layanan" and pesan
-                  else GALAT_DAFTAR.get(e, ""))})
+                  else i18n.T(GALAT_DAFTAR.get(e, "")))})
 
 
 def _token_undangan(next: str) -> str:

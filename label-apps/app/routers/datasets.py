@@ -190,10 +190,11 @@ async def versi_buat(split: str = "", catatan: str = "", belah: str = "",
                                     settings.uploads_root)
     if not tugas.boleh_kelola(tdata, sess.user):
         return {"ok": False, "error": (
-            "hanya pemilik projek yang mengurus versi"
+            i18n.T("hanya pemilik projek yang mengurus versi")
             if tdata["pemilik"] else
-            "folder dataset bersama tidak punya pemilik, jadi versinya tidak "
-            "bisa diurus dari sini — salin dulu ke ruang kerja sendiri")}
+            i18n.T("folder dataset bersama tidak punya pemilik, jadi versinya "
+                   "tidak bisa diurus dari sini — salin dulu ke ruang kerja "
+                   "sendiri"))}
     # Geometri WAJIB lengkap sebelum ini. Cache pindai sengaja tak memuatnya
     # (buka projek jadi 27x lebih cepat) dan utas latar yang mengisinya bisa
     # belum selesai -- atau sudah selesai dengan hasil tak cocok, dan dalam
@@ -251,10 +252,11 @@ async def _muat_bahan(sess, settings):
                                     settings.uploads_root)
     if not tugas.boleh_kelola(tdata, sess.user):
         return None, {"ok": False, "error": (
-            "hanya pemilik projek yang mengurus versi"
+            i18n.T("hanya pemilik projek yang mengurus versi")
             if tdata["pemilik"] else
-            "folder dataset bersama tidak punya pemilik, jadi versinya tidak "
-            "bisa diurus dari sini — salin dulu ke ruang kerja sendiri")}
+            i18n.T("folder dataset bersama tidak punya pemilik, jadi versinya "
+                   "tidak bisa diurus dari sini — salin dulu ke ruang kerja "
+                   "sendiri"))}
     with sess.lock:
         items = list(sess.items)
         names = dict(sess.names)
@@ -321,10 +323,10 @@ async def _projek_sendiri(sess: Session, settings: Settings):
                                     settings.uploads_root)
     if not tugas.boleh_kelola(tdata, sess.user):
         return None, {"ok": False, "error": (
-            "hanya pemilik projek yang mengurus foto latar"
+            i18n.T("hanya pemilik projek yang mengurus foto latar")
             if tdata["pemilik"] else
-            "folder dataset bersama tidak punya pemilik — salin dulu ke ruang "
-            "kerja sendiri")}
+            i18n.T("folder dataset bersama tidak punya pemilik — salin dulu ke "
+                   "ruang kerja sendiri"))}
     return tdata, None
 
 
@@ -555,7 +557,8 @@ async def _versi_mulai(request: Request, split: str, catatan: str, belah: str,
     items, _dibuang = await asyncio.to_thread(_saring_sumber, items,
                                               sess.src, resep)
     if not items:
-        return tolak("filter batch/tag membuang semua gambar. Longgarkan filternya")
+        return tolak(i18n.T(
+            "filter batch/tag membuang semua gambar. Longgarkan filternya"))
     rasio = split or "8:1:1"
     rencana = _rencana(sess, belah)
     # Belah berdasarkan kelas yang BERTAHAN di Tahap 2, bukan objek mentah:
@@ -604,10 +607,11 @@ async def _versi_mulai(request: Request, split: str, catatan: str, belah: str,
         if blok:
             buatversi.lepas_nomor(sess.src, nomor)
             buatversi.buang_hasil(sess.src, nomor)
-            return tolak(
-                "Kelas " + ", ".join(blok) + " didominasi kotak dan tidak bisa "
-                "jadi mask segmentasi. Pilih format Deteksi (kotak) supaya semua "
-                "objek jadi kotak, atau gambar ulang kotaknya jadi polygon.")
+            return tolak(i18n.T(
+                "Kelas %(a1)s didominasi kotak dan tidak bisa jadi mask "
+                "segmentasi. Pilih format Deteksi (kotak) supaya semua objek "
+                "jadi kotak, atau gambar ulang kotaknya jadi polygon.",
+                a1=", ".join(blok)))
 
     ds, akun = sess.src, sess.user
     sess.versi_batal = False
@@ -772,16 +776,18 @@ async def versi_hapus(nomor: int = 0,
                                     settings.uploads_root)
     if not tugas.boleh_kelola(tdata, sess.user):
         return {"ok": False, "error": (
-            "hanya pemilik projek yang mengurus versi"
+            i18n.T("hanya pemilik projek yang mengurus versi")
             if tdata["pemilik"] else
-            "folder dataset bersama tidak punya pemilik, jadi versinya tidak "
-            "bisa diurus dari sini — salin dulu ke ruang kerja sendiri")}
+            i18n.T("folder dataset bersama tidak punya pemilik, jadi versinya "
+                   "tidak bisa diurus dari sini — salin dulu ke ruang kerja "
+                   "sendiri"))}
     # Berkas hasilnya ikut dibuang. Tanpa ini, menghapus versi hanya
     # menghilangkan kartunya dari layar sementara gigabyte gambar hasil
     # tetap memakan disk, tanpa satu pun jalan untuk menemukannya lagi.
     await asyncio.to_thread(buatversi.buang_hasil, sess.src, nomor)
     ok = await asyncio.to_thread(versi.hapus, sess.src, nomor)
-    return {"ok": ok, "error": "" if ok else f"versi v{nomor} tidak ada"}
+    return {"ok": ok,
+            "error": "" if ok else i18n.T("versi v%(a1)s tidak ada", a1=nomor)}
 
 
 @router.get("/api/ekspor/ringkasan")
@@ -819,7 +825,7 @@ async def ekspor_ringkasan(format: str = "yolo-seg", split: str = "",
     rencana = _rencana(sess, belah)
     r = await asyncio.to_thread(export.ringkasan, items, format == "yolo-seg",
                                 export.baca_rasio(split), names, rencana)
-    return {"ok": True, "format": export.FORMAT[format],
+    return {"ok": True, "format": i18n.T(export.FORMAT[format]),
             "rencana": ringkas_rencana(rencana), **hitung, **r,
             # Rasio yang tidak bisa dibaca tetap jatuh ke bawaan, tetapi
             # keluhannya ikut supaya panelnya bisa MENGATAKANNYA. Diam-diam
@@ -845,10 +851,10 @@ async def ekspor(format: str = "yolo-seg", gambar: int = 1, split: str = "",
     disk yang harus dibersihkan.
     """
     if sess.src is None:
-        return Response("belum ada dataset terbuka", status_code=400,
+        return Response(i18n.T("belum ada dataset terbuka"), status_code=400,
                         media_type="text/plain; charset=utf-8")
     if format not in export.FORMAT:
-        return Response("format tidak dikenal", status_code=400,
+        return Response(i18n.T("format tidak dikenal"), status_code=400,
                         media_type="text/plain; charset=utf-8")
     nama = sess.src.name
     # Lihat versi_buat: jalur ini menulis berkas label dari `pts`, dan tanpa
@@ -898,8 +904,9 @@ async def ekspor(format: str = "yolo-seg", gambar: int = 1, split: str = "",
         # Ditolak dengan sebabnya, bukan ZIP kosong yang baru ketahuan salah
         # setelah diunduh dan dibuka.
         return Response(
-            "belum ada gambar yang dimasukkan ke dataset. Buka Anotasi, pilih "
-            "gambar yang sudah selesai, lalu tekan Tambahkan ke dataset.",
+            i18n.T("belum ada gambar yang dimasukkan ke dataset. Buka Anotasi, "
+                   "pilih gambar yang sudah selesai, lalu tekan Tambahkan ke "
+                   "dataset."),
             status_code=409, media_type="text/plain; charset=utf-8")
     # Tag ikut sebagai berkas terpisah: tidak satu pun format dataset punya
     # tempat untuknya, dan menyembunyikannya berarti keterangan yang sudah
@@ -980,7 +987,7 @@ async def ekspor_asli(tanda: str = "",
     menjauhkannya dari jawaban itu.
     """
     if sess.src is None:
-        return Response("belum ada dataset terbuka", status_code=400,
+        return Response(i18n.T("belum ada dataset terbuka"), status_code=400,
                         media_type="text/plain; charset=utf-8")
     nama = sess.src.name
     with sess.lock:
@@ -991,9 +998,9 @@ async def ekspor_asli(tanda: str = "",
     items, sisa = export.pisah_turunan(items)
     if not items:
         return Response(
-            "tidak ada foto asli yang bisa diunduh. Seluruh isi dataset ini "
-            "hasil augmentasi atau penyeimbangan — foto sumbernya ada di "
-            "tempat lain.", status_code=409,
+            i18n.T("tidak ada foto asli yang bisa diunduh. Seluruh isi dataset "
+                   "ini hasil augmentasi atau penyeimbangan — foto sumbernya "
+                   "ada di tempat lain."), status_code=409,
             media_type="text/plain; charset=utf-8")
     data = await asyncio.to_thread(export.zip_asli, items, nama,
                                    names=names, sisa=sisa)

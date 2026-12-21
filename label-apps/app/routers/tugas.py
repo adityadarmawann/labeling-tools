@@ -43,7 +43,7 @@ MAKS_UBIN = 400
 
 def _siap(sess: Session) -> tuple[dict | None, str]:
     if sess.src is None:
-        return None, "belum ada dataset terbuka"
+        return None, i18n.T("belum ada dataset terbuka")
     return svc.baca_projek(sess.src, get_settings().uploads_root), ""
 
 
@@ -74,10 +74,12 @@ def _akun_sah(nama: str, settings: Settings) -> str:
     from ..security import load_users
 
     if not nama:
-        return "belum memilih pelabelnya"
+        return i18n.T("belum memilih pelabelnya")
     if nama not in load_users(settings.users_file):
-        return (f"akun '{nama[:40]}' tidak terdaftar; buatkan akunnya dulu di "
-                f"halaman Kelola akun, atau undang lewat alamat surel")
+        return (i18n.T(
+            "akun '%(a1)s' tidak terdaftar; buatkan akunnya dulu di halaman Kelola "
+            "akun, atau undang lewat alamat surel",
+            a1=f'{nama[:40]}'))
     return ""
 
 
@@ -1291,8 +1293,9 @@ def _punya_alur_dataset(data: dict) -> str:
     berkasnya dari disk.
     """
     if not data["pemilik"]:
-        return ("folder dataset bersama tidak punya alur dataset. Salin dulu "
-                "ke ruang kerja sendiri lewat halaman Unggah")
+        return (i18n.T(
+            "folder dataset bersama tidak punya alur dataset. Salin dulu ke ruang "
+            "kerja sendiri lewat halaman Unggah"))
     return ""
 
 
@@ -1521,7 +1524,7 @@ async def hapus_batch(request: Request,
         data, semua, batch, batch_dari, data["pemilik"])
     boleh = [peta[k] for k in kunci if k in peta]
     if not boleh:
-        pesan = "tidak ada gambar di batch itu yang bisa kamu hapus"
+        pesan = i18n.T("tidak ada gambar di batch itu yang bisa kamu hapus")
         tambahan = []
         if lindungi_lain:
             tambahan.append(f"{lindungi_lain} sudah ditugaskan ke orang lain")

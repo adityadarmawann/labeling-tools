@@ -772,10 +772,11 @@ async def api_simpan(request: Request, sess: Session = Depends(current_session_a
                         it["img"].name, dasar_i, sekarang, siapa, sess.user,
                         " (DIRI SENDIRI)" if siapa == sess.user else "")
             return {"ok": False, "konflik": True, "disunting": sekarang,
-                    "error": ("anotasi gambar ini sudah berubah di disk"
-                              + (f" (terakhir disimpan {siapa})" if siapa else "")
-                              + ". Muat ulang gambarnya dulu supaya kerja orang "
-                                "lain tidak tertimpa.")}
+                    "error": (i18n.T("anotasi gambar ini sudah berubah di disk")
+                              + (i18n.T(" (terakhir disimpan %(a1)s)", a1=siapa)
+                                 if siapa else "")
+                              + i18n.T(". Muat ulang gambarnya dulu supaya kerja "
+                                       "orang lain tidak tertimpa."))}
 
     bentuk = []
     W, H = it["W"], it["H"]

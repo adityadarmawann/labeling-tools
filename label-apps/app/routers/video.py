@@ -67,12 +67,12 @@ def _projek_video(sess: Session, settings: Settings, ds: str):
     """
     d = projek.temukan(settings.uploads_root, sess.user, ds)
     if d is None:
-        return None, "projek tidak ada atau akun ini bukan anggotanya"
+        return None, i18n.T("projek tidak ada atau akun ini bukan anggotanya")
     tdata = tugas.baca_projek(d, settings.uploads_root)
     if not tugas.boleh_unggah(tdata, sess.user):
-        return None, "tidak berhak mengubah media di projek ini"
+        return None, i18n.T("tidak berhak mengubah media di projek ini")
     if projek.jenis_projek(d) != "video":
-        return None, "pemotongan klip hanya untuk projek video"
+        return None, i18n.T("pemotongan klip hanya untuk projek video")
     return d, ""
 
 
@@ -334,12 +334,12 @@ def _projek_aksi(sess: Session, settings: Settings, ds: str, *,
     """
     d = projek.temukan(settings.uploads_root, sess.user, ds)
     if d is None:
-        return None, None, "projek tidak ada atau akun ini bukan anggotanya"
+        return None, None, i18n.T("projek tidak ada atau akun ini bukan anggotanya")
     tdata = tugas.baca_projek(d, settings.uploads_root)
     if not tugas.boleh_lihat(tdata, sess.user):
-        return None, None, "bukan anggota projek ini"
+        return None, None, i18n.T("bukan anggota projek ini")
     if projek.jenis_projek(d) != "video" or not tugas.aksi_aktif(tdata):
-        return None, None, "projek ini bukan classifier aksi video"
+        return None, None, i18n.T("projek ini bukan classifier aksi video")
     return d, tdata, ""
 
 
@@ -371,20 +371,20 @@ def _resolve_klip(d, name: str):
 
     rel = (name or "").strip().lstrip("/")
     if not rel:
-        return None, "klip tidak disebut"
+        return None, i18n.T("klip tidak disebut")
     base = (_P(d) / KLIP).resolve()
     try:
         target = (_P(d) / rel).resolve()
         sisa = target.relative_to(base)
     except (ValueError, OSError):
-        return None, "klip di luar folder klip projek"
+        return None, i18n.T("klip di luar folder klip projek")
     if any(p.startswith(".") or p in (KLIP_DITOLAK, KLIP_BURUK)
            for p in sisa.parts):
-        return None, "klip itu tidak tersedia untuk dilabeli"
+        return None, i18n.T("klip itu tidak tersedia untuk dilabeli")
     if target.suffix.lower() not in VIDEO_EXT:
-        return None, "yang diminta bukan berkas klip"
+        return None, i18n.T("yang diminta bukan berkas klip")
     if not target.is_file():
-        return None, "klipnya tidak ada di projek ini"
+        return None, i18n.T("klipnya tidak ada di projek ini")
     return target, ""
 
 
@@ -1172,7 +1172,7 @@ async def aksi_hapus_batch(request: Request, ds: str = "",
     rels, lindungi_lain, lindungi_ds = _klip_bisa_hapus(tdata, pindai, batch,
                                                         tdata["pemilik"])
     if not rels:
-        pesan = "tidak ada klip di unggahan itu yang bisa kamu hapus"
+        pesan = i18n.T("tidak ada klip di unggahan itu yang bisa kamu hapus")
         tambahan = []
         if lindungi_lain:
             tambahan.append(f"{lindungi_lain} sudah ditugaskan ke orang lain")
@@ -1575,17 +1575,18 @@ async def aksi_versi_unduh(ds: str = "", nomor: int = 0,
         return Response(err, status_code=403,
                         media_type="text/plain; charset=utf-8")
     if nomor <= 0:
-        return Response("nomor versi tidak sah", status_code=404,
+        return Response(i18n.T("nomor versi tidak sah"), status_code=404,
                         media_type="text/plain; charset=utf-8")
     # Versi harus TERDAFTAR dan memang versi AKSI: versi GAMBAR hidup di .versi/
     # yang sama tetapi tata letaknya berbeda — menolaknya di sini (bukan di
     # zip_aksi saja) memberi pesan yang jelas, bukan "MANIFES tak ada".
     v = await asyncio.to_thread(versi.baca, d, nomor)
     if v is None:
-        return Response(f"versi v{nomor} tidak ada", status_code=404,
+        return Response(i18n.T("versi v%(a1)s tidak ada", a1=nomor),
+                        status_code=404,
                         media_type="text/plain; charset=utf-8")
     if (v.get("hasil") or {}).get("jenis") != "aksi":
-        return Response(f"versi v{nomor} bukan dataset klip aksi",
+        return Response(i18n.T("versi v%(a1)s bukan dataset klip aksi", a1=nomor),
                         status_code=404, media_type="text/plain; charset=utf-8")
 
     try:

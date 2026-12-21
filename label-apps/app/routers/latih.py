@@ -728,7 +728,7 @@ async def akun_utama(request: Request,
     kaggle_user = str(body.get("kaggle_user") or "").strip()
     ok = await asyncio.to_thread(svc_kaggle.set_primer_user, settings,
                                  sess.user, kaggle_user)
-    return {"ok": ok, "error": ("" if ok else "akun tak ditemukan"),
+    return {"ok": ok, "error": ("" if ok else i18n.T("akun tak ditemukan")),
             "akun": await asyncio.to_thread(
                 svc_kaggle.ringkas_akun_user, settings, sess.user)}
 

@@ -103,7 +103,21 @@ def _semua_msgid() -> set[str]:
             continue
         pakai.update(_msgid(f.read_text(encoding="utf-8"), POLA_MSGID_JS))
     pakai.update(_msgid_python())
+    pakai.update(_msgid_tabel())
     return pakai
+
+
+def _msgid_tabel() -> set[str]:
+    """Kalimat yang diterjemahkan dari tabel data, bukan dari tulisan harfiah.
+
+    Katalog operasi dan daftar format ekspor melewati i18n.T() dengan nilai
+    yang diambil dari dict, jadi msgid-nya tak pernah tampak sebagai argumen
+    harfiah dan pengumpul berbasis parser buta terhadapnya. Keduanya
+    menyatakan sendiri teks apa yang mereka kirim ke penerjemah.
+    """
+    from app.services import export, olah
+
+    return olah.teks_katalog() | set(export.FORMAT.values())
 
 
 def _msgid_python() -> set[str]:

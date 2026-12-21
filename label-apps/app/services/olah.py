@@ -49,6 +49,7 @@ import cv2
 import numpy as np
 
 from ..log import catat
+from .. import i18n
 
 log = catat("labelapp.olah")
 
@@ -1663,8 +1664,66 @@ for _oid, _b in AUG_TAMBAHAN:
                          "ket": _ket, "param": _par_aug(_oid)}
 
 
-def katalog_json() -> dict:
-    """Katalog untuk popup, tanpa objek Python yang tidak bisa di-JSON-kan."""
+# Nama dan keterangan operasi dibaca pemakai, jadi ia ikut katalog bahasa.
+# Diterjemahkan DI SINI, bukan di KATALOG_PRA/KATALOG_AUG: katalog itu
+# konstanta modul yang dibangun sekali saat impor, dan membungkusnya di sana
+# berarti membekukan bahasanya pada bahasa yang kebetulan berlaku waktu
+# proses dinyalakan. katalog_json() dipanggil per permintaan, jadi di sinilah
+# bahasanya masih bisa ditanyakan.
+_TEKS_KATALOG = ("nama", "ket", "label", "satuan")
+
+
+def _jalan_katalog(kerja, d):
+    """Telusuri katalog, kenakan `kerja` pada tiap teks yang dibaca orang.
+
+    Satu penelusuran dipakai dua kali: menerjemahkan (kerja = i18n.T) dan
+    mendaftar msgid-nya (kerja = pencatat). Kalau keduanya ditulis terpisah,
+    suatu hari yang satu bertambah dan yang lain ketinggalan, lalu ujinya
+    menuduh baris katalog sebagai yatim padahal ia benar-benar dipakai.
+    """
+    if isinstance(d, dict):
+        keluar = {}
+        for k, v in d.items():
+            if k == "pilihan" and isinstance(v, list):
+                # [["fit", "Fit (isi tepi)"], ...]: nilainya kunci, labelnya teks.
+                keluar[k] = [[x[0], kerja(x[1])] if (isinstance(x, (list, tuple))
+                                                     and len(x) == 2
+                                                     and isinstance(x[1], str))
+                             else x for x in v]
+            elif k in _TEKS_KATALOG and isinstance(v, str):
+                keluar[k] = kerja(v)
+            else:
+                keluar[k] = _jalan_katalog(kerja, v)
+        return keluar
+    if isinstance(d, list):
+        return [_jalan_katalog(kerja, x) for x in d]
+    return d
+
+
+def _terjemah_katalog(d):
+    return _jalan_katalog(i18n.T, d)
+
+
+def teks_katalog() -> set[str]:
+    """Seluruh kalimat katalog operasi yang melewati i18n.T() saat disajikan.
+
+    Msgid-nya tak pernah muncul sebagai argumen harfiah i18n.T() di berkas
+    mana pun, jadi pengumpul berbasis parser di uji dua bahasa tidak bisa
+    melihatnya. Di sinilah ia dinyatakan, dari data yang sama persis dengan
+    yang nanti diterjemahkan.
+    """
+    kumpul: set[str] = set()
+
+    def catat(teks):
+        kumpul.add(teks)
+        return teks
+
+    _jalan_katalog(catat, _katalog_mentah())
+    return kumpul
+
+
+def _katalog_mentah() -> dict:
+    """Katalog apa adanya, masih berbahasa sumber. Lihat katalog_json()."""
     def bersih(d):
         keluar = {}
         for k, v in d.items():
@@ -1683,6 +1742,11 @@ def katalog_json() -> dict:
     if warna is not None and warna.get("bawaan") is None:
         warna["bawaan"] = hex_dari_bgr(warna_latar())
     return {"pra": pra, "aug": bersih(KATALOG_AUG), "urut_pra": URUT_PRA}
+
+
+def katalog_json() -> dict:
+    """Katalog untuk popup, tanpa objek Python yang tidak bisa di-JSON-kan."""
+    return _terjemah_katalog(_katalog_mentah())
 
 
 def terapkan_pra(img, label, resep: dict, n_kelas: int = 0,

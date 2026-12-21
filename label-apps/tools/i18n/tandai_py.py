@@ -82,6 +82,47 @@ def _simpul_pesan(pohon: ast.AST):
                     yield v
 
 
+LOG = {"debug", "info", "warning", "error", "exception", "critical",
+       "print", "log"}
+
+
+def _simpul_balik(pohon: ast.AST):
+    """Pesan yang pulang sebagai NILAI, bukan sebagai isi dict.
+
+    Pola yang sering dipakai di router: penolong mengembalikan
+    `(None, "belum ada dataset terbuka")`, dan pemanggilnya yang
+    membungkusnya jadi {"error": ...}. Dari sisi pemakai pesan itu
+    sama persis dengan yang lain, jadi ia juga harus ikut katalog.
+
+    Yang berada di dalam panggilan log DILEWATI: pembacanya operator
+    server. Begitu pula operan '+': potongan seperti " tidak ada"
+    hanya bermakna bersama nama di depannya, dan penggabungan semacam
+    itu lebih baik dikerjakan di tangan jadi pengganti bernama.
+    """
+    aman: set[int] = set()
+    operan: set[int] = set()
+    for n in ast.walk(pohon):
+        if isinstance(n, ast.Call):
+            nama = getattr(n.func, "attr", None) or getattr(n.func, "id", None)
+            if nama == "T" or nama in LOG:
+                for d in ast.walk(n):
+                    if isinstance(d, ast.Constant):
+                        aman.add(id(d))
+        elif isinstance(n, ast.BinOp):
+            for d in (n.left, n.right):
+                if isinstance(d, (ast.Constant, ast.JoinedStr)):
+                    operan.add(id(d))
+    for n in ast.walk(pohon):
+        if not isinstance(n, ast.Return) or n.value is None:
+            continue
+        calon = (list(n.value.elts) if isinstance(n.value, ast.Tuple)
+                 else [n.value])
+        for v in calon:
+            if (isinstance(v, (ast.Constant, ast.JoinedStr))
+                    and id(v) not in aman and id(v) not in operan):
+                yield v
+
+
 def _rakit(v: ast.AST, src: str) -> tuple[str, list[str]] | None:
     """Simpul -> (msgid, daftar 'aN=ekspresi'). None kalau bukan kalimat."""
     if isinstance(v, ast.Constant):
@@ -177,7 +218,8 @@ def _import(src: str, berkas: Path) -> str:
     return "\n".join(baris)
 
 
-def olah(src: str, berkas: Path, kumpul: list[str] | None = None) -> str:
+def olah(src: str, berkas: Path, kumpul: list[str] | None = None,
+         balik: bool = False) -> str:
     try:
         pohon = ast.parse(src)
     except SyntaxError:
@@ -185,7 +227,8 @@ def olah(src: str, berkas: Path, kumpul: list[str] | None = None) -> str:
     bita = src.encode("utf-8")
     awal = _awal_baris(bita)
     tukar: list[tuple[int, int, bytes]] = []
-    for v in _simpul_pesan(pohon):
+    simpul = (_simpul_balik(pohon) if balik else _simpul_pesan(pohon))
+    for v in simpul:
         hasil = _rakit(v, src)
         if hasil is None:
             continue
@@ -231,15 +274,17 @@ def main() -> int:
     ap.add_argument("berkas", nargs="+")
     ap.add_argument("--tulis", action="store_true")
     ap.add_argument("--kumpul", action="store_true")
+    ap.add_argument("--balik", action="store_true",
+                    help="pesan yang pulang sebagai nilai, bukan isi dict")
     a = ap.parse_args()
     semua: list[str] = []
     for nama in a.berkas:
         p = Path(nama)
         isi = p.read_text(encoding="utf-8")
         if a.kumpul:
-            olah(isi, p, kumpul=semua)
+            olah(isi, p, kumpul=semua, balik=a.balik)
             continue
-        baru = olah(isi, p)
+        baru = olah(isi, p, balik=a.balik)
         if baru == isi:
             continue
         try:

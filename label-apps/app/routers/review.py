@@ -655,6 +655,6 @@ async def open_in_anylabeling(path: str = "",
                     a1=f'{settings.anylabeling}')}
     except OSError as e:
         return {"ok": False, "error": str(e)[:90]}
-    msg = ("folder dibuka — pakai A / D untuk pindah gambar"
+    msg = (i18n.T("folder dibuka — pakai A / D untuk pindah gambar")
            if settings.open_mode == "dir" else it["img"].name)
     return {"ok": True, "msg": msg}
