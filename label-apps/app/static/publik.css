@@ -198,7 +198,7 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 .chap a .d{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5}
 .chap a:hover{color:var(--ink);background:var(--surface-2);border-color:var(--line-2)}
 .chap a.active{color:var(--accent-ink);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
-.chap-slot.melayang .chap-bar{position:fixed;top:var(--tinggi-nav,78px);left:0;right:0;z-index:50;padding:10px 0;
+.chap-slot.melayang .chap-bar{position:fixed;top:var(--tinggi-nav,78px);left:0;right:0;z-index:55;padding:10px 0;
   background:color-mix(in srgb,var(--ground) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .chap-slot.melayang .chap-wrap{width:min(92%,1440px);margin-inline:auto}
 .chap-slot.melayang .chap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
@@ -212,7 +212,14 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 .page-head{position:relative;overflow:hidden;padding:40px 0 56px}
 .page-head .bg{position:absolute;inset:0;z-index:0;pointer-events:none}
 .page-head .arc{position:absolute;width:900px;height:900px;border-radius:50%;top:-480px;left:-320px;filter:blur(2px);background:radial-gradient(circle, color-mix(in srgb,var(--accent) 15%,transparent), transparent 58%)}
-.page-head .wrap{position:relative;z-index:1}
+/* TANPA z-index, dan itu disengaja. z-index di sini membuat seluruh hero jadi
+   satu konteks penumpukan, dan bilah bab yang melayang ikut terkurung di
+   dalamnya: z-index 55 miliknya jadi hanya berlaku di dalam hero, sedangkan
+   di halaman ia tetap setinggi hero, yaitu 1. Akibatnya isi halaman yang
+   ber-z-index (gelembung langkah di /cara) tergambar MENEMBUS bilah itu saat
+   digulir. Lapisannya cukup diurus urutan DOM: .bg di atas ada di z-index 0,
+   .wrap sesudahnya, jadi .wrap tetap di atas tanpa perlu angka. */
+.page-head .wrap{position:relative}
 .head-grid{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1fr);gap:56px;align-items:center}
 .head-copy{max-width:560px}
 .page-head h1{font-size:clamp(2.125rem,4.2vw,3rem);font-weight:800;margin:14px 0 0;letter-spacing:-.03em;line-height:1.04}
