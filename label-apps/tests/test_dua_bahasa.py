@@ -102,7 +102,33 @@ def _semua_msgid() -> set[str]:
         if f.name == "i18n.js":
             continue
         pakai.update(_msgid(f.read_text(encoding="utf-8"), POLA_MSGID_JS))
+    pakai.update(_msgid_python())
     return pakai
+
+
+def _msgid_python() -> set[str]:
+    """Pesan yang lahir di Python: detail HTTPException dan muatan error.
+
+    Dibaca lewat parser, bukan regex: kalimat panjang di Python ditulis
+    sebagai string bersebelahan, dan Python-lah yang menyatukannya. Yang
+    jadi kunci katalog adalah hasil penyatuan itu.
+    """
+    import ast
+
+    keluar: set[str] = set()
+    for f in sorted((AKAR / "app").rglob("*.py")):
+        try:
+            pohon = ast.parse(f.read_text(encoding="utf-8"))
+        except SyntaxError:                       # pragma: no cover
+            continue
+        for n in ast.walk(pohon):
+            if (isinstance(n, ast.Call)
+                    and getattr(n.func, "attr", None) == "T"
+                    and getattr(getattr(n.func, "value", None), "id", None) == "i18n"
+                    and n.args and isinstance(n.args[0], ast.Constant)
+                    and isinstance(n.args[0].value, str)):
+                keluar.add(n.args[0].value)
+    return keluar
 
 
 # ------------------------------------------------------------ pemilihannya
@@ -258,3 +284,40 @@ def test_angka_ikut_gaya_bahasanya(klien):
     t = klien.get("/landing").text
     assert ">0,96<" in t and ">1.284 / 1.890<" in t, \
         "angka halaman Indonesia ikut berubah"
+
+
+# ------------------------------------------------- pesan galat dari Python
+
+def test_pesan_galat_python_ikut_bahasa_permintaan(klien):
+    """Ini pemeriksa yang sebenarnya untuk sisi server.
+
+    Bahasa dititipkan ke konteks permintaan, dan konteks itu melewati satu
+    lapis middleware sebelum sampai ke rutenya. Kalau penitipannya tidak
+    lolos lapis itu, katalognya tetap lengkap dan tesnya tetap hijau,
+    tetapi pemakai berbahasa Inggris membaca pesan galat berbahasa
+    Indonesia. Jadi yang diperiksa di sini jawaban HTTP sungguhan.
+    """
+    # Tanpa sesi, rute ber-API menjawab 401 dengan kalimat dari deps.py.
+    id_ = klien.post("/api/split/batal", json={})
+    assert id_.status_code == 401, id_.text[:200]
+    assert "sesi habis" in id_.text, id_.text[:200]
+
+    en = klien.post("/api/split/batal?bahasa=en", json={})
+    assert en.status_code == 401
+    assert "session has expired" in en.text, (
+        "pesan galat Python masih bahasa Indonesia di halaman Inggris; "
+        f"dapatnya: {en.text[:200]}"
+    )
+    assert "sesi habis" not in en.text
+    klien.cookies.delete("labelapp_bahasa")
+
+
+def test_pengganti_bernama_tak_pecah_oleh_tanda_persen():
+    """Kalimat antarmuka memuat persen sungguhan ("50% dari train").
+
+    Dengan operator % kalimat itu melempar ValueError justru pada hari
+    angkanya ditampilkan, jadi penggantinya harus pola bernama.
+    """
+    from app import i18n
+
+    assert i18n.T("50% dari %(a1)s gambar", a1=12) == "50% dari 12 gambar"

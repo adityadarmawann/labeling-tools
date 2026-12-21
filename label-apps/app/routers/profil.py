@@ -35,6 +35,7 @@ from ..templating import templates
 # bercabang: email yang sah di satu halaman sah pula di sini, sandi yang cukup
 # panjang di satu halaman cukup pula di sini.
 from .admin import MIN_SANDI, Tolak, _EMAIL, _jawab
+from .. import i18n
 
 router = APIRouter(tags=["profil"])
 log = catat("labelapp.profil")
@@ -295,18 +296,22 @@ async def unggah_foto(request: Request, name: str = "",
     # yang sama seperti unggahan gambar (IMG_EXT) demi pesan yang ramah;
     # penyaring sesungguhnya tetap cv2.imdecode di _olah_foto.
     if name and Path(name).suffix.lower() not in IMG_EXT:
-        return {"ok": False, "error": "pilih berkas gambar (jpg/png/webp)"}
+        return {"ok": False, "error": i18n.T("pilih berkas gambar (jpg/png/webp)")}
     try:
         total = int(request.headers.get("content-length", 0))
     except ValueError:
         total = 0
     if total > MAKS_FOTO_BYTES:
-        return {"ok": False, "error": f"foto lebih dari {MAKS_FOTO_MB} MB"}
+        return {"ok": False, "error": i18n.T(
+            "foto lebih dari %(a1)s MB",
+            a1=f'{MAKS_FOTO_MB}')}
     data = await request.body()
     if not data:
-        return {"ok": False, "error": "tidak ada data yang diterima"}
+        return {"ok": False, "error": i18n.T("tidak ada data yang diterima")}
     if len(data) > MAKS_FOTO_BYTES:
-        return {"ok": False, "error": f"foto lebih dari {MAKS_FOTO_MB} MB"}
+        return {"ok": False, "error": i18n.T(
+            "foto lebih dari %(a1)s MB",
+            a1=f'{MAKS_FOTO_MB}')}
     hasil = await asyncio.to_thread(_jawab, _simpan_foto, settings,
                                     sess.user, data)
     if hasil.get("ok"):

@@ -15,6 +15,7 @@ from .config import Settings, get_settings
 from .log import catat
 from .security import COOKIE_NAME
 from .session import Session, store
+from . import i18n
 
 log = catat("labelapp.deps")
 
@@ -185,7 +186,7 @@ def current_session_api(request: Request) -> Session:
         sess = sesi_otomatis(request)
     if sess is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED,
-                            "sesi habis — muat ulang halaman lalu masuk lagi")
+                            i18n.T("sesi habis — muat ulang halaman lalu masuk lagi"))
     return _lupakan_kalau_dicabut(sess)
 
 
@@ -211,8 +212,9 @@ def require_local(request: Request) -> None:
     if not is_local(request):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
-            "hanya bisa dijalankan dari mesin server — jendelanya muncul di "
-            "layar server, bukan di layarmu")
+            i18n.T(
+                "hanya bisa dijalankan dari mesin server — jendelanya muncul di layar "
+                "server, bukan di layarmu"))
 
 
 def optional_session(request: Request) -> Session | None:

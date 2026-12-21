@@ -16,6 +16,7 @@ from ..config import Settings, get_settings
 from ..deps import bodi_json, current_session_api
 from ..session import Session
 from ..services import ai_antre, prelabel
+from .. import i18n
 
 router = APIRouter(tags=["prelabel"])
 
@@ -30,7 +31,7 @@ _batal: dict[str, bool] = {}
 async def daftar_model(sess: Session = Depends(current_session_api)):
     """Model terlatih (YOLO, punya best.pt) yang bisa dipakai memprediksi."""
     if sess.src is None:
-        return {"ok": False, "error": "belum ada projek terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada projek terbuka")}
     model = await asyncio.to_thread(prelabel.model_terlatih, sess.src)
     return {"ok": True, "model": model}
 
@@ -40,7 +41,7 @@ async def mulai(request: Request,
                 sess: Session = Depends(current_session_api),
                 settings: Settings = Depends(get_settings)):
     if sess.src is None:
-        return {"ok": False, "error": "belum ada projek terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada projek terbuka")}
     body = await bodi_json(request)
     # Lingkup: BATCH ("batch", boleh "") atau JOB ("tid") -- bentuk bodi yang
     # SAMA dengan /api/autolabel/mulai, supaya antarmuka memanggil keduanya
@@ -52,11 +53,11 @@ async def mulai(request: Request,
         batch = None
         tid = str(body.get("tid") or "").strip()
         if not tid:
-            return {"ok": False, "error": "tugas tak disebut"}
+            return {"ok": False, "error": i18n.T("tugas tak disebut")}
     try:
         nomor = int(body.get("nomor"))
     except (TypeError, ValueError):
-        return {"ok": False, "error": "model belum dipilih"}
+        return {"ok": False, "error": i18n.T("model belum dipilih")}
     try:
         batas = int(body.get("batas") or 1000)
     except (TypeError, ValueError):
@@ -81,8 +82,9 @@ async def mulai(request: Request,
         return t is None or not t.done()
 
     if (lain := ai_antre.klaim(sess.user, FITUR, _masih_jalan)):
-        return {"ok": False, "error": f"masih ada {lain} yang berjalan; tunggu "
-                                      "sampai selesai atau batalkan dulu"}
+        return {"ok": False, "error": i18n.T(
+            "masih ada %(a1)s yang berjalan; tunggu sampai selesai atau batalkan dulu",
+            a1=f'{lain}')}
 
     from ..services import tugas as svc_tugas
     sasaran = str(body.get("sasaran") or "belum")

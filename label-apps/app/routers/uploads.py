@@ -27,6 +27,7 @@ from ..services import (arsip, ekstraksi, impor, projek, riwayat, scanner,
 from ..session import Session
 from ..templating import templates
 from ..log import catat
+from .. import i18n
 
 log = catat("labelapp.uploads")
 
@@ -305,10 +306,11 @@ async def _lakukan_unggah(request: Request, sess: Session, settings: Settings,
     projek_video = projek.jenis_projek(d) == "video"
     fn = safe_relpath(name, arsip=not projek_video, video=True)
     if not fn:
-        return {"ok": False, "error": "nama atau jenis berkas tidak didukung"}
+        return {"ok": False, "error": i18n.T("nama atau jenis berkas tidak didukung")}
     sfx = Path(fn).suffix.lower()
     if projek_video and sfx not in VIDEO_EXT:
-        return {"ok": False, "error": "projek video hanya menerima berkas video"}
+        return {"ok": False, "error": i18n.T(
+            "projek video hanya menerima berkas video")}
 
     batas, sebutan = settings.batas_untuk(fn)
     try:
@@ -316,9 +318,9 @@ async def _lakukan_unggah(request: Request, sess: Session, settings: Settings,
     except ValueError:
         total = 0
     if total <= 0:
-        return {"ok": False, "error": "berkas kosong"}
+        return {"ok": False, "error": i18n.T("berkas kosong")}
     if total > batas:
-        return {"ok": False, "error": f"lebih dari {sebutan}"}
+        return {"ok": False, "error": i18n.T("lebih dari %(a1)s", a1=f'{sebutan}')}
 
     await _mulai_kurasi(d, settings)
     # Projek video menaruh videonya di folder internal _sumber/ (dilewati setiap
@@ -330,7 +332,7 @@ async def _lakukan_unggah(request: Request, sess: Session, settings: Settings,
     try:
         dest.resolve().relative_to(d.resolve().parent.resolve() / d.name)
     except ValueError:
-        return {"ok": False, "error": "tujuan di luar folder unggahan"}
+        return {"ok": False, "error": i18n.T("tujuan di luar folder unggahan")}
     # Menimpa gambar yang sudah ada berarti berkas anotasi lamanya tetap di
     # tempatnya sambil kini menggambarkan foto yang berbeda — dan gambar itu
     # tetap terhitung "sudah masuk dataset". Jalur penambahan lain (tambah,
@@ -339,8 +341,10 @@ async def _lakukan_unggah(request: Request, sess: Session, settings: Settings,
     if dest.exists() and dest.suffix.lower() not in ARSIP_EXT:
         return {"ok": False, "name": fn, "bytes": 0, "arsip": False,
                 "sudah_ada": True,
-                "error": f"'{fn}' sudah ada di projek ini. Ganti namanya "
-                         f"dulu, atau hapus yang lama"}
+                "error": i18n.T(
+                    "'%(a1)s' sudah ada di projek ini. Ganti namanya dulu, atau hapus "
+                    "yang lama",
+                    a1=f'{fn}')}
     dest.parent.mkdir(parents=True, exist_ok=True)
     # Tulis ke .part dulu, ganti nama setelah lengkap, supaya koneksi yang
     # terputus tidak meninggalkan berkas setengah jadi yang ikut terpindai.
@@ -407,7 +411,7 @@ async def buat_token_hp(request: Request, ds: str = "",
         return {"ok": False, "error": err}
     if projek.jenis_projek(d) == "video":
         return {"ok": False,
-                "error": "unggah dari HP hanya untuk projek gambar"}
+                "error": i18n.T("unggah dari HP hanya untuk projek gambar")}
     # HP selalu mendaratkan berkas di AKAR projek (tak lewat /tambah yang menjaga
     # tata letak). Jadi dataset ber-split (train/valid/test) atau YOLO
     # (images/labels) tak boleh menerima foto HP -- itu akan mencampur foto baru
@@ -415,9 +419,10 @@ async def buat_token_hp(request: Request, ds: str = "",
     # sama batasnya dengan unggah video desktop (empty-or-flat).
     if tambah.tata_letak(d) != tambah.TATA_DATAR:
         return {"ok": False,
-                "error": "projek ini berstruktur dataset (split/YOLO); tambah "
-                         "gambar lewat laptop supaya tata letaknya terjaga. "
-                         "Unggah HP hanya untuk projek gambar datar."}
+                "error": i18n.T(
+                    "projek ini berstruktur dataset (split/YOLO); tambah gambar lewat "
+                    "laptop supaya tata letaknya terjaga. Unggah HP hanya untuk projek "
+                    "gambar datar.")}
     token, exp = unggah_token.buat(sess.user, ds)
     url = f"{_basis_publik(request, settings)}/unggah-hp?t={token}"
     return {"ok": True, "url": url, "kedaluwarsa": exp,
@@ -577,7 +582,7 @@ async def upload_hp(request: Request, t: str = "", name: str = "",
     info = unggah_token.ambil(t)
     if not info:
         return {"ok": False,
-                "error": "tautan kedaluwarsa, minta QR baru dari laptop"}
+                "error": i18n.T("tautan kedaluwarsa, minta QR baru dari laptop")}
     sess = Session(info["user"], settings)
     hasil = await _lakukan_unggah(request, sess, settings, info["ds"], name)
 
@@ -608,7 +613,7 @@ async def unzip(ds: str = "", name: str = "",
     """
     fn = safe_relpath(name, arsip=True)
     if not fn or Path(fn).suffix.lower() not in ARSIP_EXT:
-        return {"ok": False, "error": "yang diminta bukan berkas arsip"}
+        return {"ok": False, "error": i18n.T("yang diminta bukan berkas arsip")}
 
     d, err = _folder_unggah(sess, settings, ds)
     if err:
@@ -616,7 +621,7 @@ async def unzip(ds: str = "", name: str = "",
     await _mulai_kurasi(d, settings)
     zp = d / fn
     if not zp.is_file():
-        return {"ok": False, "error": "arsipnya tidak ada di folder unggahan"}
+        return {"ok": False, "error": i18n.T("arsipnya tidak ada di folder unggahan")}
 
     try:
         hasil = await asyncio.to_thread(
@@ -626,11 +631,14 @@ async def unzip(ds: str = "", name: str = "",
     except arsip.ArsipTolak as e:
         return {"ok": False, "error": str(e)[:140]}
     except OSError as e:
-        return {"ok": False, "error": f"gagal membongkar: {str(e)[:80]}"}
+        return {"ok": False, "error": i18n.T(
+            "gagal membongkar: %(a1)s",
+            a1=f'{str(e)[:80]}')}
 
     if not hasil["ditulis"]:
         return {"ok": False,
-                "error": "tidak ada berkas yang bisa dipakai di dalam arsip itu"}
+                "error": i18n.T(
+                    "tidak ada berkas yang bisa dipakai di dalam arsip itu")}
 
     # Arsipnya dibuang setelah isinya selamat: menyimpan salinan 1 GB yang
     # sudah ada bentuk terbongkarnya hanya menghabiskan disk, dan berkas itu
@@ -667,7 +675,7 @@ async def gabung_zip(ds: str = "", name: str = "",
     """
     fn = safe_relpath(name, arsip=True)
     if not fn or Path(fn).suffix.lower() not in ARSIP_EXT:
-        return {"ok": False, "error": "yang diminta bukan berkas arsip"}
+        return {"ok": False, "error": i18n.T("yang diminta bukan berkas arsip")}
     d, err = _folder_unggah(sess, settings, ds)
     if err:
         return {"ok": False, "error": err}
@@ -675,15 +683,17 @@ async def gabung_zip(ds: str = "", name: str = "",
     # split/yolo punya tempat berkasnya sendiri, dan projek video tak terima
     # gambar. Projek kosong dibiarkan ke /unzip (jadi tata YOLO apa adanya).
     if projek.jenis_projek(d) == "video":
-        return {"ok": False, "error": "projek video tidak menerima arsip gambar"}
+        return {"ok": False, "error": i18n.T(
+            "projek video tidak menerima arsip gambar")}
     if tambah.tata_letak(d) != tambah.TATA_DATAR:
         return {"ok": False,
-                "error": "hanya projek datar (labelme) yang bisa menerima "
-                         ".zip di dalam projek berisi"}
+                "error": i18n.T(
+                    "hanya projek datar (labelme) yang bisa menerima .zip di dalam "
+                    "projek berisi")}
     await _mulai_kurasi(d, settings)
     zp = d / fn
     if not zp.is_file():
-        return {"ok": False, "error": "arsipnya tidak ada di folder unggahan"}
+        return {"ok": False, "error": i18n.T("arsipnya tidak ada di folder unggahan")}
 
     try:
         hasil = await asyncio.to_thread(
@@ -693,11 +703,14 @@ async def gabung_zip(ds: str = "", name: str = "",
     except arsip.ArsipTolak as e:
         return {"ok": False, "error": str(e)[:140]}
     except OSError as e:
-        return {"ok": False, "error": f"gagal menggabung: {str(e)[:80]}"}
+        return {"ok": False, "error": i18n.T(
+            "gagal menggabung: %(a1)s",
+            a1=f'{str(e)[:80]}')}
 
     if not hasil["digabung"]:
         return {"ok": False,
-                "error": "tidak ada gambar yang bisa dipakai di dalam arsip itu"}
+                "error": i18n.T(
+                    "tidak ada gambar yang bisa dipakai di dalam arsip itu")}
     # data.yaml pose -> auto-template (idempoten), lalu muat ulang projeknya.
     _pemilik = projek.pemilik_dari(settings.uploads_root, d)
     await asyncio.to_thread(tugas.buat_skeleton_dari_pose, d, _pemilik)
@@ -728,17 +741,18 @@ async def ekstrak_video(ds: str = "", name: str = "", preset: str = "sedang",
     """
     fn = safe_relpath(name, video=True)
     if not fn or Path(fn).suffix.lower() not in VIDEO_EXT:
-        return {"ok": False, "error": "yang diminta bukan berkas video"}
+        return {"ok": False, "error": i18n.T("yang diminta bukan berkas video")}
 
     d, err = _folder_unggah(sess, settings, ds)
     if err:
         return {"ok": False, "error": err}
     if projek.jenis_projek(d) != "image":
-        return {"ok": False, "error": "ekstraksi video hanya untuk projek image"}
+        return {"ok": False, "error": i18n.T(
+            "ekstraksi video hanya untuk projek image")}
     await _mulai_kurasi(d, settings)
     vp = d / fn
     if not vp.is_file():
-        return {"ok": False, "error": "videonya tidak ada di folder unggahan"}
+        return {"ok": False, "error": i18n.T("videonya tidak ada di folder unggahan")}
 
     # Ekstraksi DI LATAR: video panjang (HEVC 60fps bisa 10+ menit) tak boleh
     # menahan permintaan sampai menembus timeout, dan menutup tab tak boleh
@@ -821,7 +835,7 @@ async def impor_survei(path: str = "",
     """Berapa banyak dan berapa besar yang akan disalin — sebelum menyalin."""
     d = Path((path or "").strip()).expanduser()
     if not d.is_dir():
-        return {"ok": False, "error": "folder tidak ada di server"}
+        return {"ok": False, "error": i18n.T("folder tidak ada di server")}
     # Menghitung isi sebuah folder sudah membocorkan isinya. Aturannya sama
     # dengan membuka: yang tidak boleh dibuka tidak boleh dihitung.
     tolak = await asyncio.to_thread(
@@ -882,7 +896,9 @@ async def impor_dari_server(path: str = "", ds: str = "",
         return {"ok": False, "error": str(e)[:160]}
     except OSError as e:
         impor.catat_maju(sess.user, tahap="gagal")
-        return {"ok": False, "error": f"gagal menyalin: {str(e)[:90]}"}
+        return {"ok": False, "error": i18n.T(
+            "gagal menyalin: %(a1)s",
+            a1=f'{str(e)[:90]}')}
 
     # Persebaran train/valid/test ekspor Roboflow dicopot di sini: ANNOTATE
     # membelah sendiri per versi (anti-bocor), jadi split bawaan harus lenyap
@@ -944,7 +960,7 @@ async def tambah_berkas(request: Request, name: str = "",
 
     fn = safe_relpath(name)
     if not fn:
-        return {"ok": False, "error": "nama atau jenis berkas tidak didukung"}
+        return {"ok": False, "error": i18n.T("nama atau jenis berkas tidak didukung")}
 
     batas, sebutan = settings.batas_untuk(fn)
     try:
@@ -952,9 +968,9 @@ async def tambah_berkas(request: Request, name: str = "",
     except ValueError:
         total = 0
     if total <= 0:
-        return {"ok": False, "error": "berkas kosong"}
+        return {"ok": False, "error": i18n.T("berkas kosong")}
     if total > batas:
-        return {"ok": False, "error": f"lebih dari {sebutan}"}
+        return {"ok": False, "error": i18n.T("lebih dari %(a1)s", a1=f'{sebutan}')}
 
     # Penempatnya dipegang sesi, bukan dibuat ulang tiap berkas: satu seretan
     # folder mengirim ratusan permintaan terpisah, dan perbandingan split baru
@@ -963,8 +979,8 @@ async def tambah_berkas(request: Request, name: str = "",
         penempat = sess.penempat_tambah()
         dest = penempat.tujuan(fn)
     if dest is None:
-        return {"ok": False, "error": "hanya gambar dan anotasi yang bisa "
-                                      "ditambahkan ke dataset yang sudah ada"}
+        return {"ok": False, "error": i18n.T(
+            "hanya gambar dan anotasi yang bisa ditambahkan ke dataset yang sudah ada")}
 
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
@@ -1017,8 +1033,9 @@ async def tambah_dari_server(path: str = "",
     await _mulai_kurasi(sess.src, settings)
     tujuan = sess.src
     if impor._didalam(tujuan, sumber) or impor._didalam(sumber, tujuan):
-        return {"ok": False, "error": "folder itu berada di dalam datasetnya "
-                                      "sendiri — tidak ada yang perlu ditambah"}
+        return {"ok": False, "error": i18n.T(
+            "folder itu berada di dalam datasetnya sendiri — tidak ada yang perlu "
+            "ditambah")}
     with sess.lock:
         penempat = sess.penempat_tambah()
     try:
@@ -1030,7 +1047,9 @@ async def tambah_dari_server(path: str = "",
         return {"ok": False, "error": str(e)[:160]}
     except OSError as e:
         impor.catat_maju(sess.user, tahap="gagal")
-        return {"ok": False, "error": f"gagal menyalin: {str(e)[:90]}"}
+        return {"ok": False, "error": i18n.T(
+            "gagal menyalin: %(a1)s",
+            a1=f'{str(e)[:90]}')}
 
     # Dataset tujuan bisa jadi ekspor pose yang digabung; auto-buat template
     # kalau belum ada (guard di dalam menolak kalau sudah / bukan pose).
@@ -1056,7 +1075,7 @@ async def use_upload(ds: str = "", sess: Session = Depends(current_session_api),
     # bukan dibelokkan ke ruang sendiri oleh upload_dir.
     d = projek.temukan(settings.uploads_root, sess.user, ds)
     if d is None or not d.is_dir():
-        return {"ok": False, "error": "folder unggahan belum ada"}
+        return {"ok": False, "error": i18n.T("folder unggahan belum ada")}
     # Sama seperti /impor: kalau yang diunggah ternyata ekspor bersplit
     # (train/valid/test dari laptop atau di dalam zip), split-nya dicopot
     # supaya mesin versi yang membelahnya, bukan Roboflow.
@@ -1075,7 +1094,8 @@ async def use_upload(ds: str = "", sess: Session = Depends(current_session_api),
     # gambar berlabel auto-masuk dataset -> melewati langkah tinjau itu.
     n = len(await asyncio.to_thread(sess.load, d))
     if not n:
-        return {"ok": False, "error": "tidak ada gambar terbaca di unggahan itu"}
+        return {"ok": False, "error": i18n.T(
+            "tidak ada gambar terbaca di unggahan itu")}
     # Peringatan dikirim bersama hasil, bukan sebagai kegagalan: datasetnya
     # tetap bisa dibuka, hanya ada yang perlu diketahui lebih dulu.
     peringatan = await asyncio.to_thread(scanner.periksa_kelengkapan, d)

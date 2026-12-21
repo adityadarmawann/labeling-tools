@@ -25,6 +25,7 @@ from ..services import konteks_kisi
 from ..services import surel
 from ..session import Session
 from ..templating import templates
+from .. import i18n
 
 # Batas satu permintaan borongan, sama dengan di rute tag. Bukan penjagaan
 # keamanan — penjaganya per gambar — melainkan supaya satu permintaan tidak
@@ -280,10 +281,10 @@ async def set_jenis(ds: str = "", jenis: str = "",
     """
     d = svc_projek.temukan(settings.uploads_root, sess.user, ds)
     if d is None:
-        return {"ok": False, "error": "projek tidak ada"}
+        return {"ok": False, "error": i18n.T("projek tidak ada")}
     data = await asyncio.to_thread(svc.baca_projek, d, settings.uploads_root)
     if not svc.boleh_kelola(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang mengubah ini"}
+        return {"ok": False, "error": i18n.T("hanya pemilik projek yang mengubah ini")}
     try:
         r = await asyncio.to_thread(svc.set_jenis, d, jenis, sess.user)
     except ValueError as e:
@@ -301,10 +302,11 @@ async def get_skeleton(ds: str = "", sess: Session = Depends(current_session_api
     # ds kosong = projek yang SEDANG dibuka (dipakai dari kanvas /label).
     d = svc_projek.temukan(settings.uploads_root, sess.user, ds) if ds else sess.src
     if d is None:
-        return {"ok": False, "error": "projek tidak ada / belum ada yang dibuka"}
+        return {"ok": False, "error": i18n.T(
+            "projek tidak ada / belum ada yang dibuka")}
     data = await asyncio.to_thread(svc.baca_projek, d, settings.uploads_root)
     if not svc.boleh_lihat(data, sess.user):
-        return {"ok": False, "error": "bukan anggota projek ini"}
+        return {"ok": False, "error": i18n.T("bukan anggota projek ini")}
     return {"ok": True, "skeleton": data.get("skeleton"),
             "jenis": data.get("jenis_anotasi", ""),
             "boleh_ubah": svc.boleh_kelola(data, sess.user)}
@@ -322,15 +324,17 @@ async def tata_contoh(ds: str = "",
     """
     d = svc_projek.temukan(settings.uploads_root, sess.user, ds) if ds else sess.src
     if d is None:
-        return {"ok": False, "error": "projek tidak ada / belum ada yang dibuka"}
+        return {"ok": False, "error": i18n.T(
+            "projek tidak ada / belum ada yang dibuka")}
     data = await asyncio.to_thread(svc.baca_projek, d, settings.uploads_root)
     titik = ((data.get("skeleton") or {}).get("titik")) or []
     if not titik:
-        return {"ok": False, "error": "projek ini belum punya template keypoint"}
+        return {"ok": False, "error": i18n.T(
+            "projek ini belum punya template keypoint")}
     r = await asyncio.to_thread(svc.tata_contoh, d, titik)
     if not r:
-        return {"ok": False, "error": "belum ada satu pun instance lengkap "
-                                      "untuk dicontoh"}
+        return {"ok": False, "error": i18n.T(
+            "belum ada satu pun instance lengkap untuk dicontoh")}
     return {"ok": True, **r}
 
 
@@ -345,10 +349,11 @@ async def post_skeleton(request: Request, ds: str = "",
     menandai projek sebagai jenis 'kerangka'."""
     d = svc_projek.temukan(settings.uploads_root, sess.user, ds) if ds else sess.src
     if d is None:
-        return {"ok": False, "error": "projek tidak ada / belum ada yang dibuka"}
+        return {"ok": False, "error": i18n.T(
+            "projek tidak ada / belum ada yang dibuka")}
     data = await asyncio.to_thread(svc.baca_projek, d, settings.uploads_root)
     if not svc.boleh_kelola(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang mengubah ini"}
+        return {"ok": False, "error": i18n.T("hanya pemilik projek yang mengubah ini")}
     body = await bodi_json(request)
     template = body.get("skeleton") if isinstance(body.get("skeleton"), dict) else body
     r = await asyncio.to_thread(svc.set_skeleton, d, template, sess.user)
@@ -365,16 +370,19 @@ async def post_kelas_starter(request: Request, ds: str = "",
     mengosongkan. Hanya pemilik — ini taksonomi tingkat projek."""
     d = svc_projek.temukan(settings.uploads_root, sess.user, ds) if ds else sess.src
     if d is None:
-        return {"ok": False, "error": "projek tidak ada / belum ada yang dibuka"}
+        return {"ok": False, "error": i18n.T(
+            "projek tidak ada / belum ada yang dibuka")}
     data = await asyncio.to_thread(svc.baca_projek, d, settings.uploads_root)
     if not svc.boleh_kelola(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang mengubah ini"}
+        return {"ok": False, "error": i18n.T("hanya pemilik projek yang mengubah ini")}
     body = await bodi_json(request)
     nama_set = str(body.get("set") or "").strip().lower()
     if nama_set:
         kelas = svc.KELAS_STARTER.get(nama_set)
         if kelas is None:
-            return {"ok": False, "error": f"set kelas '{nama_set}' tak dikenal"}
+            return {"ok": False, "error": i18n.T(
+                "set kelas '%(a1)s' tak dikenal",
+                a1=f'{nama_set}')}
     else:
         kelas = body.get("kelas") or []
     r = await asyncio.to_thread(svc.set_kelas_awal, d, kelas, sess.user)
@@ -391,11 +399,12 @@ async def post_warna_kelas(request: Request, ds: str = "",
     yang boleh mengubahnya; pelabel ikut melihat hasilnya."""
     d = svc_projek.temukan(settings.uploads_root, sess.user, ds) if ds else sess.src
     if d is None:
-        return {"ok": False, "error": "projek tidak ada / belum ada yang dibuka"}
+        return {"ok": False, "error": i18n.T(
+            "projek tidak ada / belum ada yang dibuka")}
     data = await asyncio.to_thread(svc.baca_projek, d, settings.uploads_root)
     if not svc.boleh_bagi(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik atau Editor yang bisa "
-                                      "mengubah warna kelas"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik atau Editor yang bisa mengubah warna kelas")}
     body = await bodi_json(request)
     r = await asyncio.to_thread(svc.set_warna_kelas, d, body.get("nama"),
                                 body.get("warna"), data["pemilik"])
@@ -414,10 +423,11 @@ async def get_aksi(ds: str = "", sess: Session = Depends(current_session_api),
     yang mengubah (POST)."""
     d = svc_projek.temukan(settings.uploads_root, sess.user, ds) if ds else sess.src
     if d is None:
-        return {"ok": False, "error": "projek tidak ada / belum ada yang dibuka"}
+        return {"ok": False, "error": i18n.T(
+            "projek tidak ada / belum ada yang dibuka")}
     data = await asyncio.to_thread(svc.baca_projek, d, settings.uploads_root)
     if not svc.boleh_lihat(data, sess.user):
-        return {"ok": False, "error": "bukan anggota projek ini"}
+        return {"ok": False, "error": i18n.T("bukan anggota projek ini")}
     return {"ok": True, "aksi": data.get("aksi"),
             "boleh_ubah": svc.boleh_kelola(data, sess.user)}
 
@@ -433,10 +443,11 @@ async def post_aksi(request: Request, ds: str = "",
     members read)."""
     d = svc_projek.temukan(settings.uploads_root, sess.user, ds) if ds else sess.src
     if d is None:
-        return {"ok": False, "error": "projek tidak ada / belum ada yang dibuka"}
+        return {"ok": False, "error": i18n.T(
+            "projek tidak ada / belum ada yang dibuka")}
     data = await asyncio.to_thread(svc.baca_projek, d, settings.uploads_root)
     if not svc.boleh_kelola(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang mengubah ini"}
+        return {"ok": False, "error": i18n.T("hanya pemilik projek yang mengubah ini")}
     body = await bodi_json(request)
     template = body.get("aksi") if isinstance(body.get("aksi"), dict) else body
     r = await asyncio.to_thread(svc.set_aksi, d, template, sess.user)
@@ -808,7 +819,8 @@ async def calon(sess: Session = Depends(current_session_api),
     if galat:
         return {"ok": False, "error": galat}
     if not svc.boleh_bagi(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik atau editor yang bisa membagi tugas"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik atau editor yang bisa membagi tugas")}
     from ..security import load_users
     users = load_users(settings.users_file)
     # Alamat surel hanya untuk orang yang MEMANG sudah di projek ini. Daftar
@@ -864,10 +876,11 @@ async def periksa_akun(q: str = "", sess: Session = Depends(current_session_api)
     if galat:
         return {"ok": False, "error": galat}
     if not svc.boleh_bagi(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik atau editor yang bisa menugaskan"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik atau editor yang bisa menugaskan")}
     s = (q or "").strip()
     if not s:
-        return {"ok": False, "error": "isi username ANNOTATE atau email dulu"}
+        return {"ok": False, "error": i18n.T("isi username ANNOTATE atau email dulu")}
     from ..security import load_users
     users = load_users(settings.users_file)
     low = s.lower()
@@ -947,7 +960,8 @@ async def undang(akun: str = "", peran: str = "pelabel", akses: str = "",
     if galat:
         return {"ok": False, "error": galat}
     if not svc.boleh_kelola(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang bisa mengundang"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik projek yang bisa mengundang")}
     tolak = _akun_sah(akun, settings)
     if tolak:
         return {"ok": False, "error": tolak}
@@ -955,8 +969,7 @@ async def undang(akun: str = "", peran: str = "pelabel", akses: str = "",
         # Dulu dijawab ok:true dengan daftar anggota KOSONG — bukan sekadar
         # "tidak berubah", tapi keadaan yang salah — lalu layarnya menoast
         # "X jadi anggota" padahal tidak terjadi apa-apa.
-        return {"ok": False, "error": "pemilik projek ini tidak perlu "
-                                      "diundang"}
+        return {"ok": False, "error": i18n.T("pemilik projek ini tidak perlu diundang")}
     # Sudah anggota SEBELUM ini? Kalau ya, undang() cuma memperbarui peran/
     # scope-nya -> JANGAN kirim ulang email "kamu ditambahkan" (dulu tiap atur
     # ulang lewat kotak Undang memicu email duplikat).
@@ -979,18 +992,21 @@ async def keluarkan_anggota(akun: str = "",
     if galat:
         return {"ok": False, "error": galat}
     if not svc.boleh_kelola(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang bisa mengeluarkan"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik projek yang bisa mengeluarkan")}
     # Dulu rute ini menjawab ok:true untuk apa pun — nama hantu, nama kosong,
     # akun yang memang bukan anggota — sehingga salah ketik tidak pernah
     # kelihatan. Dan akun pemilik sendiri diterima, lalu membubarkan job
     # miliknya sendiri sambil melaporkan daftar anggota yang tidak berubah.
     if not akun:
-        return {"ok": False, "error": "belum memilih siapa yang dikeluarkan"}
+        return {"ok": False, "error": i18n.T("belum memilih siapa yang dikeluarkan")}
     if akun == data["pemilik"]:
-        return {"ok": False, "error": "pemilik projek tidak bisa dikeluarkan "
-                                      "dari projeknya sendiri"}
+        return {"ok": False, "error": i18n.T(
+            "pemilik projek tidak bisa dikeluarkan dari projeknya sendiri")}
     if akun not in data["anggota"]:
-        return {"ok": False, "error": f"'{akun[:40]}' bukan anggota projek ini"}
+        return {"ok": False, "error": i18n.T(
+            "'%(a1)s' bukan anggota projek ini",
+            a1=f'{akun[:40]}')}
     r = await asyncio.to_thread(svc.keluarkan_anggota, sess.src,
                                 data["pemilik"], akun)
     return {"ok": True, **r}
@@ -1009,11 +1025,15 @@ async def atur_anggota(akun: str = "", peran: str = "", akses: str = "",
     if galat:
         return {"ok": False, "error": galat}
     if not svc.boleh_kelola(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang bisa mengatur anggota"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik projek yang bisa mengatur anggota")}
     if akun == data["pemilik"]:
-        return {"ok": False, "error": "pengaturan ini untuk anggota, bukan pemilik"}
+        return {"ok": False, "error": i18n.T(
+            "pengaturan ini untuk anggota, bukan pemilik")}
     if akun not in data["anggota"]:
-        return {"ok": False, "error": f"'{akun[:40]}' bukan anggota projek ini"}
+        return {"ok": False, "error": i18n.T(
+            "'%(a1)s' bukan anggota projek ini",
+            a1=f'{akun[:40]}')}
     return await asyncio.to_thread(
         svc.atur_anggota, sess.src, data["pemilik"], akun,
         peran=peran or None, akses=akses or None, batch=batch)
@@ -1035,14 +1055,15 @@ async def undang_email(email: str = "", peran: str = "pelabel", akses: str = "",
     if galat:
         return {"ok": False, "error": galat}
     if not svc.boleh_kelola(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang bisa mengundang"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik projek yang bisa mengundang")}
 
     # Kalau alamat itu sudah dipakai sebuah akun, langsung jadikan anggota:
     # menyuruh orang yang sudah punya akun menerima tautan undangan cuma
     # menambah satu langkah yang tidak menghasilkan apa-apa.
     alamat = (email or "").strip()
     if not alamat:
-        return {"ok": False, "error": "alamat surel masih kosong"}
+        return {"ok": False, "error": i18n.T("alamat surel masih kosong")}
 
     from ..security import load_users
     from ..config import get_settings as _gs
@@ -1094,7 +1115,8 @@ async def batalkan_undangan(token: str = "",
     if galat:
         return {"ok": False, "error": galat}
     if not svc.boleh_kelola(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang bisa membatalkan"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik projek yang bisa membatalkan")}
     r = await asyncio.to_thread(svc.batalkan_undangan, sess.src,
                                 data["pemilik"], token)
     # ok mengikuti apa yang benar-benar terjadi. Dulu selalu True, dan layarnya
@@ -1115,8 +1137,8 @@ async def halaman_undangan(request: Request, token: str,
                                 settings.uploads_root, token)
     if d is None:
         return templates.TemplateResponse(request, "undangan.html", {
-            "sess": sess, "galat": "Undangan ini tidak dikenal atau sudah "
-                                   "dibatalkan.", "pr": None})
+            "sess": sess, "galat": i18n.T(
+                "Undangan ini tidak dikenal atau sudah dibatalkan."), "pr": None})
     hasil = await asyncio.to_thread(svc.pakai_undangan, d, token, sess.user)
     if not hasil.get("ok"):
         return templates.TemplateResponse(request, "undangan.html", {
@@ -1135,7 +1157,8 @@ async def bagi(request: Request, sess: Session = Depends(current_session_api),
     if galat:
         return {"ok": False, "error": galat}
     if not svc.boleh_bagi(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik atau editor yang bisa membagi tugas"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik atau editor yang bisa membagi tugas")}
     body = await bodi_json(request)
     pelabel = str(body.get("pelabel") or "").strip()
     tolak = _akun_sah(pelabel, settings)
@@ -1156,11 +1179,12 @@ async def bagi(request: Request, sess: Session = Depends(current_session_api),
         try:
             n = int(body.get("n"))
         except (TypeError, ValueError):
-            return {"ok": False, "error": "jumlah gambar harus angka"}
+            return {"ok": False, "error": i18n.T("jumlah gambar harus angka")}
         semua = _belum_ditugaskan(sess, sess.src, data,
                                   str(body.get("batch") or ""))
         if not semua:
-            return {"ok": False, "error": "tidak ada gambar yang belum ditugaskan"}
+            return {"ok": False, "error": i18n.T(
+                "tidak ada gambar yang belum ditugaskan")}
         n = max(1, min(n, len(semua)))
         if body.get("acak"):
             # Diacak di server dengan alasan yang sama seperti di layar: nama
@@ -1174,18 +1198,19 @@ async def bagi(request: Request, sess: Session = Depends(current_session_api),
     else:
         minta = _paths(body.get("gambar"))
         if minta is None:
-            return {"ok": False, "error": "daftar gambar harus berupa larik"}
+            return {"ok": False, "error": i18n.T("daftar gambar harus berupa larik")}
         if not minta:
-            return {"ok": False, "error": "belum memilih gambar yang dibagikan"}
+            return {"ok": False, "error": i18n.T("belum memilih gambar yang dibagikan")}
         kunci, tidak_dikenal = _kunci(sess, minta)
         if not kunci:
-            return {"ok": False, "error": "tidak satu pun gambar itu ada di projek ini"}
+            return {"ok": False, "error": i18n.T(
+                "tidak satu pun gambar itu ada di projek ini")}
     r = await asyncio.to_thread(svc.tugaskan, sess.src, data["pemilik"], pelabel,
                                 kunci, str(body.get("catatan") or ""),
                                 str(body.get("judul") or ""))
     if r.get("kosong"):
-        return {"ok": False, "error": "semua gambar itu sudah ditugaskan ke job "
-                "lain — tidak ada job baru dibuat"}
+        return {"ok": False, "error": i18n.T(
+            "semua gambar itu sudah ditugaskan ke job lain — tidak ada job baru dibuat")}
     # Path yang tidak dikenal ikut dihitung dilewati: dulu ia dibuang sebelum
     # tugaskan() sempat melihatnya, jadi enam path masuk dan balasannya
     # menyebut satu terbagi, dua dilewati, tanpa menyinggung tiga sisanya.
@@ -1212,7 +1237,8 @@ async def ubah(id: str = "", pelabel: str = "", catatan: str | None = None,
     if galat:
         return {"ok": False, "error": galat}
     if not svc.boleh_bagi(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik atau editor yang bisa mengubah tugas"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik atau editor yang bisa mengubah tugas")}
     if pelabel:
         tolak = _akun_sah(pelabel, settings)
         if tolak:
@@ -1228,7 +1254,7 @@ async def ubah(id: str = "", pelabel: str = "", catatan: str | None = None,
                                     pelabel=pelabel or None,
                                     catatan=catatan, judul=judul)
     except KeyError:
-        return {"ok": False, "error": f"tugas {id} tidak ada"}
+        return {"ok": False, "error": i18n.T("tugas %(a1)s tidak ada", a1=f'{id}')}
     # Penugasan ulang ke ORANG BARU -> beri tahu dia lewat email, konsisten
     # dengan /api/tugas/bagi (dulu reassign tak pernah mengirim apa pun).
     terkirim = False
@@ -1245,7 +1271,8 @@ async def bubarkan(id: str = "", sess: Session = Depends(current_session_api)):
     if galat:
         return {"ok": False, "error": galat}
     if not svc.boleh_bagi(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik atau editor yang bisa membubarkan"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik atau editor yang bisa membubarkan")}
     r = await asyncio.to_thread(svc.bubarkan, sess.src, sess.user, id)
     return {"ok": True, **r}
 
@@ -1292,11 +1319,11 @@ async def tandai_latar(request: Request,
     from ..services import annotations
 
     if sess.src is None:
-        return {"ok": False, "error": "belum ada dataset terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada dataset terbuka")}
     body = await bodi_json(request)
     minta = _paths(body.get("gambar"))
     if minta is None:
-        return {"ok": False, "error": "daftar gambar harus berupa larik"}
+        return {"ok": False, "error": i18n.T("daftar gambar harus berupa larik")}
     lepas = bool(body.get("lepas"))
 
     berhasil, tolak = 0, 0
@@ -1329,7 +1356,7 @@ async def tandai_latar(request: Request,
             tandai_berubah(sess.src, q)
     if not berhasil:
         return {"ok": False,
-                "error": "tidak satu pun gambar itu bisa diubah"}
+                "error": i18n.T("tidak satu pun gambar itu bisa diubah")}
     return {"ok": True, "n": berhasil, "ditolak": tolak, "lepas": lepas}
 
 
@@ -1355,8 +1382,9 @@ async def dataset_siap(request: Request,
     if galat:
         return {"ok": False, "error": galat}
     if not svc.boleh_bagi(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik atau editor yang bisa "
-                                      "memasukkan gambar yang belum ditugaskan"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik atau editor yang bisa memasukkan gambar yang belum "
+            "ditugaskan")}
     from ..services import scanner
 
     body = await bodi_json(request)
@@ -1380,8 +1408,8 @@ async def dataset_siap(request: Request,
 
     kunci = svc.belum_ditugaskan_siap(data, berlabel, semua, batch, batch_dari)
     if not kunci:
-        return {"ok": False, "error": "tidak ada gambar yang sudah dianotasi "
-                                      "dan belum ditugaskan di sini"}
+        return {"ok": False, "error": i18n.T(
+            "tidak ada gambar yang sudah dianotasi dan belum ditugaskan di sini")}
     r = await asyncio.to_thread(svc.masukkan, sess.src, kunci, data["pemilik"])
     return {"ok": True, **r}
 
@@ -1410,26 +1438,26 @@ async def buang_ai(request: Request,
     if galat:
         return {"ok": False, "error": galat}
     if not svc.boleh_unggah(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik atau Editor yang bisa "
-                                      "membuang hasil AI"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik atau Editor yang bisa membuang hasil AI")}
 
     tid = str(body.get("job") or "") or None
     batch = body.get("batch")
     batch = None if batch is None else str(batch)
     if tid is None and batch is None:
-        return {"ok": False, "error": "lingkupnya belum disebut"}
+        return {"ok": False, "error": i18n.T("lingkupnya belum disebut")}
 
     with sess.lock:
         items = list(sess.items)
     target = svc.target_autolabel(items, data, sess.src, tid=tid, batch=batch,
                                   sasaran="dicek")
     if target is None:
-        return {"ok": False, "error": "tugas tak dikenal"}
+        return {"ok": False, "error": i18n.T("tugas tak dikenal")}
 
     r = await asyncio.to_thread(svc.buang_hasil_ai, sess.src, target)
     if not r["dibuang"]:
         return {"ok": False,
-                "error": "tidak ada hasil AI yang belum diverifikasi di sini"}
+                "error": i18n.T("tidak ada hasil AI yang belum diverifikasi di sini")}
     # Berkasnya sudah pindah; pindai ulang supaya sesi ini tidak lagi menunjuk
     # anotasi yang tak ada, dan buang cache survei supaya angka di kartu dan
     # sidebar ikut segar.
@@ -1469,8 +1497,8 @@ async def hapus_batch(request: Request,
     if galat:
         return {"ok": False, "error": galat}
     if not svc.boleh_unggah(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik atau Editor yang bisa "
-                                      "menghapus batch"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik atau Editor yang bisa menghapus batch")}
     batch = str(body.get("batch") or "")
 
     with sess.lock:
@@ -1551,26 +1579,29 @@ async def kirim_ke_projek(request: Request,
     if galat:
         return {"ok": False, "error": galat}
     if not svc.boleh_unggah(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik atau Editor yang bisa "
-                                      "mengirim gambar ke projek lain"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik atau Editor yang bisa mengirim gambar ke projek lain")}
 
     job_id = str(body.get("job") or "")
     job = (data.get("tugas") or {}).get(job_id)
     if not job:
-        return {"ok": False, "error": "job tidak ditemukan"}
+        return {"ok": False, "error": i18n.T("job tidak ditemukan")}
 
     tujuan_nama = svc_projek.bersihkan_nama(str(body.get("tujuan") or ""))
     if not tujuan_nama:
-        return {"ok": False, "error": "projek tujuan belum dipilih"}
+        return {"ok": False, "error": i18n.T("projek tujuan belum dipilih")}
     d_tujuan = svc_projek.temukan(settings.uploads_root, sess.user, tujuan_nama)
     if d_tujuan is None or not d_tujuan.is_dir():
-        return {"ok": False, "error": f"projek tujuan '{tujuan_nama}' tidak ada"}
+        return {"ok": False, "error": i18n.T(
+            "projek tujuan '%(a1)s' tidak ada",
+            a1=f'{tujuan_nama}')}
     if str(d_tujuan) == str(sess.src):
-        return {"ok": False, "error": "projek sumber dan tujuan sama"}
+        return {"ok": False, "error": i18n.T("projek sumber dan tujuan sama")}
     tdata = await asyncio.to_thread(svc.baca_projek, d_tujuan,
                                     settings.uploads_root)
     if not svc.boleh_unggah(tdata, sess.user):
-        return {"ok": False, "error": "kamu tak punya hak unggah di projek tujuan"}
+        return {"ok": False, "error": i18n.T(
+            "kamu tak punya hak unggah di projek tujuan")}
 
     # Kunci job -> berkas nyata lewat peta sesi sumber.
     with sess.lock:
@@ -1580,7 +1611,8 @@ async def kirim_ke_projek(request: Request,
     gambar = [peta[k] for k in (job.get("gambar") or []) if k in peta]
     if not gambar:
         return {"ok": False,
-                "error": "job ini tak punya gambar yang masih ada untuk disalin"}
+                "error": i18n.T(
+                    "job ini tak punya gambar yang masih ada untuk disalin")}
 
     # Nama batch di tujuan = judul job SEPERTI YANG TERTULIS DI KARTUNYA.
     #
@@ -1629,10 +1661,11 @@ async def ke_dataset(request: Request,
     body = await bodi_json(request)
     minta = _paths(body.get("gambar"))
     if minta is None:
-        return {"ok": False, "error": "daftar gambar harus berupa larik"}
+        return {"ok": False, "error": i18n.T("daftar gambar harus berupa larik")}
     kunci, _ = _kunci(sess, minta)
     if not kunci:
-        return {"ok": False, "error": "tidak satu pun gambar itu ada di projek ini"}
+        return {"ok": False, "error": i18n.T(
+            "tidak satu pun gambar itu ada di projek ini")}
 
     # Pemiliknya diambil dari data yang sudah dibaca lewat letak folder, bukan
     # dari akun pemanggil. Rute inilah satu-satunya penulis berkas tugas yang
@@ -1647,8 +1680,8 @@ async def ke_dataset(request: Request,
         # menyunting gambarnya. Tanpa batas ini, labeler menyeluruh bisa
         # menarik gambar keluar dari job orang lain se-projek.
         if not svc.boleh_unggah(data, sess.user):
-            return {"ok": False, "error": "hanya pemilik atau Editor yang bisa "
-                                          "mengeluarkan gambar dari dataset"}
+            return {"ok": False, "error": i18n.T(
+                "hanya pemilik atau Editor yang bisa mengeluarkan gambar dari dataset")}
         # Apakah penugasannya ikut dilepas DIPILIH pemanggil, sebab itu
         # keputusan yang berbeda. Grid Dataset ("Kembalikan ke Anotasi")
         # memang bermaksud melepas keduanya dan mengatakannya di konfirmasi.
@@ -1674,9 +1707,10 @@ async def ke_dataset(request: Request,
                                      svc_tag.untuk(tagdata, k).get("batch", ""))]
         ditolak = len(kunci) - len(boleh)
         if not boleh:
-            return {"ok": False, "error": f"{ditolak} gambar bukan jatah sendiri; "
-                                          f"hanya pelabelnya atau pemilik projek "
-                                          f"yang bisa memasukkannya ke dataset"}
+            return {"ok": False, "error": i18n.T(
+                "%(a1)s gambar bukan jatah sendiri; hanya pelabelnya atau pemilik "
+                "projek yang bisa memasukkannya ke dataset",
+                a1=f'{ditolak}')}
         kunci = boleh
         # Hanya gambar yang SUDAH dianotasi — berlabel ATAU ditandai latar —
         # yang boleh masuk dataset. Yang belum dianotasi (severity "stop")
@@ -1694,9 +1728,11 @@ async def ke_dataset(request: Request,
         belum = len(kunci) - len(berlabel)
         if not berlabel:
             return {"ok": False, "ditolak": ditolak, "belum_dianotasi": belum,
-                    "error": f"{belum} gambar belum dianotasi. Hanya gambar "
-                             "yang sudah dianotasi (berlabel atau ditandai "
-                             "latar) yang bisa masuk dataset"}
+                    "error": i18n.T(
+                        "%(a1)s gambar belum dianotasi. Hanya gambar yang sudah "
+                        "dianotasi (berlabel atau ditandai latar) yang bisa masuk "
+                        "dataset",
+                        a1=f'{belum}')}
         kunci = berlabel
         r = await asyncio.to_thread(svc.masukkan, sess.src, kunci, pemilik)
         r["belum_dianotasi"] = belum
@@ -1732,12 +1768,12 @@ async def hapus_gambar(request: Request,
     if galat:
         return {"ok": False, "error": galat}
     if not svc.boleh_unggah(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik atau Editor yang bisa "
-                                      "menghapus gambar dari projek"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik atau Editor yang bisa menghapus gambar dari projek")}
     body = await bodi_json(request)
     minta = _paths(body.get("gambar"))
     if minta is None:
-        return {"ok": False, "error": "daftar gambar harus berupa larik"}
+        return {"ok": False, "error": i18n.T("daftar gambar harus berupa larik")}
 
     # Path -> item hasil pindai (yang memegang letak berkasnya di disk). Yang
     # tak ada di projek dihitung ditolak, bukan menggagalkan seluruh daftar.
@@ -1750,7 +1786,7 @@ async def hapus_gambar(request: Request,
         boleh.append(it)
     if not boleh:
         return {"ok": False,
-                "error": "tidak satu pun gambar itu ada di projek ini"}
+                "error": i18n.T("tidak satu pun gambar itu ada di projek ini")}
 
     r = await asyncio.to_thread(svc.buang_gambar, sess.src, boleh, data["pemilik"])
     # Berkasnya sudah pindah dari disk; pindai ulang supaya sesi ini tidak lagi

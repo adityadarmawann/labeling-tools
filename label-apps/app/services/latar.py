@@ -45,6 +45,7 @@ import cv2
 import numpy as np
 
 from ..log import catat
+from .. import i18n
 
 log = catat("labelapp.latar")
 
@@ -221,15 +222,17 @@ def tambah(ds: Path, nama: str, data: bytes, mode: str = "netral") -> dict:
     asli = daftar_asli(ds)
     if len(asli) >= MAKS_FOTO:
         return {"ok": False,
-                "error": f"sudah ada {len(asli)} foto latar, batasnya {MAKS_FOTO}"}
+                "error": i18n.T(
+                    "sudah ada %(a1)s foto latar, batasnya %(a2)s",
+                    a1=f'{len(asli)}', a2=f'{MAKS_FOTO}')}
     ext = Path(nama).suffix.lower()
     if ext not in IMG_EXT:
-        return {"ok": False, "error": "yang diminta berkas gambar"}
+        return {"ok": False, "error": i18n.T("yang diminta berkas gambar")}
     im = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
     if im is None:
-        return {"ok": False, "error": "gambarnya tidak terbaca"}
+        return {"ok": False, "error": i18n.T("gambarnya tidak terbaca")}
     if min(im.shape[:2]) < 64:
-        return {"ok": False, "error": "gambarnya terlalu kecil (minimal 64 px)"}
+        return {"ok": False, "error": i18n.T("gambarnya terlalu kecil (minimal 64 px)")}
     d = folder(ds) / ASLI
     d.mkdir(parents=True, exist_ok=True)
     # Nama berurut, bukan nama aslinya: nama dari peramban bisa memuat apa saja,
@@ -249,7 +252,7 @@ def buang(ds: Path, nama: str) -> dict:
             p.unlink(missing_ok=True)
             n = bangun_ulang(ds)
             return {"ok": True, "n_foto": len(daftar_asli(ds)), "n_pelat": n}
-    return {"ok": False, "error": "foto latar itu tidak ada"}
+    return {"ok": False, "error": i18n.T("foto latar itu tidak ada")}
 
 
 def ringkas(ds: Path) -> dict:

@@ -49,6 +49,7 @@ from pathlib import Path
 
 from ..log import catat
 from .tag import kunci_gambar
+from .. import i18n
 
 log = catat("labelapp.tugas")
 
@@ -1857,20 +1858,22 @@ def set_warna_kelas(ds: Path, nama, warna, pemilik: str = "") -> dict:
     bawaan. Mengembalikan peta warna lengkap setelah perubahan."""
     n = str(nama or "").strip()
     if not n:
-        return {"error": "nama kelas kosong"}
+        return {"error": i18n.T("nama kelas kosong")}
     mentah = str(warna or "").strip()
     # Kosong = kembalikan ke warna bawaan. Diisi tapi bukan hex sah = DITOLAK,
     # bukan diam-diam dianggap "kembali ke bawaan" (itu akan menghapus warna
     # yang sudah ada hanya karena salah ketik).
     h = _norm_hex(mentah)
     if mentah and not h:
-        return {"error": "warna harus hex #rrggbb"}
+        return {"error": i18n.T("warna harus hex #rrggbb")}
     with _kunci:
         data = baca(ds, pemilik)
         peta = dict(data.get("kelas_warna") or {})
         if h:
             if len(peta) >= MAKS_WARNA_KELAS and n not in peta:
-                return {"error": f"maksimal {MAKS_WARNA_KELAS} warna kelas"}
+                return {"error": i18n.T(
+                    "maksimal %(a1)s warna kelas",
+                    a1=f'{MAKS_WARNA_KELAS}')}
             if peta.get(n) == h:
                 return _tanpa_perubahan(data, {"kelas_warna": peta})
             peta[n] = h
@@ -2102,7 +2105,7 @@ def atur_anggota(ds: Path, pemilik: str, akun: str, *, peran: str | None = None,
         data = baca(ds, pemilik)
         a = data["anggota"].get(akun)
         if a is None:
-            return {"ok": False, "error": "orang itu bukan anggota projek ini"}
+            return {"ok": False, "error": i18n.T("orang itu bukan anggota projek ini")}
         if peran is not None:
             a["peran"] = sah_peran(peran)
         if a.get("peran") == "editor":
@@ -2187,12 +2190,13 @@ def pakai_undangan(ds: Path, token: str, akun: str) -> dict:
         data = baca(ds)
         u = data["undangan"].get(token)
         if not u:
-            return {"ok": False, "error": "undangan tidak dikenal"}
+            return {"ok": False, "error": i18n.T("undangan tidak dikenal")}
         if u.get("dipakai"):
-            return {"ok": False, "error": f"undangan ini sudah dipakai "
-                                          f"{u['dipakai']}"}
+            return {"ok": False, "error": i18n.T(
+                "undangan ini sudah dipakai %(a1)s",
+                a1=f"{u['dipakai']}")}
         if akun == data["pemilik"]:
-            return {"ok": False, "error": "akun ini pemilik projek ini"}
+            return {"ok": False, "error": i18n.T("akun ini pemilik projek ini")}
         u["dipakai"] = akun
         u["diterima"] = datetime.now().strftime("%Y-%m-%d %H:%M")
         if akun not in data["anggota"]:
@@ -2234,12 +2238,14 @@ def batalkan_undangan(ds: Path, pemilik: str, token: str) -> dict:
         u = data["undangan"].get(token)
         if u is None:
             return _tanpa_perubahan(data, {"dibatalkan": False,
-                                           "error": "undangan itu tidak ada"})
+                                           "error": i18n.T("undangan itu tidak ada")})
         if u.get("dipakai"):
             return _tanpa_perubahan(data, {
                 "dibatalkan": False,
-                "error": f"undangan ini sudah dipakai {u['dipakai']}; "
-                         f"keluarkan anggotanya kalau mau mencabut aksesnya"})
+                "error": i18n.T(
+                    "undangan ini sudah dipakai %(a1)s; keluarkan anggotanya kalau mau "
+                    "mencabut aksesnya",
+                    a1=f"{u['dipakai']}")})
         data["undangan"].pop(token, None)
         _tulis(ds, data)
     return {"dibatalkan": True}

@@ -29,6 +29,7 @@ from ..services.autolabel import GpuPenuh, TidakAdaObjek
 from ..session import Session
 from ..log import catat
 from ..templating import templates
+from .. import i18n
 
 log = catat("labelapp.anotasi")
 
@@ -524,7 +525,7 @@ async def label_data(request: Request, path: str = "", job: str = "",
     await asyncio.to_thread(sess.segarkan)
     it = sess.find(path) if path else (sess.items[0] if sess.items else None)
     if it is None:
-        return {"ok": False, "error": "gambar tidak ada di dataset ini"}
+        return {"ok": False, "error": i18n.T("gambar tidak ada di dataset ini")}
     # Jaminan yang sama dengan /label, dan memang harus ada DI SINI juga:
     # inilah jalur yang dipakai panah kiri/kanan di kanvas, jadi ia justru
     # dipanggil jauh lebih sering daripada halamannya sendiri. Tanpa baris ini
@@ -607,7 +608,7 @@ async def api_sam(request: Request, sess: Session = Depends(current_session_api)
     body = await bodi_json(request)
     it = sess.find(body.get("path", ""))
     if not it:
-        return {"ok": False, "error": "berkas tidak dikenal di dataset ini"}
+        return {"ok": False, "error": i18n.T("berkas tidak dikenal di dataset ini")}
 
     model = body.get("model") or autolabel.MODEL_DEFAULT
     eps = min(max(float(body.get("eps", autolabel.EPSILON_ANYLABELING)), 0.0005), 0.05)
@@ -621,7 +622,7 @@ async def api_sam(request: Request, sess: Session = Depends(current_session_api)
                                          body["points"], body.get("point_labels"),
                                          model, eps)
         else:
-            return {"ok": False, "error": "tidak ada prompt"}
+            return {"ok": False, "error": i18n.T("tidak ada prompt")}
     except GpuPenuh as e:
         # Ditandai tersendiri supaya layar bisa menjelaskannya sebagai
         # keadaan yang bisa dimengerti ("training sedang memakai GPU"),
@@ -684,7 +685,7 @@ async def api_deteksi(request: Request, sess: Session = Depends(current_session_
     body = await bodi_json(request)
     it = sess.find(body.get("path", ""))
     if not it:
-        return {"ok": False, "error": "berkas tidak dikenal di dataset ini"}
+        return {"ok": False, "error": i18n.T("berkas tidak dikenal di dataset ini")}
 
     model = body.get("model") or "yoloworld:latest"
     teks = body.get("teks") or []
@@ -726,7 +727,7 @@ async def api_simpan(request: Request, sess: Session = Depends(current_session_a
     body = await bodi_json(request)
     it = sess.find(body.get("path", ""))
     if not it:
-        return {"ok": False, "error": "berkas tidak dikenal di dataset ini"}
+        return {"ok": False, "error": i18n.T("berkas tidak dikenal di dataset ini")}
     # Diperiksa di RUTE, bukan hanya disembunyikan dari kanvas. Kanvas orang
     # lain tetap bisa mengirim permintaan ini, dan aturan yang cuma berlaku di
     # tampilan bukan aturan.
@@ -780,11 +781,11 @@ async def api_simpan(request: Request, sess: Session = Depends(current_session_a
     W, H = it["W"], it["H"]
     bentuk_masuk = body.get("shapes")
     if not isinstance(bentuk_masuk, (list, tuple)):
-        return {"ok": False, "error": "daftar bentuk tidak berbentuk larik"}
+        return {"ok": False, "error": i18n.T("daftar bentuk tidak berbentuk larik")}
     kurang_titik = 0
     for s in bentuk_masuk:
         if not isinstance(s, dict):
-            return {"ok": False, "error": "ada bentuk yang bukan objek"}
+            return {"ok": False, "error": i18n.T("ada bentuk yang bukan objek")}
         # Dikurung ke dalam gambar di sini juga, bukan hanya di kanvas.
         # Penulisan YOLO (scanner.tulis_yolo) selalu mengurung, jadi titik di
         # luar gambar membuat `.json` dan `.txt` menyimpan bentuk yang berbeda
@@ -798,7 +799,8 @@ async def api_simpan(request: Request, sess: Session = Depends(current_session_a
         if jenis not in scanner.JENIS_BENTUK:
             jenis = "polygon"
         if not label:
-            return {"ok": False, "error": "ada bentuk tanpa kelas. Pilih kelasnya dulu"}
+            return {"ok": False, "error": i18n.T(
+                "ada bentuk tanpa kelas. Pilih kelasnya dulu")}
         # Tiap tipe punya jumlah titik minimal sendiri (shape.py AnyLabeling):
         # point 1, rectangle/circle/line/linestrip 2, polygon 3. Tanpa
         # pembedaan ini, titik dan garis akan terbuang diam-diam.
@@ -838,8 +840,10 @@ async def api_simpan(request: Request, sess: Session = Depends(current_session_a
     # sampel negatif — dengan balasan ok:true dan tanpa satu pun peringatan.
     if kurang_titik and not bentuk:
         return {"ok": False, "error": (
-            f"{kurang_titik} bentuk dibuang karena titiknya kurang — poligon "
-            f"minimal 3 titik, kotak dan garis 2. Gambar tidak diubah.")}
+            i18n.T(
+                "%(a1)s bentuk dibuang karena titiknya kurang — poligon minimal 3 "
+                "titik, kotak dan garis 2. Gambar tidak diubah.",
+                a1=f'{kurang_titik}'))}
 
     jp: Path = it["img"].with_suffix(".json")
     # Berkas yang tidak bisa dibaca disisihkan lebih dulu, bukan ditimpa.
@@ -910,7 +914,9 @@ async def api_simpan(request: Request, sess: Session = Depends(current_session_a
             _, peringatan = scanner.tulis_yolo(
                 it["labels"], bentuk, it["W"], it["H"], indeks)
         except OSError as e:
-            return {"ok": False, "error": f"gagal menulis label YOLO: {str(e)[:80]}"}
+            return {"ok": False, "error": i18n.T(
+                "gagal menulis label YOLO: %(a1)s",
+                a1=f'{str(e)[:80]}')}
 
     # Perbarui keadaan sesi supaya grid dan panel Files ikut berubah tanpa
     # perlu memindai ulang seluruh folder.

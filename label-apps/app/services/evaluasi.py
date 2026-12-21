@@ -47,6 +47,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from .. import i18n
 
 # Ambang keputusan, disalin apa adanya dari eval-produksi-v14.py. Bukan angka
 # bulat yang enak dibaca: 50% berarti separuh objek berganti kelas hanya karena
@@ -239,11 +240,12 @@ def nilai_warna(jawaban_per_gambar: list[list[str]], mode: str = None) -> dict:
     if n_semua and total < max(3, n_semua * 0.3):
         return {**dasar, "skor": round(s_rona, 1), "berubah": b_rona,
                 "tingkat": "tak-terukur",
-                "pesan": (f"Model tidak mendeteksi apa pun pada {kosong} dari "
-                          f"{n_semua} foto uji, jadi ketergantungan warnanya "
-                          "tidak bisa diukur. Yang perlu diperbaiki lebih dulu "
-                          "kemampuan mendeteksinya — latih lebih lama atau "
-                          "periksa apakah versinya cocok dengan tugasnya.")}
+                "pesan": (i18n.T(
+                    "Model tidak mendeteksi apa pun pada %(a1)s dari %(a2)s foto uji, "
+                    "jadi ketergantungan warnanya tidak bisa diukur. Yang perlu "
+                    "diperbaiki lebih dulu kemampuan mendeteksinya — latih lebih lama "
+                    "atau periksa apakah versinya cocok dengan tugasnya.",
+                    a1=f'{kosong}', a2=f'{n_semua}'))}
 
     # Kerapuhan terhadap TERANG selalu buruk, mode apa pun. Diperiksa lebih
     # dulu karena ia lebih menentukan: model yang berganti kelas saat lampunya
@@ -251,10 +253,11 @@ def nilai_warna(jawaban_per_gambar: list[list[str]], mode: str = None) -> dict:
     if s_terang >= AMBANG_BURUK:
         return {**dasar, "skor": round(s_terang, 1), "berubah": b_terang,
                 "tingkat": "buruk",
-                "pesan": (f"{b_terang} dari {total} gambar berganti kelas "
-                          "hanya karena TERANGNYA diubah — rona tidak "
-                          "disentuh sama sekali. Ini rapuh di mode mana pun: "
-                          "ruang detektor kadang terang kadang remang.")}
+                "pesan": (i18n.T(
+                    "%(a1)s dari %(a2)s gambar berganti kelas hanya karena TERANGNYA "
+                    "diubah — rona tidak disentuh sama sekali. Ini rapuh di mode mana "
+                    "pun: ruang detektor kadang terang kadang remang.",
+                    a1=f'{b_terang}', a2=f'{total}'))}
 
     if m == mw.WARNA:
         # Mode `warna`: rona memang identitas kelasnya. Jawaban yang berubah
@@ -296,11 +299,14 @@ def nilai_default(tally: dict[str, int], n_latar: int) -> dict:
     if not tally:
         if n_latar < MIN_LATAR:
             return {"tally": {}, "tingkat": "tipis", "n": n_latar,
-                    "pesan": (f"Tidak ada deteksi pada {n_latar} latar kosong — "
-                              "tetapi sampelnya terlalu sedikit untuk "
-                              f"disimpulkan (perlu sekurangnya {MIN_LATAR}).")}
+                    "pesan": (i18n.T(
+                        "Tidak ada deteksi pada %(a1)s latar kosong — tetapi sampelnya "
+                        "terlalu sedikit untuk disimpulkan (perlu sekurangnya %(a2)s).",
+                        a1=f'{n_latar}', a2=f'{MIN_LATAR}'))}
         return {"tally": {}, "tingkat": "baik", "n": n_latar,
-                "pesan": f"Tidak ada deteksi pada {n_latar} latar kosong."}
+                "pesan": i18n.T(
+                    "Tidak ada deteksi pada %(a1)s latar kosong.",
+                    a1=f'{n_latar}')}
     urut = sorted(tally.items(), key=lambda t: -t[1])
     teratas, jml = urut[0]
     porsi = jml / n_latar if n_latar else 0
@@ -310,18 +316,21 @@ def nilai_default(tally: dict[str, int], n_latar: int) -> dict:
         # pada n sekecil ini satu kejadian saja sudah melewati ambang.
         return {"tally": dict(urut), "tingkat": "tipis", "n": n_latar,
                 "teratas": teratas, "porsi": round(porsi * 100, 1),
-                "pesan": (f"`{teratas}` muncul pada {jml} dari {n_latar} latar "
-                          f"kosong. Sampelnya terlalu sedikit untuk disimpulkan "
-                          f"(perlu sekurangnya {MIN_LATAR}); unggah foto ruang "
-                          "kosong lewat halaman Versi supaya pelatnya terbangun "
-                          "dan angkanya bermakna.")}
+                "pesan": (i18n.T(
+                    "`%(a1)s` muncul pada %(a2)s dari %(a3)s latar kosong. Sampelnya "
+                    "terlalu sedikit untuk disimpulkan (perlu sekurangnya %(a4)s); "
+                    "unggah foto ruang kosong lewat halaman Versi supaya pelatnya "
+                    "terbangun dan angkanya bermakna.",
+                    a1=f'{teratas}', a2=f'{jml}', a3=f'{n_latar}', a4=f'{MIN_LATAR}'))}
     # Satu deteksi dari dua puluh latar itu derau; sepertiga bukan.
     tingkat = "buruk" if porsi >= 0.33 else ("sedang" if porsi >= 0.1 else "baik")
     return {"tally": dict(urut), "tingkat": tingkat, "n": n_latar,
             "teratas": teratas, "porsi": round(porsi * 100, 1),
-            "pesan": (f"`{teratas}` muncul pada {jml} dari {n_latar} latar kosong "
-                      f"({porsi * 100:.0f}%). Kelas yang muncul di latar kosong "
-                      "adalah tempat pelarian model saat fiturnya ambigu.")}
+            "pesan": (i18n.T(
+                "`%(a1)s` muncul pada %(a2)s dari %(a3)s latar kosong (%(a4)s%). Kelas "
+                "yang muncul di latar kosong adalah tempat pelarian model saat "
+                "fiturnya ambigu.",
+                a1=f'{teratas}', a2=f'{jml}', a3=f'{n_latar}', a4=f'{porsi * 100:.0f}'))}
 
 
 def nilai_akurasi(pasangan: list[tuple]) -> dict:
@@ -364,9 +373,10 @@ def putusan(warna: dict, akurasi: dict | None, default: dict) -> dict:
                 "pesan": ("JANGAN dikirim ke produksi. " + ket).strip()}
     if default["tingkat"] == "buruk":
         return {"tingkat": "buruk", "pesan":
-                f"Hati-hati. `{default.get('teratas')}` jadi jawaban default "
-                "pada latar kosong, jadi model menebak kelas itu setiap kali "
-                "fiturnya ambigu."}
+                i18n.T(
+                    "Hati-hati. `%(a1)s` jadi jawaban default pada latar kosong, jadi "
+                    "model menebak kelas itu setiap kali fiturnya ambigu.",
+                    a1=f"{default.get('teratas')}")}
     if default["tingkat"] == "tipis" and warna["tingkat"] == "baik":
         return {"tingkat": "sedang", "pesan":
                 "Keputusannya stabil, tetapi kelas defaultnya belum bisa "
@@ -376,12 +386,14 @@ def putusan(warna: dict, akurasi: dict | None, default: dict) -> dict:
                 ("Layak diuji lebih lanjut, tetapi belum bersih. " + ket).strip()}
     if akurasi and akurasi["n"] and akurasi["persen"] < 70:
         return {"tingkat": "sedang", "pesan":
-                f"Keputusannya stabil, tetapi akurasinya baru "
-                f"{akurasi['persen']:.0f}%. Yang kurang datanya, bukan "
-                "setelannya."}
+                i18n.T(
+                    "Keputusannya stabil, tetapi akurasinya baru %(a1)s%. Yang kurang "
+                    "datanya, bukan setelannya.",
+                    a1=f"{akurasi['persen']:.0f}")}
     return {"tingkat": "baik", "pesan":
-            "Model stabil terhadap perubahan yang seharusnya tidak mengubah "
-            "jawabannya, dan tidak punya kelas pelarian."}
+            i18n.T(
+                "Model stabil terhadap perubahan yang seharusnya tidak mengubah "
+                "jawabannya, dan tidak punya kelas pelarian.")}
 
 
 # ============================================================

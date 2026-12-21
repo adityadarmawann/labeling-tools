@@ -21,6 +21,7 @@ from ..services import mode_warna, warna_gerbang
 _log = catat("labelapp.split")
 from ..session import Session
 from ..templating import templates
+from .. import i18n
 
 router = APIRouter(tags=["datasets"])
 
@@ -61,10 +62,10 @@ async def set_source(request: Request, path: str = "",
                      settings: Settings = Depends(get_settings)):
     raw = (path or "").strip()
     if not raw:
-        return {"ok": False, "error": "path masih kosong"}
+        return {"ok": False, "error": i18n.T("path masih kosong")}
     d = Path(raw).expanduser()
     if not d.is_dir():
-        return {"ok": False, "error": "folder tidak ada di server"}
+        return {"ok": False, "error": i18n.T("folder tidak ada di server")}
     tolak = await asyncio.to_thread(boleh_buka, d, sess, settings)
     if tolak:
         return {"ok": False, "error": tolak}
@@ -105,7 +106,7 @@ async def lupakan_path(path: str = "",
 @router.post("/rescan")
 async def rescan(sess: Session = Depends(current_session_api)):
     if sess.src is None:
-        return {"ok": False, "error": "belum ada dataset yang dibuka"}
+        return {"ok": False, "error": i18n.T("belum ada dataset yang dibuka")}
     n = len(await asyncio.to_thread(sess.reload))
     # Rescan dipakai tepat saat isi folder berubah dari luar (gambar dihapus/
     # ditambah di disk) -> buang cache survei agar kartu/sidebar ikut segar.
@@ -126,7 +127,7 @@ async def pick_dir(request: Request,
         return {"ok": False, "error": err or "dibatalkan"}
     d = Path(path)
     if not d.is_dir():
-        return {"ok": False, "error": "bukan folder"}
+        return {"ok": False, "error": i18n.T("bukan folder")}
     # Dialognya memang dibuka dari mesin server, tetapi yang memilih tetap
     # sebuah akun, dan aturan folder mana yang boleh dibuka tidak berubah
     # hanya karena pemilihnya memakai jendela alih-alih kotak isian.
@@ -172,7 +173,7 @@ async def versi_buat(split: str = "", catatan: str = "", belah: str = "",
     berubah bukan versi.
     """
     if sess.src is None:
-        return {"ok": False, "error": "belum ada dataset terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada dataset terbuka")}
     # Versi adalah keputusan tentang isi projek, bukan tentang satu job.
     # Pemilik projek yang memutuskannya. Sebelumnya tombolnya cuma
     # disembunyikan lewat boleh_kelola, dan rutenya menerima siapa saja:
@@ -208,8 +209,9 @@ async def versi_buat(split: str = "", catatan: str = "", belah: str = "",
                                             sess.src, settings.uploads_root)
     if not items:
         return {"ok": False, "error": (
-            "belum ada gambar yang dimasukkan ke dataset. Versi dibuat dari isi "
-            "dataset, bukan dari seluruh gambar yang diunggah.")}
+            i18n.T(
+                "belum ada gambar yang dimasukkan ke dataset. Versi dibuat dari isi "
+                "dataset, bukan dari seluruh gambar yang diunggah."))}
 
     rasio = split or "8:1:1"
     rencana = _rencana(sess, belah)
@@ -244,7 +246,7 @@ _tugas_versi: dict[str, object] = {}
 async def _muat_bahan(sess, settings):
     """items + names + peta split + rencana, dengan seluruh penjagaannya."""
     if sess.src is None:
-        return None, {"ok": False, "error": "belum ada dataset terbuka"}
+        return None, {"ok": False, "error": i18n.T("belum ada dataset terbuka")}
     tdata = await asyncio.to_thread(tugas.baca_projek, sess.src,
                                     settings.uploads_root)
     if not tugas.boleh_kelola(tdata, sess.user):
@@ -260,8 +262,9 @@ async def _muat_bahan(sess, settings):
                                             sess.src, settings.uploads_root)
     if not items:
         return None, {"ok": False, "error": (
-            "belum ada gambar yang dimasukkan ke dataset. Versi dibuat dari isi "
-            "dataset, bukan dari seluruh gambar yang diunggah.")}
+            i18n.T(
+                "belum ada gambar yang dimasukkan ke dataset. Versi dibuat dari isi "
+                "dataset, bukan dari seluruh gambar yang diunggah."))}
     return (items, names, hitung), None
 
 
@@ -313,7 +316,7 @@ async def _projek_sendiri(sess: Session, settings: Settings):
     """(tdata, galat) — latar adalah setelan projek, jadi aturannya sama
     dengan versi: yang mengurusnya pemilik projek."""
     if sess.src is None:
-        return None, {"ok": False, "error": "belum ada dataset terbuka"}
+        return None, {"ok": False, "error": i18n.T("belum ada dataset terbuka")}
     tdata = await asyncio.to_thread(tugas.baca_projek, sess.src,
                                     settings.uploads_root)
     if not tugas.boleh_kelola(tdata, sess.user):
@@ -330,7 +333,7 @@ async def latar_ringkas(sess: Session = Depends(current_session_api),
                         settings: Settings = Depends(get_settings)):
     """Foto latar ruang detektor milik projek ini, untuk menggambar formulir."""
     if sess.src is None:
-        return {"ok": False, "error": "belum ada dataset terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada dataset terbuka")}
     r = await asyncio.to_thread(svc_latar.ringkas, sess.src)
     return {"ok": True, "n_bawaan": len(buatversi.olah.muat_pelat()), **r}
 
@@ -351,10 +354,12 @@ async def latar_tambah(request: Request, name: str = "", mode: str = "netral",
         return galat
     data = await request.body()
     if not data:
-        return {"ok": False, "error": "berkasnya kosong"}
+        return {"ok": False, "error": i18n.T("berkasnya kosong")}
     if len(data) > settings.max_upload_bytes:
         return {"ok": False,
-                "error": f"berkasnya lebih besar dari {settings.max_upload_mb} MB"}
+                "error": i18n.T(
+                    "berkasnya lebih besar dari %(a1)s MB",
+                    a1=f'{settings.max_upload_mb}')}
     return await asyncio.to_thread(svc_latar.tambah, sess.src, name, data, mode)
 
 
@@ -404,7 +409,8 @@ async def versi_estimasi(request: Request, split: str = "", belah: str = "",
                                                     sess.src, resep)
     if not items:
         return {"ok": False,
-                "error": "filter batch/tag membuang semua gambar. Longgarkan filternya"}
+                "error": i18n.T(
+                    "filter batch/tag membuang semua gambar. Longgarkan filternya")}
     rasio = split or "8:1:1"
     rencana = _rencana(sess, belah)
     bagian = await asyncio.to_thread(export.bagi_split, items,
@@ -525,7 +531,7 @@ async def versi_mulai(request: Request, split: str = "", catatan: str = "",
     # memakan 30-40 detik pada dataset puluhan ribu gambar, dan selama itu
     # setiap klik berikutnya ikut lolos penjaganya. Lihat buatversi.mulai_sekali.
     if not buatversi.mulai_sekali(sess.user):
-        return {"ok": False, "error": "masih ada pembuatan versi yang berjalan"}
+        return {"ok": False, "error": i18n.T("masih ada pembuatan versi yang berjalan")}
     try:
         return await _versi_mulai(request, split, catatan, belah, sess, settings)
     except Exception:
@@ -673,10 +679,10 @@ async def versi_isi(nomor: int = 0,
                     sess: Session = Depends(current_session_api)):
     """Rincian satu versi untuk panel detail di sebelah kanan daftar."""
     if sess.src is None:
-        return {"ok": False, "error": "belum ada dataset terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada dataset terbuka")}
     v = await asyncio.to_thread(versi.baca, sess.src, nomor)
     if v is None:
-        return {"ok": False, "error": f"versi v{nomor} tidak ada"}
+        return {"ok": False, "error": i18n.T("versi v%(a1)s tidak ada", a1=f'{nomor}')}
     isi = await asyncio.to_thread(buatversi.isi_versi, sess.src, nomor)
     # Rasio yang diminta vs yang benar-benar terjadi pada gambar SUMBER.
     # `v["jumlah"]` memang jumlah sumber, bukan jumlah hasil -- panel detail
@@ -749,7 +755,7 @@ async def versi_hapus(nomor: int = 0,
                       sess: Session = Depends(current_session_api),
                       settings: Settings = Depends(get_settings)):
     if sess.src is None:
-        return {"ok": False, "error": "belum ada dataset terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada dataset terbuka")}
     # Versi adalah keputusan tentang isi projek, bukan tentang satu job.
     # Pemilik projek yang memutuskannya. Sebelumnya tombolnya cuma
     # disembunyikan lewat boleh_kelola, dan rutenya menerima siapa saja:
@@ -785,9 +791,11 @@ async def ekspor_ringkasan(format: str = "yolo-seg", split: str = "",
                            settings: Settings = Depends(get_settings)):
     """Angka yang ditampilkan sebelum orang menekan unduh."""
     if sess.src is None:
-        return {"ok": False, "error": "belum ada dataset terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada dataset terbuka")}
     if format not in export.FORMAT:
-        return {"ok": False, "error": f"format '{format}' tidak dikenal"}
+        return {"ok": False, "error": i18n.T(
+            "format '%(a1)s' tidak dikenal",
+            a1=f'{format}')}
     # Kuncinya HANYA menyelimuti penyalinan daftarnya, tidak sampai ke await.
     #
     # sess.lock adalah threading.Lock, dan menahannya melewati await mematikan
@@ -947,7 +955,7 @@ async def ekspor_asli_ringkasan(sess: Session = Depends(current_session_api),
     kehilangan kalau baru ditemukan sesudah ZIP-nya dibuka.
     """
     if sess.src is None:
-        return {"ok": False, "error": "belum ada dataset yang dibuka"}
+        return {"ok": False, "error": i18n.T("belum ada dataset yang dibuka")}
     with sess.lock:
         items = list(sess.items)
     items, _ = await asyncio.to_thread(tugas.saring_dataset, items, sess.src,
@@ -1029,7 +1037,7 @@ async def split_jalankan(split_q: str = Query("", alias="split"),
                          sess: Session = Depends(current_session_api),
                          settings: Settings = Depends(get_settings)):
     if sess.src is None:
-        return {"ok": False, "error": "belum ada dataset terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada dataset terbuka")}
     # Splitting memeriksa isi tiap gambar; pada dataset sebesar sebelas ribu
     # foto itu menit-menit CPU. Hasilnya cuma menempel di sesi pemanggilnya,
     # jadi ini bukan soal merusak data orang lain — melainkan soal siapa yang
@@ -1037,8 +1045,8 @@ async def split_jalankan(split_q: str = Query("", alias="split"),
     tdata = await asyncio.to_thread(tugas.baca_projek, sess.src,
                                     settings.uploads_root)
     if tdata["pemilik"] and not tugas.boleh_kelola(tdata, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang bisa "
-                                      "menjalankan splitting"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik projek yang bisa menjalankan splitting")}
     # TANPA pastikan_geometri di sini, dan itu disengaja: splitting tak
     # membaca satu titik pun (app/services/split.py nol kemunculan `pts`), ia
     # membagi per gambar. Memasangnya di sini cuma menambah tunggu 4,78 detik
@@ -1049,8 +1057,9 @@ async def split_jalankan(split_q: str = Query("", alias="split"),
                                             sess.src, settings.uploads_root)
     if not items:
         return {"ok": False, "error": (
-            "belum ada gambar yang dimasukkan ke dataset. Splitting bekerja "
-            "pada isi dataset, bukan pada seluruh gambar yang diunggah.")}
+            i18n.T(
+                "belum ada gambar yang dimasukkan ke dataset. Splitting bekerja pada "
+                "isi dataset, bukan pada seluruh gambar yang diunggah."))}
 
     sess.split_batal = False
     split.bersihkan_maju(sess.user)

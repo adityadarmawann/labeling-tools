@@ -25,6 +25,7 @@ from ..config import IMG_EXT, Settings, get_settings
 from ..deps import current_session, current_session_api
 from ..session import Session
 from ..services import projek
+from .. import i18n
 
 router = APIRouter()
 
@@ -44,7 +45,9 @@ def _jawab(fn, *a, **k):
     except projek.Tolak as e:
         return {"ok": False, "error": str(e)}
     except OSError as e:
-        return {"ok": False, "error": f"gagal menyentuh berkas: {str(e)[:90]}"}
+        return {"ok": False, "error": i18n.T(
+            "gagal menyentuh berkas: %(a1)s",
+            a1=f'{str(e)[:90]}')}
 
 
 def _segarkan_sesi(sess: Session, lama: Path) -> bool:

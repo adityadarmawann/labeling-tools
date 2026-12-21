@@ -26,6 +26,7 @@ import numpy as np
 
 from . import evaluasi as ev
 from . import latih
+from .. import i18n
 
 
 def _tulis(ds: Path, nomor: int, isi: dict) -> None:
@@ -85,7 +86,7 @@ def main() -> int:
     bobot = latih.dir_latih(ds, nomor) / "weights" / "best.pt"
     if not bobot.exists():
         _tulis(ds, nomor, {"keadaan": "gagal", "galat":
-                           "best.pt belum ada. Trainingnya belum selesai"})
+                           i18n.T("best.pt belum ada. Trainingnya belum selesai")})
         return 1
 
     arsitektur = (isi.get("arsitektur") or "yolo").strip().lower()
@@ -97,8 +98,10 @@ def main() -> int:
         files = ev.foto_uji(ds, versi)
         if not files:
             _tulis(ds, nomor, {"keadaan": "gagal", "galat":
-                               f"versi v{versi} tidak punya split test. "
-                               "Tidak ada foto yang bisa diuji"})
+                               i18n.T(
+                                   "versi v%(a1)s tidak punya split test. Tidak ada "
+                                   "foto yang bisa diuji",
+                                   a1=f'{versi}')})
             return 1
         kelas = list(isi.get("kelas") or [])
 
@@ -114,7 +117,8 @@ def main() -> int:
             try:
                 fcntl.flock(f_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except OSError:
-                _tulis(ds, nomor, {"keadaan": "jalan", "pesan": "menunggu giliran GPU…",
+                _tulis(ds, nomor, {"keadaan": "jalan", "pesan": i18n.T(
+                    "menunggu giliran GPU…"),
                                    "mulai": datetime.now().strftime("%Y-%m-%d %H:%M")})
                 fcntl.flock(f_lock, fcntl.LOCK_EX)
             import rfdetr

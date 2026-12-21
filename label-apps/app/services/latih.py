@@ -63,6 +63,7 @@ from pathlib import Path
 
 from ..log import catat
 from ..env import env
+from .. import i18n
 
 log = catat("labelapp.latih")
 
@@ -492,10 +493,10 @@ def _periksa_warna_warna(resep: dict, m: str) -> dict:
                           "augmentasi." % ", ".join(bocor))}
     return {"dibuka": False, "mode": m, "tingkat": "ok", "saran": saran,
             "op_nyala": [], "pelat": "",
-            "pesan": ("Mode warna: warna kemasan adalah bagian dari kelasnya, "
-                      "jadi rona tidak digeser di augmentasi dan dikunci di "
-                      "waktu-latih (hsv_h 0, bgr 0). Yang tetap divariasikan "
-                      "hanya terang.")}
+            "pesan": (i18n.T(
+                "Mode warna: warna kemasan adalah bagian dari kelasnya, jadi rona "
+                "tidak digeser di augmentasi dan dikunci di waktu-latih (hsv_h 0, bgr "
+                "0). Yang tetap divariasikan hanya terang."))}
 
 
 def _periksa_warna_bentuk(versi: dict, katalog_aug: dict | None, m: str) -> dict:

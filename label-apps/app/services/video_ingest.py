@@ -35,6 +35,7 @@ from typing import Callable
 
 from ..config import VIDEO_EXT
 from . import klip
+from .. import i18n
 
 log = logging.getLogger(__name__)
 
@@ -227,12 +228,13 @@ def dari_url(url: str, dest_dir, *,
     """
     url = str(url or "").strip()
     if not url:
-        return {"ok": False, "error": "URL masih kosong"}
+        return {"ok": False, "error": i18n.T("URL masih kosong")}
     if not host_youtube(url):
         return {"ok": False, "error": (
-            "hanya tautan YouTube yang diterima (youtube.com / youtu.be / "
-            "m.youtube.com) — tempel tautan video YouTube, atau unggah "
-            "berkasnya langsung")}
+            i18n.T(
+                "hanya tautan YouTube yang diterima (youtube.com / youtu.be / "
+                "m.youtube.com) — tempel tautan video YouTube, atau unggah berkasnya "
+                "langsung"))}
     dest = Path(dest_dir)
     # Sudah ada? yt-dlp sendiri melewati yang sudah terunduh, tapi kita belum
     # tahu id sebelum menanyakannya; kalau toh ganda, _berkas_untuk memilih yang
@@ -299,7 +301,7 @@ def scrape(query: str, maks, dest_dir, *,
     """
     query = " ".join(str(query or "").split())
     if not query:
-        return {"ok": False, "error": "kata kunci masih kosong"}
+        return {"ok": False, "error": i18n.T("kata kunci masih kosong")}
     maks = sah_maks(maks)
     dest = Path(dest_dir)
     dest.mkdir(parents=True, exist_ok=True)

@@ -26,6 +26,7 @@ from ..services import projek, tugas as svc_tugas, versi as svc_versi
 from ..security import is_admin, load_users
 from ..session import Session
 from ..templating import templates
+from .. import i18n
 
 router = APIRouter()
 _log = catat("labelapp.latih")
@@ -94,7 +95,7 @@ async def bahan(sess: Session = Depends(current_session_api),
     """
     d = sess.src
     if not d:
-        return {"ok": False, "error": "belum ada projek terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada projek terbuka")}
     from ..services import buatversi, olah
 
     daftar_versi = await asyncio.to_thread(svc_versi.daftar, Path(d))
@@ -180,7 +181,7 @@ async def bahan(sess: Session = Depends(current_session_api),
 @router.get("/api/latih/daftar")
 async def daftar(sess: Session = Depends(current_session_api)):
     if not sess.src:
-        return {"ok": False, "error": "belum ada projek terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada projek terbuka")}
     d = Path(sess.src)
     return {"ok": True,
             "daftar": await asyncio.to_thread(svc.daftar, d),
@@ -192,11 +193,11 @@ async def mulai(request: Request,
                 sess: Session = Depends(current_session_api),
                 settings: Settings = Depends(get_settings)):
     if not sess.src:
-        return {"ok": False, "error": "belum ada projek terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada projek terbuka")}
     d = Path(sess.src)
     tdata = svc_tugas.baca_projek(d, settings.uploads_root)
     if not svc_tugas.boleh_kelola(tdata, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang boleh melatih"}
+        return {"ok": False, "error": i18n.T("hanya pemilik projek yang boleh melatih")}
 
     body = await bodi_json(request)
     # DI MANA dijalankan. "kaggle" meng-offload ke GPU Kaggle lewat API — maka
@@ -220,8 +221,9 @@ async def mulai(request: Request,
         # kalau env rfdetr-nya disetel (remote_py_rfdetr). Mask R-CNN remote belum.
         if arsitektur == "maskrcnn":
             return {"ok": False,
-                    "error": "backend Server mendukung YOLO dan RF-DETR; pilih "
-                             "PC ini untuk Mask R-CNN"}
+                    "error": i18n.T(
+                        "backend Server mendukung YOLO dan RF-DETR; pilih PC ini untuk "
+                        "Mask R-CNN")}
         if arsitektur == "rfdetr":
             siap, alasan = svc.siap_server_rfdetr(settings)
         else:
@@ -242,23 +244,26 @@ async def mulai(request: Request,
     nomor_versi = int(body.get("versi") or 0)
     v = await asyncio.to_thread(svc_versi.baca, d, nomor_versi)
     if v is None:
-        return {"ok": False, "error": f"versi v{nomor_versi} tidak ada"}
+        return {"ok": False, "error": i18n.T(
+            "versi v%(a1)s tidak ada",
+            a1=f'{nomor_versi}')}
 
     from ..services import buatversi, olah
 
     if not (buatversi.dir_versi(d, nomor_versi) / "data.yaml").exists():
         return {"ok": False,
-                "error": f"versi v{nomor_versi} tidak punya data.yaml, "
-                         "jadi tidak bisa dilatih"}
+                "error": i18n.T(
+                    "versi v%(a1)s tidak punya data.yaml, jadi tidak bisa dilatih",
+                    a1=f'{nomor_versi}')}
 
     # BATCH: satu permintaan boleh membawa beberapa training sekaligus, dan
     # semuanya masuk antrean yang sama. Itu yang membuat "coba tiga setelan
     # lalu bandingkan" bisa ditinggal semalam.
     antrian = body.get("batch") or [body]
     if not isinstance(antrian, list) or not antrian:
-        return {"ok": False, "error": "daftar batch kosong"}
+        return {"ok": False, "error": i18n.T("daftar batch kosong")}
     if len(antrian) > 12:
-        return {"ok": False, "error": "maksimal 12 training sekali kirim"}
+        return {"ok": False, "error": i18n.T("maksimal 12 training sekali kirim")}
 
     kat = olah.katalog_json()["aug"]
     dibuat = []
@@ -315,11 +320,11 @@ async def lanjut(request: Request,
     dari klien — jadi tak ada berkas .pt sembarang yang bisa dimuat lewat sini.
     """
     if not sess.src:
-        return {"ok": False, "error": "belum ada projek terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada projek terbuka")}
     d = Path(sess.src)
     tdata = svc_tugas.baca_projek(d, settings.uploads_root)
     if not svc_tugas.boleh_kelola(tdata, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang boleh melatih"}
+        return {"ok": False, "error": i18n.T("hanya pemilik projek yang boleh melatih")}
     body = await bodi_json(request)
     dari = int(body.get("dari") or 0)
     jenis = "last" if str(body.get("jenis") or "best").lower() == "last" else "best"
@@ -329,14 +334,18 @@ async def lanjut(request: Request,
 
     sumber = await asyncio.to_thread(svc.baca, d, dari)
     if sumber is None:
-        return {"ok": False, "error": f"training L{dari} tidak ada"}
+        return {"ok": False, "error": i18n.T(
+            "training L%(a1)s tidak ada",
+            a1=f'{dari}')}
     # Versi sumbernya harus masih bisa dilatih (data.yaml-nya ada) — kelasnya
     # harus cocok dengan model yang dilanjutkan.
     versi_nomor = int(sumber.get("versi") or 0)
     if not (buatversi.dir_versi(d, versi_nomor) / "data.yaml").exists():
         return {"ok": False,
-                "error": f"versi v{versi_nomor} (sumber L{dari}) tak punya data.yaml, "
-                         "jadi tak bisa dilanjutkan"}
+                "error": i18n.T(
+                    "versi v%(a1)s (sumber L%(a2)s) tak punya data.yaml, jadi tak bisa "
+                    "dilanjutkan",
+                    a1=f'{versi_nomor}', a2=f'{dari}')}
     arsitektur = svc.arsitektur_sah(sumber.get("arsitektur") or "yolo")
 
     # ---- RF-DETR: lanjut = RESUME SEJATI dari last.ckpt sumber (state penuh:
@@ -354,14 +363,18 @@ async def lanjut(request: Request,
         src_ckpt = svc.dir_latih(d, dari) / "rfdetr" / "last.ckpt"
         if not src_ckpt.exists():
             return {"ok": False,
-                    "error": f"training L{dari} belum punya checkpoint penuh "
-                             "(rfdetr/last.ckpt) untuk dilanjutkan"}
+                    "error": i18n.T(
+                        "training L%(a1)s belum punya checkpoint penuh "
+                        "(rfdetr/last.ckpt) untuk dilanjutkan",
+                        a1=f'{dari}')}
         src_epochs = int((sumber.get("par") or {}).get("epochs") or 0)
         if epochs <= src_epochs:
             return {"ok": False,
-                    "error": f"epoch lanjutan ({epochs}) harus lebih besar dari epoch "
-                             f"sumber ({src_epochs}) — RF-DETR melanjutkan sampai total "
-                             "epoch ini, bukan menambah dari awal"}
+                    "error": i18n.T(
+                        "epoch lanjutan (%(a1)s) harus lebih besar dari epoch sumber "
+                        "(%(a2)s) — RF-DETR melanjutkan sampai total epoch ini, bukan "
+                        "menambah dari awal",
+                        a1=f'{epochs}', a2=f'{src_epochs}')}
         par = dict(sumber.get("par") or {})
         par["epochs"] = epochs
         nama = str(body.get("nama") or "").strip() \
@@ -406,14 +419,18 @@ async def lanjut(request: Request,
         src_ckpt = svc.dir_latih(d, dari) / "maskrcnn" / "last.ckpt"
         if not src_ckpt.exists():
             return {"ok": False,
-                    "error": f"training L{dari} belum punya checkpoint penuh "
-                             "(maskrcnn/last.ckpt) untuk dilanjutkan"}
+                    "error": i18n.T(
+                        "training L%(a1)s belum punya checkpoint penuh "
+                        "(maskrcnn/last.ckpt) untuk dilanjutkan",
+                        a1=f'{dari}')}
         src_epochs = int((sumber.get("par") or {}).get("epochs") or 0)
         if epochs <= src_epochs:
             return {"ok": False,
-                    "error": f"epoch lanjutan ({epochs}) harus lebih besar dari epoch "
-                             f"sumber ({src_epochs}) — Mask R-CNN melanjutkan sampai "
-                             "total epoch ini, bukan menambah dari awal"}
+                    "error": i18n.T(
+                        "epoch lanjutan (%(a1)s) harus lebih besar dari epoch sumber "
+                        "(%(a2)s) — Mask R-CNN melanjutkan sampai total epoch ini, "
+                        "bukan menambah dari awal",
+                        a1=f'{epochs}', a2=f'{src_epochs}')}
         par = dict(sumber.get("par") or {})
         par["epochs"] = epochs
         nama = str(body.get("nama") or "").strip() \
@@ -453,7 +470,9 @@ async def lanjut(request: Request,
     bobot = await asyncio.to_thread(svc.bobot_training, d, dari, jenis)
     if bobot is None:
         return {"ok": False,
-                "error": f"training L{dari} belum punya {jenis}.pt untuk dilanjutkan"}
+                "error": i18n.T(
+                    "training L%(a1)s belum punya %(a2)s.pt untuk dilanjutkan",
+                    a1=f'{dari}', a2=f'{jenis}')}
     # Warisi par sumber apa adanya, ganti hanya epochs. Semua yang lain —
     # imgsz, lr, hsv, batch — dibiarkan sama supaya lanjutan benar-benar
     # menyambung setelan yang sama, bukan training baru yang menyaru.
@@ -499,26 +518,29 @@ async def sambung_server(nomor: int = 0,
     apa pun, ia cuma mulai mendengarkan lagi.
     """
     if not sess.src:
-        return {"ok": False, "error": "belum ada projek terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada projek terbuka")}
     d = Path(sess.src)
     tdata = svc_tugas.baca_projek(d, settings.uploads_root)
     if not svc_tugas.boleh_kelola(tdata, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang boleh"}
+        return {"ok": False, "error": i18n.T("hanya pemilik projek yang boleh")}
     rek = await asyncio.to_thread(svc.baca, d, nomor)
     if rek is None:
-        return {"ok": False, "error": f"training L{nomor} tidak ada"}
+        return {"ok": False, "error": i18n.T(
+            "training L%(a1)s tidak ada",
+            a1=f'{nomor}')}
     if rek.get("backend") != "server":
         return {"ok": False,
-                "error": "hanya training di server yang bisa disambung begini"}
+                "error": i18n.T("hanya training di server yang bisa disambung begini")}
     # Masih hidup = tak ada yang perlu disambung. Menjalankan penarik KEDUA
     # untuk run yang sama membuat dua proses menarik ke folder yang sama.
     if rek.get("keadaan") in svc.BERJALAN and svc.hidup(rek.get("pid")):
-        return {"ok": False, "error": "penariknya masih berjalan"}
+        return {"ok": False, "error": i18n.T("penariknya masih berjalan")}
     rr = rek.get("remote_run") or {}
     if not rr.get("dir") or not rr.get("host"):
         return {"ok": False,
-                "error": "catatan training ini tak menyebut lokasi run di "
-                         "server, jadi tak ada yang bisa disambung"}
+                "error": i18n.T(
+                    "catatan training ini tak menyebut lokasi run di server, jadi tak "
+                    "ada yang bisa disambung")}
     try:
         await asyncio.to_thread(svc.jalankan, d, nomor, True)
     except Exception as e:                           # noqa: BLE001
@@ -538,18 +560,21 @@ async def sambung_kaggle(nomor: int = 0, akun: str = "",
     benar mencoba lagi sekarang (kalau masih habis, ia tertunda lagi, bukan
     rusak). Beda dari /lanjut yang membuat training BARU dari bobot."""
     if not sess.src:
-        return {"ok": False, "error": "belum ada projek terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada projek terbuka")}
     d = Path(sess.src)
     tdata = svc_tugas.baca_projek(d, settings.uploads_root)
     if not svc_tugas.boleh_kelola(tdata, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang boleh"}
+        return {"ok": False, "error": i18n.T("hanya pemilik projek yang boleh")}
     rek = await asyncio.to_thread(svc.baca, d, nomor)
     if rek is None:
-        return {"ok": False, "error": f"training L{nomor} tidak ada"}
+        return {"ok": False, "error": i18n.T(
+            "training L%(a1)s tidak ada",
+            a1=f'{nomor}')}
     if rek.get("backend") != "kaggle":
-        return {"ok": False, "error": "hanya training Kaggle yang bisa disambung begini"}
+        return {"ok": False, "error": i18n.T(
+            "hanya training Kaggle yang bisa disambung begini")}
     if rek.get("keadaan") in svc.BERJALAN:
-        return {"ok": False, "error": "training itu masih berjalan"}
+        return {"ok": False, "error": i18n.T("training itu masih berjalan")}
     # Akun Kaggle milik PEMBUAT training (field `oleh`), bukan si penyambung.
     oleh = rek.get("oleh") or sess.user
     siap, alasan = svc_kaggle.siap_user(settings, oleh)
@@ -563,7 +588,9 @@ async def sambung_kaggle(nomor: int = 0, akun: str = "",
                  svc_kaggle.ringkas_akun_user(settings, oleh)}
         if akun not in milik:
             return {"ok": False,
-                    "error": f"akun Kaggle '{akun}' bukan milik pembuat training ini"}
+                    "error": i18n.T(
+                        "akun Kaggle '%(a1)s' bukan milik pembuat training ini",
+                        a1=f'{akun}')}
         kag = dict(rek.get("kaggle") or {})
         kag["akun_pilihan"] = akun
         await asyncio.to_thread(svc.perbarui, d, nomor, kaggle=kag)
@@ -581,11 +608,11 @@ async def sambung_kaggle(nomor: int = 0, akun: str = "",
 async def batal(nomor: int = 0, sess: Session = Depends(current_session_api),
                 settings: Settings = Depends(get_settings)):
     if not sess.src:
-        return {"ok": False, "error": "belum ada projek terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada projek terbuka")}
     d = Path(sess.src)
     tdata = svc_tugas.baca_projek(d, settings.uploads_root)
     if not svc_tugas.boleh_kelola(tdata, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang boleh"}
+        return {"ok": False, "error": i18n.T("hanya pemilik projek yang boleh")}
     # Baca rekaman DULU (untuk info kernel Kaggle), lalu hentikan poller lokal.
     rek = await asyncio.to_thread(svc.baca, d, nomor)
     await asyncio.to_thread(svc.batalkan, d, nomor)
@@ -640,7 +667,8 @@ async def akun_test(request: Request,
     kaggle_user = str(body.get("kaggle_user") or "").strip()
     token = str(body.get("token") or "").strip()
     if not kaggle_user or not token:
-        return {"ok": False, "error": "username Kaggle dan API token wajib diisi"}
+        return {"ok": False, "error": i18n.T(
+            "username Kaggle dan API token wajib diisi")}
     jid = await asyncio.to_thread(svc_kaggle.mulai_verif, settings,
                                   kaggle_user, token)
     return {"ok": True, "id": jid}
@@ -664,11 +692,13 @@ async def akun_simpan(request: Request,
     kaggle_user = str(body.get("kaggle_user") or "").strip()
     token = str(body.get("token") or "").strip()
     if not kaggle_user or not token:
-        return {"ok": False, "error": "username Kaggle dan API token wajib diisi"}
+        return {"ok": False, "error": i18n.T(
+            "username Kaggle dan API token wajib diisi")}
     if not await asyncio.to_thread(svc_kaggle.verif_lolos, settings,
                                    kaggle_user, token):
         return {"ok": False,
-                "error": "Tekan Test dulu dan pastikan BERHASIL sebelum menyimpan"}
+                "error": i18n.T(
+                    "Tekan Test dulu dan pastikan BERHASIL sebelum menyimpan")}
     try:
         await asyncio.to_thread(svc_kaggle.tambah_akun_user, settings,
                                 sess.user, kaggle_user, token)
@@ -719,11 +749,11 @@ async def akun_semua(sess: Session = Depends(current_session_api),
 async def hapus(nomor: int = 0, sess: Session = Depends(current_session_api),
                 settings: Settings = Depends(get_settings)):
     if not sess.src:
-        return {"ok": False, "error": "belum ada projek terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada projek terbuka")}
     d = Path(sess.src)
     tdata = svc_tugas.baca_projek(d, settings.uploads_root)
     if not svc_tugas.boleh_kelola(tdata, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang boleh"}
+        return {"ok": False, "error": i18n.T("hanya pemilik projek yang boleh")}
     try:
         ok = await asyncio.to_thread(svc.buang, d, nomor)
     except ValueError as e:
@@ -734,11 +764,11 @@ async def hapus(nomor: int = 0, sess: Session = Depends(current_session_api),
 @router.get("/api/latih/rincian")
 async def rincian(nomor: int = 0, sess: Session = Depends(current_session_api)):
     if not sess.src:
-        return {"ok": False, "error": "belum ada projek terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada projek terbuka")}
     d = Path(sess.src)
     s = await asyncio.to_thread(svc.status, d, nomor)
     if not s:
-        return {"ok": False, "error": "training itu tidak ada"}
+        return {"ok": False, "error": i18n.T("training itu tidak ada")}
     csv = await asyncio.to_thread(svc.baca_hasil_csv, svc.dir_latih(d, nomor))
     # Rincian dataset yang dilatih: versi MANA + catatannya + pembagiannya.
     # Training membeku ke SATU versi (s["versi"]); rinciannya hidup di berkas
@@ -773,11 +803,11 @@ async def mulai_evaluasi(nomor: int = 0,
                          settings: Settings = Depends(get_settings)):
     """Uji produksi satu model: akurasi, ketergantungan warna, kelas default."""
     if not sess.src:
-        return {"ok": False, "error": "belum ada projek terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada projek terbuka")}
     d = Path(sess.src)
     tdata = svc_tugas.baca_projek(d, settings.uploads_root)
     if not svc_tugas.boleh_kelola(tdata, sess.user):
-        return {"ok": False, "error": "hanya pemilik projek yang boleh"}
+        return {"ok": False, "error": i18n.T("hanya pemilik projek yang boleh")}
     try:
         await asyncio.to_thread(svc.jalankan_evaluasi, d, nomor)
     except ValueError as e:

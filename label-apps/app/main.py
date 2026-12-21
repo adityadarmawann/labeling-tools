@@ -27,6 +27,7 @@ from .routers import (admin, annotate, autolabel, auth, datasets, latih,
                       prelabel, profil, projek, review, tag, tugas, uploads,
                       video)
 from .env import env
+from . import i18n
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -289,6 +290,10 @@ def create_app() -> FastAPI:
         memang satu lapis di atas semua rute.
         """
         from . import i18n
+        # Dititipkan SEBELUM rutenya jalan, supaya pesan galat yang lahir di
+        # Python ikut berbahasa pilihan pemakai. Sesudah panggil() nilainya
+        # tak berguna lagi: jawabannya sudah jadi.
+        i18n.bahasa_kini.set(i18n.pilih(request))
         r = await panggil(request)
         minta = (request.query_params.get("bahasa") or "").strip().lower()
         if minta in i18n.BAHASA and request.cookies.get(i18n.NAMA_COOKIE) != minta:
@@ -365,8 +370,10 @@ def create_app() -> FastAPI:
     @app.exception_handler(404)
     async def _not_found(request: Request, exc):
         if request.url.path.startswith(("/api", "/upload")):
-            return JSONResponse({"ok": False, "error": "tidak ada"}, status_code=404)
-        return JSONResponse({"ok": False, "error": "halaman tidak ada"}, status_code=404)
+            return JSONResponse({"ok": False, "error": i18n.T(
+                "rute itu tidak ada")}, status_code=404)
+        return JSONResponse({"ok": False, "error": i18n.T(
+            "halaman tidak ada")}, status_code=404)
 
     app.include_router(auth.router)
     app.include_router(datasets.router)

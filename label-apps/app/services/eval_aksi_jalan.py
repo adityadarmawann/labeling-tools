@@ -30,6 +30,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import eval_aksi, latih_aksi, latih_aksi_jalan
+from .. import i18n
 
 # Lajur GPU yang SAMA dengan training aksi — eval memakai kartu seperti training,
 # jadi ia harus mengantre di kunci itu, bukan lajur sendiri.
@@ -55,7 +56,7 @@ def main() -> int:
     if best is None:
         eval_aksi.tulis_hasil(ds, nomor, {
             "keadaan": "gagal", "selesai": _sekarang(),
-            "galat": "best.pt belum ada. Trainingnya belum selesai"})
+            "galat": i18n.T("best.pt belum ada. Trainingnya belum selesai")})
         print("GAGAL: best.pt belum ada", file=sys.stderr)
         return 1
 

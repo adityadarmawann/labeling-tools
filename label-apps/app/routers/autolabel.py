@@ -24,6 +24,7 @@ from ..services import (ai_antre, autolabel, autolabel_gabung, autolabel_zero,
                         gpu_sinyal, prelabel, scanner, tugas)
 from ..log import catat
 from ..session import Session
+from .. import i18n
 
 log = catat("labelapp.autolabel")
 
@@ -79,7 +80,7 @@ async def info(tid: str = "", batch: str | None = None,
     dan satu-satunya cara tahu lingkupnya kosong adalah menjalankannya dulu.
     """
     if sess.src is None:
-        return {"ok": False, "error": "belum ada projek terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada projek terbuka")}
     jenis = await asyncio.to_thread(scanner.jenis_projek, sess.src)
     prompt = await asyncio.to_thread(autolabel_zero.prompt_default, sess.src)
     terlatih = await asyncio.to_thread(prelabel.model_terlatih, sess.src)
@@ -152,8 +153,9 @@ def _cacah(sess: Session, settings: Settings, tid: str, batch: str | None) -> di
 
 
 def _sibuk(fitur: str) -> dict:
-    return {"ok": False, "error": f"masih ada {fitur} yang berjalan; tunggu "
-                                  "sampai selesai atau batalkan dulu"}
+    return {"ok": False, "error": i18n.T(
+        "masih ada %(a1)s yang berjalan; tunggu sampai selesai atau batalkan dulu",
+        a1=f'{fitur}')}
 
 
 def _spawn(akun: str, buat_hasil) -> bool:
@@ -208,11 +210,12 @@ async def mulai(request: Request,
                 sess: Session = Depends(current_session_api),
                 settings: Settings = Depends(get_settings)):
     if sess.src is None:
-        return {"ok": False, "error": "belum ada projek terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada projek terbuka")}
     if gpu_sinyal.latih_aktif():
         return {"ok": False, "training": True,
-                "error": "training sedang berjalan di server ini; auto-label "
-                         "dinonaktifkan sampai selesai. Anotasi manual tetap bisa."}
+                "error": i18n.T(
+                    "training sedang berjalan di server ini; auto-label dinonaktifkan "
+                    "sampai selesai. Anotasi manual tetap bisa.")}
     body = await bodi_json(request)
 
     # Lingkup: BATCH ("batch", boleh "") atau JOB ("tid").
@@ -223,7 +226,7 @@ async def mulai(request: Request,
         batch = None
         tid = str(body.get("tid") or "").strip()
         if not tid:
-            return {"ok": False, "error": "tugas tak disebut"}
+            return {"ok": False, "error": i18n.T("tugas tak disebut")}
 
     # Satu pekerjaan AI per akun, LINTAS FITUR. Dulu tiap router punya petanya
     # sendiri, jadi auto-label dan pre-label bisa jalan berbarengan di GPU yang
@@ -291,7 +294,7 @@ async def mulai(request: Request,
                                "conf": _conf(sc.get("conf"), 0.25),
                                "kelas_nama": _kelas_nama(sc.get("kelas_nama"))})
         if not sumber:
-            return {"ok": False, "error": "tidak ada sumber yang sah dipilih"}
+            return {"ok": False, "error": i18n.T("tidak ada sumber yang sah dipilih")}
         iou = min(max(_conf(body.get("iou"), 0.6), 0.3), 0.95)
 
         if not _spawn(akun, lambda batal: autolabel_gabung.jalankan(
@@ -304,11 +307,11 @@ async def mulai(request: Request,
     # ---- Mode ZERO-SHOT (lama, back-compat) ------------------------------
     model = str(body.get("model") or "").strip() or autolabel_zero.pilih_model(jenis)
     if model not in autolabel.MODEL_TEKS:
-        return {"ok": False, "error": "model auto-label tidak dikenal"}
+        return {"ok": False, "error": i18n.T("model auto-label tidak dikenal")}
     prompt = _parse_prompt(body.get("prompt")) or prompt_bawaan
     if not prompt:
-        return {"ok": False, "error": "projek belum punya kelas; ketik nama "
-                                      "objek yang dicari dulu"}
+        return {"ok": False, "error": i18n.T(
+            "projek belum punya kelas; ketik nama objek yang dicari dulu")}
     conf = _conf(body.get("conf"), 0.1)
     if not _spawn(akun, lambda batal: autolabel_zero.jalankan(
             ds, uploads, tid, akun, batas, conf, model, prompt, batal=batal,
@@ -325,17 +328,20 @@ async def model_unggah(request: Request, nama: str = "",
     pemilik/Editor (boleh_unggah). CATATAN KEAMANAN: memuat .pt menjalankan
     unpickle -> unggah hanya model tepercaya milik tim."""
     if sess.src is None:
-        return {"ok": False, "error": "belum ada projek terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada projek terbuka")}
     data = await asyncio.to_thread(tugas.baca_projek, sess.src, settings.uploads_root)
     if not tugas.boleh_unggah(data, sess.user):
-        return {"ok": False, "error": "hanya pemilik atau Editor yang boleh unggah model"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik atau Editor yang boleh unggah model")}
     nama = str(nama or "").strip()
     if not nama:
-        return {"ok": False, "error": "nama model kosong"}
+        return {"ok": False, "error": i18n.T("nama model kosong")}
 
     total = int(request.headers.get("content-length", 0) or 0)
     if total and total > MAKS_PT:
-        return {"ok": False, "error": f"model terlalu besar (maks {MAKS_PT // 1_000_000} MB)"}
+        return {"ok": False, "error": i18n.T(
+            "model terlalu besar (maks %(a1)s MB)",
+            a1=f'{MAKS_PT // 1000000}')}
 
     dest = autolabel_gabung.pt_eksternal(sess.src, nama)
     dest.parent.mkdir(parents=True, exist_ok=True)

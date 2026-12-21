@@ -18,6 +18,7 @@ from ..services.annotations import Menolak
 from ..session import Session
 from ..templating import templates
 from .datasets import picker_context
+from .. import i18n
 
 router = APIRouter(tags=["review"])
 
@@ -611,7 +612,7 @@ async def unmark_bg(path: str = "", sess: Session = Depends(current_session_api)
 def _set_bg(sess: Session, path: str, on: bool):
     it = sess.find(path)
     if not it:
-        return {"ok": False, "error": "berkas tidak dikenal di dataset ini"}
+        return {"ok": False, "error": i18n.T("berkas tidak dikenal di dataset ini")}
     # Menandai latar itu MENULIS anotasi (berkas dengan shapes kosong), jadi ia
     # tunduk pada aturan yang sama dengan menyimpan bentuk.
     tolak = tugas.tolak_tulis(sess.src, sess.user, it["img"])
@@ -644,12 +645,14 @@ async def open_in_anylabeling(path: str = "",
     """Jalankan AnyLabeling di mesin server — hanya untuk akses lokal."""
     it = sess.find(path)
     if not it:
-        return {"ok": False, "error": "berkas tidak dikenal di dataset ini"}
+        return {"ok": False, "error": i18n.T("berkas tidak dikenal di dataset ini")}
     try:
         anylabeling.launch(sess, it["img"])
     except FileNotFoundError:
         return {"ok": False,
-                "error": f"perintah '{settings.anylabeling}' tidak ditemukan"}
+                "error": i18n.T(
+                    "perintah '%(a1)s' tidak ditemukan",
+                    a1=f'{settings.anylabeling}')}
     except OSError as e:
         return {"ok": False, "error": str(e)[:90]}
     msg = ("folder dibuka — pakai A / D untuk pindah gambar"

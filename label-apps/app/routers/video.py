@@ -33,6 +33,7 @@ from ..services import (arsip, eval_aksi, export, impor_aksi, klip,
                         projek, tugas, versi, video_ingest)
 from ..session import Session
 from ..templating import templates
+from .. import i18n
 
 log = logging.getLogger("labelapp.video")
 
@@ -99,10 +100,10 @@ async def potong(request: Request, ds: str = "", name: str = "",
     # sama dengan unggahan, lalu dicari di _sumber/ — bukan di akar projek.
     fn = safe_relpath(name, video=True)
     if not fn or Path(fn).suffix.lower() not in VIDEO_EXT:
-        return {"ok": False, "error": "yang diminta bukan berkas video"}
+        return {"ok": False, "error": i18n.T("yang diminta bukan berkas video")}
     vp = d / SUMBER_VIDEO / Path(fn).name
     if not vp.is_file():
-        return {"ok": False, "error": "videonya tidak ada di _sumber/"}
+        return {"ok": False, "error": i18n.T("videonya tidak ada di _sumber/")}
 
     resep = klip.resep_sah(await bodi_json(request))
     nama_batch = safe_slug(batch) or vp.stem
@@ -113,7 +114,9 @@ async def potong(request: Request, ds: str = "", name: str = "",
     except klip.KlipTolak as e:
         return {"ok": False, "error": str(e)[:160]}
     except Exception as e:                        # noqa: BLE001
-        return {"ok": False, "error": f"gagal memotong: {str(e)[:90]}"}
+        return {"ok": False, "error": i18n.T(
+            "gagal memotong: %(a1)s",
+            a1=f'{str(e)[:90]}')}
 
     return {"ok": True, **hasil}
 
@@ -156,7 +159,9 @@ async def filter_objek(request: Request, ds: str = "", batch: str = "",
     except klip_filter.FilterTolak as e:
         return {"ok": False, "error": str(e)[:160]}
     except Exception as e:                        # noqa: BLE001
-        return {"ok": False, "error": f"gagal menyaring: {str(e)[:90]}"}
+        return {"ok": False, "error": i18n.T(
+            "gagal menyaring: %(a1)s",
+            a1=f'{str(e)[:90]}')}
 
     return hasil
 
@@ -190,7 +195,9 @@ async def ingest_url(ds: str = "", url: str = "",
     try:
         hasil = await asyncio.to_thread(video_ingest.dari_url, url, dest)
     except Exception as e:                        # noqa: BLE001
-        return {"ok": False, "error": f"gagal mengunduh: {str(e)[:90]}"}
+        return {"ok": False, "error": i18n.T(
+            "gagal mengunduh: %(a1)s",
+            a1=f'{str(e)[:90]}')}
     return hasil
 
 
@@ -210,9 +217,10 @@ async def ingest_scrape(ds: str = "", query: str = "", maks: int = 10,
     """
     if not video_ingest.scraper_aktif(settings):
         return {"ok": False, "error": (
-            "scraper dimatikan di server ini — nyalakan dengan "
-            "ANNOTATE_SCRAPER=1 kalau unduh massal dari YouTube memang "
-            "diinginkan (tempel-URL satuan dan unggah berkas tetap bisa)")}
+            i18n.T(
+                "scraper dimatikan di server ini — nyalakan dengan ANNOTATE_SCRAPER=1 "
+                "kalau unduh massal dari YouTube memang diinginkan (tempel-URL satuan "
+                "dan unggah berkas tetap bisa)"))}
     siap, alasan = video_ingest.siap_ingest()
     if not siap:
         return {"ok": False, "error": alasan}
@@ -223,7 +231,7 @@ async def ingest_scrape(ds: str = "", query: str = "", maks: int = 10,
 
     q = " ".join((query or "").split())
     if not q:
-        return {"ok": False, "error": "kata kunci masih kosong"}
+        return {"ok": False, "error": i18n.T("kata kunci masih kosong")}
     maks = video_ingest.sah_maks(maks)
     dest = d / SUMBER_VIDEO
     kunci = _kunci_scrape(sess.user, ds)
@@ -930,20 +938,23 @@ async def aksi_bagi(request: Request, ds: str = "",
     if err:
         return {"ok": False, "error": err}
     if not tugas.boleh_bagi(tdata, sess.user):
-        return {"ok": False, "error": "hanya pemilik atau editor yang bisa membagi tugas"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik atau editor yang bisa membagi tugas")}
     body = await bodi_json(request)
     pelabel = str(body.get("pelabel") or "").strip()
     if not pelabel or pelabel not in load_users(settings.users_file):
-        return {"ok": False, "error": f"akun '{pelabel[:40]}' tidak terdaftar"} \
-            if pelabel else {"ok": False, "error": "belum memilih pelabelnya"}
+        return {"ok": False, "error": i18n.T(
+            "akun '%(a1)s' tidak terdaftar",
+            a1=f'{pelabel[:40]}')} \
+            if pelabel else {"ok": False, "error": i18n.T("belum memilih pelabelnya")}
     pindai = await asyncio.to_thread(klip_scan.pindai, d)
     semua = _belum_ditugaskan_klip(tdata, pindai, str(body.get("batch") or ""))
     if not semua:
-        return {"ok": False, "error": "tidak ada klip yang belum ditugaskan"}
+        return {"ok": False, "error": i18n.T("tidak ada klip yang belum ditugaskan")}
     try:
         n = int(body.get("n"))
     except (TypeError, ValueError):
-        return {"ok": False, "error": "jumlah klip harus angka"}
+        return {"ok": False, "error": i18n.T("jumlah klip harus angka")}
     n = max(1, min(n, len(semua)))
     if body.get("acak"):
         import random
@@ -953,8 +964,8 @@ async def aksi_bagi(request: Request, ds: str = "",
                                 kunci, str(body.get("catatan") or ""),
                                 str(body.get("judul") or ""))
     if r.get("kosong"):
-        return {"ok": False, "error": "semua klip itu sudah ditugaskan ke job "
-                "lain — tidak ada job baru dibuat"}
+        return {"ok": False, "error": i18n.T(
+            "semua klip itu sudah ditugaskan ke job lain — tidak ada job baru dibuat")}
     # Beri tahu pelabel lewat email bahwa ada tugas klip baru (kecuali kalau ia
     # membagikan ke dirinya sendiri). Tak menggagalkan pembagian kalau email
     # mati/gagal.
@@ -1021,7 +1032,9 @@ async def label_klip(ds: str = "", klip: str = "", label: str = "",
     kelas = (tdata.get("aksi") or {}).get("kelas") or []
     if lab and lab not in kelas:
         return {"ok": False,
-                "error": f"'{lab[:40]}' bukan kelas aksi projek ini"}
+                "error": i18n.T(
+                    "'%(a1)s' bukan kelas aksi projek ini",
+                    a1=f'{lab[:40]}')}
 
     tolak = tugas.alasan_tolak(tdata, sess.user, rel, batch)
     if tolak:
@@ -1061,7 +1074,7 @@ async def aksi_ke_dataset(request: Request, ds: str = "",
     # selalu di ruang unggahan (berpemilik), jadi ini sekadar jaga-jaga selaras
     # dengan rute gambar.
     if not tdata["pemilik"]:
-        return {"ok": False, "error": "projek ini tak punya alur dataset"}
+        return {"ok": False, "error": i18n.T("projek ini tak punya alur dataset")}
 
     body = await bodi_json(request)
     minta = body.get("klip")
@@ -1076,10 +1089,10 @@ async def aksi_ke_dataset(request: Request, ds: str = "",
                                  job=str(body.get("job") or ""))
         minta = [c["rel"] for c in subset if c["label"] and not c["di_dataset"]]
         if not minta:
-            return {"ok": False, "error": "tidak ada klip berlabel yang belum "
-                                          "masuk dataset"}
+            return {"ok": False, "error": i18n.T(
+                "tidak ada klip berlabel yang belum masuk dataset")}
     elif not isinstance(minta, list) or not minta:
-        return {"ok": False, "error": "belum memilih klip yang dimasukkan"}
+        return {"ok": False, "error": i18n.T("belum memilih klip yang dimasukkan")}
 
     label_dari = {it["rel"]: it["label"] for it in pindai["items"]}
     batch_dari = pindai["batch_dari"]
@@ -1092,8 +1105,8 @@ async def aksi_ke_dataset(request: Request, ds: str = "",
             lihat.add(k)
             boleh.append(k)
     if not boleh:
-        return {"ok": False, "error": "tidak ada klip berlabel milik sendiri yang "
-                                      "bisa dimasukkan di sini"}
+        return {"ok": False, "error": i18n.T(
+            "tidak ada klip berlabel milik sendiri yang bisa dimasukkan di sini")}
     r = await asyncio.to_thread(tugas.masukkan, d, boleh, tdata["pemilik"])
     h = await asyncio.to_thread(klip_scan.hitung, d)
     return {"ok": True, **r, **h}
@@ -1116,9 +1129,10 @@ async def aksi_dataset_siap(request: Request, ds: str = "",
     if err:
         return {"ok": False, "error": err}
     if not tugas.boleh_bagi(tdata, sess.user):
-        return {"ok": False, "error": "tidak berhak mengelola dataset projek ini"}
+        return {"ok": False, "error": i18n.T(
+            "tidak berhak mengelola dataset projek ini")}
     if not tdata["pemilik"]:
-        return {"ok": False, "error": "projek ini tak punya alur dataset"}
+        return {"ok": False, "error": i18n.T("projek ini tak punya alur dataset")}
     body = await bodi_json(request)
     batch = str(body.get("batch") or "")
     pindai = await asyncio.to_thread(klip_scan.pindai, d)
@@ -1126,8 +1140,8 @@ async def aksi_dataset_siap(request: Request, ds: str = "",
     minta = [k for k in _belum_ditugaskan_klip(tdata, pindai, batch)
              if k in pindai["berlabel"]]
     if not minta:
-        return {"ok": False, "error": "tidak ada klip berlabel yang belum "
-                                      "ditugaskan untuk dimasukkan"}
+        return {"ok": False, "error": i18n.T(
+            "tidak ada klip berlabel yang belum ditugaskan untuk dimasukkan")}
     r = await asyncio.to_thread(tugas.masukkan, d, minta, tdata["pemilik"])
     h = await asyncio.to_thread(klip_scan.hitung, d)
     return {"ok": True, **r, **h}
@@ -1148,8 +1162,8 @@ async def aksi_hapus_batch(request: Request, ds: str = "",
     if err:
         return {"ok": False, "error": err}
     if not tugas.boleh_unggah(tdata, sess.user):
-        return {"ok": False, "error": "hanya pemilik atau Editor yang bisa "
-                                      "menghapus batch"}
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik atau Editor yang bisa menghapus batch")}
     body = await bodi_json(request)
     batch = str(body.get("batch") or "")
     pindai = await asyncio.to_thread(klip_scan.pindai, d)
@@ -1188,11 +1202,11 @@ async def aksi_keluar_dataset(request: Request, ds: str = "",
     if err:
         return {"ok": False, "error": err}
     if not tdata["pemilik"]:
-        return {"ok": False, "error": "projek ini tak punya alur dataset"}
+        return {"ok": False, "error": i18n.T("projek ini tak punya alur dataset")}
     body = await bodi_json(request)
     minta = body.get("klip")
     if not isinstance(minta, list) or not minta:
-        return {"ok": False, "error": "belum memilih klip yang dikeluarkan"}
+        return {"ok": False, "error": i18n.T("belum memilih klip yang dikeluarkan")}
     pindai = await asyncio.to_thread(klip_scan.pindai, d)
     batch_dari = pindai["batch_dari"]
     ada = {it["rel"] for it in pindai["items"]}
@@ -1206,7 +1220,7 @@ async def aksi_keluar_dataset(request: Request, ds: str = "",
             boleh.append(k)
     if not boleh:
         return {"ok": False,
-                "error": "tidak ada klip milik sendiri yang bisa dikeluarkan"}
+                "error": i18n.T("tidak ada klip milik sendiri yang bisa dikeluarkan")}
     r = await asyncio.to_thread(tugas.keluarkan, d, boleh, tdata["pemilik"])
     h = await asyncio.to_thread(klip_scan.hitung, d)
     return {"ok": True, **r, **h}
@@ -1251,18 +1265,19 @@ async def aksi_versi_mulai(request: Request, ds: str = "", catatan: str = "",
         return {"ok": False, "error": err}
     tdata = await asyncio.to_thread(tugas.baca_projek, d, settings.uploads_root)
     if not tugas.aksi_aktif(tdata):
-        return {"ok": False, "error": "projek ini belum punya daftar kelas aksi"}
+        return {"ok": False, "error": i18n.T(
+            "projek ini belum punya daftar kelas aksi")}
 
     kunci = _kunci_versi_aksi(sess.user, ds)
     if klip_olah.kemajuan(kunci).get("jalan"):
-        return {"ok": False, "error": "masih ada pembuatan versi yang berjalan"}
+        return {"ok": False, "error": i18n.T("masih ada pembuatan versi yang berjalan")}
 
     resep = (await bodi_json(request)).get("resep") or {}
     pindai = await asyncio.to_thread(klip_scan.pindai, d)
     items = pindai["items"]
     if not any(it["label"] for it in items):
         return {"ok": False, "error": (
-            "belum ada klip berlabel — labeli klip dulu sebelum membuat versi")}
+            i18n.T("belum ada klip berlabel — labeli klip dulu sebelum membuat versi"))}
 
     nomor = await asyncio.to_thread(versi.nomor_berikut, d)
     aksi = tdata.get("aksi") or {}
@@ -1309,7 +1324,7 @@ async def aksi_versi_isi(ds: str = "", nomor: int = 0,
         return {"ok": False, "error": err}
     m = await asyncio.to_thread(versi.baca, d, int(nomor))
     if not m or (m.get("hasil") or {}).get("jenis") != "aksi":
-        return {"ok": False, "error": "versi tidak ada"}
+        return {"ok": False, "error": i18n.T("versi tidak ada")}
     hasil = m.get("hasil") or {}
     contoh = (m.get("gambar") or [])[:12]
     return {"ok": True, "versi": {
@@ -1385,7 +1400,7 @@ async def aksi_impor(request: Request, ds: str = "", kelas: str = "",
         return {"ok": False, "error": err}
     kunci = _kunci_impor_aksi(sess.user, ds)
     if klip_olah.kemajuan(kunci).get("jalan"):
-        return {"ok": False, "error": "masih ada impor yang berjalan"}
+        return {"ok": False, "error": i18n.T("masih ada impor yang berjalan")}
 
     tmp_dir = d / "_impor_tmp"
     shutil.rmtree(tmp_dir, ignore_errors=True)
@@ -1400,14 +1415,16 @@ async def aksi_impor(request: Request, ds: str = "", kelas: str = "",
                 if size > maks:
                     shutil.rmtree(tmp_dir, ignore_errors=True)
                     return {"ok": False, "error": (
-                        f"arsip terlalu besar (maks {settings.max_zip_mb} MB)")}
+                        i18n.T(
+                            "arsip terlalu besar (maks %(a1)s MB)",
+                            a1=f'{settings.max_zip_mb}'))}
                 f.write(chunk)
     except Exception:                                # noqa: BLE001
         shutil.rmtree(tmp_dir, ignore_errors=True)
         raise
     if size == 0:
         shutil.rmtree(tmp_dir, ignore_errors=True)
-        return {"ok": False, "error": "tak ada data terkirim"}
+        return {"ok": False, "error": i18n.T("tak ada data terkirim")}
 
     oleh = sess.user
     kl = [k.strip() for k in kelas.split(",") if k.strip()] or None
@@ -1487,7 +1504,7 @@ async def aksi_impor_path(request: Request, ds: str = "",
     di /api/aksi/impor/kemajuan (kunci yang sama dengan impor .zip)."""
     if not _apakah_admin(sess, settings):
         return {"ok": False,
-                "error": "hanya admin yang boleh impor dari path server"}
+                "error": i18n.T("hanya admin yang boleh impor dari path server")}
     d, err = _projek_video(sess, settings, ds)
     if err:
         return {"ok": False, "error": err}
@@ -1495,21 +1512,23 @@ async def aksi_impor_path(request: Request, ds: str = "",
     body = await bodi_json(request)
     raw = str(body.get("path") or "").strip()
     if not raw:
-        return {"ok": False, "error": "path kosong"}
+        return {"ok": False, "error": i18n.T("path kosong")}
     sumber = Path(raw).expanduser()
     # Toleran: kalau menunjuk langsung ke folder train/val, pakai induknya
     # (dataset ada di sampingnya).
     if sumber.is_dir() and sumber.name in ("train", "val", "valid"):
         sumber = sumber.parent
     if not sumber.exists():
-        return {"ok": False, "error": f"path tak ada di server: {raw}"}
+        return {"ok": False, "error": i18n.T(
+            "path tak ada di server: %(a1)s",
+            a1=f'{raw}')}
     if sumber.is_file() and sumber.suffix.lower() not in ARSIP_EXT:
         return {"ok": False,
-                "error": "berkas harus .zip, atau tunjuk sebuah folder dataset"}
+                "error": i18n.T("berkas harus .zip, atau tunjuk sebuah folder dataset")}
 
     kunci = _kunci_impor_aksi(sess.user, ds)
     if klip_olah.kemajuan(kunci).get("jalan"):
-        return {"ok": False, "error": "masih ada impor yang berjalan"}
+        return {"ok": False, "error": i18n.T("masih ada impor yang berjalan")}
 
     oleh = sess.user
     kl = [k.strip() for k in str(body.get("kelas") or "").split(",")
@@ -1657,7 +1676,7 @@ async def aksi_latih_rincian(ds: str = "", nomor: int = 0,
         return {"ok": False, "error": err}
     st = await asyncio.to_thread(latih_aksi.status, d, int(nomor))
     if not st:
-        return {"ok": False, "error": "training tidak ada"}
+        return {"ok": False, "error": i18n.T("training tidak ada")}
     rundir = latih_aksi.dir_latih(d, int(nomor))
     csv = await asyncio.to_thread(latih_aksi.baca_hasil_csv, rundir)
     log = await asyncio.to_thread(latih_aksi.ekor_log, d, int(nomor), 150)
@@ -1682,14 +1701,16 @@ async def aksi_latih_mulai(request: Request, ds: str = "",
         return {"ok": False, "error": err}
     tdata = await asyncio.to_thread(tugas.baca_projek, d, settings.uploads_root)
     if not tugas.aksi_aktif(tdata):
-        return {"ok": False, "error": "projek ini belum punya daftar kelas aksi"}
+        return {"ok": False, "error": i18n.T(
+            "projek ini belum punya daftar kelas aksi")}
 
     body = await bodi_json(request)
     backend = str(body.get("backend") or "").strip().lower()
     if backend not in latih_aksi.BACKEND:
         return {"ok": False,
-                "error": f"backend harus salah satu dari "
-                         f"{tuple(latih_aksi.BACKEND)}"}
+                "error": i18n.T(
+                    "backend harus salah satu dari %(a1)s",
+                    a1=f'{tuple(latih_aksi.BACKEND)}')}
     # Kesiapan backend diperiksa DULU: tolak sebelum registri dibuat, bukan
     # setelah subprosesnya jatuh di baris import (folder .latih tak terisi
     # training yang tak pernah bisa jalan).
@@ -1700,16 +1721,19 @@ async def aksi_latih_mulai(request: Request, ds: str = "",
     nomor_versi = int(body.get("versi") or 0)
     v = await asyncio.to_thread(versi.baca, d, nomor_versi)
     if v is None or (v.get("hasil") or {}).get("jenis") != "aksi":
-        return {"ok": False, "error": f"versi v{nomor_versi} bukan dataset klip "
-                                      "aksi yang terbangun"}
+        return {"ok": False, "error": i18n.T(
+            "versi v%(a1)s bukan dataset klip aksi yang terbangun",
+            a1=f'{nomor_versi}')}
     if not await asyncio.to_thread(latih_aksi.versi_aksi_siap, d, nomor_versi):
         return {"ok": False,
-                "error": f"versi v{nomor_versi} belum terbangun (aksi.yaml / klip "
-                         "train tak ada). Bangun dulu versinya"}
+                "error": i18n.T(
+                    "versi v%(a1)s belum terbangun (aksi.yaml / klip train tak ada). "
+                    "Bangun dulu versinya",
+                    a1=f'{nomor_versi}')}
 
     if await asyncio.to_thread(latih_aksi.ada_yang_jalan, d):
-        return {"ok": False, "error": "masih ada training aksi yang berjalan. "
-                                      "Tunggu atau hentikan dulu"}
+        return {"ok": False, "error": i18n.T(
+            "masih ada training aksi yang berjalan. Tunggu atau hentikan dulu")}
 
     try:
         isi = await asyncio.to_thread(
@@ -1791,9 +1815,12 @@ async def aksi_eval_mulai(ds: str = "", nomor: int = 0,
         return {"ok": False, "error": err}
     tdata = await asyncio.to_thread(tugas.baca_projek, d, settings.uploads_root)
     if not tugas.aksi_aktif(tdata):
-        return {"ok": False, "error": "projek ini belum punya daftar kelas aksi"}
+        return {"ok": False, "error": i18n.T(
+            "projek ini belum punya daftar kelas aksi")}
     if await asyncio.to_thread(latih_aksi.baca, d, nomor) is None:
-        return {"ok": False, "error": f"training A{nomor} tidak ada"}
+        return {"ok": False, "error": i18n.T(
+            "training A%(a1)s tidak ada",
+            a1=f'{nomor}')}
     try:
         await asyncio.to_thread(eval_aksi.jalankan, d, nomor)
     except ValueError as e:

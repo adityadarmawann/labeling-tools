@@ -44,6 +44,7 @@ from ..security import (hash_password, is_admin, load_users, save_users,
                         user_slug)
 from ..session import Session
 from ..templating import templates
+from .. import i18n
 
 router = APIRouter()
 log = catat("labelapp.admin")
@@ -72,7 +73,9 @@ def _jawab(fn, *a, **k):
     except Tolak as e:
         return {"ok": False, "error": str(e)}
     except OSError as e:
-        return {"ok": False, "error": f"gagal menulis berkas akun: {str(e)[:80]}"}
+        return {"ok": False, "error": i18n.T(
+            "gagal menulis berkas akun: %(a1)s",
+            a1=f'{str(e)[:80]}')}
 
 
 def _n_admin(users: dict) -> int:

@@ -47,6 +47,7 @@ from pathlib import Path
 
 from ..log import catat
 from . import latih_aksi
+from .. import i18n
 
 log = catat("labelapp.eval_aksi")
 
@@ -91,9 +92,10 @@ def hitung_metrik(y_true, y_pred, kelas) -> dict:
         "matriks": [[0] * nc for _ in range(nc)],
         "pasangan_bingung": [], "kelas_tanpa_dukungan": list(kelas),
         "degenerate": False, "tingkat": "kosong",
-        "pesan": ("Tidak ada klip valid yang bisa dinilai — versi tak punya "
-                  "split valid, atau model gagal memprediksi semuanya. Akurasi "
-                  "TIDAK bisa dilaporkan (bukan 100%): perbaiki datanya dulu."),
+        "pesan": (i18n.T(
+            "Tidak ada klip valid yang bisa dinilai — versi tak punya split valid, "
+            "atau model gagal memprediksi semuanya. Akurasi TIDAK bisa dilaporkan "
+            "(bukan 100%): perbaiki datanya dulu.")),
     }
     if n == 0 or nc == 0:
         return kosong_hasil

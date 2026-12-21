@@ -19,6 +19,7 @@ from ..services import tag as svc
 from ..services import tugas as svc_tugas
 from ..log import catat
 from ..session import Session
+from .. import i18n
 
 router = APIRouter(tags=["tag"])
 
@@ -67,7 +68,7 @@ async def pasang(request: Request,
                  sess: Session = Depends(current_session_api),
                  settings: Settings = Depends(get_settings)):
     if sess.src is None:
-        return {"ok": False, "error": "belum ada dataset terbuka"}
+        return {"ok": False, "error": i18n.T("belum ada dataset terbuka")}
     body = await bodi_json(request)
     paths = body.get("paths") or []
 
@@ -101,10 +102,11 @@ async def pasang(request: Request,
                     **svc.hitung(data)}
     else:
         if not isinstance(paths, list) or not paths:
-            return {"ok": False, "error": "tidak ada gambar yang ditunjuk"}
+            return {"ok": False, "error": i18n.T("tidak ada gambar yang ditunjuk")}
         kunci = _kunci(sess, [str(p) for p in paths])
     if not kunci:
-        return {"ok": False, "error": "tidak satu pun gambar itu ada di dataset ini"}
+        return {"ok": False, "error": i18n.T(
+            "tidak satu pun gambar itu ada di dataset ini")}
 
     # Menandai gambar itu MENULIS keterangan tentangnya, jadi ia tunduk pada
     # aturan yang sama dengan menyunting labelnya. Sebelumnya halaman /view
@@ -115,7 +117,8 @@ async def pasang(request: Request,
     tambah = _daftar(body.get("tambah"))
     buang = _daftar(body.get("buang"))
     if tambah is None or buang is None:
-        return {"ok": False, "error": "daftar tag harus berupa larik atau satu teks"}
+        return {"ok": False, "error": i18n.T(
+            "daftar tag harus berupa larik atau satu teks")}
 
     # Scope labeler spesifik dicek terhadap batch gambar yang BERLAKU sekarang:
     # labeler yang hanya berhak atas batch tertentu tak bisa memindahkan gambar
@@ -126,8 +129,10 @@ async def pasang(request: Request,
                  tdata, sess.user, k, svc.untuk(tagcur, k).get("batch", ""))]
     if tolak:
         return {"ok": False, "error": (
-            f"{len(tolak)} gambar ditugaskan ke orang lain; hanya pelabelnya "
-            f"atau pemilik projek yang bisa menandainya")}
+            i18n.T(
+                "%(a1)s gambar ditugaskan ke orang lain; hanya pelabelnya atau pemilik "
+                "projek yang bisa menandainya",
+                a1=f'{len(tolak)}'))}
 
     batch = body.get("batch")
     r = await asyncio.to_thread(

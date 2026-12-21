@@ -29,7 +29,9 @@ URUTAN PEMILIHAN BAHASA, dari yang paling kuat:
 """
 from __future__ import annotations
 
+import contextvars
 import json
+import re
 from pathlib import Path
 
 KODE_BAWAAN = "id"
@@ -117,3 +119,42 @@ def pilih(request) -> str:
     if c in BAHASA:
         return c
     return _dari_header(request.headers.get("accept-language", "")) or KODE_BAWAAN
+
+
+# ---------------------------------------------------------------- sisi server
+#
+# Sebagian kalimat yang dibaca pemakai lahir di Python, bukan di templat:
+# detail HTTPException dan muatan {"error": ...} yang dipasang JavaScript ke
+# layar. Kalimat itu tidak lewat Jinja, jadi penerjemahnya tak bisa membaca
+# `request` seperti global templat.
+#
+# Menyalurkan `request` ke ratusan tempat berarti mengubah tanda tangan fungsi
+# yang sebagian tak pernah menyentuh HTTP sama sekali. Jadi bahasanya
+# dititipkan ke konteks permintaan: middleware menaruhnya sekali, dan T()
+# membacanya dari mana pun ia dipanggil dalam permintaan yang sama.
+#
+# Yang di luar permintaan (pekerjaan latar, skrip) membaca nilai bawaan,
+# yaitu bahasa Indonesia. Itu memang yang diinginkan: catatan server dan
+# surel bukan milik satu pemakai.
+bahasa_kini: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "bahasa_kini", default=KODE_BAWAAN
+)
+
+_PENGGANTI = re.compile(r"%\(([A-Za-z_][A-Za-z0-9_]*)\)s")
+
+
+def T(teks: str, **nilai: object) -> str:
+    """Terjemahkan kalimat untuk permintaan yang sedang berjalan.
+
+    Penggantinya bernama (%(a1)s), bukan operator %, karena kalimat
+    antarmuka sering memuat tanda persen sungguhan ("50% dari train").
+    Dengan operator % kalimat itu melempar ValueError justru pada hari
+    angkanya kebetulan ditampilkan.
+    """
+    jadi = terjemah(teks, bahasa_kini.get())
+    if not nilai:
+        return jadi
+    return _PENGGANTI.sub(
+        lambda m: str(nilai[m.group(1)]) if m.group(1) in nilai else m.group(0),
+        jadi,
+    )
