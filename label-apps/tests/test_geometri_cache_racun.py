@@ -302,3 +302,75 @@ def test_versi_cache_dinaikkan_supaya_berkas_beracun_dibuang():
     """Berkas v4 di server masih memuat `pts: None`. Selama namanya masih
     dibaca, tiap buka projek memasangnya kembali."""
     assert S._CACHE_PINDAI_VER >= 5
+
+
+# ------------------------------------- tiap pintu ke kanvas, bukan cuma satu
+
+def test_api_label_data_tidak_500_saat_pts_bernilai_none(klien, lingkungan):
+    """Jalur panah kiri/kanan di kanvas, dan ia TERLEWAT di perbaikan pertama.
+
+    Dari log prod: `AttributeError: 'NoneType' object has no attribute
+    'tolist'` di annotate.py:175, lewat `/label` maupun `/api/label-data`.
+    Yang pertama sudah dijaga; yang kedua justru lebih sering dipanggil, sebab
+    setiap pindah gambar memakai jalur ini dan bukan memuat ulang halaman.
+    """
+    d = _projek(lingkungan["roots"], n=2)
+    masuk(klien, "paul", PW_PAUL)
+    klien.post(f"/setsrc?path={d}")
+
+    sess = _sesi_klien(klien)
+    for it in sess.items:
+        for s in it["shapes"]:
+            s["pts"] = None
+            s["pts_asli"] = None
+
+    from app.services import scanner
+    r = klien.get("/api/label-data",
+                  params={"path": scanner.rp(sess.items[1])})
+    assert r.status_code == 200, (
+        f"pindah gambar di kanvas gagal: {r.status_code} {r.text[:200]}")
+    d = r.json()
+    assert d.get("ok") is True, d
+    titik = [b["points"] for b in d["shapes"]]
+    assert titik and all(t for t in titik), \
+        "bentuknya sampai tanpa titik; anotasi orang hilang dari kanvas"
+    assert [[5.0, 5.0], [50.0, 5.0], [50.0, 60.0]] in titik
+
+
+def test_tiap_pemanggil_bentuk_untuk_kanvas_menjamin_geometri():
+    """Ratchet. Dua kali berturut-turut perbaikannya menutup satu pintu dan
+    meninggalkan pintu lain terbuka: pertama thumbnail yang terlewat, lalu
+    `/api/label-data`. Yang dijaga di sini bukan satu pintu, melainkan
+    aturannya: fungsi yang memanggil `bentuk_untuk_kanvas` HARUS menjamin
+    geometrinya lebih dulu, siapa pun yang menambahnya nanti.
+    """
+    import ast
+    berkas = AKAR / "app" / "routers" / "annotate.py"
+    pohon = ast.parse(berkas.read_text(encoding="utf-8"))
+
+    def nama_panggilan(simpul):
+        out = set()
+        for n in ast.walk(simpul):
+            if isinstance(n, ast.Name):
+                out.add(n.id)
+            elif isinstance(n, ast.Attribute):
+                out.add(n.attr)
+        return out
+
+    diperiksa = 0
+    for f in ast.walk(pohon):
+        if not isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        if f.name == "bentuk_untuk_kanvas":
+            continue
+        nama = nama_panggilan(f)
+        if "bentuk_untuk_kanvas" not in nama:
+            continue
+        diperiksa += 1
+        assert "pastikan_geometri_item" in nama or "pastikan_geometri" in nama, (
+            f"{f.name}() (baris {f.lineno}) menggambar kanvas tanpa menjamin "
+            "geometrinya lebih dulu; bentuk dari cache ramping akan sampai ke "
+            "bentuk_untuk_kanvas tanpa titik")
+    assert diperiksa >= 2, (
+        f"hanya {diperiksa} pemanggil bentuk_untuk_kanvas yang ketemu; "
+        "ratchet-nya berhenti mengawasi apa pun")
