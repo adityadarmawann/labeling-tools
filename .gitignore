@@ -22,6 +22,13 @@ labelapp-unggahan/
 *.jpeg
 *.png
 !label-apps/app/static/icons/*.png
+# Lambang ANNOTATE: aset kode yang DIBUNDEL, bukan data pemakai. Sama persis
+# jebakannya seperti pelat RVM di atas: HTML menunjuk logo-192.png, aturan
+# *.png menelannya diam-diam, dan di checkout lain seluruh lambang jadi
+# gambar rusak tanpa satu pun uji yang gagal. logo-asal.png adalah berkas
+# master yang dipakai merek/buat-ukuran.py.
+!label-apps/app/static/logo-*.png
+!label-apps/merek/logo-asal.png
 *.bmp
 *.webp
 *.tif

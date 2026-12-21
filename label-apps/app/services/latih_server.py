@@ -1,7 +1,7 @@
 """
 Backend training: SERVER REMOTE lewat SSH (offload ke GPU mesin lain sendiri).
 
-HIGOLAB tetap di mesin INI. Yang pindah hanya EKSEKUSI training: dataset versi
+ANNOTATE tetap di mesin INI. Yang pindah hanya EKSEKUSI training: dataset versi
 dikirim ke server GPU lain lewat rsync, YOLO (Ultralytics) jalan di GPU-nya,
 lalu results.csv + bobot ditarik balik ke .latih/L<n>/ secara berkala.
 
@@ -30,6 +30,7 @@ from pathlib import Path
 from . import buatversi, latih
 from ..config import get_settings
 from ..log import catat
+from ..env import env
 
 # Modul ini terutama dipakai sebagai CLI dan melapor lewat print(), tapi
 # batalkan_remote() dipanggil dari permintaan web: di situ print tidak punya
@@ -42,7 +43,7 @@ log = catat("labelapp.latih_server")
 # cepat. Satu poll = 3 rsync + 2 perintah SSH ke jaringan lokal (RTT 0,2 ms),
 # dan rsync tidak memindahkan apa pun kalau berkasnya tak berubah, jadi 15
 # detik tidak membebani remote maupun GPU-nya.
-POLL = max(1, int(float(os.environ.get("LABELAPP_LATIH_POLL_DETIK") or 15)))
+POLL = max(1, int(float(env("LATIH_POLL_DETIK") or 15)))
 # GPU remote dipegang flock selama training. Dulu `-w 5`: training KEDUA mati
 # dalam 5 detik, bukan mengantre. Kini menunggu lama supaya giliran kedua jalan
 # sendiri sesudah yang pertama kelar.
@@ -62,12 +63,12 @@ TUNGGU_LOCK = 6 * 3600
 # Pemeriksaan PID itu baru benar-benar jalan sejak _perintah_exit diperbaiki --
 # sebelumnya cabangnya tak pernah tercapai, jadi batas jam inilah satu-satunya
 # yang bekerja. Itu pula sebabnya ia dulu terasa perlu.
-BATAS_JAM = float(os.environ.get("LABELAPP_LATIH_BATAS_JAM") or 0)
+BATAS_JAM = float(env("LATIH_BATAS_JAM") or 0)
 # Batas DIAM: log remote tidak bertambah DAN tidak ada epoch baru selama ini.
 # Ini yang benar-benar berarti "macet". Log training bertambah tiap beberapa
 # detik (bilah kemajuan per batch), jadi log yang diam berjam-jam adalah
 # tanda yang tegas, bukan tebakan dari lamanya run.
-BATAS_DIAM_JAM = float(os.environ.get("LABELAPP_LATIH_BATAS_DIAM_JAM") or 12)
+BATAS_DIAM_JAM = float(env("LATIH_BATAS_DIAM_JAM") or 12)
 # Kode keluar khas wrapper remote (dipisah dari kode keluar Python 0/1).
 EXIT_LOCK = "99"   # flock habis waktu: GPU remote dipakai training lain
 EXIT_CD = "97"     # folder run remote tak bisa dibuka
@@ -185,7 +186,7 @@ def _sesuaikan_par_pose(par: dict, lokal_yaml: Path) -> dict:
 # --------------------------------------------------------------- remote script
 def _skrip_latih(data_abs: str, bobot: str, tugas: str, par: dict,
                  run_parent: str) -> str:
-    """Skrip Ultralytics MANDIRI (tanpa HIGOLAB) yang jalan di remote: train ke
+    """Skrip Ultralytics MANDIRI (tanpa ANNOTATE) yang jalan di remote: train ke
     {run_parent}/run/ (results.csv + weights/), lalu tulis EXIT dgn kode-nya."""
     return (
         "import sys, traceback\n"
@@ -268,7 +269,7 @@ def _perintah_hidup(rroot: str) -> str:
 
 
 # --------------------------------------------------------- remote RF-DETR
-# Badan skrip RF-DETR MANDIRI (tanpa HIGOLAB) -- statis; konfigurasi per-run
+# Badan skrip RF-DETR MANDIRI (tanpa ANNOTATE) -- statis; konfigurasi per-run
 # disuntik lewat baris `CFG_JSON = '...'` di atasnya oleh _skrip_rfdetr. Raw
 # string: `\n` tetap dua karakter, jadi string literal di skrip remote benar.
 # Mencerminkan latih_rfdetr lokal: callback PTL menulis results.csv tiap epoch
@@ -602,7 +603,7 @@ def main() -> int:
     st = get_settings()
     key = str(Path(st.remote_key).expanduser())
     py = st.remote_py or "python3"
-    rdir = (st.remote_dir or "~/higolab-train").rstrip("/")
+    rdir = (st.remote_dir or "~/annotate-train").rstrip("/")
 
     dl = latih.dir_latih(ds, nomor)
     dl.mkdir(parents=True, exist_ok=True)

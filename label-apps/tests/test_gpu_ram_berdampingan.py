@@ -21,7 +21,7 @@ worker dataloader pada mesin yang sedang melatih.
 YANG BENAR-BENAR MENGHABISKAN MESIN ADALAH RAM
 ----------------------------------------------
 14 Desember 09:32 kernel mencatat `global_oom`, dipicu `pt_data_worker`, lalu
-membunuh proses training ber-RSS 10,6 GB; `higolab.service` ikut mati dan
+membunuh proses training ber-RSS 10,6 GB; `annotate.service` ikut mati dan
 server tidak bisa diakses.
 
 Penting: OOM itu datang di epoch ke-36 sesudah 19 jam, BUKAN saat start. Jadi

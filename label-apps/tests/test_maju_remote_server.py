@@ -18,7 +18,7 @@ Datanya sebenarnya sudah ada di sisi ini: train.log remote ditarik tiap poll
 berapa, dan lajunya. Yang kurang cuma membacanya.
 
 Baris contoh di bawah disalin APA ADANYA dari
-~/higolab-train/L1-a4afb1/train.log di clvision, 12 Desember 2026, termasuk
+~/annotate-train/L1-a4afb1/train.log di clvision, 12 Desember 2026, termasuk
 kode escape ANSI-nya -- karena kode itulah yang membuat percobaan pertama
 pola ini gagal mencocokkan apa pun.
 """

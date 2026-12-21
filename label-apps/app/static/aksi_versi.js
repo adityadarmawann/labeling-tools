@@ -91,7 +91,7 @@ function renderDetail(v) {
   let resepHtml;
   if (v.diimpor) {
     resepHtml = '<p class="halus">Diimpor apa adanya dari dataset jadi — '
-      + 'tidak diproses ulang di HIGOLAB.</p>';
+      + 'tidak diproses ulang di ANNOTATE.</p>';
   } else {
     const uk = rs.ukuran || [];
     resepHtml = '<div class="vs-tinjau">'

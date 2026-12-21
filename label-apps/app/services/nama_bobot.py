@@ -20,7 +20,7 @@ Angka sesudah "dari" berbeda artinya, dan itu disengaja:
 Akhiran `-berjalan` menandai potret di tengah jalan, supaya bobot sementara
 tidak tertukar dengan hasil akhir berbulan-bulan kemudian.
 
-DARI MANA NOMOR EPOCHNYA. HIGOLAB tidak menyimpan "epoch terbaik" di mana
+DARI MANA NOMOR EPOCHNYA. ANNOTATE tidak menyimpan "epoch terbaik" di mana
 pun; Ultralytics menulis best.pt diam-diam tiap kali fitness membaik. Tetapi
 riwayatnya ada di results.csv, jadi nomornya dihitung ulang dari sana dengan
 rumus fitness Ultralytics. Rumus itu MILIK mereka dan disalin sadar ke sini:

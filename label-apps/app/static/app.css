@@ -94,7 +94,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(var(--header),.94);
 .top{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 
 /* ---------------------------------------------------------------- brand mark
-   Dulu kepala halaman cuma teks "HIGOLAB-DEV" menggantung sendiri di pojok.
+   Dulu kepala halaman cuma teks "ANNOTATE-DEV" menggantung sendiri di pojok.
    Sekarang didahului satu lambang: ubin teal dengan bingkai tipis di dalamnya
    — motif kotak anotasi, inti pekerjaan alat ini. Digambar murni dari token
    lewat ::before, jadi SATU aturan memasangnya di SEMUA halaman tanpa menyentuh
@@ -4463,3 +4463,10 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
   .bk-cincin{animation:none;border-color:transparent;
     background:conic-gradient(var(--aksi) 0 50%, var(--sunk) 0)}
 }
+
+/* Lambang di samping nama aplikasi. Sejajar dengan garis dasar teksnya, bukan
+   dengan kotak barisnya: logo yang melayang beberapa piksel di atas huruf
+   terbaca sebagai salah pasang, bukan sebagai gaya. */
+.merek{display:flex;align-items:center;gap:8px}
+.merek-logo{flex:none;object-fit:contain;width:22px;height:22px}
+.merek-logo-besar{width:34px;height:34px}

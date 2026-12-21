@@ -117,7 +117,7 @@
 {% block body %}
 <header>
   <div class="top">
-    <h1>{{ nama_app() }}</h1>
+    {% include "_merek.html" %}
     {#- "Panduan" kini di dalam menu akun (pojok kanan atas, bareng Tema/Tempat
         sampah/Kelola akun) — lihat _akun.html. `ada_panduan` memberitahunya
         halaman ini punya dialog panduan. Dulu chip di samping judul. -#}
@@ -603,7 +603,7 @@
         kedua terbaca sebagai format keenam. Tidak punya pilihan apa pun, jadi
         tidak perlu menu. -#}
     <button class="chip" id="unduh-asli" type="button"
-            title="Unduh dataset apa adanya: satu ZIP berisi images/ dan labels/ bersebelahan, tanpa split train/valid/test dan tanpa salinan hasil augmentasi. Bentuk ini bisa diunggah kembali ke HIGOLAB.">Unduh dataset</button>
+            title="Unduh dataset apa adanya: satu ZIP berisi images/ dan labels/ bersebelahan, tanpa split train/valid/test dan tanpa salinan hasil augmentasi. Bentuk ini bisa diunggah kembali ke ANNOTATE.">Unduh dataset</button>
   </div>
 
   {#- Kontrol yang HANYA ada pada dataset yang dibuka lewat path server, dan

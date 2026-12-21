@@ -17,7 +17,7 @@ Keduanya lolos karena setiap uji di sekitarnya memeriksa SUMBER sebagai teks
 Pemeriksaan teks lulus sempurna atas kode yang pasti meledak saat dijalankan.
 
 Uji ini sengaja mahal sedikit: ia menyalakan subproses training sungguhan
-lewat jalur yang sama dengan HIGOLAB, melatih satu epoch pada dataset mungil,
+lewat jalur yang sama dengan ANNOTATE, melatih satu epoch pada dataset mungil,
 lalu memeriksa hasilnya. Satu kali itu kebetulan; dua kali itu celah.
 
 TIDAK MENGGANGGU PROD. Subprosesnya diberi TMPDIR sendiri, jadi penanda GPU

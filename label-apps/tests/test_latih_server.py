@@ -78,7 +78,7 @@ def test_skrip_latih_mandiri_dan_device_gpu():
     assert "device=0" in s and "task='detect'" in s
     assert "/r/ds/data.yaml" in s
     assert "/run/EXIT" in s                                 # penanda selesai
-    assert "import app" not in s and "higolab" not in s.lower()  # MANDIRI
+    assert "import app" not in s and "annotate" not in s.lower()  # MANDIRI
     # REGRESI inti: baris PAR HARUS Python sah saat DIJALANKAN. ast.parse tak
     # cukup -- `true` itu nama sah secara sintaks, galatnya baru muncul saat exec.
     baris_par = next(ln for ln in s.splitlines() if ln.startswith("PAR = "))
@@ -94,11 +94,11 @@ def test_skrip_rfdetr_mandiri_valid_dan_cfg():
         "/r/L9/ds", "medium",
         {"epochs": 2, "batch_size": 2, "resolution": 600, "lr": 1e-4,
          "early_stopping": True},
-        "/home/clvision/higolab-train/L9-abc")
-    # Skrip HARUS Python sah (MANDIRI, tanpa HIGOLAB).
+        "/home/clvision/annotate-train/L9-abc")
+    # Skrip HARUS Python sah (MANDIRI, tanpa ANNOTATE).
     compile(s, "<rfdetr>", "exec")
     assert "import rfdetr" in s and "RFDETRMedium" in s and "m.train(" in s
-    assert "import app" not in s                     # MANDIRI: tak impor HIGOLAB
+    assert "import app" not in s                     # MANDIRI: tak impor ANNOTATE
     # Konfigurasi disuntik sebagai JSON -> parse & cek nilai yang menentukan.
     baris = next(ln for ln in s.splitlines() if ln.startswith("CFG_JSON = "))
     ns: dict = {}
@@ -129,7 +129,7 @@ def test_siap_server_rfdetr_butuh_env_rfdetr(tmp_path):
     assert ok is False and "RF-DETR" in alasan
     # Diisi -> siap.
     ok, _ = latih.siap_server_rfdetr(SimpleNamespace(
-        remote_ssh="u@h", remote_key=str(key), remote_py_rfdetr="~/higolab-rfdetr/bin/python"))
+        remote_ssh="u@h", remote_key=str(key), remote_py_rfdetr="~/annotate-rfdetr/bin/python"))
     assert ok is True
     # Host belum disetel -> tetap tidak siap walau py diisi.
     ok, _ = latih.siap_server_rfdetr(SimpleNamespace(
@@ -140,9 +140,9 @@ def test_siap_server_rfdetr_butuh_env_rfdetr(tmp_path):
 def test_config_remote_py_rfdetr_dari_env(monkeypatch):
     from app import config
     config.get_settings.cache_clear()
-    monkeypatch.setenv("LABELAPP_REMOTE_PY_RFDETR", "~/higolab-rfdetr/bin/python")
+    monkeypatch.setenv("ANNOTATE_REMOTE_PY_RFDETR", "~/annotate-rfdetr/bin/python")
     try:
-        assert config.get_settings().remote_py_rfdetr == "~/higolab-rfdetr/bin/python"
+        assert config.get_settings().remote_py_rfdetr == "~/annotate-rfdetr/bin/python"
     finally:
         config.get_settings.cache_clear()
 
@@ -182,8 +182,8 @@ def test_siap_server_butuh_host_dan_kunci(tmp_path):
 def test_config_remote_dari_env(monkeypatch):
     from app import config
     config.get_settings.cache_clear()
-    monkeypatch.setenv("LABELAPP_REMOTE_SSH", "clvision@103.182.240.30")
-    monkeypatch.setenv("LABELAPP_REMOTE_NAMA", "clvision RTX3060")
+    monkeypatch.setenv("ANNOTATE_REMOTE_SSH", "clvision@103.182.240.30")
+    monkeypatch.setenv("ANNOTATE_REMOTE_NAMA", "clvision RTX3060")
     try:
         s = config.get_settings()
         assert s.remote_ssh == "clvision@103.182.240.30"
@@ -358,7 +358,7 @@ def test_cek_hidup_tak_memakai_pgrep():
     polanya -- sehingga jawabannya SELALU "1". Proses remote yang sudah mati
     tetap dianggap hidup, dan poller menunggu EXIT yang tak akan pernah ada.
     Penggantinya memeriksa PID yang ditulis wrapper dengan `kill -0`."""
-    c = latih_server._perintah_hidup("~/higolab-train/L9-abc")
+    c = latih_server._perintah_hidup("~/annotate-train/L9-abc")
     assert "pgrep" not in c
     assert "run/PID" in c and "kill -0" in c
     # tiga jawaban tegas yang dibedakan poller

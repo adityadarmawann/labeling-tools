@@ -56,13 +56,13 @@ def test_akun_berbeda_tidak_saling_mengunci():
 def test_serentak_ambil_yang_terkecil(monkeypatch):
     """Env lama masih dibaca supaya pemasangan lama tak berubah diam-diam, dan
     yang TERKECIL menang: menaikkan batas harus disengaja."""
-    monkeypatch.setenv("LABELAPP_PRELABEL_SERENTAK", "4")
-    monkeypatch.setenv("LABELAPP_AUTOLABEL_SERENTAK", "2")
-    assert ai_antre._env("LABELAPP_PRELABEL_SERENTAK",
-                         "LABELAPP_AUTOLABEL_SERENTAK") == 2
-    monkeypatch.delenv("LABELAPP_PRELABEL_SERENTAK")
-    monkeypatch.delenv("LABELAPP_AUTOLABEL_SERENTAK")
-    assert ai_antre._env("LABELAPP_TAK_ADA") == 1
+    monkeypatch.setenv("ANNOTATE_PRELABEL_SERENTAK", "4")
+    monkeypatch.setenv("ANNOTATE_AUTOLABEL_SERENTAK", "2")
+    assert ai_antre._env("ANNOTATE_PRELABEL_SERENTAK",
+                         "ANNOTATE_AUTOLABEL_SERENTAK") == 2
+    monkeypatch.delenv("ANNOTATE_PRELABEL_SERENTAK")
+    monkeypatch.delenv("ANNOTATE_AUTOLABEL_SERENTAK")
+    assert ai_antre._env("ANNOTATE_TAK_ADA") == 1
 
 
 def test_rute_autolabel_ditolak_saat_prelabel_jalan(klien, lingkungan):

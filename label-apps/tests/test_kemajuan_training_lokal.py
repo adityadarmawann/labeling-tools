@@ -63,7 +63,7 @@ def test_pembersih_tahap_terpisah_dari_pelapor_epoch():
 
 def test_penjaga_ram_berhenti_rapi_bukan_dibunuh():
     """Pemakaian memori training merayap naik berjam-jam sementara orang masih
-    memakai HIGOLAB. Pada 14 Desember 2026 kombinasi itu memicu `global_oom`
+    memakai ANNOTATE. Pada 14 Desember 2026 kombinasi itu memicu `global_oom`
     jam 09:32:31: proses ber-RSS 10,6 GB dibunuh kernel dan SELURUH server
     tidak bisa diakses. Berhenti sendiri menyisakan bobot; dibunuh tidak."""
     i = SRC.index("def _jaga_ram(")

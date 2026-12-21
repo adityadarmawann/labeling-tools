@@ -261,12 +261,12 @@ class Cdp:
 def main():
     ip = siapkan()
     env = {**os.environ,
-           "LABELAPP_USERS_FILE": str(TMP / "users.json"),
-           "LABELAPP_DATASETS_ROOT": str(TMP / "datasets"),
-           "LABELAPP_UPLOADS_ROOT": str(TMP / "unggahan"),
-           "LABELAPP_THUMB_ROOT": str(TMP / "thumb"),
-           "LABELAPP_DEV_AUTOLOGIN": "devuser",
-           "LABELAPP_HOST": "127.0.0.1", "LABELAPP_PORT": str(PORT)}
+           "ANNOTATE_USERS_FILE": str(TMP / "users.json"),
+           "ANNOTATE_DATASETS_ROOT": str(TMP / "datasets"),
+           "ANNOTATE_UPLOADS_ROOT": str(TMP / "unggahan"),
+           "ANNOTATE_THUMB_ROOT": str(TMP / "thumb"),
+           "ANNOTATE_DEV_AUTOLOGIN": "devuser",
+           "ANNOTATE_HOST": "127.0.0.1", "ANNOTATE_PORT": str(PORT)}
     server = subprocess.Popen(
         [str(PY), "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
          "--port", str(PORT), "--log-level", "warning"],

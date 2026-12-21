@@ -59,7 +59,7 @@ srv = subprocess.Popen([".venv/bin/python","run.py","--host","127.0.0.1",
     "--port",str(PORT),"--users",str(TMP/"users.json"),
     "--datasets-root",str(TMP/"datasets"),"--uploads-root",str(TMP/"unggahan")],
     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    env={**os.environ, "LABELAPP_DEV_AUTOLOGIN": ""})
+    env={**os.environ, "ANNOTATE_DEV_AUTOLOGIN": ""})
 for _ in range(60):
     try: urllib.request.urlopen(f"http://127.0.0.1:{PORT}/login", timeout=1); break
     except Exception: time.sleep(0.5)

@@ -26,14 +26,15 @@ from .session import Session
 from .routers import (admin, annotate, autolabel, auth, datasets, latih,
                       prelabel, profil, projek, review, tag, tugas, uploads,
                       video)
+from .env import env
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 # Permintaan yang lebih lama dari ini dicatat beserta jalurnya. 1,5 detik
 # dipilih karena di bawah itu orang tidak menyebutnya lambat, dan di atasnya
-# selalu disebut. Ubah lewat LABELAPP_AMBANG_LAMBAT (detik); 0 mematikannya.
+# selalu disebut. Ubah lewat ANNOTATE_AMBANG_LAMBAT (detik); 0 mematikannya.
 try:
-    AMBANG_LAMBAT = float(os.environ.get("LABELAPP_AMBANG_LAMBAT") or 1.5)
+    AMBANG_LAMBAT = float(env("AMBANG_LAMBAT") or 1.5)
 except ValueError:
     AMBANG_LAMBAT = 1.5
 if AMBANG_LAMBAT <= 0:
@@ -60,7 +61,7 @@ async def lifespan(app: FastAPI):
     # ke berkas log, dan baris-baris ini yang dipakai untuk memastikan
     # konfigurasi yang benar-benar terbaca.
     print(f"  Akun      : {st.users_file}", flush=True)
-    print(f"  Daftar dari: {st.datasets_root or '(LABELAPP_DATASETS_ROOT tidak diisi)'}", flush=True)
+    print(f"  Daftar dari: {st.datasets_root or '(ANNOTATE_DATASETS_ROOT tidak diisi)'}", flush=True)
     print(f"  Unggahan  : {st.uploads_root}  (maks {st.max_upload_mb} MB/berkas)", flush=True)
     print(f"  Thumbnail : {st.thumb_root}  (dipakai bersama semua akun, "
           f"dihapus saat berhenti)", flush=True)
@@ -79,7 +80,7 @@ async def lifespan(app: FastAPI):
     print(f"  Beban     : {_b['inti']} inti · maksimum {_b['serentak']} "
           f"pembuatan versi serentak · {_b['utas_per_pekerjaan']} utas tiap "
           f"pekerjaan\n"
-          f"              ubah lewat LABELAPP_VERSI_SERENTAK dan LABELAPP_UTAS",
+          f"              ubah lewat ANNOTATE_VERSI_SERENTAK dan ANNOTATE_UTAS",
           flush=True)
 
     # Kolam utas web, dinaikkan dari bawaan Python dengan sengaja.
@@ -100,7 +101,7 @@ async def lifespan(app: FastAPI):
     # benar memakai CPU tetap dijaga di tempatnya sendiri (batasi_utas di atas
     # untuk cv2/torch, dan antrean SAM di autolabel).
     import anyio.to_thread
-    utas_web = int(os.environ.get("LABELAPP_UTAS_WEB") or 0) \
+    utas_web = int(env("UTAS_WEB") or 0) \
         or max(32, _b["inti"] * 4)
     asyncio.get_running_loop().set_default_executor(
         ThreadPoolExecutor(max_workers=utas_web, thread_name_prefix="web"))
@@ -109,7 +110,7 @@ async def lifespan(app: FastAPI):
     # batas untuk satu gejala yang sama, jadi keduanya disetel.
     anyio.to_thread.current_default_thread_limiter().total_tokens = utas_web
     print(f"  Utas web  : {utas_web} (bawaan Python {min(32, _b['inti'] + 4)}; "
-          f"ubah lewat LABELAPP_UTAS_WEB)", flush=True)
+          f"ubah lewat ANNOTATE_UTAS_WEB)", flush=True)
 
     # Selalu ada sekurang-kurangnya satu admin, dan haknya DITULIS ke berkas.
     # Menyimpulkannya saat dibaca tidak cukup: aturan apa pun yang bergantung
@@ -122,9 +123,9 @@ async def lifespan(app: FastAPI):
               f"              satu pun. Ubah lewat halaman /akun.", flush=True)
 
     # Pulihkan sesi yang bertahan dari restart proses (deploy) -> tak perlu login
-    # ulang. Dibuang kalau mesin reboot (boot berubah) atau LABELAPP_SESI_RESET.
+    # ulang. Dibuang kalau mesin reboot (boot berubah) atau ANNOTATE_SESI_RESET.
     from .session import store
-    reset = (os.environ.get("LABELAPP_SESI_RESET") or "").strip().lower() \
+    reset = (env("SESI_RESET") or "").strip().lower() \
         in ("1", "true", "ya", "yes")
     store.siapkan(st, reset=reset)
     print("  SESI      : " + ("direset — semua login ulang" if reset else
@@ -157,7 +158,7 @@ def create_app() -> FastAPI:
     # termasuk rute kelola akun, tanpa perlu login sama sekali. Aplikasinya
     # sendiri tidak memakai halaman itu; yang memakainya cuma kita saat
     # mengembangkan, dan kita memang punya akun.
-    app = FastAPI(title="HIGOLAB — papan periksa anotasi",
+    app = FastAPI(title="ANNOTATE — papan periksa anotasi",
                   description="Papan periksa anotasi untuk dataset "
                               "AnyLabeling / labelme / YOLO-seg, dipakai bersama satu tim.",
                   version="0.1.0",

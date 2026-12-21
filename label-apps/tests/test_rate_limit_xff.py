@@ -1,7 +1,7 @@
 """
 Pembatas tebak-sandi tidak boleh bisa dilewati dengan memalsukan header.
 
-MASALAHNYA. HIGOLAB kini terbuka di internet lewat annotate.higo.id, dan
+MASALAHNYA. ANNOTATE kini terbuka di internet lewat annotate.higo.id, dan
 halaman masuknya ikut terbuka. Yang menahan tebak-beruntun adalah pembatas
 per-IP di routers/auth.py: sepuluh kegagalan dalam lima menit lalu alamat itu
 ditahan lima menit.

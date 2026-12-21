@@ -1112,7 +1112,7 @@ def test_impor_menyalin_dan_tidak_pernah_menyentuh_sumber(klien, lingkungan):
 def test_impor_dataset_bersplit_diratakan_dan_sudah_dianotasi(klien, lingkungan):
     """
     Impor ekspor Roboflow yang sudah terbagi train/valid/test: persebarannya
-    dicopot supaya mesin versi HIGOLAB (anti-bocor) yang membelah, dan gambar
+    dicopot supaya mesin versi ANNOTATE (anti-bocor) yang membelah, dan gambar
     berlabelnya langsung terbaca "sudah dianotasi" — bukan tersembunyi di dalam
     train/images sebagai "belum dilabeli". Nama kelas dari data.yaml ikut utuh.
     """
@@ -1431,7 +1431,7 @@ def test_upload_dataset_bersplit_diratakan_lalu_tambah_masuk_kolam(klien, lingku
     """
     Dataset yang datang sudah terbagi train/valid/test diratakan saat diunggah.
 
-    HIGOLAB membelah datasetnya SENDIRI saat membuat versi — pembagian
+    ANNOTATE membelah datasetnya SENDIRI saat membuat versi — pembagian
     anti-bocor. Kalau persebaran bawaan Roboflow dibiarkan, ia dipertahankan
     dan justru membatalkan pembelahan itu. Maka split-nya dicopot: semua gambar
     berkumpul jadi satu kolam datar "sudah dianotasi", dan penambahan sesudahnya
@@ -1678,7 +1678,7 @@ def test_flag_bawaan_dataset_selalu_ditawarkan(klien, lingkungan, monkeypatch):
 
     berkas = lingkungan["tmp"] / "flags.txt"
     berkas.write_text("buram\nterhalang\n")
-    monkeypatch.setenv("LABELAPP_FLAGS_FILE", str(berkas))
+    monkeypatch.setenv("ANNOTATE_FLAGS_FILE", str(berkas))
     get_settings.cache_clear()
 
     masuk(klien, "paul", PW_PAUL)

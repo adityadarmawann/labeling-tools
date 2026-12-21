@@ -7,7 +7,7 @@
     peramban sempit dan dipotong dari ujung kanan, jadi embel-embel di
     belakangnya jarang terbaca utuh dan yang tersisa cuma potongan. Yang
     menyatakan sedang di halaman mana sudah dikerjakan sidebar dan kepala
-    halaman. Yang harus tetap terbaca di tab hanyalah HIGOLAB vs HIGOLAB-DEV,
+    halaman. Yang harus tetap terbaca di tab hanyalah ANNOTATE vs ANNOTATE-DEV,
     karena keduanya memang dibuka berdampingan. -#}
 <title>{{ nama_app() }}</title>
 {# Projek yang sedang dibuka TAB INI. Satu akun boleh membuka beberapa projek
@@ -17,6 +17,12 @@
 {%- if pr is defined and pr and pr.ds %}
 <meta name="projek" content="{{ pr.ds }}">
 {%- endif %}
+{#- Ikon tab peramban. favicon.ico berlapis (16/32/48) supaya tajam di tab
+    maupun bilah bookmark; PNG untuk peramban yang lebih suka itu, dan 180px
+    untuk layar utama iOS. -#}
+<link rel="icon" href="{{ statik('favicon.ico') }}" sizes="any">
+<link rel="icon" type="image/png" href="{{ statik('logo-192.png') }}" sizes="192x192">
+<link rel="apple-touch-icon" href="{{ statik('logo-180.png') }}">
 <link rel="stylesheet" href="{{ statik('app.css') }}">
 <script>
 /* Dipasang sebelum CSS sempat melukis. Tanpa ini, halaman berkedip terang

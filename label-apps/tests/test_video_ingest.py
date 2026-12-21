@@ -110,7 +110,7 @@ def test_scraper_aktif_bawaan_mati():
 
 
 def test_rute_scrape_dimatikan_bawaan(klien, lingkungan):
-    """Dengan LABELAPP_SCRAPER mati (bawaan), rute scrape menolak dengan pesan
+    """Dengan ANNOTATE_SCRAPER mati (bawaan), rute scrape menolak dengan pesan
     jelas — tanpa menyentuh jaringan."""
     masuk(klien, "paul", PW_PAUL)
     _buat_projek(klien, "aksi-scrape", "video")
@@ -124,7 +124,7 @@ def test_rute_scrape_butuh_projek_video_saat_nyala(klien, lingkungan, monkeypatc
     Membuktikan saklar hanya membuka gerbang scraper, bukan semua penjaga."""
     from app.config import get_settings
 
-    monkeypatch.setenv("LABELAPP_SCRAPER", "1")
+    monkeypatch.setenv("ANNOTATE_SCRAPER", "1")
     get_settings.cache_clear()
     try:
         masuk(klien, "paul", PW_PAUL)

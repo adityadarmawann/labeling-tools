@@ -61,7 +61,7 @@ def sesi_otomatis(request: Request) -> Session | None:
 
     Tiga syarat, dan dua terakhir yang membuatnya aman dipasang:
 
-    1. LABELAPP_DEV_AUTOLOGIN memuat nama akun.
+    1. ANNOTATE_DEV_AUTOLOGIN memuat nama akun.
     2. Permintaan datang dari mesin itu sendiri — memakai is_local(), jadi
        permintaan lewat reverse proxy atau dari jaringan tetap ditolak.
     3. Akunnya benar-benar ada di berkas akun.

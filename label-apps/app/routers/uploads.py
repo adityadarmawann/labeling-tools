@@ -386,7 +386,7 @@ def _basis_publik(request: Request, settings: Settings) -> str:
     """Alamat yang bisa dijangkau dari LUAR untuk disematkan ke QR.
 
     Di balik reverse proxy, request.base_url cuma http://127.0.0.1:PORT yang
-    ponsel tak bisa buka; maka LABELAPP_BASIS_PUBLIK dipakai lebih dulu. Tanpa
+    ponsel tak bisa buka; maka ANNOTATE_BASIS_PUBLIK dipakai lebih dulu. Tanpa
     itu (dev di localhost, tanpa proxy) base_url memang benar.
     """
     return (settings.basis_publik or str(request.base_url)).rstrip("/")
@@ -884,7 +884,7 @@ async def impor_dari_server(path: str = "", ds: str = "",
         impor.catat_maju(sess.user, tahap="gagal")
         return {"ok": False, "error": f"gagal menyalin: {str(e)[:90]}"}
 
-    # Persebaran train/valid/test ekspor Roboflow dicopot di sini: HIGOLAB
+    # Persebaran train/valid/test ekspor Roboflow dicopot di sini: ANNOTATE
     # membelah sendiri per versi (anti-bocor), jadi split bawaan harus lenyap
     # dulu supaya tidak dipertahankan dan membatalkan pembelahan itu. Datar
     # begini, semua gambar berlabel langsung terbaca "sudah dianotasi".

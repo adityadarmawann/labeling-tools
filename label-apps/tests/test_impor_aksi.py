@@ -1,7 +1,7 @@
 """
 Uji IMPORTER dataset klip aksi jadi (impor_aksi).
 
-Yang dijaga: dataset folder-per-kelas (train/val) yang sudah jadi di LUAR HIGOLAB
+Yang dijaga: dataset folder-per-kelas (train/val) yang sudah jadi di LUAR ANNOTATE
 menjadi satu VERSI `.versi/vN/` yang (a) berbentuk sama dengan keluaran build
 (aksi.yaml + MANIFES jenis 'aksi' + train/valid folder-per-kelas), (b) TERDAFTAR
 lewat versi.buat sehingga muncul di pemilih versi aksi UI, (c) menolak masukan

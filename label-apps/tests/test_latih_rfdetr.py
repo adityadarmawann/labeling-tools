@@ -224,7 +224,7 @@ def test_tulis_progres_results_csv_live(tmp_path):
 
 
 def test_sync_ckpt_salin_best_last_dan_cache_mtime(tmp_path):
-    """Checkpoint disalin ke lokasi HIGOLAB tiap epoch -> stop di tengah tetap
+    """Checkpoint disalin ke lokasi ANNOTATE tiap epoch -> stop di tengah tetap
     meninggalkan best.pt/last.pt/last.ckpt mutakhir. Disalin ulang hanya saat
     berubah (cache mtime) supaya I/O tak boros."""
     out = tmp_path / "out"

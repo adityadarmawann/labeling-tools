@@ -44,7 +44,7 @@ class _FakeSMTP:
 
 def _s(**kw):
     base = dict(smtp_host="smtp.test", smtp_port=587, smtp_user="u",
-                smtp_pass="p", smtp_from="from@x.id", nama_app="HIGOLAB")
+                smtp_pass="p", smtp_from="from@x.id", nama_app="ANNOTATE")
     base.update(kw)
     return SimpleNamespace(**base)
 
@@ -77,7 +77,7 @@ def test_kirim_undangan_sukses_lalu_gagal_tak_melempar(monkeypatch):
                                 "http://s/undangan/t", "ProjekA") is True
     # Template resmi ikut: judul + link + catatan Wi-Fi/VPN.
     msg = _FakeSMTP.instances[-1].sent[-1]
-    assert "HIGOLAB" in msg["Subject"] and "ProjekA" in msg["Subject"]
+    assert "ANNOTATE" in msg["Subject"] and "ProjekA" in msg["Subject"]
     body = msg.get_body(preferencelist=("plain",)).get_content()
     assert "http://s/undangan/t" in body and "VPN" in body
 
@@ -97,7 +97,7 @@ def test_hasil_subjek_dan_label(monkeypatch):
     assert surel.kirim_hasil_latih(_s(), "ke@x.id", "frisian-flag",
                                    "ff-v1", "gagal") is True
     msg = _FakeSMTP.instances[-1].sent[-1]
-    assert msg["Subject"] == '[HIGOLAB] Training "ff-v1" GAGAL (frisian-flag)'
+    assert msg["Subject"] == '[ANNOTATE] Training "ff-v1" GAGAL (frisian-flag)'
 
 
 def test_hasil_catatan_kosong_tak_ada_baris(monkeypatch):
@@ -191,10 +191,10 @@ def test_kirim_ditambahkan_pemberitahuan(monkeypatch):
     assert surel.kirim_ditambahkan(_s(), "rizky@higo.id", "frisian-flag",
                                    "https://h.test/") is True
     msg = _FakeSMTP.instances[-1].sent[-1]
-    assert msg["Subject"] == 'Anda ditambahkan ke proyek "frisian-flag" di HIGOLAB'
+    assert msg["Subject"] == 'Anda ditambahkan ke proyek "frisian-flag" di ANNOTATE'
     body = msg.get_body(preferencelist=("plain",)).get_content()
     assert "ditambahkan" in body and "frisian-flag" in body
-    assert "https://h.test/" in body            # tautan buka HIGOLAB
+    assert "https://h.test/" in body            # tautan buka ANNOTATE
     assert "undangan" not in body.lower()        # bukan alur daftar/terima
 
 
@@ -207,7 +207,7 @@ def test_kirim_ditugaskan_pemberitahuan(monkeypatch):
                                    jumlah=25, judul="Batch pagi",
                                    tautan="https://h.test/") is True
     msg = _FakeSMTP.instances[-1].sent[-1]
-    assert msg["Subject"] == 'Tugas baru di proyek "frisian-flag" di HIGOLAB'
+    assert msg["Subject"] == 'Tugas baru di proyek "frisian-flag" di ANNOTATE'
     body = msg.get_body(preferencelist=("plain",)).get_content()
     assert "25 gambar" in body and "Batch pagi" in body
     assert "frisian-flag" in body and "https://h.test/" in body

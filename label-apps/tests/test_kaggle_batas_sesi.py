@@ -2,7 +2,7 @@
 Jangan mulai epoch yang tidak akan muat sebelum batas sesi Kaggle.
 
 ATURAN KAGGLE. Satu sesi maksimal 12 jam dan dibunuh di situ; kuota mingguan
-30 jam. HIGOLAB mendorong kernel dengan `--timeout` 11,5 jam dan menyuruh
+30 jam. ANNOTATE mendorong kernel dengan `--timeout` 11,5 jam dan menyuruh
 training berhenti rapi di 11 jam, supaya tersisa setengah jam untuk validasi
 akhir, menyimpan best.pt/last.pt, dan membiarkan Kaggle meng-commit
 keluarannya.

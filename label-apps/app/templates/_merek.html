@@ -1,0 +1,8 @@
+{#- Lambang + nama aplikasi, satu tempat untuk SELURUH halaman.
+
+    Dulu tiap halaman menulis {% include "_merek.html" %} sendiri, tujuh belas
+    salinan. Saat lambangnya ditambahkan, tujuh belas tempat itu harus diubah
+    serentak, dan satu yang terlewat akan tampak sebagai halaman tanpa logo
+    tanpa ada yang menyadarinya. -#}
+<h1 class="merek"><img class="merek-logo" src="{{ statik('logo-192.png') }}"
+    alt="" width="22" height="22" aria-hidden="true">{{ nama_app() }}</h1>

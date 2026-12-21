@@ -615,7 +615,7 @@ async def batal(nomor: int = 0, sess: Session = Depends(current_session_api),
 # ============================================================
 # AKUN KAGGLE PER-USER — dikelola dari form Setup Training
 # ============================================================
-# Tiap user HIGOLAB menyimpan akun Kaggle-nya SENDIRI; training Kaggle-nya pakai
+# Tiap user ANNOTATE menyimpan akun Kaggle-nya SENDIRI; training Kaggle-nya pakai
 # akun itu. Token MASUK lewat BODY JSON (bukan query -> tak bocor ke log/URL/
 # riwayat), disimpan server-side (chmod 600, di luar git), dan TAK PERNAH dikirim
 # balik ke browser kecuali dimask. Tidak butuh projek terbuka (level user).
@@ -706,7 +706,7 @@ async def akun_utama(request: Request,
 @router.get("/api/latih/akun/semua")
 async def akun_semua(sess: Session = Depends(current_session_api),
                      settings: Settings = Depends(get_settings)):
-    """MONITOR ADMIN: semua user HIGOLAB + akun Kaggle-nya (dimask) + status."""
+    """MONITOR ADMIN: semua user ANNOTATE + akun Kaggle-nya (dimask) + status."""
     try:
         _wajib_admin(sess, settings)
     except _Tolak as e:

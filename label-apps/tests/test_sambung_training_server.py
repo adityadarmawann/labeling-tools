@@ -1,7 +1,7 @@
 """Training di server yang penariknya mati harus bisa disambung, bukan hilang.
 
 LATAR BELAKANG. Backend "server" menjalankan training di GPU mesin lain
-(clvision). Yang ada di HIGOLAB cuma PENARIK: subproses lokal yang menyalin
+(clvision). Yang ada di ANNOTATE cuma PENARIK: subproses lokal yang menyalin
 results.csv dan bobot dari sana tiap 20 detik.
 
 MASALAHNYA penarik itu bisa mati tanpa trainingnya ikut mati: mesin ini

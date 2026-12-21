@@ -11,6 +11,7 @@ import os
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
+from .env import AWALAN, env
 
 IMG_EXT = (".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff")
 ANN_EXT = (".json", ".txt")
@@ -49,11 +50,13 @@ ARSIP_EXT = (".zip",)
 # services/klip.py; videonya TIDAK dibuang).
 VIDEO_EXT = (".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v")
 
-PREFIX = "LABELAPP_"
+# Dipertahankan sebagai nama lama supaya kode dan uji yang menyebutnya tidak
+# pecah; sumber kebenarannya kini app/env.py.
+PREFIX = AWALAN
 
 
 def _get(name: str, default: str = "") -> str:
-    return os.environ.get(PREFIX + name, default).strip()
+    return env(name, default).strip()
 
 
 def _path(name: str, default: Path | None = None) -> Path | None:
@@ -75,7 +78,7 @@ def _bool(name: str, default: bool = False) -> bool:
 
 def _paths(name: str) -> tuple[Path, ...]:
     """Daftar path dari satu env, dipisah os.pathsep (mis. '/a:/b'). Dipakai
-    LABELAPP_IMPOR_ROOTS. Tiap entri di-resolve; yang kosong dilewati."""
+    ANNOTATE_IMPOR_ROOTS. Tiap entri di-resolve; yang kosong dilewati."""
     v = _get(name)
     if not v:
         return ()
@@ -115,8 +118,8 @@ class Settings:
     # Akar server tambahan yang boleh jadi SUMBER "Ambil dari folder di server"
     # (survei/impor/salin ke projek). Di luar ruang kerja & dataset bersama,
     # hanya path DI BAWAH salah satu akar ini yang diterima — jadi admin yang
-    # menentukan folder server mana boleh dibaca HIGOLAB, tanpa membuka seluruh
-    # disk. Dari LABELAPP_IMPOR_ROOTS (dipisah ':'). Kosong = perilaku lama
+    # menentukan folder server mana boleh dibaca ANNOTATE, tanpa membuka seluruh
+    # disk. Dari ANNOTATE_IMPOR_ROOTS (dipisah ':'). Kosong = perilaku lama
     # (hanya ruang kerja & dataset bersama). Projek pribadi akun lain tetap
     # terlindung: ia di bawah uploads_root, diperiksa lebih dulu, bukan di sini.
     impor_roots: tuple[Path, ...] = ()
@@ -144,8 +147,8 @@ class Settings:
     # Nama yang dipakai aplikasi ini menyebut dirinya: judul tab peramban dan
     # kepala halaman. Dev dan prod berjalan bersamaan di mesin yang sama, dan
     # dua tab yang judulnya sama persis adalah cara termudah mengetik di
-    # jendela yang salah — karena itu dev menyebut dirinya "HIGOLAB-DEV".
-    nama_app: str = "HIGOLAB"
+    # jendela yang salah — karena itu dev menyebut dirinya "ANNOTATE-DEV".
+    nama_app: str = "ANNOTATE"
     # Nama akun yang dimasuki otomatis TANPA password. Hanya berlaku untuk
     # permintaan dari mesin itu sendiri — lihat deps.sesi_otomatis.
     autologin: str = ""
@@ -217,15 +220,15 @@ class Settings:
     # habis — dirotasi ke akun berikutnya di pool.
     #
     # Kredensial TIDAK PERNAH ditaruh di env/*.env (terlacak git). Dua cara:
-    #   1. Pool banyak akun: LABELAPP_KAGGLE_AKUN_FILE -> berkas JSON DI LUAR
+    #   1. Pool banyak akun: ANNOTATE_KAGGLE_AKUN_FILE -> berkas JSON DI LUAR
     #      repo: [{"user": "...", "token_file": "/path/token"}, ...] (boleh juga
     #      "token" inline). Dipakai untuk rotasi akun saat kuota habis.
-    #   2. Satu akun: LABELAPP_KAGGLE_USER + LABELAPP_KAGGLE_TOKEN_FILE.
+    #   2. Satu akun: ANNOTATE_KAGGLE_USER + ANNOTATE_KAGGLE_TOKEN_FILE.
     # Kosong semua = backend Kaggle mati; form training hanya menawarkan "PC ini".
     kaggle_akun_file: Path | None = None
     kaggle_user: str = ""
     kaggle_token_file: Path | None = None
-    # Alamat publik tempat HIGOLAB bisa dijangkau dari LUAR mesin (mis.
+    # Alamat publik tempat ANNOTATE bisa dijangkau dari LUAR mesin (mis.
     # "https://103.182.240.28"). Dipakai QR "unggah dari HP": di balik reverse
     # proxy, uvicorn cuma melihat http://127.0.0.1:PORT, jadi request.base_url
     # tak bisa dipakai menyusun tautan yang ponsel bisa buka. Kosong = jatuh ke
@@ -234,21 +237,24 @@ class Settings:
     # ---- Backend training REMOTE lewat SSH (offload ke GPU mesin LAIN sendiri) ----
     # Selain GPU lokal ("PC ini") dan Kaggle, training bisa dijalankan di server
     # GPU milik sendiri lewat SSH + rsync: dataset versi dikirim ke sana, YOLO
-    # jalan di GPU-nya, bobot ditarik balik. HIGOLAB tetap di mesin INI; yang
+    # jalan di GPU-nya, bobot ditarik balik. ANNOTATE tetap di mesin INI; yang
     # pindah hanya EKSEKUSI training. Kredensial TAK di repo -- host + kunci
     # disetel lewat env runtime (env/prod.env). Kosong = opsi "Server" mati.
     #   remote_ssh : "user@host" (mis. "clvision@103.182.240.30")
-    #   remote_key : path kunci privat SSH (mis. "~/.ssh/higolab_remote")
+    #   remote_key : path kunci privat SSH (mis. "~/.ssh/annotate_remote")
     #   remote_py  : python di remote yang punya ultralytics (bawaan "python3")
     #   remote_py_rfdetr: python di remote (venv terpisah) yang punya rfdetr[train].
     #                     Kosong = server HANYA melayani YOLO; RF-DETR tak ditawarkan.
-    #   remote_dir : folder kerja di remote (bawaan "~/higolab-train")
+    #   remote_dir : folder kerja di remote (bawaan "~/annotate-train").
+    #                Folder lama "~/higolab-train" di mesin remote tidak
+    #                ikut berpindah; isinya cuma sisa kerja per-run yang
+    #                memang dibuang, jadi ia boleh dihapus manual.
     #   remote_nama: label singkat di UI (mis. "clvision RTX 3060")
     remote_ssh: str = ""
     remote_key: str = ""
     remote_py: str = "python3"
     remote_py_rfdetr: str = ""
-    remote_dir: str = "~/higolab-train"
+    remote_dir: str = "~/annotate-train"
     remote_nama: str = "Server GPU"
 
     @property
@@ -323,7 +329,7 @@ def get_settings() -> Settings:
         lock_labels=_bool("LOCK_LABELS"),
         extra_labels=_read_labels(_path("LABELS_FILE")),
         flags=_read_labels(_path("FLAGS_FILE")),
-        nama_app=_get("NAMA") or "HIGOLAB",
+        nama_app=_get("NAMA") or "ANNOTATE",
         autologin=_get("DEV_AUTOLOGIN"),
         google_domain=_get("GOOGLE_DOMAIN"),
         daftar_sendiri=_bool("DAFTAR_SENDIRI", True),
@@ -346,6 +352,6 @@ def get_settings() -> Settings:
         remote_key=_get("REMOTE_KEY"),
         remote_py=_get("REMOTE_PY") or "python3",
         remote_py_rfdetr=_get("REMOTE_PY_RFDETR"),
-        remote_dir=_get("REMOTE_DIR") or "~/higolab-train",
+        remote_dir=_get("REMOTE_DIR") or "~/annotate-train",
         remote_nama=_get("REMOTE_NAMA") or "Server GPU",
     )

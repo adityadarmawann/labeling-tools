@@ -33,6 +33,13 @@ labelapp-unggahan/
 # daftar kosong. Terjadi sungguhan — deploy prod pertama gagal di
 # tests/test_latar.py dengan "pelat bawaan harus ikut terbundel".
 !app/data/latar-rvm/*.png
+# Lambang ANNOTATE: aset kode yang DIBUNDEL, bukan data pemakai. Sama persis
+# jebakannya seperti pelat RVM di atas: HTML menunjuk logo-192.png, aturan
+# *.png menelannya diam-diam, dan di checkout lain seluruh lambang jadi
+# gambar rusak tanpa satu pun uji yang gagal. logo-asal.png adalah berkas
+# master yang dipakai merek/buat-ukuran.py.
+!app/static/logo-*.png
+!merek/logo-asal.png
 *.bmp
 *.webp
 *.tif

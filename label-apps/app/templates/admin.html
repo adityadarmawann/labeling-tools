@@ -2,7 +2,7 @@
 
 {% block body %}
 <header>
-  <div class="top"><h1>{{ nama_app() }}</h1>{% include "_header.html" %}</div>
+  <div class="top">{% include "_merek.html" %}{% include "_header.html" %}</div>
   <div style="height:12px"></div>
 </header>
 <main>
@@ -71,7 +71,7 @@
       <li>Arahkan DNS <span class="mono">anylabel.higo.id</span> ke server ini</li>
       <li>Nyalakan nginx beserta sertifikat TLS</li>
       <li>Daftarkan OAuth client di Google Cloud</li>
-      <li>Isi <span class="mono">LABELAPP_GOOGLE_DOMAIN</span> di
+      <li>Isi <span class="mono">ANNOTATE_GOOGLE_DOMAIN</span> di
         <span class="mono">env/prod.env</span></li>
     </ol>
     <p class="halus" style="margin:8px 0 0">

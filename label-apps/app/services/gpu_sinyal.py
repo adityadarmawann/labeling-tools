@@ -22,6 +22,7 @@ import tempfile
 from pathlib import Path
 
 from ..log import catat
+from ..env import env
 
 log = catat("labelapp.gpu")
 
@@ -122,7 +123,7 @@ def latih_aktif() -> bool:
 #
 # Jadi ~11 KB per gambar, hampir sama untuk kedua tugas.
 KB_LABEL_PER_GAMBAR = float(
-    os.environ.get("LABELAPP_KB_LABEL_PER_GAMBAR", "11") or 11)
+    env("KB_LABEL_PER_GAMBAR", "11") or 11)
 # Sisa VRAM yang harus tetap ada sesudah SAM mendapat bagiannya.
 #
 # BUKAN puncak training. Itu kekeliruan yang terbukti di prod: versi pertama
@@ -137,11 +138,11 @@ KB_LABEL_PER_GAMBAR = float(
 # Yang disisakan sekarang hanya penyangga untuk lonjakan sesaat, terutama
 # validasi di akhir epoch yang sebentar memakai lebih banyak daripada
 # langkah latih biasa.
-VRAM_SISA_MIB = int(os.environ.get("LABELAPP_VRAM_SISA_MIB", "800") or 800)
+VRAM_SISA_MIB = int(env("VRAM_SISA_MIB", "800") or 800)
 # Porsi RAM tersedia yang boleh dipakai training. Sisanya untuk aplikasi, SAM,
 # dan sistem. Mesin yang kehabisan RAM tidak cuma menggagalkan training, ia
 # menghentikan seluruh server.
-PORSI_RAM = float(os.environ.get("LABELAPP_PORSI_RAM", "0.6") or 0.6)
+PORSI_RAM = float(env("PORSI_RAM", "0.6") or 0.6)
 
 
 def ram_tersedia_gb() -> float | None:
@@ -212,7 +213,7 @@ def workers_muat(n_gambar: int, diminta: int,
 
 # Batas bawah RAM tersedia. Di bawah ini mesin mulai tercekik: bukan cuma
 # training yang mati, seluruh server ikut tak bisa diakses.
-RAM_LANTAI_GB = float(os.environ.get("LABELAPP_RAM_LANTAI_GB", "4") or 4)
+RAM_LANTAI_GB = float(env("RAM_LANTAI_GB", "4") or 4)
 
 
 def cukup_ram(n_gambar: int, workers: int,
@@ -264,7 +265,7 @@ def ram_kritis(tersedia_gb: float | None = None) -> tuple[bool, str]:
 
     Berhenti sendiri jauh lebih baik daripada dibunuh kernel: saat
     `global_oom` terjadi 14 Desember 09:32, yang mati bukan cuma training
-    melainkan `higolab.service`, dan server tidak bisa diakses sama sekali.
+    melainkan `annotate.service`, dan server tidak bisa diakses sama sekali.
     """
     tersedia = ram_tersedia_gb() if tersedia_gb is None else tersedia_gb
     if tersedia is None:
@@ -331,7 +332,7 @@ VRAM_LATIH_PER_PIKSEL_MIB = 0.00315
 # yang tak ikut terhitung di max_memory_reserved. Jadi kelonggaran yang
 # ditumpuk di atasnya tak perlu sebesar itu.
 VRAM_SISA_LATIH_MIB = int(
-    os.environ.get("LABELAPP_VRAM_SISA_LATIH_MIB", "400") or 400)
+    env("VRAM_SISA_LATIH_MIB", "400") or 400)
 
 
 def perkiraan_vram_latih(arsitektur: str, batch: int,

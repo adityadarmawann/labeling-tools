@@ -53,7 +53,7 @@ def test_bisa_diatur_lewat_env(lingkungan, monkeypatch):
 
     from app.main import create_app
 
-    monkeypatch.setenv("LABELAPP_UTAS_WEB", "37")
+    monkeypatch.setenv("ANNOTATE_UTAS_WEB", "37")
     app = create_app()
     hasil = {}
 
@@ -76,6 +76,6 @@ def test_batas_cpu_tidak_ikut_dinaikkan():
     """
     import pathlib
     src = pathlib.Path("app/main.py").read_text()
-    i = src.index("LABELAPP_UTAS_WEB")
+    i = src.index("ANNOTATE_UTAS_WEB")
     blok = src[max(0, i - 2000):i]
     assert "batasi_utas" in blok, "batas utas cv2/torch hilang dari lifespan"

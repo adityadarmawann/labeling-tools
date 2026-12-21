@@ -1642,7 +1642,7 @@ class Session:
 # Dulu sesi murni di memori (hilang tiap restart). Itu disengaja demi keamanan:
 # tak ada sesi menggantung yang tak bisa dicabut. Properti itu DIPERTAHANKAN,
 # cuma pemicunya dipindah dari "restart apa pun" ke "reboot mesin" (+ TTL +
-# LABELAPP_SESI_RESET untuk mencabut manual tanpa reboot).
+# ANNOTATE_SESI_RESET untuk mencabut manual tanpa reboot).
 _SESI_TTL_HARI = 30
 
 
@@ -1853,7 +1853,7 @@ class SessionStore:
     def siapkan(self, settings: Settings, reset: bool = False) -> None:
         """Dipanggil SEKALI saat startup. Memulihkan sesi yang bertahan dari
         restart proses; mengosongkannya kalau mesin reboot (boot berubah) atau
-        `reset` (LABELAPP_SESI_RESET) diminta -> login ulang + landing."""
+        `reset` (ANNOTATE_SESI_RESET) diminta -> login ulang + landing."""
         self._berkas = Path(settings.uploads_root) / "_sesi.json"
         if reset:
             self._hapus_berkas()

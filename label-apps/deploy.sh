@@ -47,22 +47,22 @@ hijau()  { printf '\033[32m%s\033[0m\n' "$1"; }
 kuning() { printf '\033[33m%s\033[0m\n' "$1"; }
 redup()  { printf '\033[2m%s\033[0m\n' "$1"; }
 
-PORT=$(grep -oP '^LABELAPP_PORT=\K.*' env/prod.env)
+PORT=$(grep -oP '^ANNOTATE_PORT=\K.*' env/prod.env)
 
 # Venv yang akan dipakai prod, diturunkan dengan aturan yang SAMA seperti
 # start.sh. Dulu langkah 2 dipaku ke '.venv'; begitu prod berjalan
-# LABELAPP_OLAH=gpu dari .venv-gpu, deploy menguji interpreter yang bukan yang
+# ANNOTATE_OLAH=gpu dari .venv-gpu, deploy menguji interpreter yang bukan yang
 # dijalankan — suite hijau di venv yang salah tidak membuktikan apa pun.
 #
 # SEBUAH FUNGSI, dan dipanggil SESUDAH langkah 0, bukan di sini. Versi
 # pertamanya membacanya di baris ini — sebelum `git merge dev` — sehingga pada
 # deploy yang justru menyalakan mode gpu, nilainya masih yang LAMA. Akibatnya
 # tepat kebalikan dari maksudnya: pemeriksaan kesiapan di langkah 1 dilewati
-# karena mengira modenya cpu, merge membawa masuk LABELAPP_OLAH=gpu, langkah 4
+# karena mengira modenya cpu, merge membawa masuk ANNOTATE_OLAH=gpu, langkah 4
 # membunuh prod, lalu start.sh di langkah 5 berhenti karena torch belum ada —
 # dan prod sudah telanjur mati.
 baca_olah() {
-  OLAH=$(grep -oP '^LABELAPP_OLAH=\K.*' env/prod.env || echo cpu)
+  OLAH=$(grep -oP '^ANNOTATE_OLAH=\K.*' env/prod.env || echo cpu)
   OLAH="${OLAH:-cpu}"
   VENV=".venv"
   [[ "$OLAH" == "gpu" && -x ".venv-gpu/bin/python" ]] && VENV=".venv-gpu"
@@ -134,7 +134,7 @@ if [[ "${OLAH:-cpu}" == "gpu" ]]; then
     compgen -G "$VENV/lib/python*/site-packages/$paket" >/dev/null || KURANG+=("$paket")
   done
   if (( ${#KURANG[@]} )); then
-    merah "     env/prod.env meminta LABELAPP_OLAH=gpu, tetapi '$VENV' belum berisi ${KURANG[*]}."
+    merah "     env/prod.env meminta ANNOTATE_OLAH=gpu, tetapi '$VENV' belum berisi ${KURANG[*]}."
     echo  "     Lengkapi dulu -- prod yang lama TIDAK disentuh dan tetap jalan:"
     echo  "       $VENV/bin/python -m pip install -r requirements.txt -r requirements-gpu.txt"
     echo  "       $VENV/bin/python -m pip uninstall -y onnxruntime"
@@ -168,7 +168,7 @@ fi
 
 # ---------------------------------------------------------------- 2. uji
 if [[ "$UJI" == 1 ]]; then
-  echo "2/5  Menjalankan pytest ($VENV, LABELAPP_OLAH=${OLAH:-cpu})"
+  echo "2/5  Menjalankan pytest ($VENV, ANNOTATE_OLAH=${OLAH:-cpu})"
   # TANPA -q tambahan: pytest.ini sudah memasang -q di addopts, dan yang kedua
   # menjadikannya -qq -- yang justru MENELAN baris "N passed", sehingga deploy
   # selesai tanpa pernah menyebut berapa tes yang lolos.
@@ -181,7 +181,7 @@ if [[ "$UJI" == 1 ]]; then
   # paling butuh jejak.
   UJILOG="logs/pytest-deploy.txt"
   mkdir -p logs
-  LABELAPP_OLAH="${OLAH:-cpu}" "$VENV/bin/python" -m pytest > "$UJILOG" 2>&1
+  ANNOTATE_OLAH="${OLAH:-cpu}" "$VENV/bin/python" -m pytest > "$UJILOG" 2>&1
   KODE_UJI=$?
   tail -5 "$UJILOG" | sed 's/^/       /'
   if [[ $KODE_UJI -ne 0 ]]; then

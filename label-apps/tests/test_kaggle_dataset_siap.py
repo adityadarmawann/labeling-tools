@@ -10,10 +10,10 @@ push. Kaggle menerima kernelnya lalu mengosongkan daftar sumber datanya, jadi
 kernel menyala tanpa dataset apa pun.
 
 Terukur pada coca-cola L2 "logo-v1", 12 Desember 2026. Kernel
-`babangboboboy/higolab-coca-cola-l2-leg0` tercatat dengan
+`babangboboboy/annotate-coca-cola-l2-leg0` tercatat dengan
 `dataset_sources: ['']` dan mati di `AssertionError: data.yaml tak ketemu di
 /kaggle/input`; kernel yang berhasil pada projek lain menyimpan slug aslinya,
-`['darmaditya/higolab-frisian-flag-v6']`. Datasetnya 7,7 GB dan baru selesai
+`['darmaditya/annotate-frisian-flag-v6']`. Datasetnya 7,7 GB dan baru selesai
 diproses belasan jam kemudian.
 
 Tiga cacat yang membuatnya bisa terjadi sekaligus tak bisa pulih sendiri:
@@ -226,7 +226,7 @@ LOG_NYATA = """[{"stream_name":"stdout","time":0.82,"data":"== pasang ultralytic
 def test_sebab_diambil_dari_log_kernel_sungguhan(tmp_path):
     """Yang harus muncul: AssertionError-nya. Bukan NbConvertApp, bukan
     SyntaxWarning, dan bukan soal versi `kaggle` yang usang."""
-    (tmp_path / "higolab-coca-cola-l2-leg0.log").write_text(LOG_NYATA)
+    (tmp_path / "annotate-coca-cola-l2-leg0.log").write_text(LOG_NYATA)
     assert k.sebab_dari_log(tmp_path) == \
         "AssertionError: data.yaml tak ketemu di /kaggle/input"
 

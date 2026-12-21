@@ -42,13 +42,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import latih
+from ..env import env
 
 # Batas waktu satu leg (jam). Di bawah batas keras Kaggle (~12 jam) supaya
 # training berhenti rapi dan last.pt sempat tersimpan sebelum kernel dibunuh.
-BATAS_JAM = float(os.environ.get("LABELAPP_KAGGLE_BATAS_JAM", "11") or 11)
+BATAS_JAM = float(env("KAGGLE_BATAS_JAM", "11") or 11)
 # Anggaran kuota GPU per akun per 7 hari (jam). Akun dilewati kalau pemakaian
 # 7-harinya + satu leg akan menembus ini. Konservatif terhadap batas resmi ~30.
-KUOTA_MINGGU_JAM = float(os.environ.get("LABELAPP_KAGGLE_KUOTA_JAM", "28") or 28)
+KUOTA_MINGGU_JAM = float(env("KAGGLE_KUOTA_JAM", "28") or 28)
 # GPU yang diminta, ditulis ke medan `machine_shape` di kernel-metadata.json.
 #
 # "NvidiaTeslaT4" adalah T4 x2: Kaggle hanya menyediakan satu opsi T4, dan opsi
@@ -64,19 +65,19 @@ KUOTA_MINGGU_JAM = float(os.environ.get("LABELAPP_KAGGLE_KUOTA_JAM", "28") or 28
 # perangkat pada bawaan pihak lain berarti ia bisa berubah sepihak tanpa satu
 # baris pun di sini ikut berubah, dan tidak ada cara menyetelnya kalau nanti
 # perlu perangkat lain.
-AKSELERATOR = os.environ.get("LABELAPP_KAGGLE_GPU", "NvidiaTeslaT4") or "NvidiaTeslaT4"
+AKSELERATOR = env("KAGGLE_GPU", "NvidiaTeslaT4") or "NvidiaTeslaT4"
 # Kernel Kaggle sesekali ERROR karena sebab sesaat (blip infra, init DDP di
 # T4x2) lalu sukses saat diulang dengan konfigurasi yang SAMA — terbukti saat
 # uji. Maka satu leg yang gagal TANPA kemajuan dan BUKAN karena kuota dicoba
 # ulang beberapa kali dulu sebelum dinyatakan gagal. (Kegagalan kuota tidak
 # ikut dihitung di sini — itu memicu rotasi akun, bukan coba-ulang.)
-MAKS_COBA_LEG = max(1, int(os.environ.get("LABELAPP_KAGGLE_COBA", "3") or 3))
+MAKS_COBA_LEG = max(1, int(env("KAGGLE_COBA", "3") or 3))
 # Batas "gagal cepat". Leg yang BERJALAN lebih lama dari ini lalu tetap nol
 # epoch tidak dianggap kegagalan sesaat, jadi tidak diulang: ulangan hanya
 # membakar jam GPU untuk hasil yang sama. Dihitung dari waktu RUNNING, bukan
 # waktu mengantre.
 MAKS_SIA_SIA_DETIK = int(
-    os.environ.get("LABELAPP_KAGGLE_MAKS_SIA_SIA", "1800") or 1800)
+    env("KAGGLE_MAKS_SIA_SIA", "1800") or 1800)
 # Batas KERAS durasi run kernel (detik), dipasang di `kernels push --timeout`.
 # Jaring pengaman: kalau kernel MACET sebelum/di luar training (mis. pip install
 # menggantung, dataset tak terbaca), Kaggle memaksa berhenti — jadi tak ada
@@ -89,10 +90,10 @@ TIMEOUT_KERNEL = int(BATAS_JAM * 3600 + 1800)
 # mengindeks isinya, dan selama itu dataset BELUM bisa dilampirkan ke kernel.
 # Lamanya sebanding ukuran: versi coca-cola v3 berukuran 7,7 GB. Jadi anggaran
 # tunggunya ikut ukuran paket, bukan angka tetap.
-TUNGGU_SIAP_DASAR = int(os.environ.get("LABELAPP_KAGGLE_TUNGGU_DASAR", "600") or 600)
+TUNGGU_SIAP_DASAR = int(env("KAGGLE_TUNGGU_DASAR", "600") or 600)
 # Per GB paket. 7,7 GB -> 600 + 7,7*900 = sekitar 2 jam.
-TUNGGU_SIAP_PER_GB = int(os.environ.get("LABELAPP_KAGGLE_TUNGGU_PER_GB", "900") or 900)
-TUNGGU_SIAP_MAKS = int(os.environ.get("LABELAPP_KAGGLE_TUNGGU_MAKS", "14400") or 14400)
+TUNGGU_SIAP_PER_GB = int(env("KAGGLE_TUNGGU_PER_GB", "900") or 900)
+TUNGGU_SIAP_MAKS = int(env("KAGGLE_TUNGGU_MAKS", "14400") or 14400)
 
 
 def _sekarang() -> str:
@@ -175,8 +176,8 @@ def siap(settings) -> tuple[bool, str]:
                        "Pasang dengan: pip install kaggle")
     if not akun_pool(settings):
         return False, ("Belum ada akun Kaggle terkonfigurasi. Set "
-                       "LABELAPP_KAGGLE_AKUN_FILE (pool) atau LABELAPP_KAGGLE_USER "
-                       "+ LABELAPP_KAGGLE_TOKEN_FILE.")
+                       "ANNOTATE_KAGGLE_AKUN_FILE (pool) atau ANNOTATE_KAGGLE_USER "
+                       "+ ANNOTATE_KAGGLE_TOKEN_FILE.")
     return True, ""
 
 
@@ -275,11 +276,11 @@ def _tulis_ledger(basis, data: dict) -> None:
 # KUOTA NYATA DARI KAGGLE
 # ============================================================
 #
-# Ledger di bawah ini tebakan HIGOLAB sendiri: ia menjumlahkan lama tiap leg
+# Ledger di bawah ini tebakan ANNOTATE sendiri: ia menjumlahkan lama tiap leg
 # yang pernah dijalankannya. Itu TIDAK sama dengan yang dihitung Kaggle, dan
 # selisihnya besar. Terukur 14 Desember 2026:
 #
-#   akun               Kaggle   ledger HIGOLAB   kelebihan
+#   akun               Kaggle   ledger ANNOTATE   kelebihan
 #   adityadarmawannn   11,51j   20,03j           +8,52j
 #   babangboboboy       0,01j    3,86j           +3,85j
 #
@@ -292,7 +293,7 @@ def _tulis_ledger(basis, data: dict) -> None:
 # tetap ada sebagai cadangan kalau panggilannya gagal, sebab kehilangan akses
 # ke angka kuota tidak boleh membuat training berhenti sama sekali.
 _CACHE_KUOTA: dict[str, tuple[float, dict]] = {}
-UMUR_CACHE_KUOTA = float(os.environ.get("LABELAPP_KAGGLE_KUOTA_CACHE", "120") or 120)
+UMUR_CACHE_KUOTA = float(env("KAGGLE_KUOTA_CACHE", "120") or 120)
 
 
 def _jam(nilai) -> float | None:
@@ -413,7 +414,7 @@ def _baris_kuota(a: dict, led: dict, basis) -> dict:
     """Satu baris status kuota untuk UI, dengan ASAL ANGKANYA disebutkan.
 
     `sumber` "kaggle" berarti angka sebenarnya; "perkiraan" berarti tebakan
-    ledger HIGOLAB karena Kaggle tidak bisa ditanya saat itu. Dua angka yang
+    ledger ANNOTATE karena Kaggle tidak bisa ditanya saat itu. Dua angka yang
     tampil mirip tapi artinya berbeda jauh harus bisa dibedakan di layar,
     kalau tidak orang mengambil keputusan dari angka yang salah.
     """
@@ -450,13 +451,13 @@ def ringkas_akun(settings) -> list[dict]:
 
 
 # ============================================================
-# AKUN PER-USER (tiap user HIGOLAB punya akun Kaggle sendiri)
+# AKUN PER-USER (tiap user ANNOTATE punya akun Kaggle sendiri)
 # ============================================================
 #
 # Berbeda dari pool server lama (kaggle_akun_file, dipakai semua). Di sini tiap
-# user HIGOLAB menyimpan akun Kaggle MILIKNYA; training Kaggle-nya memakai akun
+# user ANNOTATE menyimpan akun Kaggle MILIKNYA; training Kaggle-nya memakai akun
 # itu. Store: <uploads_root>/_kaggle/akun-user.json (di luar git, chmod 600):
-#   {"<user_higolab>": [{"user": "<kaggle>", "token"|"token_file": ..., "verified_at": ...}]}
+#   {"<user_annotate>": [{"user": "<kaggle>", "token"|"token_file": ..., "verified_at": ...}]}
 # Urutan daftar = prioritas (elemen[0] = utama). TIDAK jatuh ke pool server
 # supaya akun antar-user terisolasi. Token TAK PERNAH dikirim balik ke browser;
 # yang keluar hanya mask.
@@ -506,7 +507,7 @@ def _spec_list_user(basis, u: str) -> list[dict]:
 
 
 def akun_pool_user(settings, u: str) -> list[dict]:
-    """Akun [{user, token}] milik user HIGOLAB `u` (token diselesaikan), urut
+    """Akun [{user, token}] milik user ANNOTATE `u` (token diselesaikan), urut
     prioritas (elemen[0] utama). Tak jatuh ke pool server -> isolasi antar-user."""
     basis = basis_ledger(settings)
     out, lihat = [], set()
@@ -557,7 +558,7 @@ def ringkas_akun_user(settings, u: str) -> list[dict]:
 
 
 def ringkas_semua_akun(settings) -> list[dict]:
-    """Untuk MONITOR ADMIN: tiap user HIGOLAB + akun Kaggle-nya (dimask) + status.
+    """Untuk MONITOR ADMIN: tiap user ANNOTATE + akun Kaggle-nya (dimask) + status.
     Token tak pernah ikut."""
     basis = basis_ledger(settings)
     d = _baca_akun_user(basis)
@@ -643,7 +644,7 @@ def verif_akun(kaggle_user: str, token: str, *, batas_detik: float = 360.0) -> t
     token = str(token or "").strip()
     if not kaggle_user or not token:
         return False, "username Kaggle / API token kosong"
-    slug = "higolab-verif-" + uuid.uuid4().hex[:10]
+    slug = f"{AWALAN_SLUG}-verif-" + uuid.uuid4().hex[:10]
     kid = f"{kaggle_user}/{slug}"
     meta = {"id": kid, "title": slug[:50], "code_file": "main.py",
             "language": "python", "kernel_type": "script", "is_private": True,
@@ -771,15 +772,28 @@ def _slug(s: str, maks: int = 40) -> str:
     return (s or "x")[:maks].strip("-") or "x"
 
 
-def nama_dataset(ds, versi: int, arsitektur: str = "yolo") -> str:
+# Awalan slug Kaggle. Namanya berganti 21 Desember 2026, dan nama LAMA masih
+# dicari karena slug ini bukan sekadar label: ia dihitung ulang tiap kali, dan
+# dipakai sebagai kunci ledger yang memutuskan sebuah dataset perlu diunggah
+# lagi atau tidak. Kalau yang lama berhenti dikenali, dataset yang sudah ada
+# di Kaggle jadi tak terlihat dan ikut terunggah ulang; yang terbesar sejauh
+# ini 7,7 GB.
+AWALAN_SLUG = "annotate"
+AWALAN_SLUG_LAMA = "higolab"
+
+
+def nama_dataset(ds, versi: int, arsitektur: str = "yolo",
+                 lama: bool = False) -> str:
     # RF-DETR memakai dataset COCO (beda isi dari YOLO) -> slug beda supaya reuse
     # ledger tak keliru memakai dataset YOLO untuk RF-DETR pada versi yang sama.
     sfx = "-coco" if arsitektur == "rfdetr" else ""
-    return _slug(f"higolab-{Path(ds).name}-v{int(versi)}{sfx}")
+    awal = AWALAN_SLUG_LAMA if lama else AWALAN_SLUG
+    return _slug(f"{awal}-{Path(ds).name}-v{int(versi)}{sfx}")
 
 
-def nama_kernel(ds, nomor: int, leg: int) -> str:
-    return _slug(f"higolab-{Path(ds).name}-l{int(nomor)}-leg{int(leg)}")
+def nama_kernel(ds, nomor: int, leg: int, lama: bool = False) -> str:
+    awal = AWALAN_SLUG_LAMA if lama else AWALAN_SLUG
+    return _slug(f"{awal}-{Path(ds).name}-l{int(nomor)}-leg{int(leg)}")
 
 
 def _meta_dataset(user: str, slug: str, judul: str) -> dict:
@@ -907,7 +921,12 @@ PROG_ID = "__PROG_ID__"          # user/slug dataset progres; "" = fitur mati
 _TOK = ""
 if PROG_ID:
     try:
-        _tf = glob.glob("/kaggle/input/**/higolab_tok.txt", recursive=True)
+        # Nama lama ikut dicari. Berkas ini TERTANAM di dataset kredensial
+        # yang sudah terlanjur terbit di Kaggle, dan dataset itu tidak ikut
+        # berubah saat kodenya berganti nama; tanpa ini progres live mati
+        # diam-diam pada tiap run yang memakai kredensial lama.
+        _tf = (glob.glob("/kaggle/input/**/annotate_tok.txt", recursive=True)
+               or glob.glob("/kaggle/input/**/higolab_tok.txt", recursive=True))
         if _tf:
             _TOK = open(_tf[0]).read().strip()
             os.environ["KAGGLE_API_TOKEN"] = _TOK
@@ -1005,7 +1024,7 @@ t0 = T_MULAI
 
 # JANGAN MULAI EPOCH YANG TIDAK AKAN MUAT
 # ---------------------------------------
-# Kaggle membatasi satu sesi 12 jam dan membunuh kernel di situ. HIGOLAB
+# Kaggle membatasi satu sesi 12 jam dan membunuh kernel di situ. ANNOTATE
 # mendorong kernel dengan --timeout 11,5 jam dan menyuruh training berhenti
 # rapi di 11 jam, supaya ada setengah jam untuk validasi akhir, menyimpan
 # bobot, dan membiarkan Kaggle meng-commit keluarannya.
@@ -1028,7 +1047,7 @@ def _awal_epoch(trainer):
 def _tiap_epoch(trainer):
     # Terbitkan progres DULU (results.csv + bobot terbaru sudah ditulis
     # Ultralytics untuk epoch ini) supaya epoch yang baru selesai langsung bisa
-    # dilihat/diunduh dari HIGOLAB, lalu periksa batas waktu.
+    # dilihat/diunduh dari ANNOTATE, lalu periksa batas waktu.
     _terbitkan()
     kini = time.time()
     lama_epoch = max(0.0, kini - _ep_mulai[0])
@@ -1375,7 +1394,7 @@ def _siap_dataset(akun: dict, dsid: str, batas: int, lapor=None) -> bool:
 
 
 def _unggah_dataset(basis, versi_dir: Path, akun: dict, slug: str,
-                    judul: str, lapor=None) -> str:
+                    judul: str, lapor=None, slug_lama: str = "") -> str:
     """Pastikan versi ada sebagai dataset milik akun ini DAN sudah 'ready';
     kembalikan 'user/slug'. Reuse: versi itu beku, jadi kalau dataset sudah ada
     di akun ini ia dipakai ulang tanpa unggah lagi (ditandai di ledger global
@@ -1405,6 +1424,14 @@ def _unggah_dataset(basis, versi_dir: Path, akun: dict, slug: str,
     sudah = (led.get("dataset") or {}).get(f"{user}:{slug}")
     if sudah and _siap_dataset(akun, dsid, batas, lapor):
         return dsid                          # sudah ada, milik kita, DAN siap
+    # Dataset yang diunggah SEBELUM pergantian nama masih sah: isinya versi
+    # beku yang sama persis, hanya slugnya yang beda. Memakainya ulang
+    # menghemat unggahan yang bisa belasan gigabita.
+    if slug_lama and slug_lama != slug:
+        dsid_lama = f"{user}/{slug_lama}"
+        if ((led.get("dataset") or {}).get(f"{user}:{slug_lama}")
+                and _siap_dataset(akun, dsid_lama, batas, lapor)):
+            return dsid_lama
     with tempfile.TemporaryDirectory() as tmp:
         paket = Path(tmp) / "ds"
         shutil.copytree(versi_dir, paket)
@@ -1413,7 +1440,7 @@ def _unggah_dataset(basis, versi_dir: Path, akun: dict, slug: str,
         rc, out = _kg(["datasets", "status", dsid], token, timeout=120)
         if rc == 0:                          # sudah ada -> versi baru
             rc, out = _kg(["datasets", "version", "-p", str(paket), "-r", "zip",
-                           "-m", "higolab", "-q"], token, timeout=3600)
+                           "-m", AWALAN_SLUG, "-q"], token, timeout=3600)
         else:                                # belum ada -> buat
             rc, out = _kg(["datasets", "create", "-p", str(paket), "-r", "zip", "-q"],
                           token, timeout=3600)
@@ -1427,7 +1454,7 @@ def _unggah_dataset(basis, versi_dir: Path, akun: dict, slug: str,
             f"{batas // 60} menit, jadi ia belum bisa dilampirkan ke kernel. "
             f"Training tidak dijalankan supaya kuota GPU tidak terbakar "
             f"percuma. Coba lagi nanti, atau naikkan "
-            f"LABELAPP_KAGGLE_TUNGGU_MAKS.")
+            f"ANNOTATE_KAGGLE_TUNGGU_MAKS.")
     led = _baca_ledger(basis)
     led.setdefault("dataset", {})[f"{user}:{slug}"] = dsid
     _tulis_ledger(basis, led)
@@ -1710,7 +1737,7 @@ def _tarik_keluaran(akun: dict, kid: str, tujuan: Path) -> Path:
 # terbitan terakhir, bukan kehilangan seluruh leg).
 # ============================================================
 # Dimatikan -> jalur Kaggle lama PERSIS, tanpa dataset kredensial/progres apa pun.
-_LIVE_PROGRES = os.environ.get("LABELAPP_KAGGLE_LIVE_PROGRES", "1") \
+_LIVE_PROGRES = env("KAGGLE_LIVE_PROGRES", "1") \
     not in ("0", "false", "no", "")
 
 
@@ -1720,12 +1747,12 @@ def _unggah_kredensial(akun: dict) -> str:
     ditebak, dataset privat, token TAK PERNAH masuk sumber/log kernel, dan
     dataset ini DIHAPUS di akhir tiap leg (window eksposur sempit)."""
     user, token = akun["user"], akun["token"]
-    slug = _slug(f"higolab-kg-{uuid.uuid4().hex[:8]}")
+    slug = _slug(f"{AWALAN_SLUG}-kg-{uuid.uuid4().hex[:8]}")
     dsid = f"{user}/{slug}"
     with tempfile.TemporaryDirectory() as tmp:
         p = Path(tmp) / "cred"
         p.mkdir()
-        (p / "higolab_tok.txt").write_text(token)      # token saja, tak ada lain
+        (p / "annotate_tok.txt").write_text(token)     # token saja, tak ada lain
         (p / "dataset-metadata.json").write_text(
             json.dumps(_meta_dataset(user, slug, slug)))
         # Kaggle `datasets create` -> PRIVAT secara bawaan (tanpa --public).
@@ -1752,7 +1779,7 @@ def _hapus_dataset(akun: dict, dsid: str) -> None:
 def _prog_id(akun: dict, nomor: int, leg: int) -> str:
     """Slug dataset progres untuk SATU leg (user/slug), deterministik supaya
     orkestrator bisa menariknya tanpa menebak."""
-    return f"{akun['user']}/{_slug(f'higolab-prog-l{nomor}-leg{leg}')}"
+    return f"{akun['user']}/{_slug(f'{AWALAN_SLUG}-prog-l{nomor}-leg{leg}')}"
 
 
 def _serap_progres(akun: dict, prog_id: str, dl: Path, run: str) -> int:
@@ -1793,7 +1820,7 @@ def _galat_kuota(teks: str) -> bool:
 
 def _token_untuk(settings, kaggle_user: str) -> str:
     """Cari token untuk sebuah username KAGGLE, baik di pool server lama MAUPUN
-    di store per-user mana pun (username Kaggle unik lintas-user HIGOLAB)."""
+    di store per-user mana pun (username Kaggle unik lintas-user ANNOTATE)."""
     kaggle_user = str(kaggle_user or "").strip()
     if not kaggle_user:
         return ""
@@ -1874,12 +1901,13 @@ def _rfdetr_kaggle(ds: Path, nomor: int, isi: dict, settings, basis, pool) -> in
                    pid=os.getpid(), galat="")
     lapor(leg=leg, epochs_done=epochs_done, pesan="menyiapkan RF-DETR di Kaggle…")
 
-    coco_root = Path(tempfile.mkdtemp(prefix="higolab-coco-"))
+    coco_root = Path(tempfile.mkdtemp(prefix=f"{AWALAN_SLUG}-coco-"))
     try:
         sumber_coco = coco_root / "coco"
         ekspor_coco.versi_ke_coco(versi_dir, sumber_coco)   # YOLO versi -> COCO
         ds_slug = nama_dataset(ds, versi, "rfdetr")
-        judul = f"HIGOLAB {Path(ds).name} v{versi} (COCO)"
+        ds_slug_lama = nama_dataset(ds, versi, "rfdetr", lama=True)
+        judul = f"ANNOTATE {Path(ds).name} v{versi} (COCO)"
         run = f"run-l{nomor}"
         percubaan = 0
         while epochs_done < target:
@@ -1900,10 +1928,10 @@ def _rfdetr_kaggle(ds: Path, nomor: int, isi: dict, settings, basis, pool) -> in
                   pesan=f"unggah dataset COCO ke {akun['user']}…")
 
             dsid = _unggah_dataset(basis, sumber_coco, akun, ds_slug, judul,
-                                   lapor)
+                                   lapor, slug_lama=ds_slug_lama)
             sumber = [dsid]
             if resume:
-                ck_slug = _slug(f"higolab-ckdetr-l{nomor}")
+                ck_slug = _slug(f"{AWALAN_SLUG}-ckdetr-l{nomor}")
                 ckid = _unggah_checkpoint_rfdetr(ds, dl, akun, ck_slug)
                 sumber.append(ckid)
 
@@ -1974,7 +2002,7 @@ def main() -> int:
 
     from ..config import get_settings
     settings = get_settings()
-    # Akun Kaggle milik PEMBUAT training (per-user): field `oleh` = user HIGOLAB
+    # Akun Kaggle milik PEMBUAT training (per-user): field `oleh` = user ANNOTATE
     # yang meluncurkan. Rekaman lama tanpa `oleh` jatuh ke pool server lama ->
     # training yang sudah berjalan tak terganggu.
     pemilik = str(isi.get("oleh") or "").strip()
@@ -2035,7 +2063,8 @@ def main() -> int:
               pesan="menyiapkan training di Kaggle…")
 
         ds_slug = nama_dataset(ds, versi)
-        judul_ds = f"HIGOLAB {Path(ds).name} v{versi}"
+        ds_slug_lama = nama_dataset(ds, versi, lama=True)
+        judul_ds = f"ANNOTATE {Path(ds).name} v{versi}"
 
         percubaan = 0            # berapa kali leg saat ini gagal transient
         while epochs_done < target:
@@ -2058,10 +2087,10 @@ def main() -> int:
                   pesan=f"unggah dataset ke akun {akun['user']}…")
 
             dsid = _unggah_dataset(basis, versi_dir, akun, ds_slug, judul_ds,
-                                   lapor)
+                                   lapor, slug_lama=ds_slug_lama)
             sumber = [dsid]
             if resume:
-                ck_slug = _slug(f"higolab-ck-l{nomor}")
+                ck_slug = _slug(f"{AWALAN_SLUG}-ck-l{nomor}")
                 ckid = _unggah_checkpoint(ds, dl, akun, ck_slug)
                 sumber.append(ckid)
 

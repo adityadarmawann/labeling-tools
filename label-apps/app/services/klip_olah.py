@@ -801,7 +801,7 @@ class Pekerjaan:
         # aksi.yaml: tata letak folder-per-kelas yang dibaca ketiga backend.
         nama = list(self.kelas)
         yaml = [
-            "# dataset klip aksi (HIGOLAB)", "train: train", "val: valid",
+            "# dataset klip aksi (ANNOTATE)", "train: train", "val: valid",
             f"nc: {len(nama)}",
             "names: [" + ", ".join(f"'{n}'" for n in nama) + "]",
             f"negatif: {self.negatif or '~'}", "",

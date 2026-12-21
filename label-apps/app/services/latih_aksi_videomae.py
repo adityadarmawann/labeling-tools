@@ -10,7 +10,7 @@ Yang DIPERTAHANKAN dari acuan (resep yang dibayar dengan percobaan v1..v12):
     WeightedRandomSampler (cap 1,5x) + AMP + grad-accum.
   * Dropout Phase 2 = 0.1 (0.7 pernah meruntuhkan training — lihat acuan).
 
-Yang DISESUAIKAN untuk HIGOLAB (bukan perubahan resep, hanya I/O):
+Yang DISESUAIKAN untuk ANNOTATE (bukan perubahan resep, hanya I/O):
   * Jumlah & nama kelas DINAMIS dari aksi.yaml versinya (acuan mengunci 6 kelas
     basket) — classifier aksi tiap projek berbeda kelas.
   * Membaca .versi/vN/{train,valid}/<kelas>/ (acuan: train/ + val/).

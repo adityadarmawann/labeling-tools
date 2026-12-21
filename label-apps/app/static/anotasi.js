@@ -1,7 +1,7 @@
 /*
  * Papan anotasi: menu kelola per kartu.
  *
- * "Tugaskan ulang" memakai dialog: ketik username HIGOLAB/email -> Periksa ->
+ * "Tugaskan ulang" memakai dialog: ketik username ANNOTATE/email -> Periksa ->
  * kalau akunnya ada tinggal tugaskan (anggota) atau jadikan pelabel dulu (bukan
  * anggota); kalau belum ada, buatkan undangan link lewat email. Tidak menebar
  * seluruh daftar akun/email tim. Catatan & judul tetap prompt(): teks bebas.
@@ -269,7 +269,7 @@
 
   async function tgPeriksa() {
     const q = (document.getElementById('tg-q').value || '').trim();
-    if (!q) { toast('Isi username HIGOLAB atau email dulu'); return; }
+    if (!q) { toast('Isi username ANNOTATE atau email dulu'); return; }
     tgPesan('<p class="halus" style="padding:12px 20px">memeriksa…</p>');
     const j = await send('/api/tugas/periksa-akun?q=' + encodeURIComponent(q));
     if (!j || !j.ok) {

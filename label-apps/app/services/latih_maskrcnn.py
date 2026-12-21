@@ -53,7 +53,7 @@ def _sekarang() -> str:
 
 
 def _tulis_progres(dl: Path, baris: list[tuple]) -> None:
-    """results.csv (konvensi HIGOLAB) dari baris (epoch, detik, mAP|None) supaya
+    """results.csv (konvensi ANNOTATE) dari baris (epoch, detik, mAP|None) supaya
     status() menampilkan epoch & waktu LIVE selagi training berjam-jam berjalan."""
     try:
         teks = ["epoch,time,metrics/mAP50-95(B)"]

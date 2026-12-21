@@ -377,7 +377,7 @@ def test_menyetujui_hanya_untuk_admin(klien, lingkungan):
 def test_pendaftaran_bisa_dimatikan_lewat_setelan(klien, lingkungan, monkeypatch):
     from app.config import get_settings
     get_settings.cache_clear()
-    monkeypatch.setenv("LABELAPP_DAFTAR_SENDIRI", "0")
+    monkeypatch.setenv("ANNOTATE_DAFTAR_SENDIRI", "0")
     try:
         r = klien.post("/daftar", data={"user": "rizky", "pw": "12345678",
                                         "pw2": "12345678"})
@@ -393,7 +393,7 @@ def test_daftar_langsung_aktif_kalau_setelannya_dinyalakan(klien, lingkungan,
     menjangkau aplikasi ini; karena itu bawaannya mati."""
     from app.config import get_settings
     get_settings.cache_clear()
-    monkeypatch.setenv("LABELAPP_DAFTAR_LANGSUNG", "1")
+    monkeypatch.setenv("ANNOTATE_DAFTAR_LANGSUNG", "1")
     try:
         r = klien.post("/daftar", data={"user": "rizky", "pw": "sandi-rizky-1",
                                         "pw2": "sandi-rizky-1"},
@@ -420,7 +420,7 @@ def test_daftar_langsung_tak_bisa_dipakai_redirect_keluar(klien, lingkungan,
     POST /daftar?next=//jahat bisa melempar pendaftar baru ke situs phishing."""
     from app.config import get_settings
     get_settings.cache_clear()
-    monkeypatch.setenv("LABELAPP_DAFTAR_LANGSUNG", "1")
+    monkeypatch.setenv("ANNOTATE_DAFTAR_LANGSUNG", "1")
     try:
         for jahat in ("//jahat.example", "https://jahat.example"):
             r = klien.post("/daftar", data={

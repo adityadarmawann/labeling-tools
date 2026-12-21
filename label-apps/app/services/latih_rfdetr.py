@@ -50,7 +50,7 @@ def _snap56(x: int) -> int:
 
 
 def _tulis_progres(dl: Path, baris: list[tuple]) -> None:
-    """Tulis results.csv (konvensi HIGOLAB) dari baris (epoch, detik, mAP|None),
+    """Tulis results.csv (konvensi ANNOTATE) dari baris (epoch, detik, mAP|None),
     supaya status() menampilkan epoch & waktu berlalu LIVE selagi latih jalan —
     tanpa ini UI beku di 'epoch 1' sepanjang training yang berjam-jam."""
     try:
@@ -62,7 +62,7 @@ def _tulis_progres(dl: Path, baris: list[tuple]) -> None:
         pass
 
 
-# Checkpoint rfdetr -> lokasi HIGOLAB. Tiap tujuan punya DAFTAR kandidat sumber
+# Checkpoint rfdetr -> lokasi ANNOTATE. Tiap tujuan punya DAFTAR kandidat sumber
 # berurutan (fallback), karena rfdetr menamai berbeda-beda: best bisa
 # checkpoint_best_total.pth (ditulis di akhir) ATAU checkpoint_best_ema.pth
 # (ditulis selama training saat val membaik); "last" ema (last_ema.pth) baru
@@ -77,7 +77,7 @@ _SYNC_CKPT = (
 
 
 def _sync_ckpt(out_dir: Path, dl: Path, mt: dict) -> None:
-    """Salin checkpoint terbaru dari out_dir ke folder HIGOLAB — TIAP EPOCH yang
+    """Salin checkpoint terbaru dari out_dir ke folder ANNOTATE — TIAP EPOCH yang
     berubah. Tujuannya: begitu training dihentikan di tengah, best.pt/last.pt
     (dan last.ckpt untuk Lanjutkan) SUDAH ADA dan mutakhir, tak hilang bersama
     proses. Disalin hanya saat mtime berubah supaya I/O tak boros."""

@@ -117,7 +117,7 @@ def siap_ingest() -> tuple[bool, str]:
 def scraper_aktif(settings) -> bool:
     """Scraper kata-kunci (unduh massal) dinyalakan atau tidak.
 
-    MATI secara bawaan (config.Settings.scraper / LABELAPP_SCRAPER). Tempel-URL
+    MATI secara bawaan (config.Settings.scraper / ANNOTATE_SCRAPER). Tempel-URL
     satuan dan unggah berkas TIDAK tunduk pada saklar ini — keduanya selalu
     boleh; yang digerbang hanya unduh massal yang membuka lalu lintas keluar
     besar ke YouTube. Lihat MEMORY "label-apps tertutup dari internet".

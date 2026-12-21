@@ -21,13 +21,13 @@ def test_ambang_masuk_akal():
 def test_ambang_bisa_diatur_lewat_env(monkeypatch):
     """Termasuk dimatikan: 0 berarti tak ada yang dicatat."""
     import importlib
-    monkeypatch.setenv("LABELAPP_AMBANG_LAMBAT", "3.5")
+    monkeypatch.setenv("ANNOTATE_AMBANG_LAMBAT", "3.5")
     assert importlib.reload(m).AMBANG_LAMBAT == 3.5
-    monkeypatch.setenv("LABELAPP_AMBANG_LAMBAT", "0")
+    monkeypatch.setenv("ANNOTATE_AMBANG_LAMBAT", "0")
     assert importlib.reload(m).AMBANG_LAMBAT == float("inf")
-    monkeypatch.setenv("LABELAPP_AMBANG_LAMBAT", "bukan-angka")
+    monkeypatch.setenv("ANNOTATE_AMBANG_LAMBAT", "bukan-angka")
     assert importlib.reload(m).AMBANG_LAMBAT == 1.5
-    monkeypatch.delenv("LABELAPP_AMBANG_LAMBAT")
+    monkeypatch.delenv("ANNOTATE_AMBANG_LAMBAT")
     importlib.reload(m)
 
 
