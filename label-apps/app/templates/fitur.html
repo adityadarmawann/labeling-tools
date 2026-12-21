@@ -135,13 +135,7 @@ p{margin:0}
 
 /* CHAPTER NAV full-width, scroll-spy. Tautan pulang dipatok di kiri, di luar #chapnav. */
 .chap-shell{position:sticky;top:78px;z-index:50;padding:10px 0;background:color-mix(in srgb,var(--ground) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.chap-row{display:flex;align-items:center;gap:12px}
-.chap-back{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px 0 12px;white-space:nowrap;
-  font-size:.86rem;font-weight:500;color:var(--ink-soft);background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-pill);
-  box-shadow:var(--shadow-sm);transition:color .15s,background .15s}
-.chap-back:hover{color:var(--ink);background:var(--surface-2)}
-.chap-back svg{flex:none;opacity:.75}
-.chap{flex:1 1 auto;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.chap{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 .chap::-webkit-scrollbar{display:none}
 .chap a{white-space:nowrap;font-size:.86rem;font-weight:500;color:var(--muted);min-height:40px;padding:7px 14px;border-radius:var(--r-pill);border:1px solid transparent;transition:color .15s,background .15s,border-color .15s;display:inline-flex;align-items:center;gap:8px}
 .chap a .d{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5}
@@ -253,7 +247,18 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
   .train-charts{grid-template-columns:1fr}
   .extras{grid-template-columns:1fr 1fr}
 }
-@media (max-width:760px){.nav-links{display:none}.nav{padding:8px 10px 8px 16px}.chap-shell{top:70px}}
+/* Di bawah 760px nav-links dulu disembunyikan SELURUHNYA, dan di halaman ini
+   itu berarti satu-satunya jalan pulang yang tetap terlihat adalah lambang
+   tanpa label. Yang disembunyikan kini hanya dua tautan dalam halaman; yang
+   berpindah halaman tetap ada. Ruangnya diambil dari kata "ANNOTATE" di
+   lambang, yang di lebar segini memang sudah diwakili marknya. */
+@media (max-width:760px){
+  .nav-links a:not(.nav-pulang){display:none}
+  .nav-links{margin:0 auto 0 4px}
+  .brand span{display:none}
+  .nav{padding:8px 10px 8px 14px}
+  .chap-shell{top:70px}
+}
 @media (max-width:520px){
   .extras{grid-template-columns:1fr}
   .cta-band{padding:44px 24px}
@@ -270,6 +275,7 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
       <span>ANNOTATE</span>
     </a>
     <div class="nav-links">
+      <a class="nav-pulang" href="/landing">Beranda</a>
       <a href="/fitur" aria-current="page">Fitur</a>
       <a href="/landing#alur">Alur kerja</a>
       <a href="#kerja-tim">Peran tim</a>
@@ -300,11 +306,7 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 </div>
 
 <div class="chap-shell">
-  <div class="wrap chap-row">
-    <a class="chap-back" href="/landing" aria-label="Kembali ke beranda">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-      Beranda
-    </a>
+  <div class="wrap">
     <nav class="chap" id="chapnav" aria-label="Pindah antar area fitur">
       <a href="#anotasi"><span class="d"></span>Anotasi presisi</a>
       <a href="#aksi"><span class="d"></span>Klasifikasi aksi video</a>

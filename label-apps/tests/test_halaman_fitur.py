@@ -16,8 +16,8 @@ kesalahannya baru ketahuan dari tangkapan layar pemakai:
    tidak dicerminkan terbaca sebagai kelalaian, bukan pilihan.
 
 Yang dijaga di bawah adalah keputusannya, bukan pikselnya: urutan kolom,
-keberadaan kontrolnya, dan satu hal teknis yang gampang terlewat, yaitu
-tombol Beranda harus DI LUAR #chapnav.
+Beranda berada di navbar bersama tautan lain (bukan di strip bab, yang itu
+daftar isi halaman ini), dan ia tidak ikut hilang di lebar ponsel.
 """
 from __future__ import annotations
 
@@ -64,38 +64,52 @@ def test_tiga_teks_hero_utuh():
             "video. Enam area kerjanya:") in re.sub(r"\s+", " ", s)
 
 
-def test_ada_tombol_beranda_yang_berlabel():
-    s = _isi()
-    m = re.search(r'<a class="chap-back"[^>]*>(.*?)</a>', s, re.S)
-    assert m, "tombol kembali ke beranda tak ada"
-    tag = m.group(0)
-    assert 'href="/landing"' in tag
-    # WCAG 2.5.3: teks yang terlihat harus termuat di nama yang terbaca
-    # pembaca layar, kalau tidak perintah suara "klik Beranda" gagal.
-    nama = re.search(r'aria-label="([^"]+)"', tag).group(1)
-    terlihat = re.sub(r"<[^>]+>", "", m.group(1)).strip()
-    assert terlihat == "Beranda", terlihat
-    assert terlihat.lower() in nama.lower(), (
-        f"teks terlihat {terlihat!r} tak termuat di aria-label {nama!r}")
+def test_beranda_ada_di_navbar_bersama_tautan_lain():
+    """Tempatnya di navbar, sebaris dengan Fitur, Alur kerja, dan Peran tim.
 
-
-def test_tombol_beranda_di_luar_chapnav():
-    """Yang paling gampang terlewat, dan akibatnya tak kelihatan di tes biasa.
-
-    Scroll-spy memanggil querySelectorAll('#chapnav a') lalu
-    scrollIntoView({inline:'center'}) pada yang aktif. Tombol Beranda yang
-    berada DI DALAM nav itu akan dihitung sebagai bab, lalu tergeser keluar
-    dari layar begitu orang menggulir, yaitu persis saat ia paling dibutuhkan.
+    Pernah dicoba ditaruh di strip bab, dan ditolak: strip itu daftar ISI
+    halaman ini, sedangkan Beranda berpindah halaman. Mencampur keduanya
+    membuat satu baris memikul dua maksud yang berbeda.
     """
+    s = _isi()
+    m = re.search(r'<div class="nav-links">(.*?)</div>', s, re.S)
+    assert m, "nav-links tak ketemu"
+    tautan = re.findall(r'<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', m.group(1), re.S)
+    peta = [(h, re.sub(r"<[^>]+>", "", t).strip()) for h, t in tautan]
+    assert ("/landing", "Beranda") in peta, peta
+    assert peta[0] == ("/landing", "Beranda"), \
+        f"Beranda bukan yang pertama di navbar: {peta}"
+    # Halaman ini sendiri yang menyandang aria-current, bukan Beranda.
+    blok = m.group(1)
+    bar = re.search(r'<a[^>]*href="/landing"[^>]*>', blok).group(0)
+    assert "aria-current" not in bar, "Beranda menyandang aria-current"
+
+
+def test_beranda_tak_ikut_hilang_di_ponsel():
+    """Di bawah 760px nav-links dulu disembunyikan SELURUHNYA, dan tak ada
+    menu pengganti di berkas ini sama sekali. Akibatnya di ponsel satu-satunya
+    jalan pulang yang tetap terlihat adalah lambang tanpa label.
+
+    Yang boleh hilang hanya tautan DALAM halaman; yang berpindah halaman
+    harus bertahan.
+    """
+    s = _isi()
+    assert "nav-pulang" in s, "penanda tautan yang bertahan di ponsel hilang"
+    assert re.search(r"\.nav-links a:not\(\.nav-pulang\)\{display:none\}", s), \
+        "aturan ponsel menyembunyikan seluruh nav-links, Beranda ikut hilang"
+    assert not re.search(r"@media \(max-width:760px\)\{\.nav-links\{display:none\}", s), \
+        "aturan lama yang menyembunyikan semuanya masih ada"
+
+
+def test_strip_bab_hanya_berisi_bab():
     s = _isi()
     nav = re.search(r'<nav class="chap" id="chapnav".*?</nav>', s, re.S)
     assert nav, "#chapnav tak ketemu"
-    assert "chap-back" not in nav.group(0), \
-        "tombol Beranda ada di dalam #chapnav; ia akan tergulir keluar layar"
+    assert "/landing" not in nav.group(0), \
+        "ada tautan pindah halaman di dalam daftar isi halaman ini"
     assert len(re.findall(r"<a ", nav.group(0))) == 6, \
-        "jumlah bab di strip berubah; scroll-spy dan tesnya ikut perlu ditinjau"
-    assert s.index('class="chap-back"') < s.index('id="chapnav"'), \
-        "tombol Beranda bukan yang pertama di barisnya"
+        "jumlah bab berubah; scroll-spy dan tesnya ikut perlu ditinjau"
+    assert "chap-back" not in s, "sisa tombol Beranda di strip bab"
 
 
 def test_remah_navigasi_sudah_dibuang():
