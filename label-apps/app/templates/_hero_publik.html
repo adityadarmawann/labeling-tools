@@ -36,7 +36,7 @@
       {#- Wadah yang tetap tinggal di hero saat isinya pindah ke navbar,
           supaya tinggi hero tidak berubah dan halaman tidak tersentak. -#}
       <div class="chap-slot" id="chapslot">
-        <nav class="chap" id="chapnav" aria-label="Pindah antar bagian halaman ini">
+        <nav class="chap" id="chapnav" aria-label="{{ _("Pindah antar bagian halaman ini") }}">
           {%- for b in bab %}
           <a href="#{{ b.id }}"><span class="d"></span>{{ b.teks }}</a>
           {%- endfor %}

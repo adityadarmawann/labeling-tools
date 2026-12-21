@@ -246,6 +246,9 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 .plate img{position:relative;z-index:1;width:48%;max-width:212px;height:auto;
   filter:drop-shadow(0 12px 26px color-mix(in srgb,var(--accent) 24%,transparent))}
 
+.tgl-bahasa{font-size:.78rem;font-weight:700;letter-spacing:.02em;
+  text-decoration:none;font-family:"JetBrains Mono",ui-monospace,monospace}
+
 /* ======================== TIGA PERLAKUAN HERO ========================
    Fitur, Cara penggunaan, dan Tentang tadinya memakai hero yang sama persis:
    plat tinggi di kiri berisi lambang ANNOTATE yang itu-itu juga. Tiga halaman

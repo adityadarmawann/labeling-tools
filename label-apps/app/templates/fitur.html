@@ -2,19 +2,19 @@
 {#- Halaman Fitur: enam area kerja ANNOTATE, satu bab per area. Pelengkap
     dulu ikut di sini, dan sekarang pindah ke halaman Tentang, karena yang
     diceritakannya bukan cara kerja melainkan sifat aplikasinya. -#}
-{% set judul_tab = "Fitur ANNOTATE" %}
-{% set hero_label = "Fitur lengkap" %}
+{% set judul_tab = _("Fitur ANNOTATE") %}
+{% set hero_label = _("Fitur lengkap") %}
 {% set hero_judul = '<span class="hl">One way</span> from label to model.' %}
-{% set hero_intro = "ANNOTATE menyatukan anotasi, kerja tim, dataset, versi, training, dan ekspor dalam satu projek, untuk gambar maupun video. Enam area kerjanya:" %}
+{% set hero_intro = _("ANNOTATE menyatukan anotasi, kerja tim, dataset, versi, training, dan ekspor dalam satu projek, untuk gambar maupun video. Enam area kerjanya:") %}
 {% set bab = [
-     {'id': 'anotasi',   'teks': 'Anotasi presisi'},
-     {'id': 'aksi',      'teks': 'Klasifikasi aksi video'},
-     {'id': 'kerja-tim', 'teks': 'Kerja tim terukur'},
-     {'id': 'dataset',   'teks': 'Dataset dan versi'},
-     {'id': 'training',  'teks': 'Training dan evaluasi'},
-     {'id': 'ekspor',    'teks': 'Ekspor'},
+     {'id': 'anotasi',   'teks': _('Anotasi presisi')},
+     {'id': 'aksi',      'teks': _('Klasifikasi aksi video')},
+     {'id': 'kerja-tim', 'teks': _('Kerja tim terukur')},
+     {'id': 'dataset',   'teks': _('Dataset dan versi')},
+     {'id': 'training',  'teks': _('Training dan evaluasi')},
+     {'id': 'ekspor',    'teks': _('Ekspor')},
    ] %}
-{% set ajakan_dua = {'href': '/cara', 'teks': 'Lihat cara penggunaan'} %}
+{% set ajakan_dua = {'href': '/cara', 'teks': _('Lihat cara penggunaan')} %}
 
 {% block gaya %}
 <style>
@@ -54,46 +54,46 @@
   <div class="wrap">
     <div class="feature">
       <div class="feature-text">
-        <span class="label">Anotasi presisi</span>
-        <h2>Label cepat, hasil rapi.</h2>
-        <p>Kanvas anotasi mendukung objek kecil sampai bentuk kompleks, dan setiap perubahan tersimpan otomatis.</p>
+        <span class="label">{{ _("Anotasi presisi") }}</span>
+        <h2>{{ _("Label cepat, hasil rapi.") }}</h2>
+        <p>{{ _("Kanvas anotasi mendukung objek kecil sampai bentuk kompleks, dan setiap perubahan tersimpan otomatis.") }}</p>
         <ul class="blist">
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Enam bentuk</b> <span class="t">poligon, kotak, lingkaran, garis, garis berantai, titik.</span></div></li>
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Poligon sekali klik</b> <span class="t">objek diklik, poligonnya langsung muncul lewat <span class="mono-i">SAM&nbsp;2</span>.</span></div></li>
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Deteksi teks</b> <span class="t">objek dicari lewat kata dengan <span class="mono-i">YOLO-World</span> atau <span class="mono-i">SAM 3</span>.</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Enam bentuk") }}</b> <span class="t">{{ _("poligon, kotak, lingkaran, garis, garis berantai, titik.") }}</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Poligon sekali klik") }}</b> <span class="t">{{ _("objek diklik, poligonnya langsung muncul lewat") }} <span class="mono-i">{{ _("SAM&nbsp;2") }}</span>.</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Deteksi teks") }}</b> <span class="t">{{ _("objek dicari lewat kata dengan") }} <span class="mono-i">YOLO-World</span> {{ _("atau") }} <span class="mono-i">SAM 3</span>.</span></div></li>
         </ul>
       </div>
       <div class="feature-media">
         <div class="media">
-          <svg viewBox="0 0 520 320" role="img" aria-label="Kanvas anotasi menampilkan kotak botol 0,95, poligon kaleng lewat MobileSAM, pose, dan panel kelas dengan jumlah objek: botol 42, kaleng 28, tetra 17">
+          <svg viewBox="0 0 520 320" role="img" aria-label="{{ _("Kanvas anotasi menampilkan kotak botol 0,95, poligon kaleng lewat MobileSAM, pose, dan panel kelas dengan jumlah objek: botol 42, kaleng 28, tetra 17") }}">
             <rect width="520" height="320" class="s-surf"/>
             <rect x="0" y="0" width="520" height="34" class="s-surf2"/>
-            <text x="20" y="22" class="mono t-mut" font-size="11">kanvas anotasi</text>
+            <text x="20" y="22" class="mono t-mut" font-size="11">{{ _("kanvas anotasi") }}</text>
             <rect x="24" y="52" width="196" height="236" rx="12" class="s-surf2"/>
             <rect x="52" y="96" width="120" height="128" rx="8" class="s-acc-st" stroke-width="3.5"/>
-            <rect x="52" y="78" width="78" height="17" rx="5" class="s-acc"/><text x="60" y="91" class="mono t-w" font-size="11" font-weight="600">botol 0,95</text>
+            <rect x="52" y="78" width="78" height="17" rx="5" class="s-acc"/><text x="60" y="91" class="mono t-w" font-size="11" font-weight="600">{{ _("botol 0,95") }}</text>
             <g class="s-acc"><circle cx="52" cy="96" r="5"/><circle cx="172" cy="96" r="5"/><circle cx="52" cy="224" r="5"/><circle cx="172" cy="224" r="5"/></g>
             <rect x="236" y="52" width="150" height="236" rx="12" class="s-surf2"/>
             <polygon points="276,104 338,88 366,140 338,204 276,194 258,150" class="s-acc-soft"/>
             <polygon points="276,104 338,88 366,140 338,204 276,194 258,150" class="s-acc-st" stroke-width="3.5"/>
             <g class="s-acc"><circle cx="276" cy="104" r="5"/><circle cx="338" cy="88" r="5"/><circle cx="366" cy="140" r="5"/><circle cx="338" cy="204" r="5"/><circle cx="276" cy="194" r="5"/><circle cx="258" cy="150" r="5"/></g>
             <circle cx="318" cy="140" r="13" class="s-acc-st" stroke-width="2.5"/><circle cx="318" cy="140" r="3" class="s-acc"/>
-            <rect x="258" y="70" width="44" height="16" rx="5" class="s-vid"/><text x="265" y="82" class="mono t-w" font-size="10" font-weight="600">kaleng</text>
+            <rect x="258" y="70" width="44" height="16" rx="5" class="s-vid"/><text x="265" y="82" class="mono t-w" font-size="10" font-weight="600">{{ _("kaleng") }}</text>
             <rect x="402" y="52" width="94" height="236" rx="12" class="s-surf"/><rect x="402" y="52" width="94" height="236" rx="12" class="s-line"/>
-            <text x="416" y="76" class="t-soft" font-size="11" font-weight="600">Kelas</text>
+            <text x="416" y="76" class="t-soft" font-size="11" font-weight="600">{{ _("Kelas") }}</text>
             <g font-size="10.5" class="mono">
-              <rect x="414" y="88" width="70" height="26" rx="6" class="s-acc-soft"/><circle cx="426" cy="101" r="4" class="s-acc"/><text x="436" y="105" class="t-acc">botol 42</text>
-              <rect x="414" y="120" width="70" height="26" rx="6" class="s-vid-soft"/><circle cx="426" cy="133" r="4" class="s-vid"/><text x="436" y="137" class="t-vid">kaleng 28</text>
-              <rect x="414" y="152" width="70" height="26" rx="6" class="s-amb-soft"/><circle cx="426" cy="165" r="4" class="s-amb"/><text x="436" y="169" class="t-amb">tetra 17</text>
+              <rect x="414" y="88" width="70" height="26" rx="6" class="s-acc-soft"/><circle cx="426" cy="101" r="4" class="s-acc"/><text x="436" y="105" class="t-acc">{{ _("botol 42") }}</text>
+              <rect x="414" y="120" width="70" height="26" rx="6" class="s-vid-soft"/><circle cx="426" cy="133" r="4" class="s-vid"/><text x="436" y="137" class="t-vid">{{ _("kaleng 28") }}</text>
+              <rect x="414" y="152" width="70" height="26" rx="6" class="s-amb-soft"/><circle cx="426" cy="165" r="4" class="s-amb"/><text x="436" y="169" class="t-amb">{{ _("tetra 17") }}</text>
             </g>
             <rect x="414" y="196" width="70" height="1" class="s-line-f"/>
-            <text x="416" y="218" class="t-mut" font-size="10">Bentuk</text>
+            <text x="416" y="218" class="t-mut" font-size="10">{{ _("Bentuk") }}</text>
             <g>
               <rect x="414" y="226" width="22" height="22" rx="6" class="s-acc-soft"/><rect x="440" y="226" width="22" height="22" rx="6" class="s-surf2"/><rect x="462" y="226" width="22" height="22" rx="6" class="s-surf2"/>
               <rect x="414" y="252" width="22" height="22" rx="6" class="s-surf2"/><rect x="440" y="252" width="22" height="22" rx="6" class="s-surf2"/><rect x="462" y="252" width="22" height="22" rx="6" class="s-surf2"/>
             </g>
           </svg>
-          <div class="media-cap"><span>kanvas anotasi gambar</span><span>bbox &middot; poligon &middot; pose</span></div>
+          <div class="media-cap"><span>{{ _("kanvas anotasi gambar") }}</span><span>{{ _("bbox &middot; poligon &middot; pose") }}</span></div>
         </div>
       </div>
     </div>
@@ -105,42 +105,42 @@
   <div class="wrap">
     <div class="feature rev v">
       <div class="feature-text">
-        <span class="label v">Klasifikasi aksi video</span>
-        <h2>Aksi dalam klip.</h2>
-        <p>Video dipecah menjadi klip pendek, lalu diberi kelas aksi dengan grid pemutar.</p>
+        <span class="label v">{{ _("Klasifikasi aksi video") }}</span>
+        <h2>{{ _("Aksi dalam klip.") }}</h2>
+        <p>{{ _("Video dipecah menjadi klip pendek, lalu diberi kelas aksi dengan grid pemutar.") }}</p>
         <ul class="blist">
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Potong otomatis</b> <span class="t">video jadi klip dengan <span class="mono-i">ffmpeg</span>.</span></div></li>
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Tarik URL</b> <span class="t">unduh langsung dengan <span class="mono-i">yt-dlp</span>.</span></div></li>
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Pintasan angka</b> <span class="t">label diberi dengan satu tekan tombol, klip berganti dengan panah.</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Potong otomatis") }}</b> <span class="t">{{ _("video jadi klip dengan") }} <span class="mono-i">ffmpeg</span>.</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Tarik URL") }}</b> <span class="t">{{ _("unduh langsung dengan") }} <span class="mono-i">yt-dlp</span>.</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Pintasan angka") }}</b> <span class="t">{{ _("label diberi dengan satu tekan tombol, klip berganti dengan panah.") }}</span></div></li>
         </ul>
       </div>
       <div class="feature-media">
         <div class="media">
-          <svg viewBox="0 0 520 320" role="img" aria-label="Grid klip video dengan satu klip diputar, panel kelas aksi bernomor, dan pengatur waktu. Klip 34 dari 96">
+          <svg viewBox="0 0 520 320" role="img" aria-label="{{ _("Grid klip video dengan satu klip diputar, panel kelas aksi bernomor, dan pengatur waktu. Klip 34 dari 96") }}">
             <rect width="520" height="320" class="s-surf"/>
             <rect x="0" y="0" width="520" height="34" class="s-surf2"/>
-            <text x="20" y="22" class="mono t-mut" font-size="11">klip / basket-latihan</text>
+            <text x="20" y="22" class="mono t-mut" font-size="11">{{ _("klip / basket-latihan") }}</text>
             <text x="500" y="22" text-anchor="end" class="mono t-vid" font-size="11" font-weight="600">34 / 96</text>
             <g font-size="10.5" class="mono">
-              <rect x="24" y="50" width="146" height="78" rx="10" class="s-surf2"/><circle cx="97" cy="82" r="14" class="s-vid"/><polygon points="92,75 104,82 92,89" fill="#fff"/><rect x="32" y="110" width="60" height="12" rx="4" class="s-vid-soft"/><text x="38" y="120" class="t-vid">shoot</text>
-              <rect x="186" y="50" width="146" height="78" rx="10" class="s-surf2"/><rect x="186" y="50" width="146" height="78" rx="10" class="s-vid-st" stroke-width="3"/><circle cx="259" cy="82" r="18" class="s-vid"/><polygon points="253,73 269,82 253,91" fill="#fff"/><rect x="194" y="110" width="52" height="12" rx="4" class="s-vid"/><text x="200" y="120" class="t-w">pass</text>
-              <rect x="348" y="50" width="148" height="78" rx="10" class="s-surf2"/><circle cx="422" cy="82" r="14" class="s-vid"/><polygon points="417,75 429,82 417,89" fill="#fff"/><rect x="356" y="110" width="66" height="12" rx="4" class="s-vid-soft"/><text x="362" y="120" class="t-vid">dribble</text>
-              <rect x="24" y="140" width="146" height="78" rx="10" class="s-surf2"/><circle cx="97" cy="172" r="14" class="s-vid"/><polygon points="92,165 104,172 92,179" fill="#fff"/><rect x="32" y="200" width="44" height="12" rx="4" class="s-vid-soft"/><text x="38" y="210" class="t-vid">idle</text>
-              <rect x="186" y="140" width="146" height="78" rx="10" class="s-surf2"/><circle cx="259" cy="172" r="14" class="s-vid"/><polygon points="254,165 266,172 254,179" fill="#fff"/><rect x="194" y="200" width="60" height="12" rx="4" class="s-vid-soft"/><text x="200" y="210" class="t-vid">shoot</text>
-              <rect x="348" y="140" width="148" height="78" rx="10" class="s-surf2"/><circle cx="422" cy="172" r="14" class="s-vid"/><polygon points="417,165 429,172 417,179" fill="#fff"/><rect x="356" y="200" width="52" height="12" rx="4" class="s-vid-soft"/><text x="362" y="210" class="t-vid">pass</text>
+              <rect x="24" y="50" width="146" height="78" rx="10" class="s-surf2"/><circle cx="97" cy="82" r="14" class="s-vid"/><polygon points="92,75 104,82 92,89" fill="#fff"/><rect x="32" y="110" width="60" height="12" rx="4" class="s-vid-soft"/><text x="38" y="120" class="t-vid">{{ _("shoot") }}</text>
+              <rect x="186" y="50" width="146" height="78" rx="10" class="s-surf2"/><rect x="186" y="50" width="146" height="78" rx="10" class="s-vid-st" stroke-width="3"/><circle cx="259" cy="82" r="18" class="s-vid"/><polygon points="253,73 269,82 253,91" fill="#fff"/><rect x="194" y="110" width="52" height="12" rx="4" class="s-vid"/><text x="200" y="120" class="t-w">{{ _("pass") }}</text>
+              <rect x="348" y="50" width="148" height="78" rx="10" class="s-surf2"/><circle cx="422" cy="82" r="14" class="s-vid"/><polygon points="417,75 429,82 417,89" fill="#fff"/><rect x="356" y="110" width="66" height="12" rx="4" class="s-vid-soft"/><text x="362" y="120" class="t-vid">{{ _("dribble") }}</text>
+              <rect x="24" y="140" width="146" height="78" rx="10" class="s-surf2"/><circle cx="97" cy="172" r="14" class="s-vid"/><polygon points="92,165 104,172 92,179" fill="#fff"/><rect x="32" y="200" width="44" height="12" rx="4" class="s-vid-soft"/><text x="38" y="210" class="t-vid">{{ _("idle") }}</text>
+              <rect x="186" y="140" width="146" height="78" rx="10" class="s-surf2"/><circle cx="259" cy="172" r="14" class="s-vid"/><polygon points="254,165 266,172 254,179" fill="#fff"/><rect x="194" y="200" width="60" height="12" rx="4" class="s-vid-soft"/><text x="200" y="210" class="t-vid">{{ _("shoot") }}</text>
+              <rect x="348" y="140" width="148" height="78" rx="10" class="s-surf2"/><circle cx="422" cy="172" r="14" class="s-vid"/><polygon points="417,165 429,172 417,179" fill="#fff"/><rect x="356" y="200" width="52" height="12" rx="4" class="s-vid-soft"/><text x="362" y="210" class="t-vid">{{ _("pass") }}</text>
             </g>
             <text x="24" y="252" class="mono t-mut" font-size="10.5">00:03 / 00:05</text>
             <rect x="24" y="260" width="472" height="7" rx="3.5" class="s-line-f"/>
             <rect x="24" y="260" width="283" height="7" rx="3.5" class="s-vid"/>
             <circle cx="307" cy="263.5" r="7" class="s-vid"/>
             <g font-size="10.5" class="mono">
-              <rect x="24" y="284" width="110" height="24" rx="6" class="s-vid-soft"/><text x="34" y="300" class="t-vid" font-weight="600">1 shoot</text>
-              <rect x="142" y="284" width="100" height="24" rx="6" class="s-surf2"/><text x="152" y="300" class="t-mut">2 pass</text>
-              <rect x="250" y="284" width="112" height="24" rx="6" class="s-surf2"/><text x="260" y="300" class="t-mut">3 dribble</text>
-              <rect x="370" y="284" width="90" height="24" rx="6" class="s-surf2"/><text x="380" y="300" class="t-mut">4 idle</text>
+              <rect x="24" y="284" width="110" height="24" rx="6" class="s-vid-soft"/><text x="34" y="300" class="t-vid" font-weight="600">{{ _("1 shoot") }}</text>
+              <rect x="142" y="284" width="100" height="24" rx="6" class="s-surf2"/><text x="152" y="300" class="t-mut">{{ _("2 pass") }}</text>
+              <rect x="250" y="284" width="112" height="24" rx="6" class="s-surf2"/><text x="260" y="300" class="t-mut">{{ _("3 dribble") }}</text>
+              <rect x="370" y="284" width="90" height="24" rx="6" class="s-surf2"/><text x="380" y="300" class="t-mut">{{ _("4 idle") }}</text>
             </g>
           </svg>
-          <div class="media-cap"><span>grid klip klasifikasi aksi</span><span>96 klip &middot; 4 kelas</span></div>
+          <div class="media-cap"><span>{{ _("grid klip klasifikasi aksi") }}</span><span>{{ _("96 klip &middot; 4 kelas") }}</span></div>
         </div>
       </div>
     </div>
@@ -152,59 +152,59 @@
   <div class="wrap">
     <div class="feature sl">
       <div class="feature-text">
-        <span class="label sl">Kerja tim terukur</span>
-        <h2>Peran jelas, tugas terbagi.</h2>
-        <p>Akses diatur per peran dan progres tiap orang terlihat di papan tugas.</p>
+        <span class="label sl">{{ _("Kerja tim terukur") }}</span>
+        <h2>{{ _("Peran jelas, tugas terbagi.") }}</h2>
+        <p>{{ _("Akses diatur per peran dan progres tiap orang terlihat di papan tugas.") }}</p>
         <ul class="blist">
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Empat peran</b> <span class="t">Pemilik, Editor, Labeler, dan Labeler spesifik per batch.</span></div></li>
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Papan tugas</b> <span class="t">dari belum ditugaskan sampai masuk dataset.</span></div></li>
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Undangan</b> <span class="t">anggota ditambah lewat akun atau tautan email.</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Empat peran") }}</b> <span class="t">{{ _("Pemilik, Editor, Labeler, dan Labeler spesifik per batch.") }}</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Papan tugas") }}</b> <span class="t">{{ _("dari belum ditugaskan sampai masuk dataset.") }}</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Undangan") }}</b> <span class="t">{{ _("anggota ditambah lewat akun atau tautan email.") }}</span></div></li>
         </ul>
       </div>
       <div class="feature-media">
         <div class="media">
-          <svg viewBox="0 0 520 320" role="img" aria-label="Papan tugas tiga kolom: belum ditugaskan, dikerjakan, dan dataset, dengan kartu batch bernama dan progres">
+          <svg viewBox="0 0 520 320" role="img" aria-label="{{ _("Papan tugas tiga kolom: belum ditugaskan, dikerjakan, dan dataset, dengan kartu batch bernama dan progres") }}">
             <rect width="520" height="320" class="s-surf"/>
             <rect x="18" y="20" width="158" height="282" rx="12" class="s-surf2"/>
-            <text x="34" y="44" class="t-soft" font-size="11.5" font-weight="600">Belum ditugaskan</text>
+            <text x="34" y="44" class="t-soft" font-size="11.5" font-weight="600">{{ _("Belum ditugaskan") }}</text>
             <text x="162" y="44" text-anchor="end" class="mono t-mut" font-size="10.5">3</text>
             <g>
               <rect x="32" y="56" width="130" height="66" rx="9" class="s-surf"/><rect x="32" y="56" width="130" height="66" rx="9" class="s-line"/>
-              <text x="44" y="78" class="mono t-ink" font-size="11">batch sore-02</text><text x="44" y="94" class="t-mut" font-size="10">240 gambar</text>
+              <text x="44" y="78" class="mono t-ink" font-size="11">{{ _("batch sore-02") }}</text><text x="44" y="94" class="t-mut" font-size="10">{{ _("240 gambar") }}</text>
               <rect x="44" y="104" width="106" height="6" rx="3" class="s-line-f"/>
               <rect x="32" y="130" width="130" height="66" rx="9" class="s-surf"/><rect x="32" y="130" width="130" height="66" rx="9" class="s-line"/>
-              <text x="44" y="152" class="mono t-ink" font-size="11">batch sore-03</text><text x="44" y="168" class="t-mut" font-size="10">188 gambar</text>
+              <text x="44" y="152" class="mono t-ink" font-size="11">{{ _("batch sore-03") }}</text><text x="44" y="168" class="t-mut" font-size="10">{{ _("188 gambar") }}</text>
               <rect x="44" y="178" width="106" height="6" rx="3" class="s-line-f"/>
               <rect x="32" y="204" width="130" height="66" rx="9" class="s-surf"/><rect x="32" y="204" width="130" height="66" rx="9" class="s-line"/>
-              <text x="44" y="226" class="mono t-ink" font-size="11">batch malam-01</text><text x="44" y="242" class="t-mut" font-size="10">96 klip</text>
+              <text x="44" y="226" class="mono t-ink" font-size="11">{{ _("batch malam-01") }}</text><text x="44" y="242" class="t-mut" font-size="10">{{ _("96 klip") }}</text>
               <rect x="44" y="252" width="106" height="6" rx="3" class="s-line-f"/>
             </g>
             <rect x="184" y="20" width="158" height="282" rx="12" class="s-surf2"/>
-            <text x="200" y="44" class="t-sl" font-size="11.5" font-weight="600">Dikerjakan</text>
+            <text x="200" y="44" class="t-sl" font-size="11.5" font-weight="600">{{ _("Dikerjakan") }}</text>
             <text x="328" y="44" text-anchor="end" class="mono t-mut" font-size="10.5">2</text>
             <g>
               <rect x="198" y="56" width="130" height="78" rx="9" class="s-sl-soft"/>
-              <text x="210" y="78" class="mono t-ink" font-size="11">batch pagi-01</text><text x="210" y="94" class="t-mut" font-size="10">Rani &middot; 60%</text>
+              <text x="210" y="78" class="mono t-ink" font-size="11">{{ _("batch pagi-01") }}</text><text x="210" y="94" class="t-mut" font-size="10">{{ _("Rani &middot; 60%") }}</text>
               <rect x="210" y="104" width="106" height="6" rx="3" class="s-line-f"/><rect x="210" y="104" width="64" height="6" rx="3" class="s-sl"/>
               <circle cx="316" cy="70" r="9" class="s-sl"/>
               <rect x="198" y="142" width="130" height="78" rx="9" class="s-surf"/><rect x="198" y="142" width="130" height="78" rx="9" class="s-line"/>
-              <text x="210" y="164" class="mono t-ink" font-size="11">batch pagi-02</text><text x="210" y="180" class="t-mut" font-size="10">Dimas &middot; 35%</text>
+              <text x="210" y="164" class="mono t-ink" font-size="11">{{ _("batch pagi-02") }}</text><text x="210" y="180" class="t-mut" font-size="10">{{ _("Dimas &middot; 35%") }}</text>
               <rect x="210" y="190" width="106" height="6" rx="3" class="s-line-f"/><rect x="210" y="190" width="37" height="6" rx="3" class="s-amb"/>
               <circle cx="316" cy="156" r="9" class="s-amb"/>
             </g>
             <rect x="350" y="20" width="158" height="282" rx="12" class="s-surf2"/>
-            <text x="366" y="44" class="t-acc" font-size="11.5" font-weight="600">Dataset</text>
+            <text x="366" y="44" class="t-acc" font-size="11.5" font-weight="600">{{ _("Dataset") }}</text>
             <text x="494" y="44" text-anchor="end" class="mono t-mut" font-size="10.5">2</text>
             <g>
               <rect x="364" y="56" width="130" height="60" rx="9" class="s-acc-soft"/>
-              <text x="376" y="78" class="mono t-ink" font-size="11">batch subuh-01</text><text x="376" y="94" class="t-mut" font-size="10">Sari &middot; selesai</text>
+              <text x="376" y="78" class="mono t-ink" font-size="11">{{ _("batch subuh-01") }}</text><text x="376" y="94" class="t-mut" font-size="10">{{ _("Sari &middot; selesai") }}</text>
               <path d="M474 76l5 5 9-10" class="s-acc-st" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
               <rect x="364" y="124" width="130" height="60" rx="9" class="s-acc-soft"/>
-              <text x="376" y="146" class="mono t-ink" font-size="11">batch subuh-02</text><text x="376" y="162" class="t-mut" font-size="10">Sari &middot; selesai</text>
+              <text x="376" y="146" class="mono t-ink" font-size="11">{{ _("batch subuh-02") }}</text><text x="376" y="162" class="t-mut" font-size="10">{{ _("Sari &middot; selesai") }}</text>
               <path d="M474 144l5 5 9-10" class="s-acc-st" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
             </g>
           </svg>
-          <div class="media-cap"><span>papan tugas projek</span><span>7 batch &middot; 3 pelabel</span></div>
+          <div class="media-cap"><span>{{ _("papan tugas projek") }}</span><span>{{ _("7 batch &middot; 3 pelabel") }}</span></div>
         </div>
       </div>
     </div>
@@ -216,34 +216,34 @@
   <div class="wrap">
     <div class="feature rev sl">
       <div class="feature-text">
-        <span class="label sl">Dataset dan versi</span>
-        <h2>Dataset yang tidak bocor.</h2>
-        <p>Data yang masuk dikurasi lebih dulu, lalu dibekukan jadi versi lengkap dengan augmentasi dan split anti-bocor.</p>
+        <span class="label sl">{{ _("Dataset dan versi") }}</span>
+        <h2>{{ _("Dataset yang tidak bocor.") }}</h2>
+        <p>{{ _("Data yang masuk dikurasi lebih dulu, lalu dibekukan jadi versi lengkap dengan augmentasi dan split anti-bocor.") }}</p>
         <ul class="blist">
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Kurasi</b> <span class="t">hanya data terpilih yang ikut di-versi dan diekspor.</span></div></li>
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Augmentasi</b> <span class="t">dibekukan dengan penyeimbangan kelas agar dapat diulang.</span></div></li>
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Split anti-bocor</b> <span class="t">dibelah per sesi lalu diperiksa kemiripan <span class="mono-i">dHash</span>.</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Kurasi") }}</b> <span class="t">{{ _("hanya data terpilih yang ikut di-versi dan diekspor.") }}</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Augmentasi") }}</b> <span class="t">{{ _("dibekukan dengan penyeimbangan kelas agar dapat diulang.") }}</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Split anti-bocor") }}</b> <span class="t">{{ _("dibelah per sesi lalu diperiksa kemiripan") }} <span class="mono-i">dHash</span>.</span></div></li>
         </ul>
       </div>
       <div class="feature-media">
         <div class="media">
-          <svg viewBox="0 0 520 300" role="img" aria-label="Pembagian dataset versi v12 menjadi train 70 persen 1.798 gambar, valid 20 persen 514, dan test 10 persen 257, dengan pemeriksaan kemiripan dHash">
+          <svg viewBox="0 0 520 300" role="img" aria-label="{{ _("Pembagian dataset versi v12 menjadi train 70 persen 1.798 gambar, valid 20 persen 514, dan test 10 persen 257, dengan pemeriksaan kemiripan dHash") }}">
             <rect width="520" height="300" class="s-surf"/>
             <rect x="0" y="0" width="520" height="34" class="s-surf2"/>
-            <text x="20" y="22" class="mono t-mut" font-size="11">versi v12 &middot; split per sesi</text>
-            <text x="500" y="22" text-anchor="end" class="mono t-soft" font-size="11">2.569 gambar</text>
+            <text x="20" y="22" class="mono t-mut" font-size="11">{{ _("versi v12 &middot; split per sesi") }}</text>
+            <text x="500" y="22" text-anchor="end" class="mono t-soft" font-size="11">{{ _("2.569 gambar") }}</text>
             <g>
-              <text x="28" y="78" class="mono t-soft" font-size="12">train</text>
+              <text x="28" y="78" class="mono t-soft" font-size="12">{{ _("train") }}</text>
               <rect x="92" y="62" width="360" height="30" rx="7" class="s-surf2"/>
               <rect x="92" y="62" width="300" height="30" rx="7" class="s-acc"/>
               <text x="104" y="81" class="mono t-w" font-size="12" font-weight="600">70%</text>
-              <text x="464" y="81" class="mono t-soft" font-size="12" font-variant-numeric="tabular-nums">1.798</text>
-              <text x="28" y="138" class="mono t-soft" font-size="12">valid</text>
+              <text x="464" y="81" class="mono t-soft" font-size="12" font-variant-numeric="tabular-nums">{{ "1.798"|angka }}</text>
+              <text x="28" y="138" class="mono t-soft" font-size="12">{{ _("valid") }}</text>
               <rect x="92" y="122" width="360" height="30" rx="7" class="s-surf2"/>
               <rect x="92" y="122" width="86" height="30" rx="7" class="s-sl"/>
               <text x="104" y="141" class="mono t-w" font-size="12" font-weight="600">20%</text>
               <text x="464" y="141" class="mono t-soft" font-size="12" font-variant-numeric="tabular-nums">514</text>
-              <text x="28" y="198" class="mono t-soft" font-size="12">test</text>
+              <text x="28" y="198" class="mono t-soft" font-size="12">{{ _("test") }}</text>
               <rect x="92" y="182" width="360" height="30" rx="7" class="s-surf2"/>
               <rect x="92" y="182" width="43" height="30" rx="7" class="s-amb"/>
               <text x="104" y="201" class="mono t-w" font-size="12" font-weight="600">10%</text>
@@ -251,10 +251,10 @@
             </g>
             <rect x="28" y="236" width="464" height="44" rx="11" class="s-surf2"/>
             <circle cx="54" cy="258" r="11" class="s-acc-st" stroke-width="2.4"/><path d="M54 252v6l4 3" class="s-acc-st" stroke-width="2.2" stroke-linecap="round"/>
-            <text x="76" y="255" class="t-soft" font-size="11.5" font-weight="600">Pemeriksaan kemiripan dHash</text>
-            <text x="76" y="271" class="t-mut" font-size="10.5">0 duplikat lintas-split &middot; foto sesi sama tidak terpisah</text>
+            <text x="76" y="255" class="t-soft" font-size="11.5" font-weight="600">{{ _("Pemeriksaan kemiripan dHash") }}</text>
+            <text x="76" y="271" class="t-mut" font-size="10.5">{{ _("0 duplikat lintas-split &middot; foto sesi sama tidak terpisah") }}</text>
           </svg>
-          <div class="media-cap"><span>kurasi, versi, dan split</span><span>2.569 gambar &middot; 70 / 20 / 10</span></div>
+          <div class="media-cap"><span>{{ _("kurasi, versi, dan split") }}</span><span>{{ _("2.569 gambar &middot; 70 / 20 / 10") }}</span></div>
         </div>
       </div>
     </div>
@@ -266,50 +266,50 @@
   <div class="wrap">
     <div class="train-block">
     <div class="train-intro">
-        <span class="label">Training dan evaluasi</span>
-        <h2>Latih di tiga tempat.</h2>
-        <p>Training dijalankan di GPU sendiri, di server GPU lain lewat jaringan, atau di GPU gratis Kaggle, lalu diuji pada data nyata.</p>
+        <span class="label">{{ _("Training dan evaluasi") }}</span>
+        <h2>{{ _("Latih di tiga tempat.") }}</h2>
+        <p>{{ _("Training dijalankan di GPU sendiri, di server GPU lain lewat jaringan, atau di GPU gratis Kaggle, lalu diuji pada data nyata.") }}</p>
         <ul class="blist">
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Model gambar</b> <span class="t"><span class="mono-i">YOLO</span>, <span class="mono-i">RF-DETR</span>, dan <span class="mono-i">Mask R-CNN</span>.</span></div></li>
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Model video</b> <span class="t"><span class="mono-i">VideoMAE</span>, <span class="mono-i">SlowFast</span>, <span class="mono-i">PoseC3D</span>.</span></div></li>
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Uji produksi</b> <span class="t">dinilai pada data nyata dengan confusion matrix.</span></div></li>
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Kabar lewat email</b> <span class="t">selesai atau gagal, pemilik projek diberi tahu.</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Model gambar") }}</b> <span class="t"><span class="mono-i">YOLO</span>, <span class="mono-i">RF-DETR</span>{{ _(", dan") }} <span class="mono-i">Mask R-CNN</span>.</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Model video") }}</b> <span class="t"><span class="mono-i">VideoMAE</span>, <span class="mono-i">SlowFast</span>, <span class="mono-i">PoseC3D</span>.</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Uji produksi") }}</b> <span class="t">{{ _("dinilai pada data nyata dengan confusion matrix.") }}</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Kabar lewat email") }}</b> <span class="t">{{ _("selesai atau gagal, pemilik projek diberi tahu.") }}</span></div></li>
         </ul>
     </div>
     <div class="train-charts">
           <div class="chartcard">
-            <div class="chart-head"><b>Kurva akurasi</b><span class="mono">yolo &middot; 80 epoch</span></div>
-            <svg viewBox="0 0 480 290" role="img" aria-label="Kurva akurasi training naik dari 0,18 pada epoch 0 menuju 0,92 pada epoch 80">
+            <div class="chart-head"><b>{{ _("Kurva akurasi") }}</b><span class="mono">{{ _("yolo &middot; 80 epoch") }}</span></div>
+            <svg viewBox="0 0 480 290" role="img" aria-label="{{ _("Kurva akurasi training naik dari 0,18 pada epoch 0 menuju 0,92 pada epoch 80") }}">
               <g class="s-grid" stroke-width="1">
                 <line x1="60" y1="30" x2="446" y2="30"/><line x1="60" y1="74" x2="446" y2="74"/><line x1="60" y1="118" x2="446" y2="118"/><line x1="60" y1="162" x2="446" y2="162"/><line x1="60" y1="206" x2="446" y2="206"/>
               </g>
               <line x1="60" y1="250" x2="446" y2="250" class="s-line2" stroke-width="1.5"/>
               <line x1="60" y1="30" x2="60" y2="250" class="s-line2" stroke-width="1.5"/>
               <g class="mono t-faint" font-size="10.5" text-anchor="end">
-                <text x="50" y="34">1,0</text><text x="50" y="78">0,8</text><text x="50" y="122">0,6</text><text x="50" y="166">0,4</text><text x="50" y="210">0,2</text><text x="50" y="254">0,0</text>
+                <text x="50" y="34">{{ "1,0"|angka }}</text><text x="50" y="78">{{ "0,8"|angka }}</text><text x="50" y="122">{{ "0,6"|angka }}</text><text x="50" y="166">{{ "0,4"|angka }}</text><text x="50" y="210">{{ "0,2"|angka }}</text><text x="50" y="254">{{ "0,0"|angka }}</text>
               </g>
               <g class="mono t-faint" font-size="10.5" text-anchor="middle">
                 <text x="60" y="268">0</text><text x="156.5" y="268">20</text><text x="253" y="268">40</text><text x="349.5" y="268">60</text><text x="446" y="268">80</text>
               </g>
               <text x="253" y="285" text-anchor="middle" class="mono t-mut" font-size="10.5">epoch</text>
-              <text x="18" y="140" text-anchor="middle" class="mono t-mut" font-size="10.5" transform="rotate(-90 18 140)">akurasi</text>
+              <text x="18" y="140" text-anchor="middle" class="mono t-mut" font-size="10.5" transform="rotate(-90 18 140)">{{ _("akurasi") }}</text>
               <path d="M60 210.4 L106.25 157.6 L152.5 122.4 L198.75 100.4 L245 82.8 L291.25 69.6 L337.5 60.8 L383.75 54.2 L430 47.6 L430 250 L60 250 Z" fill="var(--accent)" opacity="0.12"/>
               <polyline points="60,210.4 106.25,157.6 152.5,122.4 198.75,100.4 245,82.8 291.25,69.6 337.5,60.8 383.75,54.2 430,47.6" class="s-acc-st" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
               <circle cx="430" cy="47.6" r="5.5" class="s-acc"/><circle cx="430" cy="47.6" r="10" class="s-acc-st" stroke-width="1.5" opacity="0.5"/>
-              <rect x="372" y="20" width="52" height="20" rx="6" class="s-acc-soft"/><text x="398" y="34" text-anchor="middle" class="mono t-acc" font-size="11" font-weight="600">0,92</text>
+              <rect x="372" y="20" width="52" height="20" rx="6" class="s-acc-soft"/><text x="398" y="34" text-anchor="middle" class="mono t-acc" font-size="11" font-weight="600">{{ "0,92"|angka }}</text>
             </svg>
           </div>
           <div class="chartcard">
-            <div class="chart-head"><b>Confusion matrix</b><span class="mono">uji produksi</span></div>
-            <svg viewBox="-62 0 480 290" role="img" aria-label="Confusion matrix 4 kelas aksi dengan diagonal kuat: shoot 182, pass 164, dribble 150, idle 198">
+            <div class="chart-head"><b>{{ _("Confusion matrix") }}</b><span class="mono">{{ _("uji produksi") }}</span></div>
+            <svg viewBox="-62 0 480 290" role="img" aria-label="{{ _("Confusion matrix 4 kelas aksi dengan diagonal kuat: shoot 182, pass 164, dribble 150, idle 198") }}">
               <g class="mono t-mut" font-size="10.5" text-anchor="middle">
-                <text x="134" y="48">shoot</text><text x="192" y="48">pass</text><text x="250" y="48">drib</text><text x="308" y="48">idle</text>
+                <text x="134" y="48">{{ _("shoot") }}</text><text x="192" y="48">{{ _("pass") }}</text><text x="250" y="48">{{ _("drib") }}</text><text x="308" y="48">{{ _("idle") }}</text>
               </g>
-              <text x="221" y="26" text-anchor="middle" class="mono t-soft" font-size="10.5">prediksi</text>
+              <text x="221" y="26" text-anchor="middle" class="mono t-soft" font-size="10.5">{{ _("prediksi") }}</text>
               <g class="mono t-mut" font-size="10.5" text-anchor="end">
-                <text x="98" y="84">shoot</text><text x="98" y="142">pass</text><text x="98" y="200">drib</text><text x="98" y="258">idle</text>
+                <text x="98" y="84">{{ _("shoot") }}</text><text x="98" y="142">{{ _("pass") }}</text><text x="98" y="200">{{ _("drib") }}</text><text x="98" y="258">{{ _("idle") }}</text>
               </g>
-              <text x="22" y="170" text-anchor="middle" class="mono t-soft" font-size="10.5" transform="rotate(-90 22 170)">aktual</text>
+              <text x="22" y="170" text-anchor="middle" class="mono t-soft" font-size="10.5" transform="rotate(-90 22 170)">{{ _("aktual") }}</text>
               <g>
                 <rect x="108" y="58" width="52" height="52" rx="6" class="s-surf2"/><rect x="108" y="58" width="52" height="52" rx="6" class="s-acc" opacity="0.5"/><text x="134" y="88" text-anchor="middle" class="mono t-ink" font-size="12" font-weight="600">182</text>
                 <rect x="166" y="58" width="52" height="52" rx="6" class="s-surf2"/><rect x="166" y="58" width="52" height="52" rx="6" class="s-acc" opacity="0.06"/><text x="192" y="88" text-anchor="middle" class="mono t-mut" font-size="11">8</text>
@@ -340,23 +340,23 @@
   <div class="wrap">
     <div class="feature rev am">
       <div class="feature-text">
-        <span class="label am">Ekspor</span>
-        <h2>Format standar industri.</h2>
-        <p>Dataset berversi diekspor ke format yang siap dipakai framework umum, dengan struktur folder, split asli, dan id kelas yang konsisten.</p>
+        <span class="label am">{{ _("Ekspor") }}</span>
+        <h2>{{ _("Format standar industri.") }}</h2>
+        <p>{{ _("Dataset berversi diekspor ke format yang siap dipakai framework umum, dengan struktur folder, split asli, dan id kelas yang konsisten.") }}</p>
         <ul class="blist">
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>YOLO, YOLO-seg, YOLO-pose</b> <span class="t">kotak, poligon, dan titik kerangka.</span></div></li>
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>COCO</b> <span class="t">standar JSON lintas framework.</span></div></li>
-          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>Pascal VOC dan CreateML</b> <span class="t">format klasik dan ekosistem Apple.</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("YOLO, YOLO-seg, YOLO-pose") }}</b> <span class="t">{{ _("kotak, poligon, dan titik kerangka.") }}</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>COCO</b> <span class="t">{{ _("standar JSON lintas framework.") }}</span></div></li>
+          <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div class="bi"><b>{{ _("Pascal VOC dan CreateML") }}</b> <span class="t">{{ _("format klasik dan ekosistem Apple.") }}</span></div></li>
         </ul>
       </div>
       <div class="feature-media">
-        <div class="media export-media" role="img" aria-label="Enam format ekspor: YOLO deteksi kotak, YOLO-seg segmentasi poligon, YOLO-pose titik kerangka, COCO JSON deteksi dan segmentasi, Pascal VOC XML per gambar, CreateML pipeline Apple">
-          <div class="exrow"><span class="exname">YOLO</span><span class="exdesc">Deteksi kotak</span></div>
-          <div class="exrow"><span class="exname">YOLO-seg</span><span class="exdesc">Segmentasi poligon</span></div>
-          <div class="exrow"><span class="exname">YOLO-pose</span><span class="exdesc">Titik kerangka</span></div>
-          <div class="exrow"><span class="exname">COCO</span><span class="exdesc">JSON deteksi dan segmentasi</span></div>
-          <div class="exrow"><span class="exname">Pascal VOC</span><span class="exdesc">XML per gambar</span></div>
-          <div class="exrow"><span class="exname">CreateML</span><span class="exdesc">Pipeline Apple</span></div>
+        <div class="media export-media" role="img" aria-label="{{ _("Enam format ekspor: YOLO deteksi kotak, YOLO-seg segmentasi poligon, YOLO-pose titik kerangka, COCO JSON deteksi dan segmentasi, Pascal VOC XML per gambar, CreateML pipeline Apple") }}">
+          <div class="exrow"><span class="exname">YOLO</span><span class="exdesc">{{ _("Deteksi kotak") }}</span></div>
+          <div class="exrow"><span class="exname">{{ _("YOLO-seg") }}</span><span class="exdesc">{{ _("Segmentasi poligon") }}</span></div>
+          <div class="exrow"><span class="exname">{{ _("YOLO-pose") }}</span><span class="exdesc">{{ _("Titik kerangka") }}</span></div>
+          <div class="exrow"><span class="exname">COCO</span><span class="exdesc">{{ _("JSON deteksi dan segmentasi") }}</span></div>
+          <div class="exrow"><span class="exname">Pascal VOC</span><span class="exdesc">{{ _("XML per gambar") }}</span></div>
+          <div class="exrow"><span class="exname">CreateML</span><span class="exdesc">{{ _("Pipeline Apple") }}</span></div>
         </div>
       </div>
     </div>

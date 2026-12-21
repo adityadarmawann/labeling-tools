@@ -3,18 +3,18 @@
     langkah tanpa penjelasan. Dipisah jadi halaman sendiri supaya ketujuh
     langkahnya punya ruang untuk diceritakan, dan supaya beranda kembali
     jadi pengantar, bukan manual. -#}
-{% set judul_tab = "Cara penggunaan ANNOTATE" %}
-{% set hero_label = "Cara penggunaan" %}
-{% set hero_judul = '<span class="hl">Tujuh langkah</span> sampai model terlatih.' %}
+{% set judul_tab = _("Cara penggunaan ANNOTATE") %}
+{% set hero_label = _("Cara penggunaan") %}
+{% set hero_judul = _('<span class="hl">Tujuh langkah</span> sampai model terlatih.') %}
 {% set hero_gaya = "gaya-rel" %}
 {% set hero_ilustrasi = "_ilus_cara.html" %}
-{% set hero_intro = "Lima langkah pertama menyiapkan data, dua terakhir mengubahnya jadi model. Halaman ini menelusuri ketujuhnya, lalu apa yang didapat sesudah training selesai." %}
+{% set hero_intro = _("Lima langkah pertama menyiapkan data, dua terakhir mengubahnya jadi model. Halaman ini menelusuri ketujuhnya, lalu apa yang didapat sesudah training selesai.") %}
 {% set bab = [
-     {'id': 'peta',    'teks': 'Peta tujuh langkah'},
-     {'id': 'rincian', 'teks': 'Rincian tiap langkah'},
-     {'id': 'sesudah', 'teks': 'Sesudah training'},
+     {'id': 'peta',    'teks': _('Peta tujuh langkah')},
+     {'id': 'rincian', 'teks': _('Rincian tiap langkah')},
+     {'id': 'sesudah', 'teks': _('Sesudah training')},
    ] %}
-{% set ajakan_dua = {'href': '/fitur', 'teks': 'Lihat fitur'} %}
+{% set ajakan_dua = {'href': '/fitur', 'teks': _('Lihat fitur')} %}
 
 {% block gaya %}
 <style>
@@ -63,18 +63,18 @@
 <section class="section" id="peta">
   <div class="wrap">
     <div class="section-head">
-      <span class="label">Peta tujuh langkah</span>
-      <h2>Satu alur, dari kiri ke kanan.</h2>
-      <p>Lima langkah pertama menyiapkan data, dua terakhir mengubahnya jadi model.</p>
+      <span class="label">{{ _("Peta tujuh langkah") }}</span>
+      <h2>{{ _("Satu alur, dari kiri ke kanan.") }}</h2>
+      <p>{{ _("Lima langkah pertama menyiapkan data, dua terakhir mengubahnya jadi model.") }}</p>
     </div>
     <div class="flow">
-      <div class="fstep on"><div class="bub">01</div><h3>Buat projek</h3><p>Projek dibuat untuk gambar atau untuk video.</p></div>
-      <div class="fstep"><div class="bub">02</div><h3>Unggah</h3><p>Data masuk dari folder, berkas zip, atau ponsel lewat QR.</p></div>
-      <div class="fstep"><div class="bub">03</div><h3>Bagi tugas</h3><p>Anggota diundang lewat email dengan empat peran akses.</p></div>
-      <div class="fstep"><div class="bub">04</div><h3>Anotasi</h3><p>Pelabelan dibantu model dan tersimpan sendiri.</p></div>
-      <div class="fstep"><div class="bub">05</div><h3>Dataset</h3><p>Gambar yang layak dipilih masuk ke dataset.</p></div>
-      <div class="fstep"><div class="bub">06</div><h3>Versi</h3><p>Dataset dibekukan jadi versi dengan split anti-bocor.</p></div>
-      <div class="fstep"><div class="bub">07</div><h3>Training</h3><p>Model dilatih di GPU sendiri, server lain, atau Kaggle.</p></div>
+      <div class="fstep on"><div class="bub">01</div><h3>{{ _("Buat projek") }}</h3><p>{{ _("Projek dibuat untuk gambar atau untuk video.") }}</p></div>
+      <div class="fstep"><div class="bub">02</div><h3>{{ _("Unggah") }}</h3><p>{{ _("Data masuk dari folder, berkas zip, atau ponsel lewat QR.") }}</p></div>
+      <div class="fstep"><div class="bub">03</div><h3>{{ _("Bagi tugas") }}</h3><p>{{ _("Anggota diundang lewat email dengan empat peran akses.") }}</p></div>
+      <div class="fstep"><div class="bub">04</div><h3>{{ _("Anotasi") }}</h3><p>{{ _("Pelabelan dibantu model dan tersimpan sendiri.") }}</p></div>
+      <div class="fstep"><div class="bub">05</div><h3>{{ _("Dataset") }}</h3><p>{{ _("Gambar yang layak dipilih masuk ke dataset.") }}</p></div>
+      <div class="fstep"><div class="bub">06</div><h3>{{ _("Versi") }}</h3><p>{{ _("Dataset dibekukan jadi versi dengan split anti-bocor.") }}</p></div>
+      <div class="fstep"><div class="bub">07</div><h3>{{ _("Training") }}</h3><p>{{ _("Model dilatih di GPU sendiri, server lain, atau Kaggle.") }}</p></div>
     </div>
   </div>
 </section>
@@ -83,57 +83,57 @@
 <section class="section wash" id="rincian">
   <div class="wrap">
     <div class="section-head">
-      <span class="label">Rincian tiap langkah</span>
-      <h2>Apa yang dikerjakan di tiap langkah.</h2>
+      <span class="label">{{ _("Rincian tiap langkah") }}</span>
+      <h2>{{ _("Apa yang dikerjakan di tiap langkah.") }}</h2>
     </div>
     <div class="langkah">
       <div class="lstep">
         <div class="no">01</div>
         <div>
-          <h3>Buat projek</h3>
-          <p>Jenis media dipilih di awal, gambar atau video, dan pilihan itu menentukan alat anotasi yang tersedia di dalamnya.</p>
+          <h3>{{ _("Buat projek") }}</h3>
+          <p>{{ _("Jenis media dipilih di awal, gambar atau video, dan pilihan itu menentukan alat anotasi yang tersedia di dalamnya.") }}</p>
         </div>
       </div>
       <div class="lstep">
         <div class="no">02</div>
         <div>
-          <h3>Unggah</h3>
-          <p>Data masuk dari folder, dari berkas zip, atau langsung dari ponsel lewat kode QR. Untuk projek video, frame diambil dulu dari klipnya, dan frame itulah yang kemudian dilabeli.</p>
+          <h3>{{ _("Unggah") }}</h3>
+          <p>{{ _("Data masuk dari folder, dari berkas zip, atau langsung dari ponsel lewat kode QR. Untuk projek video, frame diambil dulu dari klipnya, dan frame itulah yang kemudian dilabeli.") }}</p>
         </div>
       </div>
       <div class="lstep">
         <div class="no">03</div>
         <div>
-          <h3>Bagi tugas</h3>
-          <p>Anggota diundang lewat akun atau tautan email, dengan empat peran: Pemilik, Editor, Labeler, dan Labeler spesifik per batch. Progres tiap orang terlihat di papan tugas.</p>
+          <h3>{{ _("Bagi tugas") }}</h3>
+          <p>{{ _("Anggota diundang lewat akun atau tautan email, dengan empat peran: Pemilik, Editor, Labeler, dan Labeler spesifik per batch. Progres tiap orang terlihat di papan tugas.") }}</p>
         </div>
       </div>
       <div class="lstep">
         <div class="no">04</div>
         <div>
-          <h3>Anotasi</h3>
-          <p>Tersedia enam bentuk: poligon, kotak, lingkaran, garis, garis berantai, dan titik. Poligon bisa muncul sekali klik lewat model bantu, objek bisa dicari lewat kata, dan tiap perubahan tersimpan sendiri.</p>
+          <h3>{{ _("Anotasi") }}</h3>
+          <p>{{ _("Tersedia enam bentuk: poligon, kotak, lingkaran, garis, garis berantai, dan titik. Poligon bisa muncul sekali klik lewat model bantu, objek bisa dicari lewat kata, dan tiap perubahan tersimpan sendiri.") }}</p>
         </div>
       </div>
       <div class="lstep">
         <div class="no">05</div>
         <div>
-          <h3>Dataset</h3>
-          <p>Gambar yang layak dipilih masuk ke dataset. Hanya data terpilih yang nanti ikut di-versi dan diekspor, jadi hasil anotasi yang belum rampung tidak ikut terbawa.</p>
+          <h3>{{ _("Dataset") }}</h3>
+          <p>{{ _("Gambar yang layak dipilih masuk ke dataset. Hanya data terpilih yang nanti ikut di-versi dan diekspor, jadi hasil anotasi yang belum rampung tidak ikut terbawa.") }}</p>
         </div>
       </div>
       <div class="lstep">
         <div class="no">06</div>
         <div>
-          <h3>Versi</h3>
-          <p>Dataset dibekukan jadi versi, lengkap dengan split anti-bocor dan augmentasi yang dapat diulang. Versi yang sudah dibekukan tidak berubah lagi, jadi hasil trainingnya bisa dipertanggungjawabkan.</p>
+          <h3>{{ _("Versi") }}</h3>
+          <p>{{ _("Dataset dibekukan jadi versi, lengkap dengan split anti-bocor dan augmentasi yang dapat diulang. Versi yang sudah dibekukan tidak berubah lagi, jadi hasil trainingnya bisa dipertanggungjawabkan.") }}</p>
         </div>
       </div>
       <div class="lstep">
         <div class="no">07</div>
         <div>
-          <h3>Training</h3>
-          <p>Model dilatih di GPU sendiri, di server lain, atau di Kaggle. Training berjalan di latar, jadi halamannya boleh ditutup, dan hasilnya dikabari lewat email.</p>
+          <h3>{{ _("Training") }}</h3>
+          <p>{{ _("Model dilatih di GPU sendiri, di server lain, atau di Kaggle. Training berjalan di latar, jadi halamannya boleh ditutup, dan hasilnya dikabari lewat email.") }}</p>
         </div>
       </div>
     </div>
@@ -144,14 +144,11 @@
 <section class="section" id="sesudah">
   <div class="wrap">
     <div class="section-head">
-      <span class="label">Sesudah training</span>
-      <h2>Yang tersisa sesudah model jadi.</h2>
+      <span class="label">{{ _("Sesudah training") }}</span>
+      <h2>{{ _("Yang tersisa sesudah model jadi.") }}</h2>
     </div>
     <div class="nota">
-      <p>Bobot model bisa diunduh, dan tiap versi tersimpan lengkap dengan
-        metriknya sehingga bisa dibandingkan satu sama lain. Datasetnya sendiri
-        bisa diekspor ke format standar industri, jadi hasil kerja di sini tetap
-        bisa dipakai di luar ANNOTATE.</p>
+      <p>{{ _("Bobot model bisa diunduh, dan tiap versi tersimpan lengkap dengan metriknya sehingga bisa dibandingkan satu sama lain. Datasetnya sendiri bisa diekspor ke format standar industri, jadi hasil kerja di sini tetap bisa dipakai di luar ANNOTATE.") }}</p>
     </div>
   </div>
 </section>

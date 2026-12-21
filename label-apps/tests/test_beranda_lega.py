@@ -53,7 +53,10 @@ def test_kartu_melayang_tak_menabrak_navbar():
 def test_pratinjau_jendela_tak_sembilan_kartu():
     """Sembilan kartu berlabel di pratinjau membuat mata tak tahu harus ke
     mana. Enam sudah cukup untuk menunjukkan ini grid gambar terlabeli."""
-    skor = re.findall(r'class="mono t-mut">0,\d\d<', _isi())
+    # Dihitung dari sumbernya, dan angkanya kini lewat saringan |angka
+    # supaya pemisah desimalnya mengikuti bahasa halaman. Yang dicari karena
+    # itu bentuk pemanggilannya, bukan angka jadi.
+    skor = re.findall(r'class="mono t-mut">\{\{ "0,\d\d"\|angka \}\}<', _isi())
     assert len(skor) <= 6, f"pratinjau hero memuat {len(skor)} kartu, terlalu ramai"
     assert len(skor) >= 4, "pratinjau jadi terlalu kosong untuk menunjukkan grid"
 

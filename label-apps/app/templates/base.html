@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="{{ bahasa() }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -24,6 +24,8 @@
 <link rel="icon" type="image/png" href="{{ statik('logo-192.png') }}" sizes="192x192">
 <link rel="apple-touch-icon" href="{{ statik('logo-180.png') }}">
 <link rel="stylesheet" href="{{ statik('app.css') }}">
+<script type="application/json" id="katalog-bahasa">{{ katalog_bahasa() }}</script>
+<script src="{{ statik('i18n.js') }}"></script>
 <script>
 /* Dipasang sebelum CSS sempat melukis. Tanpa ini, halaman berkedip terang
    sepersekian detik sebelum tema gelap terpasang — dan kedipan itu justru

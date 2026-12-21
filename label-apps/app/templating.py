@@ -9,8 +9,11 @@ from __future__ import annotations
 from pathlib import Path
 from urllib.parse import quote
 
+import jinja2
+from markupsafe import Markup
 from fastapi.templating import Jinja2Templates
 
+from . import i18n
 from .services import scanner
 from .services.render import warna_kelas
 
@@ -122,3 +125,107 @@ def nama_app() -> str:
 
 
 templates.env.globals["nama_app"] = nama_app
+
+
+# --------------------------------------------------------------- dua bahasa
+#
+# Fungsi di bawah ini TIDAK menerima bahasa sebagai argumen, melainkan
+# membacanya sendiri dari request di konteks render. Alasannya praktis: ada 38
+# pemanggilan TemplateResponse yang tersebar di 15 router, dan satu saja yang
+# lupa mengoper bahasanya akan menghasilkan halaman separuh Indonesia tanpa
+# ada yang gagal. Jinja menyediakan pass_context persis untuk ini.
+
+
+@jinja2.pass_context
+def bahasa(ctx) -> str:
+    """Kode bahasa permintaan ini, mis. "id" atau "en". Dipakai <html lang>."""
+    req = ctx.get("request")
+    if req is None:
+        return i18n.KODE_BAWAAN
+    # Dihitung sekali per permintaan lalu disimpan di request.state: satu
+    # halaman memanggil _() ribuan kali, dan negosiasi Accept-Language tak
+    # perlu diulang sebanyak itu.
+    nilai = getattr(req.state, "bahasa", None)
+    if nilai is None:
+        nilai = i18n.pilih(req)
+        req.state.bahasa = nilai
+    return nilai
+
+
+@jinja2.pass_context
+def _(ctx, teks: str) -> str:
+    """Terjemahan satu kalimat; kalau belum ada, kalimat Indonesianya."""
+    return i18n.terjemah(teks, bahasa(ctx))
+
+
+@jinja2.pass_context
+def katalog_bahasa(ctx) -> str:
+    """Katalog bahasa ini sebagai JSON, untuk ditanam ke halaman.
+
+    JavaScript sisi peramban memegang kalimatnya sendiri (pesan galat, teks
+    tombol yang berubah, konfirmasi) dan tidak lewat Jinja sama sekali, jadi
+    ia butuh katalognya sendiri. Dikirim bersama halaman supaya tak ada
+    permintaan tambahan dan tak pernah ketinggalan versi.
+    """
+    import json
+    teks = json.dumps(i18n.katalog(bahasa(ctx)), ensure_ascii=False,
+                      separators=(",", ":"))
+    # Dua hal sekaligus di baris terakhir ini.
+    #
+    # Pertama, "<" dilolosokan. Kalimat yang kebetulan memuat "</script>"
+    # akan memutus simpul yang menampungnya dan sisanya terbaca sebagai
+    # HTML. Itu satu-satunya jalan keluar dari simpul ini, jadi menutupnya
+    # menutup seluruhnya.
+    #
+    # Kedua, hasilnya ditandai Markup. Tanpa itu Jinja mengubah tiap tanda
+    # kutip jadi &#34; -- dan isi <script> TIDAK pernah diterjemahkan balik
+    # dari entitas HTML oleh peramban, jadi yang sampai ke JSON.parse adalah
+    # {&#34;Beranda&#34;:...} yang gagal diurai. Akibatnya seluruh kalimat
+    # sisi peramban diam-diam balik ke bahasa Indonesia, sementara
+    # halamannya tetap 200 tanpa galat apa pun di server.
+    return Markup(teks.replace("<", "\\u003c"))
+
+
+templates.env.globals["_"] = _
+templates.env.globals["bahasa"] = bahasa
+templates.env.globals["katalog_bahasa"] = katalog_bahasa
+templates.env.globals["BAHASA"] = i18n.BAHASA
+
+
+@jinja2.pass_context
+def url_bahasa(ctx, kode: str) -> str:
+    """Alamat halaman YANG SEDANG DIBUKA dalam bahasa lain.
+
+    Bukan sekadar menempelkan "?bahasa=en" di belakang path: halaman aplikasi
+    membawa query sendiri (?ds= menentukan projek mana yang dibuka tab ini),
+    dan membuangnya akan melempar pemakai keluar dari projeknya hanya karena
+    ia mengganti bahasa.
+    """
+    req = ctx.get("request")
+    if req is None:
+        return f"?bahasa={kode}"
+    return str(req.url.replace_query_params(
+        **{**dict(req.query_params), "bahasa": kode}))
+
+
+templates.env.globals["url_bahasa"] = url_bahasa
+
+
+@jinja2.pass_context
+def angka(ctx, teks) -> str:
+    """Pemisah ribuan dan desimal mengikuti bahasa halaman.
+
+    Bukan pekerjaan katalog, melainkan pemformatan: "0,96" dan "0.96" adalah
+    angka yang sama ditulis dua cara, dan menaruh tiap angka di katalog
+    terjemahan berarti menata ulang ribuan baris yang isinya cuma digit.
+
+    Indonesia menulis 1.284 dan 0,96; Inggris menulis 1,284 dan 0.96. Jadi
+    yang dilakukan hanyalah menukar kedua tanda itu sekaligus.
+    """
+    teks = str(teks)
+    if bahasa(ctx) == i18n.KODE_BAWAAN:
+        return teks
+    return teks.replace(".", "\x00").replace(",", ".").replace("\x00", ",")
+
+
+templates.env.filters["angka"] = angka

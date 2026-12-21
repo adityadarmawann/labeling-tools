@@ -277,6 +277,30 @@ def create_app() -> FastAPI:
         return r
 
     @app.middleware("http")
+    async def _kunci_pilihan_bahasa(request: Request, panggil):
+        """?bahasa=en di URL dikunci jadi cookie, supaya cukup dipilih sekali.
+
+        Saklar bahasa hanya menambahkan ?bahasa= pada alamat halaman yang
+        sedang dibuka. Tanpa middleware ini pilihannya hilang pada klik
+        berikutnya, dan pemakai harus memilih ulang di setiap halaman.
+
+        Ditulis di sini, bukan di tiap router: pilihan bahasa berlaku untuk
+        SELURUH aplikasi, termasuk jawaban JSON dan unduhan, jadi tempatnya
+        memang satu lapis di atas semua rute.
+        """
+        from . import i18n
+        r = await panggil(request)
+        minta = (request.query_params.get("bahasa") or "").strip().lower()
+        if minta in i18n.BAHASA and request.cookies.get(i18n.NAMA_COOKIE) != minta:
+            r.set_cookie(
+                i18n.NAMA_COOKIE, minta,
+                max_age=i18n.UMUR_COOKIE, path="/",
+                httponly=False,   # saklar bahasa sisi peramban ikut membacanya
+                samesite="lax",
+            )
+        return r
+
+    @app.middleware("http")
     async def _header_keamanan(request: Request, panggil):
         """
         Header keamanan dasar untuk SETIAP jawaban — penting begitu aplikasi ini

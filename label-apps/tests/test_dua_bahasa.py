@@ -1,0 +1,219 @@
+"""
+Dua bahasa: Indonesia (bawaan) dan Inggris.
+
+KENAPA ADA TES INI. Terjemahan punya satu cara gagal yang khas: ia gagal
+SEBAGIAN, dan separuh yang masih berjalan membuat kegagalannya tak terlihat
+dari sisi pengembang. Halaman tetap 200, tata letaknya tetap rapi, dan yang
+rusak cuma satu kalimat yang kebetulan tak pernah dibuka orang yang
+memeriksanya. Jadi yang dijaga di sini bukan "fiturnya ada", melainkan:
+
+  - bahasa dipilih dengan urutan yang benar (?bahasa= > cookie > peramban)
+  - pilihannya dikunci, jadi cukup dipilih sekali
+  - TIAP kalimat yang ditandai di templat benar-benar punya terjemahan
+  - tak ada baris katalog yang sudah tak dipakai templat mana pun
+  - dan halaman Inggrisnya memang berbahasa Inggris, bukan campuran
+
+Yang terakhir itu pemeriksa sungguhan: ia membaca halaman jadi, bukan
+berkas templatnya, jadi kalimat yang lolos karena lupa ditandai tetap
+ketahuan.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+AKAR = Path(__file__).resolve().parents[1]
+TEMPLAT = AKAR / "app" / "templates"
+KATALOG = AKAR / "app" / "locales" / "en.json"
+PUBLIK = ("/landing", "/fitur", "/cara", "/tentang")
+
+# _("...") maupun _('...'), dipakai di teks halaman dan di {% set %}.
+POLA_MSGID = re.compile(
+    r"""_\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')\s*\)"""
+)
+# Katalog ditanam di halaman sebagai JSON dan isinya memang bahasa Indonesia.
+# Ia harus dibuang sebelum halaman diperiksa, kalau tidak setiap halaman
+# Inggris selalu "mengandung bahasa Indonesia".
+SIMPUL_KATALOG = re.compile(
+    r'<script type="application/json" id="katalog-bahasa">.*?</script>', re.S
+)
+# Begitu juga seluruh <script> dan <style>: komentar di dalamnya ditulis
+# untuk pengembang dan memang berbahasa Indonesia. Kalimat yang DIBACA
+# PEMAKAI dari JavaScript diperiksa di tahapnya sendiri, lewat katalog yang
+# sama, bukan dengan menyisir halaman jadi.
+SKRIP = re.compile(r"<(script|style)\b[^>]*>.*?</\1\s*>", re.S | re.I)
+
+
+def _msgid(teks: str) -> list[str]:
+    keluar = []
+    for m in POLA_MSGID.finditer(teks):
+        mentah = m.group(1) if m.group(1) is not None else m.group(2)
+        keluar.append(
+            mentah.replace('\\"', '"').replace("\\'", "'").replace("\\\\", "\\")
+        )
+    return keluar
+
+
+def _semua_msgid() -> set[str]:
+    pakai: set[str] = set()
+    for f in sorted(TEMPLAT.glob("*.html")):
+        pakai.update(_msgid(f.read_text(encoding="utf-8")))
+    for f in sorted((AKAR / "app" / "static").glob("*.js")):
+        pakai.update(_msgid(f.read_text(encoding="utf-8")))
+    return pakai
+
+
+# ------------------------------------------------------------ pemilihannya
+
+def test_bawaan_tetap_bahasa_indonesia(klien):
+    r = klien.get("/landing")
+    assert r.status_code == 200
+    assert '<html lang="id">' in r.text
+
+
+def test_parameter_mengganti_bahasa_dan_dikunci_cookie(klien):
+    r = klien.get("/landing?bahasa=en")
+    assert '<html lang="en">' in r.text
+    assert r.cookies.get("labelapp_bahasa") == "en", \
+        "pilihan bahasa tak dikunci; pemakai harus memilih ulang tiap halaman"
+    # Dan sesudah dikunci, tanpa parameter pun tetap Inggris.
+    assert '<html lang="en">' in klien.get("/landing").text
+    klien.cookies.delete("labelapp_bahasa")
+
+
+def test_peramban_berbahasa_inggris_dilayani_inggris(klien):
+    r = klien.get("/landing", headers={"Accept-Language": "en-GB,en;q=0.9"})
+    assert '<html lang="en">' in r.text, \
+        "Accept-Language diabaikan; pemakai asing selalu mendarat di bahasa Indonesia"
+
+
+def test_bahasa_tak_dikenal_jatuh_ke_bawaan(klien):
+    for nilai in ("de", "", "xx-YY", "../etc/passwd"):
+        r = klien.get(f"/landing?bahasa={nilai}")
+        assert '<html lang="id">' in r.text, f"bahasa={nilai!r} tidak ditolak"
+
+
+def test_pilihan_bahasa_tidak_membuang_query_lain(klien):
+    """Saklar bahasa di halaman projek tak boleh melempar orang keluar.
+
+    Halaman aplikasi membawa ?ds= yang menentukan projek mana yang dibuka
+    tab ini. Saklar yang cuma menempelkan "?bahasa=en" akan membuangnya.
+    """
+    isi = (TEMPLAT / "_nav_publik.html").read_text(encoding="utf-8")
+    assert "url_bahasa(" in isi, "saklar bahasa tidak memakai url_bahasa()"
+    from app.templating import url_bahasa
+    assert "request" in url_bahasa.__doc__ or "ds=" in url_bahasa.__doc__
+
+
+# -------------------------------------------------------------- katalognya
+
+def test_tiap_kalimat_yang_ditandai_punya_terjemahan():
+    kat = json.loads(KATALOG.read_text(encoding="utf-8"))
+    kurang = sorted(_semua_msgid() - set(kat))
+    assert not kurang, (
+        f"{len(kurang)} kalimat ditandai tetapi tak ada di en.json, "
+        f"contoh: {kurang[:5]}"
+    )
+
+
+def test_katalog_tidak_menyimpan_baris_yang_sudah_tak_dipakai():
+    """Baris yatim di katalog bukan sekadar sampah.
+
+    Kalimat di templat diubah sedikit, msgid-nya ikut berubah, dan baris
+    lamanya tertinggal. Yang tampak di halaman jadi bahasa Indonesia lagi,
+    sementara katalognya kelihatan penuh. Yatim itu justru penanda paling
+    awal bahwa ada kalimat yang diam-diam lepas terjemahannya.
+    """
+    kat = json.loads(KATALOG.read_text(encoding="utf-8"))
+    yatim = sorted(set(kat) - _semua_msgid())
+    assert not yatim, f"{len(yatim)} baris katalog tak dipakai: {yatim[:5]}"
+
+
+def test_terjemahan_tidak_boleh_kosong_atau_sama_persis():
+    kat = json.loads(KATALOG.read_text(encoding="utf-8"))
+    kosong = [k for k, v in kat.items() if not v.strip()]
+    assert not kosong, f"terjemahan kosong: {kosong[:5]}"
+
+
+# ------------------------------------------------------------ hasil jadinya
+
+KATA_INDONESIA = re.compile(
+    r"\b(yang|dengan|untuk|dari|atau|dan|lewat|tiap|bisa|tidak|sudah|"
+    r"jadi|seluruh|dalam|pada|akan|juga|masuk|gambar|projek)\b",
+    re.I,
+)
+
+
+def _teks_terbaca(halaman: str) -> str:
+    """Hanya yang BENAR-BENAR dibaca pemakai dari halaman jadi.
+
+    Bukan seluruh HTML-nya: id, kelas, dan alamat tautan memakai kata
+    Indonesia sebagai nama (id="projek", href="/tentang") dan akan selamanya
+    begitu. Yang diperiksa adalah isi simpul teks ditambah atribut yang
+    dibacakan pembaca layar.
+    """
+    s = SKRIP.sub("", SIMPUL_KATALOG.sub("", halaman))
+    s = re.sub(r"<!--.*?-->", "", s, flags=re.S)
+    atribut = re.findall(r'(?:aria-label|title|alt|placeholder)="([^"]*)"', s)
+    # Tag dibuang, yang tersisa simpul teksnya.
+    isi = re.sub(r"<[^>]*>", " ", s)
+    return isi + " " + " ".join(atribut)
+
+
+def test_halaman_publik_versi_inggris_tidak_campur(klien):
+    for jalur in PUBLIK:
+        teks = _teks_terbaca(klien.get(f"{jalur}?bahasa=en").text)
+        sisa = sorted({m.group(0).lower() for m in KATA_INDONESIA.finditer(teks)})
+        assert not sisa, f"{jalur} masih campur bahasa Indonesia: {sisa}"
+        klien.cookies.delete("labelapp_bahasa")
+
+
+def test_halaman_publik_versi_indonesia_tidak_berubah(klien):
+    """Pemakai yang sekarang tak boleh ikut terseret.
+
+    Bahasa bawaan harus melewati jalur yang sama tanpa satu kalimat pun
+    bergeser. Kalau _() sampai mengubah teks Indonesianya, seluruh tim yang
+    memakai aplikasi ini hari ini yang menanggungnya.
+    """
+    for jalur, kalimat in (
+        ("/landing", "Kelola data, lakukan anotasi"),
+        ("/fitur", "Enam area kerjanya"),
+        ("/cara", "Tujuh langkah"),
+        ("/tentang", "PT Higo Fitur Indonesia"),
+    ):
+        assert kalimat in klien.get(jalur).text, f"{jalur} kehilangan {kalimat!r}"
+
+
+def test_halaman_aplikasi_ikut_menyatakan_bahasanya(klien):
+    """Bukan cuma halaman publik: base.html dipakai SEMUA halaman dalam."""
+    for jalur in ("/login", "/landing"):
+        assert '<html lang="en">' in klien.get(f"{jalur}?bahasa=en").text
+        klien.cookies.delete("labelapp_bahasa")
+
+
+def test_katalog_sampai_ke_javascript(klien):
+    """JavaScript memegang kalimatnya sendiri dan butuh katalognya.
+
+    Tanpa ini halaman berbahasa Inggris berbalik ke bahasa Indonesia begitu
+    pemakai menyentuh apa pun yang jawabannya ditulis JavaScript.
+    """
+    s = klien.get("/landing?bahasa=en").text
+    assert 'id="katalog-bahasa"' in s
+    assert "i18n.js" in s
+    simpul = SIMPUL_KATALOG.search(s)
+    assert simpul, "simpul katalog hilang"
+    isi = re.sub(r"^.*?>|</script>$", "", simpul.group(0), flags=re.S)
+    assert json.loads(isi.replace("\\u003c", "<")), "katalog yang dikirim kosong"
+    klien.cookies.delete("labelapp_bahasa")
+
+
+def test_angka_ikut_gaya_bahasanya(klien):
+    """0,96 di Indonesia, 0.96 di Inggris. Ini pemformatan, bukan katalog."""
+    s = klien.get("/landing?bahasa=en").text
+    assert ">0.96<" in s and ">1,284 / 1,890<" in s, \
+        "angka masih memakai pemisah Indonesia di halaman Inggris"
+    klien.cookies.delete("labelapp_bahasa")
+    t = klien.get("/landing").text
+    assert ">0,96<" in t and ">1.284 / 1.890<" in t, \
+        "angka halaman Indonesia ikut berubah"

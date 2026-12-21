@@ -15,7 +15,7 @@
       ajakan_dua    {'href': ..., 'teks': ...} tombol kedua di pita ajakan
     ============================================================================ -#}
 <!doctype html>
-<html lang="id">
+<html lang="{{ bahasa() }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -40,6 +40,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600;700;800&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
 <link rel="stylesheet" href="{{ statik('publik.css') }}">
+<script type="application/json" id="katalog-bahasa">{{ katalog_bahasa() }}</script>
+<script src="{{ statik('i18n.js') }}"></script>
 {% block gaya %}{% endblock %}
 </head>
 <body>
