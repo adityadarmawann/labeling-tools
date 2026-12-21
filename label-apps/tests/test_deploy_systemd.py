@@ -1,12 +1,12 @@
 """
 deploy.sh harus mengenali unit systemd yang memegang prod, apa pun namanya.
 
-KEJADIANNYA 21 DESEMBER 2026. Unit systemd-nya diganti nama dari
-higolab.service jadi annotate.service. deploy.sh memeriksa kepemilikan prod
-dengan `grep -qi "higolab" /proc/$p/cgroup` -- nama yang dipaku di dalam
-skrip. Sesudah pergantian nama pemeriksaan itu selalu menjawab "bukan milik
-systemd", jadi deploy mengambil cabang tangan: membunuh prod milik unit, lalu
-menyalakan prod sendiri dengan `setsid nohup` DI LUAR systemd.
+KEJADIANNYA 21 DESEMBER 2026. Unit systemd-nya diganti nama jadi
+annotate.service. deploy.sh memeriksa kepemilikan prod dengan grep nama unit
+yang LAMA di /proc/PID/cgroup, nama yang dipaku di dalam skrip. Sesudah
+pergantian nama, pemeriksaan itu selalu menjawab "bukan milik systemd", jadi
+deploy mengambil cabang tangan: membunuh prod milik unit, lalu menyalakan
+prod sendiri dengan `setsid nohup` DI LUAR systemd.
 
 Akibatnya tak ada yang berteriak, dan itu bagian terburuknya. Prod tetap
 melayani, jadi dari layar semuanya tampak beres. Yang terjadi di belakang:
@@ -16,7 +16,8 @@ lagi tiap 5 detik, dan sudah sampai percobaan ke-269 saat ketahuan. Dev di
 gagal.
 
 Yang dijaga di sini: nama unitnya dibaca DARI PROSESNYA, bukan ditulis di
-dalam skrip. Dengan begitu pergantian nama berikutnya tak bisa memutus
+dalam skrip. Bahwa nama lamanya sudah habis dari deploy.sh dijaga terpisah
+oleh sapuan merek di test_merek_annotate.py, yang memang menyapu *.sh. Dengan begitu pergantian nama berikutnya tak bisa memutus
 pemeriksaan ini lagi.
 """
 from __future__ import annotations
@@ -53,11 +54,6 @@ def test_nama_unit_dibaca_dari_proses_bukan_dipaku():
             "diganti nama, perintah ini gagal diam-diam dan deploy menyalakan "
             "prod di luar systemd")
 
-
-def test_tak_ada_nama_unit_lama_yang_tersisa_di_deploy():
-    kode = _tanpa_komentar(DEPLOY.read_text(encoding="utf-8"))
-    assert "higolab" not in kode.lower(), \
-        "deploy.sh masih menyebut nama unit lama di kode yang dijalankan"
 
 
 def test_cabang_tangan_tetap_ada_untuk_prod_di_luar_systemd():
