@@ -1,0 +1,36 @@
+{# ======================== NAVBAR HALAMAN PUBLIK ========================
+
+   SATU berkas untuk SEMUA halaman publik. Dulu tiap halaman menulis navbarnya
+   sendiri, dan keduanya langsung melenceng: beranda punya tiga tombol tanpa
+   "Beranda", halaman fitur punya empat. Pemakai melihat peta yang berubah
+   tiap pindah halaman.
+
+   Isinya hanya TUJUAN PINDAH HALAMAN. Bagian yang digulir di dalam satu
+   halaman tidak pernah masuk sini, karena dua maksud dalam satu baris itulah
+   yang membuat jumlah tombolnya beda-beda: "Jenis projek" cuma ada artinya di
+   beranda, "Peran tim" cuma di halaman fitur. Bagian dalam halaman punya
+   tempatnya sendiri, yaitu strip bab di halaman yang bersangkutan.
+
+   Halaman yang sedang dibuka ditandai aria-current, jadi navbar menjawab dua
+   pertanyaan sekaligus: ada halaman apa saja, dan saya sedang di mana. #}
+{% set jalur = (request.url.path if request else '/') %}
+{% set di_fitur = jalur.startswith('/fitur') %}
+<header class="nav-shell">
+  <nav class="nav" aria-label="Navigasi utama">
+    <a class="brand" href="/landing" aria-label="ANNOTATE beranda">
+      <img class="mark" src="{{ statik('logo-192.png') }}" alt="" width="28" height="28" aria-hidden="true">
+      <span>ANNOTATE</span>
+    </a>
+    <div class="nav-links">
+      <a href="/landing"{% if not di_fitur %} aria-current="page"{% endif %}>Beranda</a>
+      <a href="/fitur"{% if di_fitur %} aria-current="page"{% endif %}>Fitur</a>
+    </div>
+    <div class="nav-right">
+      <button class="tgl" id="tema" type="button" aria-label="Ganti tema terang atau gelap">
+        <svg class="ico-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="ico-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>
+      </button>
+      <a class="btn btn-acc" href="/login">Masuk</a>
+    </div>
+  </nav>
+</header>

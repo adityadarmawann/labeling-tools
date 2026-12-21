@@ -94,7 +94,8 @@ p{margin:0}
 .brand .mark{width:28px;height:28px;flex:none;object-fit:contain}
 .nav-links{display:flex;gap:4px;margin:0 auto}
 .nav-links a{padding:8px 14px;border-radius:var(--r-pill);font-weight:500;font-size:.93rem;color:var(--muted);transition:color .15s,background .15s}
-.nav-links a:hover,.nav-links a[aria-current="page"]{color:var(--ink);background:var(--surface-2)}
+.nav-links a:hover{color:var(--ink);background:var(--surface-2)}
+.nav-links a[aria-current="page"]{color:var(--ink);background:var(--surface-2);font-weight:600}
 .nav-right{display:flex;align-items:center;gap:8px}
 .tgl{width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:var(--r-pill);cursor:pointer;transition:background .15s,transform .15s}
 .tgl:hover{background:var(--surface-3)} .tgl:active{transform:scale(.93)}
@@ -261,13 +262,10 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
   .train-charts{grid-template-columns:1fr}
   .extras{grid-template-columns:1fr 1fr}
 }
-/* Di bawah 760px nav-links dulu disembunyikan SELURUHNYA, dan di halaman ini
-   itu berarti satu-satunya jalan pulang yang tetap terlihat adalah lambang
-   tanpa label. Yang disembunyikan kini hanya dua tautan dalam halaman; yang
-   berpindah halaman tetap ada. Ruangnya diambil dari kata "ANNOTATE" di
-   lambang, yang di lebar segini memang sudah diwakili marknya. */
+/* Navbar publik hanya berisi tujuan pindah halaman, dan jumlahnya sedikit,
+   jadi di ponsel pun tak ada yang perlu disembunyikan. Ruangnya diambil dari
+   kata "ANNOTATE" di lambang, yang di lebar segini sudah diwakili marknya. */
 @media (max-width:760px){
-  .nav-links a:not(.nav-pulang){display:none}
   .nav-links{margin:0 auto 0 4px}
   .brand span{display:none}
   .nav{padding:8px 10px 8px 14px}
@@ -282,27 +280,7 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 </head>
 <body>
 
-<header class="nav-shell">
-  <nav class="nav" aria-label="Navigasi utama">
-    <a class="brand" href="/landing" aria-label="ANNOTATE beranda">
-      <img class="mark" src="{{ statik('logo-192.png') }}" alt="" width="28" height="28" aria-hidden="true">
-      <span>ANNOTATE</span>
-    </a>
-    <div class="nav-links">
-      <a class="nav-pulang" href="/landing">Beranda</a>
-      <a href="/fitur" aria-current="page">Fitur</a>
-      <a href="/landing#alur">Alur kerja</a>
-      <a href="#kerja-tim">Peran tim</a>
-    </div>
-    <div class="nav-right">
-      <button class="tgl" id="tema" type="button" aria-label="Ganti tema terang atau gelap">
-        <svg class="ico-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-        <svg class="ico-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>
-      </button>
-      <a class="btn btn-acc" href="/login">Masuk</a>
-    </div>
-  </nav>
-</header>
+{% include "_nav_publik.html" %}
 
 <main>
 <div class="page-head">
