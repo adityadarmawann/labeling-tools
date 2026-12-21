@@ -108,29 +108,49 @@ p{margin:0}
 .btn-ghost:hover{background:var(--surface-2);transform:translateY(-2px)}
 .btn-lg{padding:13px 24px;font-size:1rem}
 
-/* ======================== HERO HALAMAN (compact) ======================== */
-.page-head{position:relative;overflow:hidden;padding:44px 0 32px}
+/* ======================== HERO HALAMAN (dua kolom, cermin beranda) ======================== */
+/* Beranda: teks kiri, ilustrasi kanan. Fitur dibalik: ilustrasi kiri, teks kanan.
+   Arc dekoratif ikut pindah ke kiri supaya menopang ilustrasi, bukan menindih teks. */
+.page-head{position:relative;overflow:hidden;padding:40px 0 56px}
 .page-head .bg{position:absolute;inset:0;z-index:0;pointer-events:none}
-.page-head .arc{position:absolute;width:820px;height:820px;border-radius:50%;top:-500px;right:-260px;background:radial-gradient(circle at 60% 60%, color-mix(in srgb,var(--accent) 13%,transparent), transparent 62%)}
+.page-head .arc{position:absolute;width:900px;height:900px;border-radius:50%;top:-480px;left:-320px;filter:blur(2px);background:radial-gradient(circle, color-mix(in srgb,var(--accent) 15%,transparent), transparent 58%)}
 .page-head .wrap{position:relative;z-index:1}
-.crumbs{display:flex;gap:9px;align-items:center;font-size:.85rem;color:var(--muted)}
-.crumbs a:hover{color:var(--ink)}
-.crumbs span{color:var(--faint)}
-.page-head h1{font-size:clamp(2.5rem,5vw,3.5rem);font-weight:800;margin:14px 0 0;max-width:15ch;letter-spacing:-.03em;line-height:1.04}
+.head-grid{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1fr);gap:56px;align-items:center}
+.head-copy{max-width:560px}
+.page-head h1{font-size:clamp(2.5rem,5vw,3.5rem);font-weight:800;margin:14px 0 0;letter-spacing:-.03em;line-height:1.04}
 .page-head h1 .hl{color:var(--accent-ink)}
-.page-head .intro{margin-top:18px;color:var(--muted);font-size:1.0625rem;max-width:56ch}
+.page-head .intro{margin-top:18px;color:var(--muted);font-size:1.0625rem;max-width:56ch;line-height:1.6}
 
-/* CHAPTER NAV full-width, scroll-spy */
+/* ilustrasi hero: logo jadi objek yang terseleksi di atas bidang kanvas beranotasi */
+.head-art{display:flex;justify-content:flex-start}
+.plate{position:relative;width:100%;max-width:460px;aspect-ratio:560/406;display:grid;place-items:center;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow-md);overflow:hidden}
+.plate::before,.plate::after{content:"";position:absolute;pointer-events:none}
+.plate::before{inset:0;background-image:radial-gradient(var(--line-2) 1.2px,transparent 1.2px);background-size:24px 24px;background-position:center;
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 84%);mask-image:radial-gradient(ellipse at center,#000 42%,transparent 84%)}
+.plate::after{left:50%;top:50%;transform:translate(-50%,-50%);width:78%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--accent) 22%,transparent),transparent 66%)}
+.plate img{position:relative;z-index:1;width:48%;max-width:212px;height:auto;
+  filter:drop-shadow(0 12px 26px color-mix(in srgb,var(--accent) 24%,transparent))}
+
+/* CHAPTER NAV full-width, scroll-spy. Tautan pulang dipatok di kiri, di luar #chapnav. */
 .chap-shell{position:sticky;top:78px;z-index:50;padding:10px 0;background:color-mix(in srgb,var(--ground) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.chap{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.chap-row{display:flex;align-items:center;gap:12px}
+.chap-back{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px 0 12px;white-space:nowrap;
+  font-size:.86rem;font-weight:500;color:var(--ink-soft);background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-pill);
+  box-shadow:var(--shadow-sm);transition:color .15s,background .15s}
+.chap-back:hover{color:var(--ink);background:var(--surface-2)}
+.chap-back svg{flex:none;opacity:.75}
+.chap{flex:1 1 auto;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 .chap::-webkit-scrollbar{display:none}
-.chap a{white-space:nowrap;font-size:.86rem;font-weight:500;color:var(--muted);padding:7px 14px;border-radius:var(--r-pill);border:1px solid transparent;transition:color .15s,background .15s,border-color .15s;display:inline-flex;align-items:center;gap:8px}
+.chap a{white-space:nowrap;font-size:.86rem;font-weight:500;color:var(--muted);min-height:40px;padding:7px 14px;border-radius:var(--r-pill);border:1px solid transparent;transition:color .15s,background .15s,border-color .15s;display:inline-flex;align-items:center;gap:8px}
 .chap a .d{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5}
 .chap a:hover{color:var(--ink);background:var(--surface-2)}
 .chap a.active{color:var(--accent-ink);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
 
 /* ======================== SECTION + FEATURE ======================== */
-.section{padding:88px 0;scroll-margin-top:150px}
+/* 152px = tinggi nav lengket + chap-shell yang kini 2px lebih tinggi (pil bab min-height 40px) */
+.section{padding:88px 0;scroll-margin-top:152px}
 .section.wash{background:var(--accent-wash)}
 .section-head{max-width:640px;margin:0 auto 44px;text-align:center}
 .section-head h2{font-size:clamp(2.125rem,3vw,2.875rem);font-weight:700;margin-top:10px;line-height:1.08}
@@ -221,6 +241,11 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 
 /* ======================== RESPONSIF ======================== */
 @media (max-width:820px){
+  .page-head{padding:32px 0 40px}
+  .head-grid{grid-template-columns:1fr;gap:32px}
+  .head-copy{order:1}
+  .head-art{order:2}
+  .plate{max-width:380px}
   .section{padding:56px 0}
   .feature,.feature.rev{grid-template-columns:1fr;gap:32px}
   .feature-text,.feature.rev .feature-text{order:1}
@@ -262,16 +287,24 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 <main>
 <div class="page-head">
   <div class="bg" aria-hidden="true"><div class="arc"></div></div>
-  <div class="wrap">
-    <nav class="crumbs" aria-label="Remah navigasi"><a href="/landing">Beranda</a><span>/</span><span>Fitur</span></nav>
-    <span class="label" style="margin-top:16px">Fitur lengkap</span>
-    <h1><span class="hl">One way</span> from label to model.</h1>
-    <p class="intro">ANNOTATE menyatukan anotasi, kerja tim, dataset, versi, training, dan ekspor dalam satu projek, untuk gambar maupun video. Enam area kerjanya:</p>
+  <div class="wrap head-grid">
+    <div class="head-art" aria-hidden="true">
+      <div class="plate"><img src="{{ statik('logo-512.png') }}" alt="" width="512" height="512" decoding="async"></div>
+    </div>
+    <div class="head-copy">
+      <span class="label">Fitur lengkap</span>
+      <h1><span class="hl">One way</span> from label to model.</h1>
+      <p class="intro">ANNOTATE menyatukan anotasi, kerja tim, dataset, versi, training, dan ekspor dalam satu projek, untuk gambar maupun video. Enam area kerjanya:</p>
+    </div>
   </div>
 </div>
 
 <div class="chap-shell">
-  <div class="wrap">
+  <div class="wrap chap-row">
+    <a class="chap-back" href="/landing" aria-label="Kembali ke beranda">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      Beranda
+    </a>
     <nav class="chap" id="chapnav" aria-label="Pindah antar area fitur">
       <a href="#anotasi"><span class="d"></span>Anotasi presisi</a>
       <a href="#aksi"><span class="d"></span>Klasifikasi aksi video</a>
