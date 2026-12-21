@@ -1,0 +1,19 @@
+{#- Pita ajakan di kaki tiap halaman publik. Tombol pertamanya selalu sama;
+    tombol kedua diatur halaman lewat {% set ajakan_dua = {...} %}. -#}
+<section class="section wash" style="padding-top:0">
+  <div class="wrap">
+    <div class="cta-band" aria-label="Ajakan masuk">
+      <div class="arc c1" aria-hidden="true"></div><div class="arc c2" aria-hidden="true"></div>
+      <div class="inner">
+        <h2>Mulai dari projek pertama.</h2>
+        <p>Seluruh prosesnya, baik untuk projek gambar maupun video, berjalan dalam satu platform.</p>
+        <div class="row">
+          <a class="btn btn-acc btn-lg" href="/login">Masuk ke ANNOTATE</a>
+          {%- if ajakan_dua %}
+          <a class="btn btn-ghost btn-lg" href="{{ ajakan_dua.href }}">{{ ajakan_dua.teks }}</a>
+          {%- endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

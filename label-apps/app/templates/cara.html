@@ -1,0 +1,156 @@
+{% extends "_publik.html" %}
+{#- Cara penggunaan. Dulu cuma satu bagian di beranda berisi strip tujuh
+    langkah tanpa penjelasan. Dipisah jadi halaman sendiri supaya ketujuh
+    langkahnya punya ruang untuk diceritakan, dan supaya beranda kembali
+    jadi pengantar, bukan manual. -#}
+{% set judul_tab = "Cara penggunaan ANNOTATE" %}
+{% set hero_label = "Cara penggunaan" %}
+{% set hero_judul = '<span class="hl">Tujuh langkah</span> sampai model terlatih.' %}
+{% set hero_intro = "Lima langkah pertama menyiapkan data, dua terakhir mengubahnya jadi model. Halaman ini menelusuri ketujuhnya, lalu apa yang didapat sesudah training selesai." %}
+{% set bab = [
+     {'id': 'peta',    'teks': 'Peta tujuh langkah'},
+     {'id': 'rincian', 'teks': 'Rincian tiap langkah'},
+     {'id': 'sesudah', 'teks': 'Sesudah training'},
+   ] %}
+{% set ajakan_dua = {'href': '/fitur', 'teks': 'Lihat fitur'} %}
+
+{% block gaya %}
+<style>
+/* Yang khas halaman Cara penggunaan saja. */
+/* ======================== PETA TUJUH LANGKAH ======================== */
+.flow{display:grid;grid-template-columns:repeat(7,1fr);gap:0;position:relative}
+.flow::before{content:"";position:absolute;top:22px;left:7%;right:7%;height:2px;background:var(--line-2);z-index:0}
+.fstep{position:relative;z-index:1;text-align:center;padding:0 8px}
+.fstep .bub{width:44px;height:44px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:2px solid var(--line-2);color:var(--accent-ink);font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.85rem}
+.fstep.on .bub{background:var(--accent);border-color:var(--accent);color:#fff}
+.fstep h3{font-family:"Schibsted Grotesk",sans-serif;font-size:.95rem;font-weight:600;margin-top:14px;letter-spacing:-.01em}
+.fstep p{font-size:.82rem;color:var(--muted);margin-top:4px;line-height:1.4}
+
+/* ======================== RINCIAN TIAP LANGKAH ========================
+   Satu kartu per langkah, nomornya sejajar dengan nomor di peta di atas,
+   jadi pembaca bisa bolak-balik tanpa menghitung ulang. */
+.langkah{display:grid;gap:16px;max-width:920px;margin-inline:auto}
+.lstep{display:grid;grid-template-columns:52px minmax(0,1fr);gap:22px;align-items:start;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);
+  padding:22px 26px;box-shadow:var(--shadow-sm)}
+.lstep .no{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  background:var(--accent-soft);color:var(--accent-ink);
+  font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.85rem}
+.lstep h3{font-family:"Schibsted Grotesk",sans-serif;font-size:1.0625rem;font-weight:700;letter-spacing:-.015em}
+.lstep p{margin-top:8px;color:var(--muted);font-size:.975rem;line-height:1.6}
+
+/* ======================== SESUDAH TRAINING ======================== */
+.nota{max-width:720px;margin-inline:auto;text-align:center}
+.nota p{color:var(--muted);font-size:1.0625rem;line-height:1.7}
+
+@media (max-width:820px){
+  .flow{grid-template-columns:repeat(4,1fr);gap:28px 0}
+  .flow::before{display:none}
+}
+@media (max-width:520px){
+  .flow{grid-template-columns:1fr 1fr}
+  .lstep{grid-template-columns:1fr;gap:14px}
+}
+</style>
+{% endblock %}
+
+{% block isi %}
+{% include "_hero_publik.html" %}
+
+<!-- ============ 1. PETA TUJUH LANGKAH ============ -->
+<section class="section" id="peta">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="label">Peta tujuh langkah</span>
+      <h2>Satu alur, dari kiri ke kanan.</h2>
+      <p>Lima langkah pertama menyiapkan data, dua terakhir mengubahnya jadi model.</p>
+    </div>
+    <div class="flow">
+      <div class="fstep on"><div class="bub">01</div><h3>Buat projek</h3><p>Projek dibuat untuk gambar atau untuk video.</p></div>
+      <div class="fstep"><div class="bub">02</div><h3>Unggah</h3><p>Data masuk dari folder, berkas zip, atau ponsel lewat QR.</p></div>
+      <div class="fstep"><div class="bub">03</div><h3>Bagi tugas</h3><p>Anggota diundang lewat email dengan empat peran akses.</p></div>
+      <div class="fstep"><div class="bub">04</div><h3>Anotasi</h3><p>Pelabelan dibantu model dan tersimpan sendiri.</p></div>
+      <div class="fstep"><div class="bub">05</div><h3>Dataset</h3><p>Gambar yang layak dipilih masuk ke dataset.</p></div>
+      <div class="fstep"><div class="bub">06</div><h3>Versi</h3><p>Dataset dibekukan jadi versi dengan split anti-bocor.</p></div>
+      <div class="fstep"><div class="bub">07</div><h3>Training</h3><p>Model dilatih di GPU sendiri, server lain, atau Kaggle.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. RINCIAN TIAP LANGKAH ============ -->
+<section class="section wash" id="rincian">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="label">Rincian tiap langkah</span>
+      <h2>Apa yang dikerjakan di tiap langkah.</h2>
+    </div>
+    <div class="langkah">
+      <div class="lstep">
+        <div class="no">01</div>
+        <div>
+          <h3>Buat projek</h3>
+          <p>Jenis media dipilih di awal, gambar atau video, dan pilihan itu menentukan alat anotasi yang tersedia di dalamnya.</p>
+        </div>
+      </div>
+      <div class="lstep">
+        <div class="no">02</div>
+        <div>
+          <h3>Unggah</h3>
+          <p>Data masuk dari folder, dari berkas zip, atau langsung dari ponsel lewat kode QR. Untuk projek video, frame diambil dulu dari klipnya, dan frame itulah yang kemudian dilabeli.</p>
+        </div>
+      </div>
+      <div class="lstep">
+        <div class="no">03</div>
+        <div>
+          <h3>Bagi tugas</h3>
+          <p>Anggota diundang lewat akun atau tautan email, dengan empat peran: Pemilik, Editor, Labeler, dan Labeler spesifik per batch. Progres tiap orang terlihat di papan tugas.</p>
+        </div>
+      </div>
+      <div class="lstep">
+        <div class="no">04</div>
+        <div>
+          <h3>Anotasi</h3>
+          <p>Tersedia enam bentuk: poligon, kotak, lingkaran, garis, garis berantai, dan titik. Poligon bisa muncul sekali klik lewat model bantu, objek bisa dicari lewat kata, dan tiap perubahan tersimpan sendiri.</p>
+        </div>
+      </div>
+      <div class="lstep">
+        <div class="no">05</div>
+        <div>
+          <h3>Dataset</h3>
+          <p>Gambar yang layak dipilih masuk ke dataset. Hanya data terpilih yang nanti ikut di-versi dan diekspor, jadi hasil anotasi yang belum rampung tidak ikut terbawa.</p>
+        </div>
+      </div>
+      <div class="lstep">
+        <div class="no">06</div>
+        <div>
+          <h3>Versi</h3>
+          <p>Dataset dibekukan jadi versi, lengkap dengan split anti-bocor dan augmentasi yang dapat diulang. Versi yang sudah dibekukan tidak berubah lagi, jadi hasil trainingnya bisa dipertanggungjawabkan.</p>
+        </div>
+      </div>
+      <div class="lstep">
+        <div class="no">07</div>
+        <div>
+          <h3>Training</h3>
+          <p>Model dilatih di GPU sendiri, di server lain, atau di Kaggle. Training berjalan di latar, jadi halamannya boleh ditutup, dan hasilnya dikabari lewat email.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. SESUDAH TRAINING ============ -->
+<section class="section" id="sesudah">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="label">Sesudah training</span>
+      <h2>Yang tersisa sesudah model jadi.</h2>
+    </div>
+    <div class="nota">
+      <p>Bobot model bisa diunduh, dan tiap versi tersimpan lengkap dengan
+        metriknya sehingga bisa dibandingkan satu sama lain. Datasetnya sendiri
+        bisa diekspor ke format standar industri, jadi hasil kerja di sini tetap
+        bisa dipakai di luar ANNOTATE.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

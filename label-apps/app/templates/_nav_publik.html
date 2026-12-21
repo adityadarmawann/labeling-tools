@@ -1,20 +1,26 @@
-{# ======================== NAVBAR HALAMAN PUBLIK ========================
+{#- ===========================================================================
+    NAVBAR HALAMAN PUBLIK
 
-   SATU berkas untuk SEMUA halaman publik. Dulu tiap halaman menulis navbarnya
-   sendiri, dan keduanya langsung melenceng: beranda punya tiga tombol tanpa
-   "Beranda", halaman fitur punya empat. Pemakai melihat peta yang berubah
-   tiap pindah halaman.
+    SATU berkas untuk SEMUA halaman publik. Dulu tiap halaman menulis
+    navbarnya sendiri, dan keduanya langsung melenceng: beranda punya tiga
+    tombol tanpa "Beranda", halaman fitur punya empat. Pemakai melihat peta
+    yang berubah tiap pindah halaman.
 
-   Isinya hanya TUJUAN PINDAH HALAMAN. Bagian yang digulir di dalam satu
-   halaman tidak pernah masuk sini, karena dua maksud dalam satu baris itulah
-   yang membuat jumlah tombolnya beda-beda: "Jenis projek" cuma ada artinya di
-   beranda, "Peran tim" cuma di halaman fitur. Bagian dalam halaman punya
-   tempatnya sendiri, yaitu strip bab di halaman yang bersangkutan.
+    Isinya hanya TUJUAN PINDAH HALAMAN. Bagian yang digulir di dalam satu
+    halaman tidak pernah masuk sini, karena dua maksud dalam satu baris
+    itulah yang membuat jumlah tombolnya beda-beda. Bagian dalam halaman
+    punya tempatnya sendiri, yaitu strip bab di halaman yang bersangkutan.
 
-   Halaman yang sedang dibuka ditandai aria-current, jadi navbar menjawab dua
-   pertanyaan sekaligus: ada halaman apa saja, dan saya sedang di mana. #}
-{% set jalur = (request.url.path if request else '/') %}
-{% set di_fitur = jalur.startswith('/fitur') %}
+    Halaman yang sedang dibuka ditandai aria-current, jadi navbar menjawab
+    dua pertanyaan sekaligus: ada halaman apa saja, dan saya sedang di mana.
+    ============================================================================ -#}
+{%- set tujuan = [
+      {'href': '/landing',  'teks': 'Beranda'},
+      {'href': '/fitur',    'teks': 'Fitur'},
+      {'href': '/cara',     'teks': 'Cara penggunaan'},
+      {'href': '/tentang',  'teks': 'Tentang'},
+    ] -%}
+{%- set jalur = (request.url.path if request else '/landing') -%}
 <header class="nav-shell">
   <nav class="nav" aria-label="Navigasi utama">
     <a class="brand" href="/landing" aria-label="ANNOTATE beranda">
@@ -22,8 +28,12 @@
       <span>ANNOTATE</span>
     </a>
     <div class="nav-links">
-      <a href="/landing"{% if not di_fitur %} aria-current="page"{% endif %}>Beranda</a>
-      <a href="/fitur"{% if di_fitur %} aria-current="page"{% endif %}>Fitur</a>
+      {%- for t in tujuan %}
+      {#- Beranda juga menyandang "/" dan jalur lain yang menampilkan beranda. -#}
+      {%- set disini = jalur.startswith(t.href) if t.href != '/landing'
+                       else not (jalur.startswith('/fitur') or jalur.startswith('/cara') or jalur.startswith('/tentang')) %}
+      <a href="{{ t.href }}"{% if disini %} aria-current="page"{% endif %}>{{ t.teks }}</a>
+      {%- endfor %}
     </div>
     <div class="nav-right">
       <button class="tgl" id="tema" type="button" aria-label="Ganti tema terang atau gelap">

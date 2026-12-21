@@ -1,195 +1,27 @@
-<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fitur ANNOTATE</title>
-{#- Ikon tab peramban. favicon.ico berlapis (16/32/48) supaya tajam di tab
-    maupun bilah bookmark; PNG untuk peramban yang lebih suka itu, dan 180px
-    untuk layar utama iOS. -#}
-<link rel="icon" href="{{ statik('favicon.ico') }}" sizes="any">
-<link rel="icon" type="image/png" href="{{ statik('logo-192.png') }}" sizes="192x192">
-<link rel="apple-touch-icon" href="{{ statik('logo-180.png') }}">
-<script>
-(function () {
-  try {
-    var t = localStorage.getItem('labelapp_tema');
-    if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
-  } catch (e) {}
-})();
-</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600;700;800&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+{% extends "_publik.html" %}
+{#- Halaman Fitur: enam area kerja ANNOTATE, satu bab per area. Pelengkap
+    dulu ikut di sini, dan sekarang pindah ke halaman Tentang, karena yang
+    diceritakannya bukan cara kerja melainkan sifat aplikasinya. -#}
+{% set judul_tab = "Fitur ANNOTATE" %}
+{% set hero_label = "Fitur lengkap" %}
+{% set hero_judul = '<span class="hl">One way</span> from label to model.' %}
+{% set hero_intro = "ANNOTATE menyatukan anotasi, kerja tim, dataset, versi, training, dan ekspor dalam satu projek, untuk gambar maupun video. Enam area kerjanya:" %}
+{% set bab = [
+     {'id': 'anotasi',   'teks': 'Anotasi presisi'},
+     {'id': 'aksi',      'teks': 'Klasifikasi aksi video'},
+     {'id': 'kerja-tim', 'teks': 'Kerja tim terukur'},
+     {'id': 'dataset',   'teks': 'Dataset dan versi'},
+     {'id': 'training',  'teks': 'Training dan evaluasi'},
+     {'id': 'ekspor',    'teks': 'Ekspor'},
+   ] %}
+{% set ajakan_dua = {'href': '/cara', 'teks': 'Lihat cara penggunaan'} %}
+
+{% block gaya %}
 <style>
-/* ======================== TOKEN TEMA ======================== */
-:root{
-  --ground:#F2F6F4; --ground-2:#E7EEEB; --surface:#FFFFFF; --surface-2:#EAF1EE; --surface-3:#E1EAE7;
-  --ink:#0E1A18; --ink-soft:#394A47; --muted:#5B6E69; --faint:#8A9A95;
-  --line:#DCE6E2; --line-2:#C7D4CF;
-  --accent:#12A594; --accent-ink:#0C7E72; --accent-strong:#0B7266; --accent-soft:#D7EEE9; --accent-wash:#EAF4F1;
-  --video:#E0572F; --video-ink:#BC4522; --video-soft:#FBE3DA; --video-wash:#FBEEE9;
-  --amber:#C77D18; --amber-ink:#9C600F; --amber-soft:#F6E8CE;
-  --slate:#2F6CA8; --slate-ink:#255486; --slate-soft:#DDE8F4;
-  --good:#1C9E6B;
-  --btn-acc-bg:#0B7266; --btn-acc-fg:#FFFFFF;
-  --shadow-sm:0 1px 2px rgba(14,26,24,.05), 0 2px 6px rgba(14,26,24,.05);
-  --shadow-md:0 10px 26px rgba(14,26,24,.08), 0 2px 6px rgba(14,26,24,.05);
-  --shadow-lg:0 28px 56px rgba(14,26,24,.12), 0 8px 18px rgba(14,26,24,.07);
-  --r-card:16px; --r-chip:8px; --r-pill:999px; --r-xl:24px;
-}
-:root:not([data-theme="light"]){
-  @media (prefers-color-scheme:dark){
-    --ground:#0A1110; --ground-2:#0E1716; --surface:#141D1B; --surface-2:#1C2724; --surface-3:#243130;
-    --ink:#E7EDEA; --ink-soft:#C3CFCB; --muted:#90A19C; --faint:#6A7B76;
-    --line:#243230; --line-2:#334440;
-    --accent:#2DD4BF; --accent-ink:#5EE4D4; --accent-strong:#2DD4BF; --accent-soft:#102D28; --accent-wash:#0E201D;
-    --video:#F0876A; --video-ink:#F4A188; --video-soft:#34201A; --video-wash:#1E1613;
-    --amber:#E0A84A; --amber-ink:#ECC078; --amber-soft:#2D2411;
-    --slate:#8FBBE6; --slate-ink:#B3D2F2; --slate-soft:#17293B;
-    --good:#32C98A;
-    --btn-acc-bg:#2DD4BF; --btn-acc-fg:#06211D;
-    --shadow-sm:0 1px 2px rgba(0,0,0,.45);
-    --shadow-md:0 12px 30px rgba(0,0,0,.5);
-    --shadow-lg:0 30px 60px rgba(0,0,0,.6);
-  }
-}
-:root[data-theme="dark"]{
-  --ground:#0A1110; --ground-2:#0E1716; --surface:#141D1B; --surface-2:#1C2724; --surface-3:#243130;
-  --ink:#E7EDEA; --ink-soft:#C3CFCB; --muted:#90A19C; --faint:#6A7B76;
-  --line:#243230; --line-2:#334440;
-  --accent:#2DD4BF; --accent-ink:#5EE4D4; --accent-strong:#2DD4BF; --accent-soft:#102D28; --accent-wash:#0E201D;
-  --video:#F0876A; --video-ink:#F4A188; --video-soft:#34201A; --video-wash:#1E1613;
-  --amber:#E0A84A; --amber-ink:#ECC078; --amber-soft:#2D2411;
-  --slate:#8FBBE6; --slate-ink:#B3D2F2; --slate-soft:#17293B;
-  --good:#32C98A;
-  --btn-acc-bg:#2DD4BF; --btn-acc-fg:#06211D;
-  --shadow-sm:0 1px 2px rgba(0,0,0,.45);
-  --shadow-md:0 12px 30px rgba(0,0,0,.5);
-  --shadow-lg:0 30px 60px rgba(0,0,0,.6);
-}
-
-/* ======================== DASAR ======================== */
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{margin:0;background:var(--ground);color:var(--ink);
-  font-family:"Inter Tight",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.6;letter-spacing:-.003em;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-a{color:inherit;text-decoration:none}
-img,svg{max-width:100%}
-h1,h2,h3{margin:0;font-family:"Schibsted Grotesk","Inter Tight",system-ui,sans-serif;text-wrap:balance;letter-spacing:-.022em}
-p{margin:0}
-:focus-visible{outline:2.5px solid var(--accent);outline-offset:3px;border-radius:6px}
-
-.wrap{width:min(92%,1440px);margin-inline:auto}
-
-.label{display:inline-block;font-size:.9375rem;font-weight:700;color:var(--accent-ink);letter-spacing:.005em;margin-bottom:7px}
-.label.v{color:var(--video-ink)} .label.sl{color:var(--slate-ink)} .label.am{color:var(--amber-ink)}
-
-/* ======================== NAV ======================== */
-.nav-shell{position:sticky;top:0;z-index:60;padding:16px 0;pointer-events:none}
-.nav{pointer-events:auto;width:min(92%,1440px);margin:0 auto;display:flex;align-items:center;gap:16px;
-  background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);
-  border:1px solid var(--line);border-radius:var(--r-pill);padding:9px 10px 9px 20px;box-shadow:var(--shadow-sm)}
-.brand{display:inline-flex;align-items:center;gap:10px;font-family:"Schibsted Grotesk",sans-serif;font-weight:800;font-size:1.1rem;letter-spacing:-.03em}
-.brand .mark{width:28px;height:28px;flex:none;object-fit:contain}
-.nav-links{display:flex;gap:4px;margin:0 auto}
-.nav-links a{padding:8px 14px;border-radius:var(--r-pill);font-weight:500;font-size:.93rem;color:var(--muted);transition:color .15s,background .15s}
-.nav-links a:hover{color:var(--ink);background:var(--surface-2)}
-.nav-links a[aria-current="page"]{color:var(--ink);background:var(--surface-2);font-weight:600}
-.nav-right{display:flex;align-items:center;gap:8px}
-.tgl{width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:var(--r-pill);cursor:pointer;transition:background .15s,transform .15s}
-.tgl:hover{background:var(--surface-3)} .tgl:active{transform:scale(.93)}
-.tgl .ico-sun{display:none} .tgl .ico-moon{display:block}
-:root[data-theme="dark"] .tgl .ico-sun{display:block} :root[data-theme="dark"] .tgl .ico-moon{display:none}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tgl .ico-sun{display:block}:root:not([data-theme="light"]) .tgl .ico-moon{display:none}}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:"Inter Tight",sans-serif;font-weight:600;font-size:.93rem;border-radius:var(--r-pill);padding:11px 20px;cursor:pointer;border:1px solid transparent;transition:transform .16s,box-shadow .2s,background .15s,filter .15s;white-space:nowrap}
-.btn-acc{background:var(--btn-acc-bg);color:var(--btn-acc-fg);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 30%,transparent)}
-.btn-acc:hover{transform:translateY(-2px);filter:brightness(1.05)}
-.btn-ghost{background:transparent;color:var(--ink);border-color:var(--line-2)}
-.btn-ghost:hover{background:var(--surface-2);transform:translateY(-2px)}
-.btn-lg{padding:13px 24px;font-size:1rem}
-
-/* ======================== HERO HALAMAN (dua kolom, cermin beranda) ======================== */
-/* Beranda: teks kiri, ilustrasi kanan. Fitur dibalik: ilustrasi kiri, teks kanan.
-   Arc dekoratif ikut pindah ke kiri supaya menopang ilustrasi, bukan menindih teks. */
-.page-head{position:relative;overflow:hidden;padding:40px 0 56px}
-.page-head .bg{position:absolute;inset:0;z-index:0;pointer-events:none}
-.page-head .arc{position:absolute;width:900px;height:900px;border-radius:50%;top:-480px;left:-320px;filter:blur(2px);background:radial-gradient(circle, color-mix(in srgb,var(--accent) 15%,transparent), transparent 58%)}
-.page-head .wrap{position:relative;z-index:1}
-.head-grid{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1fr);gap:56px;align-items:center}
-.head-copy{max-width:560px}
-.page-head h1{font-size:clamp(2.5rem,5vw,3.5rem);font-weight:800;margin:14px 0 0;letter-spacing:-.03em;line-height:1.04}
-.page-head h1 .hl{color:var(--accent-ink)}
-.page-head .intro{margin-top:18px;color:var(--muted);font-size:1.0625rem;max-width:56ch;line-height:1.6}
-
-/* ilustrasi hero: logo jadi objek yang terseleksi di atas bidang kanvas beranotasi */
-.head-art{display:flex;justify-content:flex-start}
-.plate{position:relative;width:100%;max-width:460px;aspect-ratio:560/406;display:grid;place-items:center;
-  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow-md);overflow:hidden}
-.plate::before,.plate::after{content:"";position:absolute;pointer-events:none}
-.plate::before{inset:0;background-image:radial-gradient(var(--line-2) 1.2px,transparent 1.2px);background-size:24px 24px;background-position:center;
-  -webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 84%);mask-image:radial-gradient(ellipse at center,#000 42%,transparent 84%)}
-.plate::after{left:50%;top:50%;transform:translate(-50%,-50%);width:78%;aspect-ratio:1;border-radius:50%;
-  background:radial-gradient(circle,color-mix(in srgb,var(--accent) 22%,transparent),transparent 66%)}
-.plate img{position:relative;z-index:1;width:48%;max-width:212px;height:auto;
-  filter:drop-shadow(0 12px 26px color-mix(in srgb,var(--accent) 24%,transparent))}
-
-/* NAV BAB. Tempatnya di hero: tepat di bawah paragraf yang memperkenalkannya,
-   sekolom dengan teks itu, supaya kalimat "Enam area kerjanya:" langsung
-   disusul keenam areanya, bukan melompat ke bilah terpisah jauh di bawah.
-   Begitu baris itu tergulir lewat navbar, baris yang sama melayang menjadi
-   bilah selebar halaman, jadi penunjuk jalan tetap ada sampai bab terakhir. */
-.chap-slot{margin-top:28px}
-.chap-wrap{width:100%}
-.chap{display:flex;flex-wrap:wrap;gap:8px}
-.chap::-webkit-scrollbar{display:none}
-.chap a{white-space:nowrap;font-size:.86rem;font-weight:500;color:var(--muted);min-height:40px;padding:7px 14px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);transition:color .15s,background .15s,border-color .15s,box-shadow .15s;display:inline-flex;align-items:center;gap:8px}
-.chap a .d{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5}
-.chap a:hover{color:var(--ink);background:var(--surface-2);border-color:var(--line-2)}
-.chap a.active{color:var(--accent-ink);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
-
-/* keadaan melayang: bilah penuh di bawah navbar, segaris dengan .wrap */
-.chap-slot.melayang .chap-bar{position:fixed;top:78px;left:0;right:0;z-index:50;padding:10px 0;
-  background:color-mix(in srgb,var(--ground) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.chap-slot.melayang .chap-wrap{width:min(92%,1440px);margin-inline:auto}
-.chap-slot.melayang .chap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-.chap-slot.melayang .chap a{background:transparent;border-color:transparent}
-.chap-slot.melayang .chap a:hover{background:var(--surface-2);border-color:transparent}
-.chap-slot.melayang .chap a.active{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
-
-/* ======================== SECTION + FEATURE ======================== */
-/* 152px = tinggi navbar lengket (78) + bilah bab saat melayang (60), plus sedikit napas */
-.section{padding:88px 0;scroll-margin-top:152px}
-.section.wash{background:var(--accent-wash)}
-.section-head{max-width:640px;margin:0 auto 44px;text-align:center}
-.section-head h2{font-size:clamp(2.125rem,3vw,2.875rem);font-weight:700;margin-top:10px;line-height:1.08}
-.section-head p{margin-top:16px;color:var(--muted);font-size:1.0625rem}
-
-.feature{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);gap:72px;align-items:center;max-width:1240px;margin-inline:auto}
-.feature.rev{grid-template-columns:minmax(0,.92fr) minmax(0,1fr)}
-.feature-media{display:flex;justify-content:flex-start}
-.feature.rev .feature-media{justify-content:flex-end}
-.feature-text{order:1}
-.feature-media{order:2}
-.feature.rev .feature-text{order:2}
-.feature.rev .feature-media{order:1}
-.feature-text h2{font-size:clamp(2.125rem,3vw,2.875rem);font-weight:700;margin-top:10px;line-height:1.08}
-.feature-text > p{margin-top:16px;color:var(--muted);font-size:1.0625rem;max-width:44ch;line-height:1.6}
-
-.media{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;background:var(--surface);box-shadow:var(--shadow-md);max-width:520px;width:100%}
-.media svg{display:block;width:100%;height:auto}
+/* Yang khas halaman Fitur saja. Token, navbar, kerangka section, strip bab,
+   dan pita ajakan ada di publik.css, dipakai bersama empat halaman publik. */
 .media-cap{font-family:"JetBrains Mono",monospace;font-size:.72rem;color:var(--muted);padding:11px 16px;border-top:1px solid var(--line);background:var(--surface-2);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-
-/* daftar fitur: label tebal + teks biasa, tanpa tanda pisah */
-.blist{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-direction:column;gap:16px}
-.blist li{display:flex;gap:12px;align-items:flex-start}
-.blist .tick{width:20px;height:20px;flex:none;border-radius:6px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-ink);margin-top:2px}
-.feature.v .blist .tick{background:var(--video-soft);color:var(--video-ink)}
-.feature.sl .blist .tick{background:var(--slate-soft);color:var(--slate-ink)}
 .feature.am .blist .tick{background:var(--amber-soft);color:var(--amber-ink)}
-.blist .bi{font-size:.975rem;line-height:1.5}
-.blist b{font-weight:600;color:var(--ink)}
-.blist .t{color:var(--muted)}
 .mono-i{font-family:"JetBrains Mono",monospace;font-size:.86em;color:var(--ink-soft);background:var(--surface-2);border:1px solid var(--line);padding:1px 6px;border-radius:5px}
 
 /* training: teks di atas (satu blok), lalu dua grafik BERDAMPINGAN di bawah */
@@ -208,108 +40,14 @@ p{margin:0}
 .export-media .exname{font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.95rem;color:var(--amber-ink)}
 .export-media .exdesc{color:var(--muted);font-size:.9rem;text-align:right}
 
-/* ======================== PELENGKAP ======================== */
-.extras{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.xcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:22px;box-shadow:var(--shadow-sm)}
-.xcard .pic{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent-ink);margin-bottom:14px}
-.xcard h3{font-family:"Schibsted Grotesk",sans-serif;font-size:1rem;font-weight:700;margin-bottom:6px;letter-spacing:-.01em}
-.xcard p{font-size:.88rem;color:var(--muted)}
-
-/* ======================== CTA ======================== */
-.cta-band{position:relative;overflow:hidden;background:var(--ink);color:var(--surface);border-radius:var(--r-xl);padding:60px 48px;text-align:center;box-shadow:var(--shadow-lg)}
-:root[data-theme="dark"] .cta-band,:root:not([data-theme="light"]) .cta-band{color:var(--ink)}
-.cta-band h2{color:inherit;font-size:clamp(1.75rem,3.4vw,2.375rem);font-weight:700}
-.cta-band p{color:color-mix(in srgb,currentColor 70%,transparent);margin:16px auto 0;max-width:46ch;font-size:1.0625rem}
-.cta-band .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px;position:relative;z-index:1}
-.cta-band .inner{position:relative;z-index:1}
-.cta-band .arc{position:absolute;border-radius:50%;z-index:0}
-.cta-band .c1{width:440px;height:440px;top:-220px;left:-120px;background:radial-gradient(circle,color-mix(in srgb,var(--accent) 38%,transparent),transparent 60%)}
-.cta-band .c2{width:440px;height:440px;bottom:-230px;right:-120px;background:radial-gradient(circle,color-mix(in srgb,var(--video) 32%,transparent),transparent 60%)}
-.cta-band .btn-acc{background:var(--accent);color:#06211D}
-.cta-band .btn-ghost{color:inherit;border-color:color-mix(in srgb,currentColor 32%,transparent)}
-.cta-band .btn-ghost:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
-
-/* ======================== FOOTER ======================== */
-footer{padding:26px 0;border-top:1px solid var(--line)}
-.foot{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:center}
-.foot .brand{font-size:1rem}
-.foot-copy{color:var(--faint);font-size:.82rem;margin:0}
-
-/* ======================== SVG KELAS ======================== */
-.s-surf{fill:var(--surface)} .s-surf2{fill:var(--surface-2)} .s-surf3{fill:var(--surface-3)}
-.s-ink{fill:var(--ink)} .s-line{stroke:var(--line);fill:none} .s-line2{stroke:var(--line-2);fill:none} .s-line-f{fill:var(--line)}
-.s-acc{fill:var(--accent)} .s-acc-st{stroke:var(--accent);fill:none} .s-acc-soft{fill:var(--accent-soft)}
-.s-vid{fill:var(--video)} .s-vid-st{stroke:var(--video);fill:none} .s-vid-soft{fill:var(--video-soft)}
-.s-amb{fill:var(--amber)} .s-amb-soft{fill:var(--amber-soft)}
-.s-sl{fill:var(--slate)} .s-sl-soft{fill:var(--slate-soft)} .s-sl-st{stroke:var(--slate);fill:none}
-.s-grid{stroke:var(--line);fill:none;opacity:.7}
-svg text{font-family:"Inter Tight",system-ui,sans-serif;font-weight:500}
-svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
-.t-ink{fill:var(--ink)} .t-soft{fill:var(--ink-soft)} .t-mut{fill:var(--muted)} .t-faint{fill:var(--faint)}
-.t-acc{fill:var(--accent-ink)} .t-vid{fill:var(--video-ink)} .t-amb{fill:var(--amber-ink)} .t-sl{fill:var(--slate-ink)} .t-w{fill:#fff}
-
-/* ======================== RESPONSIF ======================== */
 @media (max-width:820px){
-  .page-head{padding:32px 0 40px}
-  .head-grid{grid-template-columns:1fr;gap:32px}
-  .head-copy{order:1}
-  .head-art{order:2}
-  .plate{max-width:380px}
-  .section{padding:56px 0}
-  .feature,.feature.rev{grid-template-columns:1fr;gap:32px}
-  .feature-text,.feature.rev .feature-text{order:1}
-  .feature-media,.feature.rev .feature-media{order:2}
   .train-charts{grid-template-columns:1fr}
-  .extras{grid-template-columns:1fr 1fr}
 }
-/* Navbar publik hanya berisi tujuan pindah halaman, dan jumlahnya sedikit,
-   jadi di ponsel pun tak ada yang perlu disembunyikan. Ruangnya diambil dari
-   kata "ANNOTATE" di lambang, yang di lebar segini sudah diwakili marknya. */
-@media (max-width:760px){
-  .nav-links{margin:0 auto 0 4px}
-  .brand span{display:none}
-  .nav{padding:8px 10px 8px 14px}
-  .chap-slot.melayang .chap-bar{top:70px}
-}
-@media (max-width:520px){
-  .extras{grid-template-columns:1fr}
-  .cta-band{padding:44px 24px}
-}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
-</head>
-<body>
+{% endblock %}
 
-{% include "_nav_publik.html" %}
-
-<main>
-<div class="page-head">
-  <div class="bg" aria-hidden="true"><div class="arc"></div></div>
-  <div class="wrap head-grid">
-    <div class="head-art" aria-hidden="true">
-      <div class="plate"><img src="{{ statik('logo-512.png') }}" alt="" width="512" height="512" decoding="async"></div>
-    </div>
-    <div class="head-copy">
-      <span class="label">Fitur lengkap</span>
-      <h1><span class="hl">One way</span> from label to model.</h1>
-      <p class="intro">ANNOTATE menyatukan anotasi, kerja tim, dataset, versi, training, dan ekspor dalam satu projek, untuk gambar maupun video. Enam area kerjanya:</p>
-      <div class="chap-slot" id="chapslot">
-        <div class="chap-bar">
-          <div class="chap-wrap">
-            <nav class="chap" id="chapnav" aria-label="Pindah antar area fitur">
-              <a href="#anotasi"><span class="d"></span>Anotasi presisi</a>
-              <a href="#aksi"><span class="d"></span>Klasifikasi aksi video</a>
-              <a href="#kerja-tim"><span class="d"></span>Kerja tim terukur</a>
-              <a href="#dataset"><span class="d"></span>Dataset dan versi</a>
-              <a href="#training"><span class="d"></span>Training dan evaluasi</a>
-              <a href="#ekspor"><span class="d"></span>Ekspor</a>
-            </nav>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
+{% block isi %}
+{% include "_hero_publik.html" %}
 
 <!-- ============ 1. ANOTASI PRESISI ============ -->
 <section class="section" id="anotasi">
@@ -624,140 +362,4 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
     </div>
   </div>
 </section>
-
-<!-- ============ PELENGKAP ============ -->
-<section class="section" id="pelengkap">
-  <div class="wrap">
-    <div class="section-head">
-      <span class="label">Pelengkap</span>
-      <h2>Detail yang melengkapi alur kerja.</h2>
-    </div>
-    <div class="extras">
-      <div class="xcard">
-        <div class="pic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-        <h3>Privasi data</h3>
-        <p>Dataset dan model tidak dibagikan ke pihak luar.</p>
-      </div>
-      <div class="xcard">
-        <div class="pic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 12 0v1"/></svg></div>
-        <h3>Login per akun</h3>
-        <p>Akses dan penugasan mengikuti peran tiap orang.</p>
-      </div>
-      <div class="xcard">
-        <div class="pic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></svg></div>
-        <h3>Tema terang dan gelap</h3>
-        <p>Pilihan tema tersimpan di seluruh aplikasi.</p>
-      </div>
-      <div class="xcard">
-        <div class="pic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></div>
-        <h3>Bahasa Indonesia</h3>
-        <p>Seluruh antarmuka memakai bahasa Indonesia.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ CTA ============ -->
-<section class="section wash" style="padding-top:0">
-  <div class="wrap">
-    <div class="cta-band" aria-label="Ajakan masuk">
-      <div class="arc c1" aria-hidden="true"></div><div class="arc c2" aria-hidden="true"></div>
-      <div class="inner">
-        <h2>Mulai dari projek pertama.</h2>
-        <p>Seluruh proses, dari anotasi sampai training, berjalan dalam satu platform.</p>
-        <div class="row">
-          <a class="btn btn-acc btn-lg" href="/login">Masuk ke ANNOTATE</a>
-          <a class="btn btn-ghost btn-lg" href="/landing">Kembali ke beranda</a>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-</main>
-
-<footer>
-  <div class="wrap foot">
-    <a class="brand" href="/landing">
-      <img class="mark" src="{{ statik('logo-192.png') }}" alt="" width="28" height="28" aria-hidden="true">
-      <span>ANNOTATE</span>
-    </a>
-    <p class="foot-copy">&copy; 2026 PT Higo Fitur Indonesia</p>
-  </div>
-</footer>
-
-<script>
-(function () {
-  var btn = document.getElementById('tema');
-  if (btn) {
-    function current(){
-      var t = document.documentElement.dataset.theme;
-      if (t === 'dark' || t === 'light') return t;
-      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-    btn.addEventListener('click', function () {
-      var next = current() === 'dark' ? 'light' : 'dark';
-      document.documentElement.dataset.theme = next;
-      try { localStorage.setItem('labelapp_tema', next); } catch (e) {}
-    });
-  }
-
-  // Sorot bab aktif di nav bab saat menggulir
-  var links = Array.prototype.slice.call(document.querySelectorAll('#chapnav a'));
-  var sections = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); }).filter(Boolean);
-  function setActive(id){
-    links.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href').slice(1) === id); });
-    var on = links.filter(function (a){ return a.classList.contains('active'); })[0];
-    if (on && on.scrollIntoView) { try { on.scrollIntoView({inline:'center',block:'nearest'}); } catch(e){} }
-  }
-  if ('IntersectionObserver' in window && sections.length) {
-    var visible = {};
-    var obs = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { visible[e.target.id] = e.isIntersecting ? e.intersectionRatio : 0; });
-      var best = null, bestR = -1;
-      sections.forEach(function (s) { var r = visible[s.id] || 0; if (r > bestR) { bestR = r; best = s.id; } });
-      if (best && bestR > 0) setActive(best);
-    }, { rootMargin: '-150px 0px -55% 0px', threshold: [0, 0.15, 0.4, 0.75] });
-    sections.forEach(function (s) { obs.observe(s); });
-    setActive(sections[0].id);
-  }
-  links.forEach(function (a) {
-    a.addEventListener('click', function () { setActive(a.getAttribute('href').slice(1)); });
-  });
-
-  // Nav bab duduk di hero, sebaris dengan paragraf yang memperkenalkannya.
-  // Sesudah tergulir lewat navbar ia dilepas jadi bilah melayang selebar
-  // halaman. Tinggi tempatnya dikunci lebih dulu supaya halaman tidak
-  // tersentak saat peralihan.
-  var slot = document.getElementById('chapslot');
-  if (slot) {
-    var ambang = function () { return window.innerWidth <= 760 ? 70 : 78; };
-    var atur = function () {
-      var r = slot.getBoundingClientRect();
-      if (!slot.classList.contains('melayang')) {
-        if (r.top <= ambang()) {
-          slot.style.minHeight = r.height + 'px';
-          slot.classList.add('melayang');
-        }
-      } else if (r.top > ambang()) {
-        slot.classList.remove('melayang');
-        slot.style.minHeight = '';
-      }
-    };
-    var tertunda = false;
-    var pacu = function () {
-      if (tertunda) return;
-      tertunda = true;
-      window.requestAnimationFrame(function () { tertunda = false; atur(); });
-    };
-    window.addEventListener('scroll', pacu, {passive: true});
-    window.addEventListener('resize', function () {
-      slot.classList.remove('melayang');
-      slot.style.minHeight = '';
-      pacu();
-    });
-    atur();
-  }
-})();
-</script>
-</body>
-</html>
+{% endblock %}

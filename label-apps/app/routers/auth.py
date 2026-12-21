@@ -111,6 +111,16 @@ async def fitur(request: Request):
     return templates.TemplateResponse(request, "fitur.html", {})
 
 
+@router.get("/cara", response_class=HTMLResponse)
+async def cara(request: Request):
+    return templates.TemplateResponse(request, "cara.html", {})
+
+
+@router.get("/tentang", response_class=HTMLResponse)
+async def tentang(request: Request):
+    return templates.TemplateResponse(request, "tentang.html", {})
+
+
 # Kode galat halaman masuk. Dikirim lewat query oleh redirect sesudah POST,
 # lalu diterjemahkan DI SINI -- bukan teksnya yang dioper -- supaya tautan
 # buatan orang lain tak bisa menampilkan kalimat apa pun di halaman kita.

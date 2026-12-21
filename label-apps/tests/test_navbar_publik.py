@@ -26,7 +26,7 @@ from pathlib import Path
 AKAR = Path(__file__).resolve().parents[1]
 TEMPLAT = AKAR / "app" / "templates"
 PARTIAL = TEMPLAT / "_nav_publik.html"
-HALAMAN_PUBLIK = ("/landing", "/fitur")
+HALAMAN_PUBLIK = ("/landing", "/fitur", "/cara", "/tentang")
 
 
 def _navbar(teks: str) -> list[tuple[str, str, bool]]:
@@ -51,10 +51,13 @@ def test_navbar_ditulis_sekali_saja():
                if 'class="nav-links"' in p.read_text(encoding="utf-8")]
     assert pemilik == [PARTIAL.name], \
         f"navbar publik ditulis di lebih dari satu tempat: {pemilik}"
-    for nama in ("landing.html", "fitur.html"):
+    kerangka = (TEMPLAT / "_publik.html").read_text(encoding="utf-8")
+    assert '{% include "_nav_publik.html" %}' in kerangka, \
+        "kerangka publik tidak memasang navbar bersama"
+    for nama in ("landing.html", "fitur.html", "cara.html", "tentang.html"):
         isi = (TEMPLAT / nama).read_text(encoding="utf-8")
-        assert '{% include "_nav_publik.html" %}' in isi, \
-            f"{nama} tidak memakai navbar bersama"
+        assert '{% extends "_publik.html" %}' in isi, \
+            f"{nama} tidak memakai kerangka bersama, navbarnya bisa melenceng"
 
 
 def test_tombolnya_sama_di_semua_halaman_publik(klien):
@@ -65,8 +68,9 @@ def test_tombolnya_sama_di_semua_halaman_publik(klien):
         assert r.status_code == 200, f"{jalur} -> {r.status_code}"
         peta[jalur] = [(h, label) for h, label, _ in _navbar(r.text)]
     nilai = list(peta.values())
-    assert nilai[0] == nilai[1], f"navbar beda antar halaman: {peta}"
-    assert nilai[0] == [("/landing", "Beranda"), ("/fitur", "Fitur")], nilai[0]
+    assert all(v == nilai[0] for v in nilai), f"navbar beda antar halaman: {peta}"
+    assert nilai[0] == [("/landing", "Beranda"), ("/fitur", "Fitur"),
+                        ("/cara", "Cara penggunaan"), ("/tentang", "Tentang")], nilai[0]
 
 
 def test_navbar_hanya_berisi_tujuan_pindah_halaman(klien):
@@ -91,10 +95,15 @@ def test_halaman_yang_sedang_dibuka_ditandai(klien):
 
 
 def test_navbar_tak_ikut_hilang_di_ponsel():
-    """Isinya kini sedikit dan semuanya pindah halaman, jadi tak ada alasan
-    menyembunyikannya. Dulu beranda menyembunyikan seluruh navbar di bawah
-    760px, dan di ponsel satu-satunya jalan yang tersisa adalah lambang."""
-    for nama in ("landing.html", "fitur.html"):
-        isi = (TEMPLAT / nama).read_text(encoding="utf-8")
-        assert not re.search(r"\.nav-links\s*(a[^{]*)?\{[^}]*display:none", isi), \
-            f"{nama} masih menyembunyikan tombol navbar di layar sempit"
+    """Tak ada tombol yang boleh disembunyikan, karena semuanya pindah halaman.
+
+    Dulu beranda menyembunyikan SELURUH navbar di bawah 760px, dan di ponsel
+    satu-satunya jalan yang tersisa adalah lambang tanpa label. Empat tujuan
+    memang tak muat sebaris dengan lambang dan tombol masuk, jadi barisnya
+    turun jadi baris sendiri, bukan dihilangkan.
+    """
+    css = (AKAR / "app" / "static" / "publik.css").read_text(encoding="utf-8")
+    assert not re.search(r"\.nav-links\s*(a[^{]*)?\{[^}]*display:none", css), \
+        "masih ada tombol navbar yang disembunyikan di layar sempit"
+    assert re.search(r"\.nav-links\{order:3;width:100%", css), \
+        "barisan tujuan tidak turun jadi baris sendiri di ponsel"

@@ -1,0 +1,159 @@
+{#- ===========================================================================
+    KERANGKA SEMUA HALAMAN PUBLIK
+
+    Beranda, Fitur, Cara penggunaan, dan Tentang memakai kerangka yang sama:
+    kepala yang sama, navbar yang sama, pita ajakan yang sama, kaki yang sama,
+    dan satu berkas gaya bersama (publik.css). Halaman hanya mengisi tiga
+    lubang: judul tab, gayanya sendiri, dan isinya.
+
+    Dulu tiap halaman memegang salinan lengkapnya sendiri, dan dua salinan
+    saja sudah melenceng. Dengan empat halaman itu tak bisa dipertahankan.
+
+    Yang bisa diatur halaman, semuanya lewat {% set %} di barisan atas:
+      judul_tab     judul di tab peramban
+      ajakan        false untuk menghilangkan pita ajakan di kaki halaman
+      ajakan_dua    {'href': ..., 'teks': ...} tombol kedua di pita ajakan
+    ============================================================================ -#}
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{ judul_tab|default('ANNOTATE') }}</title>
+{#- Ikon tab peramban. favicon.ico berlapis (16/32/48) supaya tajam di tab
+    maupun bilah bookmark; PNG untuk peramban yang lebih suka itu, dan 180px
+    untuk layar utama iOS. -#}
+<link rel="icon" href="{{ statik('favicon.ico') }}" sizes="any">
+<link rel="icon" type="image/png" href="{{ statik('logo-192.png') }}" sizes="192x192">
+<link rel="apple-touch-icon" href="{{ statik('logo-180.png') }}">
+<script>
+/* Dipasang sebelum CSS melukis supaya tema gelap tidak berkedip terang.
+   Kunci localStorage sama dengan aplikasi ('labelapp_tema'). */
+(function () {
+  try {
+    var t = localStorage.getItem('labelapp_tema');
+    if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+  } catch (e) {}
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600;700;800&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="{{ statik('publik.css') }}">
+{% block gaya %}{% endblock %}
+</head>
+<body>
+
+{% include "_nav_publik.html" %}
+
+<main>
+{% block isi %}{% endblock %}
+{% if ajakan is not defined or ajakan %}{% include "_ajakan.html" %}{% endif %}
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <a class="brand" href="/landing">
+      <img class="mark" src="{{ statik('logo-192.png') }}" alt="" width="28" height="28" aria-hidden="true">
+      <span>ANNOTATE</span>
+    </a>
+    <p class="foot-copy">&copy; 2026 PT Higo Fitur Indonesia</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // Tinggi navbar diukur, bukan dipaku: di ponsel navbar jadi dua baris, dan
+  // bilah bab yang melayang harus menempel tepat di bawahnya. Dipakai juga
+  // oleh scroll-margin-top tiap bagian lewat --tinggi-nav.
+  var kepala = document.querySelector('.nav-shell');
+  function ukurNav() {
+    if (!kepala) return;
+    var t = Math.round(kepala.getBoundingClientRect().height);
+    document.documentElement.style.setProperty('--tinggi-nav', t + 'px');
+  }
+  ukurNav();
+  window.addEventListener('resize', ukurNav);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ukurNav);
+
+  // Saklar tema. Sama di semua halaman publik, jadi tempatnya di kerangka.
+  var btn = document.getElementById('tema');
+  if (btn) {
+    var sekarang = function () {
+      var t = document.documentElement.dataset.theme;
+      if (t === 'dark' || t === 'light') return t;
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    };
+    btn.addEventListener('click', function () {
+      var lain = sekarang() === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = lain;
+      try { localStorage.setItem('labelapp_tema', lain); } catch (e) {}
+    });
+  }
+
+  // Strip bab: sorot bab yang sedang dibaca. Halaman tanpa strip bab
+  // melewati blok ini karena #chapnav-nya memang tidak ada.
+  var links = Array.prototype.slice.call(document.querySelectorAll('#chapnav a'));
+  var bagian = links.map(function (a) {
+    return document.getElementById(a.getAttribute('href').slice(1));
+  }).filter(Boolean);
+  function sorot(id) {
+    links.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href').slice(1) === id); });
+    var on = links.filter(function (a) { return a.classList.contains('active'); })[0];
+    if (on && on.scrollIntoView) { try { on.scrollIntoView({inline: 'center', block: 'nearest'}); } catch (e) {} }
+  }
+  if ('IntersectionObserver' in window && bagian.length) {
+    var terlihat = {};
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { terlihat[e.target.id] = e.isIntersecting ? e.intersectionRatio : 0; });
+      var pilih = null, rasio = -1;
+      bagian.forEach(function (s) { var r = terlihat[s.id] || 0; if (r > rasio) { rasio = r; pilih = s.id; } });
+      if (pilih && rasio > 0) sorot(pilih);
+    }, { rootMargin: '-150px 0px -55% 0px', threshold: [0, 0.15, 0.4, 0.75] });
+    bagian.forEach(function (s) { obs.observe(s); });
+    sorot(bagian[0].id);
+  }
+  links.forEach(function (a) {
+    a.addEventListener('click', function () { sorot(a.getAttribute('href').slice(1)); });
+  });
+
+  // Strip bab duduk di hero, sebaris dengan paragraf yang memperkenalkannya.
+  // Sesudah tergulir lewat navbar ia dilepas jadi bilah melayang selebar
+  // halaman. Tinggi tempatnya dikunci lebih dulu supaya halaman tidak
+  // tersentak saat peralihan.
+  var slot = document.getElementById('chapslot');
+  if (slot) {
+    var ambang = function () {
+      return kepala ? Math.round(kepala.getBoundingClientRect().height) : 78;
+    };
+    var atur = function () {
+      var r = slot.getBoundingClientRect();
+      if (!slot.classList.contains('melayang')) {
+        if (r.top <= ambang()) {
+          slot.style.minHeight = r.height + 'px';
+          slot.classList.add('melayang');
+        }
+      } else if (r.top > ambang()) {
+        slot.classList.remove('melayang');
+        slot.style.minHeight = '';
+      }
+    };
+    var tertunda = false;
+    var pacu = function () {
+      if (tertunda) return;
+      tertunda = true;
+      window.requestAnimationFrame(function () { tertunda = false; atur(); });
+    };
+    window.addEventListener('scroll', pacu, {passive: true});
+    window.addEventListener('resize', function () {
+      slot.classList.remove('melayang');
+      slot.style.minHeight = '';
+      pacu();
+    });
+    atur();
+  }
+})();
+</script>
+{% block skrip %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,39 @@
+{#- ===========================================================================
+    HERO HALAMAN DALAM (Fitur, Cara penggunaan, Tentang)
+
+    Ilustrasi di kiri, teks di kanan, kebalikan dari beranda yang teksnya di
+    kiri. Ketiganya memakai hero yang sama persis supaya terasa satu keluarga.
+
+    Diatur halaman lewat {% set %}:
+      hero_label   kata kecil di atas judul
+      hero_judul   judul besar, boleh memuat <span class="hl">...</span>
+      hero_intro   satu paragraf pengantar
+      bab          daftar {'id': ..., 'teks': ...}; kalau ada, keenamnya
+                   muncul sebagai strip bab tepat di bawah paragraf
+    ============================================================================ -#}
+<div class="page-head">
+  <div class="bg" aria-hidden="true"><div class="arc"></div></div>
+  <div class="wrap head-grid">
+    <div class="head-art" aria-hidden="true">
+      <div class="plate"><img src="{{ statik('logo-512.png') }}" alt="" width="512" height="512" decoding="async"></div>
+    </div>
+    <div class="head-copy">
+      <span class="label">{{ hero_label }}</span>
+      <h1>{{ hero_judul|safe }}</h1>
+      <p class="intro">{{ hero_intro }}</p>
+      {%- if bab %}
+      <div class="chap-slot" id="chapslot">
+        <div class="chap-bar">
+          <div class="chap-wrap">
+            <nav class="chap" id="chapnav" aria-label="Pindah antar bagian halaman ini">
+              {%- for b in bab %}
+              <a href="#{{ b.id }}"><span class="d"></span>{{ b.teks }}</a>
+              {%- endfor %}
+            </nav>
+          </div>
+        </div>
+      </div>
+      {%- endif %}
+    </div>
+  </div>
+</div>
