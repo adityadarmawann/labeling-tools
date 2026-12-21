@@ -430,10 +430,15 @@ def latih(*, versi_dir: Path, run_dir: Path, par: dict, progres, device: str,
                 akurasi_rata_kelas(b, p))
 
     def simpan(path, epoch, kelas_va):
-        torch.save(dict(model=model.state_dict(), classes=kelas, arch="posec3d",
-                        pakai_bola=pakai_bola, jml_node=P.jml_node(CFG),
-                        jml_orang=CFG["jml_orang"], val_acc_ma=kelas_va,
-                        epoch=epoch, masuk_ch=masuk_ch, cfg=CFG), path)
+        # Atomik: mesin yang mati di tengah penulisan tak boleh ikut
+        # menghapus checkpoint epoch sebelumnya. Lihat latih.simpan_atomik.
+        latih.simpan_atomik(
+            torch.save,
+            dict(model=model.state_dict(), classes=kelas, arch="posec3d",
+                 pakai_bola=pakai_bola, jml_node=P.jml_node(CFG),
+                 jml_orang=CFG["jml_orang"], val_acc_ma=kelas_va,
+                 epoch=epoch, masuk_ch=masuk_ch, cfg=CFG),
+            path)
 
     best = 0.0
     sabar = 0

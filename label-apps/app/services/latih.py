@@ -599,6 +599,53 @@ def baca(ds, nomor: int) -> dict | None:
 # memakai implementasi yang SAMA -- dulu keduanya punya salinan sendiri dan
 # bug yang sama harus diperbaiki dua kali.
 
+def simpan_atomik(simpan, obj, tujuan: Path) -> None:
+    """Simpan bobot/checkpoint sedemikian rupa sehingga server yang mati
+    mendadak tak bisa menghapus yang sudah tersimpan.
+
+    torch.save menulis LANGSUNG ke berkas tujuannya. Checkpoint itu besar
+    (last.ckpt Mask R-CNN 366 MB), jadi jendela penulisannya bukan sekejap.
+    Kalau mesin mati di tengah jendela itu (listrik padam, OOM killer,
+    reboot), yang tersisa adalah berkas terpotong DAN checkpoint epoch
+    sebelumnya sudah terlanjur tertimpa. Yang hilang bukan satu epoch,
+    melainkan seluruh training yang sudah berjam-jam berjalan, sebab
+    "Lanjutkan" tak bisa memuat berkas terpotong.
+
+    Maka: tulis ke berkas sementara, paksa isinya turun ke disk, baru ganti
+    namanya. os.replace() atomik dalam satu sistem berkas, jadi pembaca
+    melihat checkpoint LAMA secara utuh atau yang BARU secara utuh, tak
+    pernah yang separuh.
+
+    fsync-nya perlu dan bukan berlebihan: tanpa itu penggantian nama bisa
+    mendarat di disk lebih dulu daripada isinya, dan sesudah listrik padam
+    namanya benar tetapi isinya kosong.
+
+    Nama tmp dibuat unik per proses dengan alasan yang sama seperti
+    tulis_rekam: dua training yang menulis nama tmp yang sama lalu
+    os.replace akan menerbitkan isi campur-aduk.
+
+    `simpan` dioper (bukan torch.save langsung) supaya logikanya bisa diuji
+    di venv CPU tanpa torch, termasuk kasus mati-di-tengah-penulisan.
+    """
+    tujuan = Path(tujuan)
+    tujuan.parent.mkdir(parents=True, exist_ok=True)
+    tmp = tujuan.with_name(f"{tujuan.name}.{os.getpid()}.tmp")
+    try:
+        with open(tmp, "wb") as fh:
+            simpan(obj, fh)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, tujuan)
+    except BaseException:
+        # Yang lama HARUS tetap utuh; .tmp yang tertinggal cuma jadi sampah
+        # yang nanti membingungkan.
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
 def tulis_rekam(p: Path, isi: dict) -> None:
     """Tulis record secara atomik. Nama sementara UNIK PER PROSES: dengan nama
     tmp yang sama, dua proses menulis ke berkas yang sama lalu os.replace
@@ -1420,6 +1467,24 @@ def jalankan(ds, nomor: int, sambung: bool = False) -> dict:
         modul = "app.services.latih_jalan"
     lokal_gpu = modul not in ("app.services.latih_kaggle",
                               "app.services.latih_server")
+
+    # Muat tidak di VRAM yang ADA SEKARANG? Tolak DI MUKA, jangan menyala lalu
+    # mati OOM di tengah jalan. Dulu tidak ada pemeriksaan ini sama sekali:
+    # `sam_boleh_gpu` menjaga klik SAM dari training, tetapi tak ada yang
+    # menjaga training dari apa pun, jadi training yang terlalu besar mati
+    # beberapa menit kemudian dan pemakainya hanya melihat "gagal" tanpa
+    # sebab, dengan epoch yang sudah berjalan terbuang percuma.
+    #
+    # Hanya arsitektur yang kebutuhannya TERUKUR yang dijaga (lihat
+    # gpu_sinyal.perkiraan_vram_latih); sisanya lewat tanpa diganggu.
+    if lokal_gpu:
+        from . import gpu_sinyal
+        par_latih = isi.get("par") or {}
+        boleh, sebab = gpu_sinyal.latih_boleh_gpu(
+            str(isi.get("arsitektur") or ""),
+            par_latih.get("batch_size"), par_latih.get("resolution"))
+        if not boleh:
+            raise RuntimeError(sebab)
     # SESI SAM TIDAK LAGI DIBEBASKAN SEBELUM TRAINING.
     #
     # Dulu VRAM sesi SAM dibebaskan sebelum training mulai, supaya training
