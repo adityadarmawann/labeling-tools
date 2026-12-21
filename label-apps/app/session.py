@@ -245,7 +245,13 @@ def berubah_sejak(src, cap: int):
 # kuncinya, dan memakainya apa adanya membuat saringan flag menjawab "tak ada"
 # untuk projek yang cachenya masih lama -- salah yang paling buruk bentuknya,
 # sebab ia tampak seperti jawaban yang benar.
-_CACHE_PINDAI_VER = 4
+# 5: cache versi 4 bisa menyimpan `pts: None`. Bentuk item TIDAK berubah di
+# versi ini; nomornya dinaikkan semata untuk MEMBUANG berkas v4 yang sudah
+# telanjur beracun. Dua projek produksi terukur 99,8% dan 100% bentuknya
+# ber-`pts` None, dan selama berkas itu masih ada tiap buka projek memasang
+# None itu kembali -- preview di kisi dataset kosong, dan tak ada yang
+# memperbaiki dirinya sendiri. Lihat tulis_cache_pindai/_pasang_geometri.
+_CACHE_PINDAI_VER = 5
 _CACHE_PINDAI_MIN = 2000            # projek kecil: pindai sudah cepat, tak di-cache
 _CACHE_PINDAI_MAKS = 48            # paling banyak sekian berkas cache ditahan
 
@@ -264,6 +270,28 @@ _CACHE_PINDAI_MAKS = 48            # paling banyak sekian berkas cache ditahan
 # pickle ditentukan JUMLAH OBJEK, bukan byte. Satu ndarray murah dibongkar,
 # sedangkan `pts_asli` yang list-of-list itu puluhan ribu objek Python.
 GEOMETRI = ("pts", "pts_asli")
+
+
+def _geometri_lengkap(items) -> bool:
+    """True kalau SETIAP bentuk di `items` punya geometri yang terpakai.
+
+    Hilangnya geometri tidak boleh diterka dari jalur mana item itu datang.
+    `scanner.scan` memakai ulang item dari petanya APA ADANYA, jadi daftar
+    hasil pindai bisa bercampur: yang berubah dibaca ulang (bergeometri),
+    yang tidak dipakai ulang dari cache ramping (tanpa geometri). Dulu jalur
+    itu menandai hasilnya "selalu bergeometri", dan dari situ kesalahannya
+    menyebar: cache berikutnya ditulis dari daftar campuran itu, `pts: None`
+    ikut tersimpan, dan buka berikutnya memasangnya kembali sebagai kalau ia
+    titik yang sah.
+
+    Murah: 89.637 bentuk diperiksa dalam hitungan milidetik, dan berhenti di
+    bentuk pertama yang kosong.
+    """
+    for it in items:
+        for s in it.get("shapes") or []:
+            if s.get("pts") is None:
+                return False
+    return True
 
 
 def _lepas_geometri(items):
@@ -292,6 +320,14 @@ def _pasang_geometri(items, geo) -> bool:
         sh = it.get("shapes") or []
         if len(g) != len(sh):
             return False
+        # Nilai None DITOLAK, tidak dipasang. Cache v4 bisa memuatnya, dan
+        # memasangnya mengubah "geometri belum ada" (yang masih bisa dibaca
+        # ulang dari berkasnya) jadi "geometri ada, isinya None" -- yang
+        # tampak sah bagi setiap pemeriksaan di hulu lalu meledak jauh di
+        # hilir, di `s["pts"] * sc` saat menggambar.
+        for nilai in g:
+            if any(v is None for v in nilai):
+                return False
     for it, g in zip(items, geo):
         for s, nilai in zip(it.get("shapes") or [], g):
             for k, v in zip(GEOMETRI, nilai):
@@ -386,6 +422,12 @@ def tulis_cache_pindai(settings: Settings, src: Path, items, names,
         p = _berkas_cache_pindai(settings, src)
         tmp = p.with_suffix(".gz.tmp")
         ramping, geo = _lepas_geometri(items)
+        # Geometri separuh TIDAK ditulis. Lebih baik berkasnya mengaku tak
+        # punya geometri -- pembacanya lalu membaca ulang dari berkas anotasi,
+        # lambat tetapi benar -- daripada menyimpan `pts: None` yang oleh
+        # pembaca berikutnya tak bisa dibedakan dari titik sungguhan.
+        if not _geometri_lengkap(items):
+            geo = None
         with gzip.open(tmp, "wb", compresslevel=1) as f:
             pickle.dump({"v": _CACHE_PINDAI_VER, "items": ramping,
                          "names": names, "sigs": sigs,
@@ -1069,6 +1111,18 @@ class Session:
                 peta = {k: (sigs_lama.get(k), it)
                         for k, it in self._p._by_path.items()}
             elif cache is not None:
+                # Geometri dipasang ke item cache SEBELUM item itu dijadikan
+                # peta. Tanpa ini item yang dipakai ulang masuk ke daftar baru
+                # tanpa `pts`, dan karena daftar itu pula yang dituliskan jadi
+                # cache berikutnya, kehilangannya jadi ABADI: sekali sebuah
+                # projek lewat jalur ini, tiap gambar yang tak berubah
+                # kehilangan previewnya untuk seterusnya.
+                #
+                # Ongkosnya 4,78 detik pada projek 35.874 gambar, dan hanya di
+                # jalur ini -- jalur yang memang sudah menelusuri seluruh
+                # folder. Jalur cepat (folder tak berubah) tak menyentuhnya,
+                # jadi buka projek yang stabil tetap 0,22 detik.
+                muat_geometri_pindai(self.settings, self.src, cache[0])
                 sigs_lama = cache[2]
                 peta = {}
                 for it in cache[0]:
@@ -1080,7 +1134,13 @@ class Session:
             # 57 ribu berkas dua kali untuk jawaban yang sama.
             sigs = {}
             items, names = scanner.scan(self.src, peta=peta, sigs_keluar=sigs)
-            geo_ada = True              # hasil pindai selalu bergeometri
+            # DIPERIKSA, bukan diasumsikan. scan() memakai ulang item dari
+            # `peta` apa adanya, jadi kelengkapan geometri hasilnya sama
+            # dengan kelengkapan petanya -- dan peta bisa datang dari cache
+            # ramping. Baris ini dulu berbunyi `geo_ada = True` dengan alasan
+            # "hasil pindai selalu bergeometri", dan itulah sumber preview
+            # kosong di kisi dataset.
+            geo_ada = _geometri_lengkap(items)
             jadwalkan_cache_pindai(self.settings, self.src, items,
                                    names, sig_folder=sig, sigs=sigs)
         # Template skeleton projek untuk pembacaan-ulang per-item (pose). scan()
@@ -1328,6 +1388,17 @@ class Session:
             try:
                 if muat_geometri_pindai(st, src, items):
                     p.geo_dimuat = True
+                    return
+                # Cache tak terpakai (hilang, tak sinkron, atau geometrinya
+                # kosong). Dulu utas ini berhenti di sini dan `geo_dimuat`
+                # tinggal False selamanya -- tak ada yang mencoba lagi, jadi
+                # kegagalan sesaat jadi kerusakan tetap. Sekarang dibaca ulang
+                # dari berkasnya: lambat, di latar, dan sesudahnya setiap
+                # jalur melihat item yang lengkap.
+                log.warning("geometri cache tak terpakai untuk %s; dibaca "
+                            "ulang dari berkasnya satu per satu", src)
+                self._baca_ulang_yang_tak_bergeometri(items)
+                p.geo_dimuat = True
             except Exception:                           # noqa: BLE001
                 log.warning("gagal mengisi geometri di latar untuk %s", src,
                             exc_info=True)
@@ -1360,9 +1431,7 @@ class Session:
             return
         log.warning("geometri cache tak terpakai untuk %s; dibaca ulang dari "
                     "berkasnya satu per satu", self.src)
-        for it in p.items:
-            if any("pts" not in s for s in (it.get("shapes") or [])):
-                self.muat_ulang_item(it)
+        self._baca_ulang_yang_tak_bergeometri()
         p.geo_dimuat = True
 
     def pastikan_geometri_item(self, it: dict) -> None:
@@ -1385,8 +1454,29 @@ class Session:
         justru lebih murah daripada membongkar geometri seluruh projek, dan ia
         tetap benar walau cachenya hilang atau tak sinkron.
         """
-        if any("pts" not in s for s in (it.get("shapes") or [])):
+        if any(s.get("pts") is None for s in (it.get("shapes") or [])):
             self.muat_ulang_item(it)
+
+    def _baca_ulang_yang_tak_bergeometri(self, items=None) -> None:
+        """Baca ulang dari berkasnya tiap item yang bentuknya tak bergeometri.
+
+        Jalan terakhir, dipakai saat cache tak bisa dipercaya. Lambat (satu
+        berkas per gambar), tetapi tak pernah salah: titiknya datang dari
+        berkas anotasi gambar itu sendiri.
+
+        Diperiksa dengan `is None`, bukan `not in`. Cache versi 4 menyimpan
+        `pts: None` untuk bentuk yang geometrinya hilang, jadi kuncinya ADA
+        sementara isinya tidak -- dan pemeriksaan "kuncinya ada" menyatakan
+        item seperti itu sudah beres, lalu melepasnya ke penggambar yang
+        mengalikan None dengan skala.
+        """
+        # Daftarnya boleh diberikan pemanggil. Utas latar memegang daftar
+        # yang berlaku saat ia disulut; kalau sementara itu ada pemindaian
+        # ulang yang mengganti `self._p.items`, yang harus diisi tetap daftar
+        # yang dipegang utas itu -- bukan daftar baru yang bukan urusannya.
+        for it in (self._p.items if items is None else items):
+            if any(s.get("pts") is None for s in (it.get("shapes") or [])):
+                self.muat_ulang_item(it)
 
     def muat_ulang_item(self, it: dict) -> None:
         """Baca ulang anotasi SATU gambar dari disk.

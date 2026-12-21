@@ -13,10 +13,10 @@
 # Yang dijalankan tetap ./start.sh apa adanya untuk kedua sisi (memuat
 # env/prod.env + env/rahasia.env atau env/dev.env, memilih venv, lalu exec
 # python run.py). Jadi tak ada perilaku baru: cuma siapa yang menyalakan
-# (systemd, bukan tangan). Pembagiannya ada di deploy/higolab-mulai.sh: dev di
+# (systemd, bukan tangan). Pembagiannya ada di deploy/annotate-mulai.sh: dev di
 # latar, produksi di depan, dan produksi yang jadi patokan hidup-matinya unit.
 #
-# KONSEKUENSI yang perlu disadari: `systemctl restart higolab` kini menyalakan
+# KONSEKUENSI yang perlu disadari: `systemctl restart annotate` kini menyalakan
 # ulang KEDUANYA. Untuk dev itu tak masalah (ia memang memuat ulang sendiri
 # tiap berkas berubah), tetapi jangan memakai restart hanya demi dev saat ada
 # yang sedang melabeli di produksi.
@@ -36,21 +36,21 @@
 #
 #   # 2. Pasang skrip penyalanya ke tempat yang stabil (di luar worktree).
 #   sudo install -m 0755 \
-#        /home/paul/computer-vision/smartbin/rvm/labeling-tools-dev/deploy/higolab-mulai.sh \
-#        /usr/local/bin/higolab-mulai.sh
+#        /home/paul/computer-vision/smartbin/rvm/labeling-tools-dev/deploy/annotate-mulai.sh \
+#        /usr/local/bin/annotate-mulai.sh
 #
 #   # 3. Pasang unit + aktifkan supaya ikut boot, sekaligus nyalakan sekarang.
-#   sudo cp /home/paul/computer-vision/smartbin/rvm/labeling-tools-dev/deploy/higolab.service \
-#           /etc/systemd/system/higolab.service
+#   sudo cp /home/paul/computer-vision/smartbin/rvm/labeling-tools-dev/deploy/annotate.service \
+#           /etc/systemd/system/annotate.service
 #   sudo systemctl daemon-reload
-#   sudo systemctl enable --now higolab
+#   sudo systemctl enable --now annotate
 #
-# SESUDAH MENGUBAH higolab-mulai.sh: ulangi langkah 2 lalu
-# `sudo systemctl restart higolab`. Yang dijalankan systemd adalah SALINAN di
+# SESUDAH MENGUBAH annotate-mulai.sh: ulangi langkah 2 lalu
+# `sudo systemctl restart annotate`. Yang dijalankan systemd adalah SALINAN di
 # /usr/local/bin, bukan berkas di repo.
 #
 # CEK:
-#   systemctl status higolab            # harus active (running)
+#   systemctl status annotate            # harus active (running)
 #   # GET, BUKAN HEAD. `curl -I` mengirim HEAD dan aplikasinya hanya
 #   # menerima GET, jadi -I selalu menjawab "405 Method Not Allowed" walau
 #   # servernya sehat sempurna. Perintah cek yang keliru begitu membuat orang
@@ -60,18 +60,18 @@
 #   curl -sk -o /dev/null -w '%{http_code}\n' https://annotate.higo.id/    # lewat nginx, 200
 #
 # KELOLA SEHARI-HARI:
-#   sudo systemctl restart higolab      # nyalakan ulang (mis. sesudah deploy)
-#   sudo systemctl stop higolab         # matikan
-#   journalctl -u higolab -f            # log langsung (juga tetap ke logs/prod.log)
+#   sudo systemctl restart annotate      # nyalakan ulang (mis. sesudah deploy)
+#   sudo systemctl stop annotate         # matikan
+#   journalctl -u annotate -f            # log langsung (juga tetap ke logs/prod.log)
 #
 # CATATAN DEPLOY: deploy.sh milik user dan tidak diubah. Sesudah ./deploy.sh
-# selesai menyalin kode, jalankan `sudo systemctl restart higolab` supaya app
+# selesai menyalin kode, jalankan `sudo systemctl restart annotate` supaya app
 # memakai kode baru (menggantikan restart manual yang dulu).
 # ---------------------------------------------------------------------------
 
 [Unit]
 Description=HIGOLAB Labeling Tools (produksi 127.0.0.1:8142 + dev 0.0.0.0:8043)
-Documentation=file:///home/paul/computer-vision/smartbin/rvm/labeling-tools-dev/deploy/higolab-mulai.sh
+Documentation=file:///home/paul/computer-vision/smartbin/rvm/labeling-tools-dev/deploy/annotate-mulai.sh
 After=network-online.target
 Wants=network-online.target
 
@@ -90,7 +90,7 @@ WorkingDirectory=/home/paul/computer-vision/smartbin/rvm/labeling-tools/label-ap
 # Kalau unit produksi menunjuk berkas di dalam worktree dev, memindahkan atau
 # menghapus worktree itu ikut menjatuhkan PRODUKSI, dan hubungan sebab-akibatnya
 # tak akan terpikirkan oleh siapa pun yang sedang merapikan folder.
-ExecStart=/bin/bash /usr/local/bin/higolab-mulai.sh
+ExecStart=/bin/bash /usr/local/bin/annotate-mulai.sh
 
 # Log produksi ke berkas yang sama yang dibaca tim selama ini (bukan cuma
 # journald). Log DEV dipisah ke logs/dev.log oleh wrapper: dua server yang

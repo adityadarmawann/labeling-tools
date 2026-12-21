@@ -48,7 +48,7 @@ if [ -d "$DEV_DIR" ]; then
   ( cd "$DEV_DIR" && exec /bin/bash start.sh dev ) >>"$DEV_DIR/logs/dev.log" 2>&1 &
   dev_pid=$!
 else
-  echo "higolab-mulai: folder dev tak ada ($DEV_DIR), hanya produksi yang dinyalakan" >&2
+  echo "annotate-mulai: folder dev tak ada ($DEV_DIR), hanya produksi yang dinyalakan" >&2
 fi
 
 ( cd "$PROD_DIR" && exec /bin/bash start.sh prod ) &

@@ -525,6 +525,12 @@ async def label_data(request: Request, path: str = "", job: str = "",
     it = sess.find(path) if path else (sess.items[0] if sess.items else None)
     if it is None:
         return {"ok": False, "error": "gambar tidak ada di dataset ini"}
+    # Jaminan yang sama dengan /label, dan memang harus ada DI SINI juga:
+    # inilah jalur yang dipakai panah kiri/kanan di kanvas, jadi ia justru
+    # dipanggil jauh lebih sering daripada halamannya sendiri. Tanpa baris ini
+    # perbaikan kemarin hanya menutup gambar PERTAMA, dan gambar kedua dan
+    # seterusnya tetap menjawab "Internal Server Error".
+    await asyncio.to_thread(sess.pastikan_geometri_item, it)
     mentah = baca_mentah(it["img"].with_suffix(".json"))
     # perlu_daftar=False: panel Files dikirim sekali oleh /label dan sudah ada
     # di peramban. Membangunnya lagi tiap pindah gambar memakan 1,166 dtk pada
