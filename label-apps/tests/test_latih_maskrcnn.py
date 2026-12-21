@@ -10,13 +10,27 @@ from pathlib import Path
 
 import pytest
 
-from app.services import latih, latih_maskrcnn
+from app.services import gpu_sinyal, latih, latih_maskrcnn
 
 
 @pytest.fixture(autouse=True)
 def _kunci_gpu_terisolasi(tmp_path, monkeypatch):
-    """Jangan rebut kunci-antre-GPU global dengan training sungguhan."""
+    """Jangan sentuh GPU mesin ini sama sekali.
+
+    Dua hal, dan keduanya soal yang sama. Kunci-antre-GPU global tak boleh
+    direbut dari training sungguhan. Dan pembacaan VRAM tak boleh menembak
+    nvidia-smi: beberapa uji di sini menambal `latih.subprocess.Popen`, yang
+    berarti menambal modul subprocess GLOBAL (objek modul yang sama), jadi
+    subprocess.run() di dalam pembacaan VRAM ikut memakai fake itu dan
+    meledak dengan galat yang sama sekali tak ada hubungannya dengan apa
+    yang sedang diuji.
+
+    Nilainya dibuat lapang supaya gerbang VRAM selalu meluluskan; gerbang
+    itu sendiri diuji di test_gerbang_vram_latih.py.
+    """
     monkeypatch.setattr(latih_maskrcnn, "KUNCI_GPU", tmp_path / "gpu-uji.lock")
+    monkeypatch.setattr(gpu_sinyal, "vram_total_mib", lambda: 48000)
+    monkeypatch.setattr(gpu_sinyal, "vram_bebas_mib", lambda: 48000)
 
 
 def _versi(tmp: Path, nomor: int, names, *, dengan_gambar=False) -> Path:

@@ -277,6 +277,141 @@ def ram_kritis(tersedia_gb: float | None = None) -> tuple[bool, str]:
         f"tersimpan dan server tidak ikut tercekik.")
 
 
+def vram_total_mib() -> int | None:
+    """VRAM total kartu ini, MiB. None kalau tak terukur."""
+    import shutil
+    import subprocess
+    if not shutil.which("nvidia-smi"):
+        return None
+    try:
+        p = subprocess.run(
+            ["nvidia-smi", "--query-gpu=memory.total",
+             "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=10)
+        if p.returncode != 0:
+            return None
+        return int(p.stdout.strip().splitlines()[0])
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return None
+
+
+# ---- Perkiraan VRAM training ----
+#
+# Diukur di RTX 3060 Ti 8 GB, 21 Desember 2026, Mask R-CNN r50v2, SATU PROSES
+# SEGAR per titik (torch.cuda.max_memory_reserved). Proses segar itu penting:
+# pengukuran pertama dilakukan dalam satu proses untuk semua titik, dan model
+# dari titik sebelumnya ternyata masih dipegang, sehingga yang terukur adalah
+# kebocoran alat ukurnya, bukan kebutuhan modelnya.
+#
+#     batch 1 @ 640px  1.948 MiB        batch 1 @ 800px  2.390 MiB
+#     batch 2 @ 640px  3.236 MiB        batch 2 @ 800px  4.498 MiB
+#
+# Dua titik batch pada resolusi yang SAMA memisahkan biaya tetap dari biaya
+# per gambar: 3.236 - 1.948 = 1.288 MiB per gambar di 640px, jadi dasarnya
+# 1.948 - 1.288 = 660 MiB. Per piksel: 1.288 / 640^2 = 0,00315 MiB.
+#
+# Rumus ini sengaja MELEBIHKAN sedikit: ia menduga 2.673 MiB untuk titik yang
+# terukur 2.390, dan 4.686 untuk yang terukur 4.498. Untuk sebuah penjaga,
+# melebihkan adalah arah yang benar.
+VRAM_LATIH_DASAR_MIB = 660
+VRAM_LATIH_PER_PIKSEL_MIB = 0.00315
+
+# Penyangga TERSENDIRI, lebih kecil daripada VRAM_SISA_MIB milik SAM.
+#
+# Awalnya penjaga ini memakai VRAM_SISA_MIB (800 MiB) dan langsung menolak
+# batch 2 @ 800px, padahal konfigurasi itu baru saja terbukti BERJALAN di
+# kartu yang sama. Penjaga yang menolak yang sehat itu merusak, bukan
+# menjaga.
+#
+# Dua angka itu memang menjawab dua hal yang berbeda. 800 MiB milik SAM
+# menyediakan ruang untuk LONJAKAN SESAAT: klik SAM datang tiba-tiba, di
+# atas beban yang sudah ada, dan puncaknya tak diketahui sebelumnya. Puncak
+# training sebaliknya terukur dan mantap sepanjang jalannya, dan perkiraan
+# di atas sudah melebihkan sekitar 190 MiB, kira-kira sebesar konteks CUDA
+# yang tak ikut terhitung di max_memory_reserved. Jadi kelonggaran yang
+# ditumpuk di atasnya tak perlu sebesar itu.
+VRAM_SISA_LATIH_MIB = int(
+    os.environ.get("LABELAPP_VRAM_SISA_LATIH_MIB", "400") or 400)
+
+
+def perkiraan_vram_latih(arsitektur: str, batch: int,
+                         resolusi: int) -> int | None:
+    """Perkiraan VRAM puncak satu training, MiB. None berarti BELUM TERUKUR.
+
+    None sengaja berarti "jangan menebak". Hanya maskrcnn yang punya
+    pengukuran di sini. YOLO terukur jauh lebih ringan (detect batch 32
+    memuncak 3.422 MiB, segment batch 32 memuncak 3.410 MiB, diukur 14
+    Desember 2026) dan belum pernah jadi masalah, jadi ia sengaja TIDAK
+    dijaga: penjaga yang menebak akan menolak training yang sebetulnya sehat,
+    dan itu lebih merugikan daripada tidak menjaga sama sekali.
+    """
+    if str(arsitektur) != "maskrcnn":
+        return None
+    b = max(1, int(batch or 1))
+    r = max(1, int(resolusi or 800))
+    return int(VRAM_LATIH_DASAR_MIB + b * r * r * VRAM_LATIH_PER_PIKSEL_MIB)
+
+
+def batch_muat(arsitektur: str, resolusi: int, tersedia_mib: int) -> int:
+    """Batch terbesar yang masih muat di `tersedia_mib`. 0 = tak ada yang muat.
+
+    Dipakai untuk memberi tahu angka yang BISA dipakai, bukan sekadar menolak.
+    """
+    b = 0
+    while b < 64:
+        butuh = perkiraan_vram_latih(arsitektur, b + 1, resolusi)
+        if butuh is None or butuh + VRAM_SISA_LATIH_MIB > tersedia_mib:
+            break
+        b += 1
+    return b
+
+
+def latih_boleh_gpu(arsitektur: str, batch: int,
+                    resolusi: int) -> tuple[bool, str]:
+    """Apakah training ini muat di GPU, SEBELUM ia diluncurkan.
+
+    KENAPA ADA. `sam_boleh_gpu` melindungi training dari klik SAM, tetapi
+    kebalikannya tidak ada sama sekali: peluncur training tidak pernah
+    memeriksa VRAM, jadi training yang terlalu besar menyala, berjalan
+    beberapa saat, lalu mati OOM di tengah jalan. Yang dilihat pemakainya
+    hanya "gagal" tanpa sebab, dan epoch yang sudah berjalan terbuang.
+
+    Menolak di muka dengan alasan yang menyebut angka jauh lebih berguna
+    daripada mati di tengah jalan. Dua sebab penolakan dibedakan, sebab
+    tindakannya berbeda: kartunya memang terlalu kecil (turunkan batch), atau
+    kartunya sedang dipakai yang lain (tunggu, atau turunkan batch).
+
+    Tidak terukur -> TIDAK menghalangi, sama seperti sam_boleh_gpu.
+    """
+    butuh = perkiraan_vram_latih(arsitektur, batch, resolusi)
+    if butuh is None:
+        return True, ""
+    total = vram_total_mib()
+    res = max(1, int(resolusi or 800))
+
+    # Kartu ini memang tak sanggup, berapa pun lamanya ditunggu.
+    if total is not None and butuh + VRAM_SISA_LATIH_MIB > total:
+        muat = batch_muat(arsitektur, res, total)
+        return False, (
+            f"Batch {batch} di {res}px diperkirakan butuh {butuh} MiB VRAM, "
+            f"sedangkan kartu ini hanya {total} MiB. Menunggu tidak akan "
+            f"menolong." + (f" Batch {muat} masih muat." if muat else
+                            f" Coba resolusi yang lebih kecil dari {res}px."))
+
+    bebas = vram_bebas_mib()
+    if bebas is None:
+        return True, ""
+    if bebas - butuh >= VRAM_SISA_LATIH_MIB:
+        return True, ""
+    muat = batch_muat(arsitektur, res, bebas)
+    return False, (
+        f"Batch {batch} di {res}px diperkirakan butuh {butuh} MiB VRAM, "
+        f"tetapi yang bebas tinggal {bebas} MiB dan {VRAM_SISA_LATIH_MIB} MiB "
+        f"perlu disisakan. Ada yang sedang memakai GPU."
+        + (f" Batch {muat} muat sekarang." if muat else
+           " Coba lagi sesudah GPU senggang."))
+
+
 def sam_boleh_gpu(butuh_mib: int = 0) -> tuple[bool, str]:
     """Apakah klik SAM boleh memakai GPU sekarang.
 
