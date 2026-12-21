@@ -40,6 +40,7 @@ from typing import Callable
 
 from ..config import KLIP, KLIP_BURUK, SUMBER_VIDEO, VIDEO_EXT
 from ..security import safe_slug
+from .. import i18n
 
 log = logging.getLogger(__name__)
 
@@ -134,7 +135,9 @@ def siap_video() -> tuple[bool, str]:
         if r.returncode != 0:
             raise OSError(r.stderr[:80])
     except Exception as e:                        # noqa: BLE001
-        return False, f"ffprobe tidak bisa dijalankan ({str(e)[:80]})"
+        return False, i18n.T(
+            "ffprobe tidak bisa dijalankan (%(a1)s)",
+            a1=f'{str(e)[:80]}')
     return True, ""
 
 

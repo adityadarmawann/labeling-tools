@@ -1221,7 +1221,7 @@
           <span>${esc(pu.pesan || '')}</span>
         </div>
         ${e.mode_ket ? `<p class="tr-bantu tr-mode-baris">
-          <b>Mode ${esc(e.mode)}.</b> ${esc(e.mode_ket.nilai)}</p>` : ''}
+          <b>${T('Mode')} ${esc(e.mode)}.</b> ${esc(T(e.mode_ket.nilai))}</p>` : ''}
         <div class="tr-uji-angka">
           <span data-tingkat="${e.mode === 'warna' ? 'netral' : esc(w.tingkat)}">
             <i>${T('Berubah karena RONA')}</i>

@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from .. import i18n
 
 DIALOG_TIMEOUT = 300
 
@@ -49,9 +50,9 @@ def pick_dir(start: str | None = None):
                 capture_output=True, text=True, timeout=DIALOG_TIMEOUT)
             if r.returncode == 0 and r.stdout.strip():
                 return r.stdout.strip(), None
-            return None, "dibatalkan"
+            return None, i18n.T("dibatalkan")
         except subprocess.TimeoutExpired:
-            return None, "dialog terlalu lama, dibatalkan"
+            return None, i18n.T("dialog terlalu lama, dibatalkan")
         except Exception as e:
             return None, str(e)[:80]
 
@@ -61,7 +62,7 @@ def pick_dir(start: str | None = None):
                                capture_output=True, text=True, timeout=DIALOG_TIMEOUT)
             if r.returncode == 0 and r.stdout.strip():
                 return r.stdout.strip(), None
-            return None, "dibatalkan"
+            return None, i18n.T("dibatalkan")
         except Exception as e:
             return None, str(e)[:80]
 
@@ -77,7 +78,8 @@ def pick_dir(start: str | None = None):
         r = subprocess.run([sys.executable, "-c", code],
                            capture_output=True, text=True, timeout=DIALOG_TIMEOUT)
         out = r.stdout.strip()
-        return (out, None) if out else (None, "dibatalkan")
+        return (out, None) if out else (None, i18n.T("dibatalkan"))
     except Exception:
-        return None, ("tidak ada dialog sistem yang tersedia. Pasang zenity, "
-                      "atau pakai kotak path di halaman ini")
+        return None, (i18n.T(
+            "tidak ada dialog sistem yang tersedia. Pasang zenity, atau pakai kotak "
+            "path di halaman ini"))

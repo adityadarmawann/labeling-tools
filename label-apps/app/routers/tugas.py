@@ -257,7 +257,7 @@ async def halaman_papan(request: Request, ds: str = "", urut: str = "terbaru",
         # Dipakai kolom "Dikerjakan" yang kosong untuk membedakan anggota yang
         # menunggu dibagi dari orang yang kebetulan lewat.
         "anggota_semua": set(data["anggota"]),
-        "urut_pilihan": svc.URUT_PAPAN,
+        "urut_pilihan": i18n.Tpeta(svc.URUT_PAPAN),
         # Format anotasi yang dituju projek. `jenis` kosong berarti belum
         # ditentukan orang; `jenis_efektif` yang benar-benar dipakai, ditebak
         # dari bentuk terbanyak. Keduanya dikirim supaya layar bisa membedakan
@@ -716,7 +716,8 @@ async def halaman_job(request: Request, tid: str, ds: str = "",
         x["meta"] = scanner.meta_simpan(x["it"])
 
     resp = templates.TemplateResponse(request, "job.html", {
-        "cari": cari, "urut": urut, "urut_pilihan": konteks_kisi.URUT,
+        "cari": cari, "urut": urut,
+        "urut_pilihan": i18n.Tpeta(konteks_kisi.URUT),
         "tag_hitung": tag_hitung, "batch_hitung": batch_hitung,
         "flag_hitung": flag_hitung, "flag_pilih": flag_pilih,
         "tag_pilih": tag_pilih, "batch_pilih": batch_pilih,

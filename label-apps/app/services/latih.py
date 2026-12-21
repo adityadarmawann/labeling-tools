@@ -333,8 +333,9 @@ def siap_rfdetr() -> tuple[bool, str]:
     (hanya terpasang di .venv-gpu). Di server CPU -> tidak bisa."""
     import importlib.util
     if importlib.util.find_spec("rfdetr") is None:
-        return False, ("Server ini tanpa paket 'rfdetr' (hanya ada di .venv-gpu). "
-                       "Nyalakan dengan ANNOTATE_OLAH=gpu untuk melatih RF-DETR.")
+        return False, (i18n.T(
+            "Server ini tanpa paket 'rfdetr' (hanya ada di .venv-gpu). Nyalakan dengan "
+            "ANNOTATE_OLAH=gpu untuk melatih RF-DETR."))
     return True, ""
 
 
@@ -368,8 +369,9 @@ def siap_maskrcnn() -> tuple[bool, str]:
     (ikut torch di .venv-gpu). Di server CPU tanpa torch -> tidak bisa."""
     import importlib.util
     if importlib.util.find_spec("torchvision") is None:
-        return False, ("Server ini tanpa 'torchvision' (hanya ada di .venv-gpu). "
-                       "Nyalakan dengan ANNOTATE_OLAH=gpu untuk melatih Mask R-CNN.")
+        return False, (i18n.T(
+            "Server ini tanpa 'torchvision' (hanya ada di .venv-gpu). Nyalakan dengan "
+            "ANNOTATE_OLAH=gpu untuk melatih Mask R-CNN."))
     return True, ""
 
 
@@ -1376,10 +1378,10 @@ def siap_server(settings) -> tuple[bool, str]:
     mati/kunci ditolak, training ditandai 'gagal' dengan pesan jelas, bukan
     menggantung halaman form."""
     if not settings.remote_ssh.strip():
-        return False, "server remote belum disetel"
+        return False, i18n.T("server remote belum disetel")
     if not settings.remote_key.strip() or \
             not Path(settings.remote_key).expanduser().is_file():
-        return False, "kunci SSH remote tak ditemukan"
+        return False, i18n.T("kunci SSH remote tak ditemukan")
     return True, ""
 
 
@@ -1392,7 +1394,7 @@ def siap_server_rfdetr(settings) -> tuple[bool, str]:
     if not ok:
         return False, alasan
     if not (settings.remote_py_rfdetr or "").strip():
-        return False, "remote belum punya env RF-DETR (remote_py_rfdetr kosong)"
+        return False, i18n.T("remote belum punya env RF-DETR (remote_py_rfdetr kosong)")
     return True, ""
 
 
@@ -1420,10 +1422,11 @@ def siap_latih() -> tuple[bool, str]:
         from . import mode_warna  # noqa: F401  (biar impor gagal kelihatan)
 
         return False, (
-            "Server ini berjalan tanpa ultralytics, jadi training belum bisa "
-            "dijalankan dari sini. Nyalakan server dengan ANNOTATE_OLAH=gpu "
-            "(lihat requirements-gpu.txt); melatih di CPU memakan berhari-hari "
-            "untuk pekerjaan yang di GPU selesai dalam menit.")
+            i18n.T(
+                "Server ini berjalan tanpa ultralytics, jadi training belum bisa "
+                "dijalankan dari sini. Nyalakan server dengan ANNOTATE_OLAH=gpu (lihat "
+                "requirements-gpu.txt); melatih di CPU memakan berhari-hari untuk "
+                "pekerjaan yang di GPU selesai dalam menit."))
     return True, ""
 
 

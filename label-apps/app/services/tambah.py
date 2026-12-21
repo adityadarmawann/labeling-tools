@@ -18,6 +18,7 @@ from pathlib import Path
 
 from ..config import ANN_EXT, IMG_EXT
 from ..services import scanner
+from .. import i18n
 
 # Tata letak dataset menentukan ke mana berkas baru mendarat. Salah menaruh
 # berarti gambarnya tidak pernah terbaca pemindai — hilang tanpa pesan.
@@ -184,9 +185,10 @@ def boleh_ditambahi(src: Path, ruang_kerja: Path) -> str:
     try:
         Path(src).resolve().relative_to(Path(ruang_kerja).resolve())
     except (ValueError, OSError):
-        return ("dataset ini dibuka langsung dari folder di server, jadi tidak "
-                "bisa ditambahi — salin dulu ke ruang kerja sendiri lewat "
-                "\"Salin ke ruang kerja\" di halaman pilih dataset")
+        return (i18n.T(
+            "dataset ini dibuka langsung dari folder di server, jadi tidak bisa "
+            'ditambahi — salin dulu ke ruang kerja sendiri lewat "Salin ke ruang '
+            'kerja" di halaman pilih dataset'))
     return ""
 
 

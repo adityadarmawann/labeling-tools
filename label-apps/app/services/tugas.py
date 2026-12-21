@@ -721,10 +721,13 @@ def alasan_tolak(data: dict, akun: str, kunci: str, batch: str = "") -> str:
         return ""
     siapa = pelabel_gambar(data, kunci)
     if siapa:
-        return (f"gambar ini ditugaskan ke {siapa}; hanya dia dan pemilik "
-                f"projek yang bisa menyuntingnya")
-    return ("gambar ini belum ditugaskan ke akun ini; minta pemilik projek "
-            "menugaskannya lebih dulu")
+        return (i18n.T(
+            "gambar ini ditugaskan ke %(a1)s; hanya dia dan pemilik projek yang bisa "
+            "menyuntingnya",
+            a1=f'{siapa}'))
+    return (i18n.T(
+        "gambar ini belum ditugaskan ke akun ini; minta pemilik projek menugaskannya "
+        "lebih dulu"))
 
 
 # ============================================================

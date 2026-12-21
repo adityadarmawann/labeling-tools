@@ -53,6 +53,7 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
+from .. import i18n
 from ..log import catat
 from . import latih  # hanya untuk statistik() GPU/RAM — TIDAK mengimpor torch
 
@@ -433,12 +434,14 @@ def siap_latih_aksi() -> dict:
         if siap:
             alasan = ""
         else:
-            alasan = (
-                f"{info['nama']} butuh {', '.join(info['butuh'])} yang belum "
-                f"terpasang di server ini ({', '.join(kurang)} hilang). Nyalakan "
-                "server dengan venv GPU (requirements-gpu.txt: transformers, "
-                "pytorchvideo, av); melatih di CPU memakan berjam-jam.")
-        out[key] = {"nama": info["nama"], "ket": info["ket"], "butuh":
+            alasan = i18n.T(
+                "%(a1)s butuh %(a2)s yang belum terpasang di server ini "
+                "(%(a3)s hilang). Nyalakan server dengan venv GPU "
+                "(requirements-gpu.txt: transformers, pytorchvideo, av); "
+                "melatih di CPU memakan berjam-jam.",
+                a1=info["nama"], a2=", ".join(info["butuh"]),
+                a3=", ".join(kurang))
+        out[key] = {"nama": info["nama"], "ket": i18n.T(info["ket"]), "butuh":
                     list(info["butuh"]), "siap": siap, "alasan": alasan,
                     "kurang": kurang, "par": dict(info["par"])}
     return out

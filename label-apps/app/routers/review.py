@@ -341,7 +341,7 @@ async def index(request: Request, f: str = "all",
         # Dihitung dari halaman yang tampil supaya kartu sebaris tetap rata.
         "ada_temuan": any(i.get("issues") for i in halaman),
         "urut": urut,
-        "urut_pilihan": URUT,
+        "urut_pilihan": i18n.Tpeta(URUT),
         "cari": cari,
         "n_tampil": n_tampil,
         # Paginasi. `mulai`/`akhir` sudah 1-berbasis supaya templatnya tidak
@@ -359,9 +359,9 @@ async def index(request: Request, f: str = "all",
         "tanpa": tanpa,
         # Nama tampil dari seluruh yang tercentang, dihitung di sini supaya
         # templatnya tidak perlu menggabungkan dua daftar yang bentuknya beda.
-        "pilihan_nama": [TANPA_KELAS[t][0] for t in tanpa] + list(kelas),
+        "pilihan_nama": [i18n.T(TANPA_KELAS[t][0]) for t in tanpa] + list(kelas),
         "mode": mode,
-        "tanpa_nama": {k: v[0] for k, v in TANPA_KELAS.items()},
+        "tanpa_nama": {k: i18n.T(v[0]) for k, v in TANPA_KELAS.items()},
         "total": len(items),
         # Empat keadaan yang saling lepas dan jumlahnya pas `total`; itu yang
         # dipakai bilah kemajuan. n_sudah SENGAJA tumpang tindih dengan n_warn

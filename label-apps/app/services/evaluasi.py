@@ -366,11 +366,12 @@ def putusan(warna: dict, akurasi: dict | None, default: dict) -> dict:
     ket = warna.get("pesan") or ""
     if warna["tingkat"] == "tak-terukur":
         return {"tingkat": "buruk", "pesan":
-                ("Belum bisa dinilai: model ini nyaris tidak mendeteksi apa "
-                 "pun pada foto uji. " + ket).strip()}
+                (i18n.T("Belum bisa dinilai: model ini nyaris tidak "
+                         "mendeteksi apa pun pada foto uji. ") + ket).strip()}
     if warna["tingkat"] == "buruk":
         return {"tingkat": "buruk",
-                "pesan": ("JANGAN dikirim ke produksi. " + ket).strip()}
+                "pesan": (i18n.T("JANGAN dikirim ke produksi. ")
+                          + ket).strip()}
     if default["tingkat"] == "buruk":
         return {"tingkat": "buruk", "pesan":
                 i18n.T(
@@ -511,13 +512,15 @@ def foto_latar(ds, batas: int = 40) -> tuple[list[Path], str]:
     if pelat.is_dir():
         p = sorted(x for x in pelat.iterdir() if x.suffix.lower() in EXTS)[:batas]
         if p:
-            return p, f"{len(p)} pelat ruang RVM (dari foto yang diunggah)"
+            return p, i18n.T(
+                "%(a1)s pelat ruang RVM (dari foto yang diunggah)",
+                a1=f'{len(p)}')
     d = akar / latar.ASLI
     if d.is_dir():
         p = sorted(x for x in d.iterdir() if x.suffix.lower() in EXTS)[:batas]
         if p:
-            return p, f"{len(p)} foto ruang RVM yang diunggah"
-    return [], "petak pojok foto uji (tebakan)"
+            return p, i18n.T("%(a1)s foto ruang RVM yang diunggah", a1=f'{len(p)}')
+    return [], i18n.T("petak pojok foto uji (tebakan)")
 
 
 def petak_kosong(im):

@@ -115,9 +115,21 @@ def _msgid_tabel() -> set[str]:
     harfiah dan pengumpul berbasis parser buta terhadapnya. Keduanya
     menyatakan sendiri teks apa yang mereka kirim ke penerjemah.
     """
-    from app.services import export, olah
+    from app.services import (export, konteks_kisi, latih, latih_aksi,
+                              mode_warna, olah)
+    from app.services import tugas as svc_tugas
 
-    return olah.teks_katalog() | set(export.FORMAT.values())
+    return (olah.teks_katalog()
+            | set(export.FORMAT.values())
+            | set(konteks_kisi.URUT.values())
+            | set(svc_tugas.URUT_PAPAN.values())
+            | {v[0] for v in konteks_kisi.TANPA_KELAS.values()}
+            | {v[k] for v in latih.PRESET.values() for k in ("nama", "jelas")}
+            | {v["ket"] for v in latih_aksi.BACKEND.values()}
+            # Dari seluruh medan keterangan mode warna, hanya `nilai` yang
+            # benar-benar sampai ke halaman (lewat laporan evaluasi yang
+            # tersimpan, diterjemahkan di peramban). Sisanya catatan rancangan.
+            | {v["nilai"] for v in mode_warna.KETERANGAN.values()})
 
 
 def _msgid_python() -> set[str]:

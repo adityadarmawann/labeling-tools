@@ -31,6 +31,7 @@ from pathlib import Path
 
 from ..config import ANN_EXT, FOLDER_INTERNAL, IMG_EXT
 from ..log import catat
+from .. import i18n
 
 log = catat("labelapp.projek")
 
@@ -387,7 +388,7 @@ def boleh_buka(d: Path, akun: str, uploads_root, datasets_root,
     try:
         d = d.resolve()
     except OSError:
-        return "folder tidak bisa dibaca"
+        return i18n.T("folder tidak bisa dibaca")
 
     # URUTANNYA PENTING, dan ini bukan gaya penulisan.
     #
@@ -426,11 +427,12 @@ def boleh_buka(d: Path, akun: str, uploads_root, datasets_root,
                 return ""
             except (ValueError, OSError):
                 continue
-        return ("folder itu di luar ruang kerja sendiri dan bukan dataset bersama; "
-                "salin dulu ke ruang kerja sendiri lewat halaman Unggah data")
+        return (i18n.T(
+            "folder itu di luar ruang kerja sendiri dan bukan dataset bersama; salin "
+            "dulu ke ruang kerja sendiri lewat halaman Unggah data"))
 
     if not sisa:
-        return "itu folder induk unggahan, bukan sebuah projek"
+        return i18n.T("itu folder induk unggahan, bukan sebuah projek")
     if sisa[0] == akun:
         return ""
 
@@ -441,7 +443,7 @@ def boleh_buka(d: Path, akun: str, uploads_root, datasets_root,
     if projek_lain and svc_tugas.boleh_lihat(
             svc_tugas.baca_projek(projek_lain, unggahan), akun):
         return ""
-    return "folder tidak ada di server"
+    return i18n.T("folder tidak ada di server")
 
 
 def pemilik_dari(uploads_root: Path, d: Path) -> str:

@@ -157,7 +157,8 @@ async def bahan(sess: Session = Depends(current_session_api),
             # memberi semua pilihan + penjelasan awam + apakah pakai toggle warna.
             "preset": svc.preset_par(svc.PRESET_BAWAAN),
             "preset_daftar": [
-                {"id": k, "nama": v["nama"], "jelas": v["jelas"],
+                {"id": k, "nama": i18n.T(v["nama"]),
+                 "jelas": i18n.T(v["jelas"]),
                  "warna": v["warna"], "par": v["par"]}
                 for k, v in svc.PRESET.items()],
             "preset_bawaan": svc.PRESET_BAWAAN,

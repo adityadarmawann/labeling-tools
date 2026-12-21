@@ -886,7 +886,7 @@ async def halaman_aksi_papan(request: Request, ds: str = "",
         "pemilik": data["pemilik"] or sess.user,
         "aku": sess.user,
         "anggota_semua": set(data["anggota"]),
-        "urut_pilihan": tugas.URUT_PAPAN,
+        "urut_pilihan": i18n.Tpeta(tugas.URUT_PAPAN),
         **papan,
     })
 

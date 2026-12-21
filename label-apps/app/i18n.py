@@ -151,10 +151,32 @@ def T(teks: str, **nilai: object) -> str:
     Dengan operator % kalimat itu melempar ValueError justru pada hari
     angkanya kebetulan ditampilkan.
     """
-    jadi = terjemah(teks, bahasa_kini.get())
+    return isi(terjemah(teks, bahasa_kini.get()), **nilai)
+
+
+def isi(teks: str, **nilai: object) -> str:
+    """Isikan pengganti bernama ke kalimat yang SUDAH diterjemahkan.
+
+    Dipisah dari T() karena Jinja punya jalurnya sendiri: di templat bahasa
+    diambil dari konteks permintaan, bukan dari contextvar, jadi `_()` di
+    templating.py menerjemahkan sendiri lalu memanggil fungsi ini.
+    """
     if not nilai:
-        return jadi
+        return teks
     return _PENGGANTI.sub(
         lambda m: str(nilai[m.group(1)]) if m.group(1) in nilai else m.group(0),
-        jadi,
+        teks,
     )
+
+
+def Tpeta(d: dict[str, str]) -> dict[str, str]:
+    """Terjemahkan nilai sebuah tabel pilihan, kuncinya dibiarkan.
+
+    Tabel seperti URUT dan URUT_PAPAN memakai kuncinya di URL dan nilainya
+    sebagai label menu. Kunci TIDAK boleh ikut diterjemahkan: ia bagian dari
+    alamat, dan menerjemahkannya berarti tautan lama berhenti bekerja.
+
+    Msgid tabel seperti ini tak pernah tampak sebagai argumen harfiah, jadi
+    tabelnya harus ikut didaftarkan di uji dua bahasa (lihat _msgid_tabel).
+    """
+    return {k: T(v) for k, v in d.items()}

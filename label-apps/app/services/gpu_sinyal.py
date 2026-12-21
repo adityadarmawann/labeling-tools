@@ -23,6 +23,7 @@ from pathlib import Path
 
 from ..log import catat
 from ..env import env
+from .. import i18n
 
 log = catat("labelapp.gpu")
 
@@ -240,18 +241,25 @@ def cukup_ram(n_gambar: int, workers: int,
         return True, ""                       # tak terukur, jangan menghalangi
     if tersedia < RAM_LANTAI_GB:
         return False, (
-            f"RAM tersedia tinggal {tersedia:.1f} GB, di bawah batas aman "
-            f"{RAM_LANTAI_GB:.0f} GB. Memulai training sekarang berisiko "
-            f"membuat seluruh server tidak bisa diakses, bukan cuma "
-            f"menggagalkan trainingnya. Tutup pekerjaan lain dulu.")
+            i18n.T(
+                "RAM tersedia tinggal %(a1)s GB, di bawah batas aman %(a2)s GB. "
+                "Memulai training sekarang berisiko membuat seluruh server tidak bisa "
+                "diakses, bukan cuma menggagalkan trainingnya. Tutup pekerjaan lain "
+                "dulu.",
+                a1=f'{tersedia:.1f}', a2=f'{RAM_LANTAI_GB:.0f}'))
     label = ram_label_gb(n_gambar)
     perlu = label * (1 + max(1, int(workers or 1)))
     if perlu > tersedia * PORSI_RAM:
         return False, (
-            f"Label saja sudah perlu sekitar {perlu:.1f} GB ({label:.1f} GB x "
-            f"{1 + workers} proses), melebihi {tersedia * PORSI_RAM:.1f} GB "
-            f"yang boleh dipakai dari {tersedia:.1f} GB tersedia. Kurangi "
-            f"worker atau kecilkan jumlah gambar versinya.")
+            i18n.T(
+                "Label saja sudah perlu sekitar %(a1)s GB (%(a2)s GB x %(a3)s proses), "
+                "melebihi %(a4)s GB yang boleh dipakai dari %(a5)s GB tersedia. "
+                "Kurangi worker atau kecilkan jumlah gambar versinya.",
+                a1=f'{perlu:.1f}',
+                a2=f'{label:.1f}',
+                a3=f'{1 + workers}',
+                a4=f'{tersedia * PORSI_RAM:.1f}',
+                a5=f'{tersedia:.1f}'))
     return True, ""
 
 
@@ -273,9 +281,10 @@ def ram_kritis(tersedia_gb: float | None = None) -> tuple[bool, str]:
     if tersedia >= RAM_LANTAI_GB:
         return False, ""
     return True, (
-        f"RAM tersedia tinggal {tersedia:.1f} GB, di bawah batas aman "
-        f"{RAM_LANTAI_GB:.0f} GB. Training dihentikan rapi supaya bobotnya "
-        f"tersimpan dan server tidak ikut tercekik.")
+        i18n.T(
+            "RAM tersedia tinggal %(a1)s GB, di bawah batas aman %(a2)s GB. Training "
+            "dihentikan rapi supaya bobotnya tersimpan dan server tidak ikut tercekik.",
+            a1=f'{tersedia:.1f}', a2=f'{RAM_LANTAI_GB:.0f}'))
 
 
 def vram_total_mib() -> int | None:
@@ -437,6 +446,8 @@ def sam_boleh_gpu(butuh_mib: int = 0) -> tuple[bool, str]:
     if bebas - butuh_mib >= VRAM_SISA_MIB:
         return True, ""
     return False, (
-        f"VRAM tinggal {bebas} MiB, dan menyisakan {VRAM_SISA_MIB} MiB untuk "
-        f"lonjakan sesaat membuatnya tidak cukup. Training yang sedang "
-        f"berjalan didahulukan. Coba lagi sesudah training selesai.")
+        i18n.T(
+            "VRAM tinggal %(a1)s MiB, dan menyisakan %(a2)s MiB untuk lonjakan sesaat "
+            "membuatnya tidak cukup. Training yang sedang berjalan didahulukan. Coba "
+            "lagi sesudah training selesai.",
+            a1=f'{bebas}', a2=f'{VRAM_SISA_MIB}'))

@@ -49,6 +49,7 @@ import numpy as np
 from ..config import KLIP, KLIP_DITOLAK
 from ..security import safe_slug
 from . import klip_scan, latih
+from .. import i18n
 
 log = logging.getLogger(__name__)
 
@@ -370,24 +371,29 @@ def siap_filter(metode: str, model: str | None = None) -> tuple[bool, str]:
         try:
             import cv2 as _cv2  # noqa: F401
         except Exception as e:                    # noqa: BLE001
-            return False, f"OpenCV (cv2) tak bisa diimpor ({str(e)[:80]})"
+            return False, i18n.T(
+                "OpenCV (cv2) tak bisa diimpor (%(a1)s)",
+                a1=f'{str(e)[:80]}')
         return True, ""
 
     if metode == "yolo":
         import importlib.util
         if importlib.util.find_spec("ultralytics") is None:
             return False, (
-                "Metode YOLO butuh ultralytics yang hanya ada di .venv-gpu — "
-                "nyalakan server dengan ANNOTATE_OLAH=gpu, atau pakai metode "
-                "warna (bebas model, jalan di CPU).")
+                i18n.T(
+                    "Metode YOLO butuh ultralytics yang hanya ada di .venv-gpu — "
+                    "nyalakan server dengan ANNOTATE_OLAH=gpu, atau pakai metode warna "
+                    "(bebas model, jalan di CPU)."))
         if _cari_model(model or KONFIG_BAWAAN["model"]) is None:
             return False, (
-                f"Model objek '{model or KONFIG_BAWAAN['model']}' tak ada di "
-                "direktori bobot — taruh berkas .pt-nya di sana (mis. "
-                "best-object-basketball.pt) atau pakai metode warna.")
+                i18n.T(
+                    "Model objek '%(a1)s' tak ada di direktori bobot — taruh berkas "
+                    ".pt-nya di sana (mis. best-object-basketball.pt) atau pakai "
+                    "metode warna.",
+                    a1=f"{model or KONFIG_BAWAAN['model']}"))
         return True, ""
 
-    return False, f"metode filter tak dikenal: {metode!r}"
+    return False, i18n.T("metode filter tak dikenal: %(a1)s", a1=f'{metode!r}')
 
 
 # ============================================================

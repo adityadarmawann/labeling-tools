@@ -153,9 +153,15 @@ def bahasa(ctx) -> str:
 
 
 @jinja2.pass_context
-def _(ctx, teks: str) -> str:
-    """Terjemahan satu kalimat; kalau belum ada, kalimat Indonesianya."""
-    return i18n.terjemah(teks, bahasa(ctx))
+def _(ctx, teks: str, **nilai: object) -> str:
+    """Terjemahan satu kalimat; kalau belum ada, kalimat Indonesianya.
+
+    Pengganti bernama boleh ikut: {{ _("%(a1)s gambar", a1=n) }}. Itu untuk
+    kalimat yang di HTML-nya terpotong oleh sebuah nilai. Ditulis terpotong,
+    yang diterjemahkan hanya kepingannya, dan susunan kalimat bahasa lain
+    yang berbeda urutannya tidak pernah bisa diikuti.
+    """
+    return i18n.isi(i18n.terjemah(teks, bahasa(ctx)), **nilai)
 
 
 @jinja2.pass_context
