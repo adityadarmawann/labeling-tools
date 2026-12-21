@@ -97,8 +97,16 @@ def test_yang_dibuka_tak_pernah_dilepas(klien, lingkungan):
         "projek yang baru dibuka tak terbaca sebagai sedang dibuka"
 
     # Menganggur selama apa pun, selama masih dibuka ia tak boleh dilepas.
-    assert S.buang_pindai_menganggur(umur=0.0,
-                                     dipakai=S.store.srcs_terbuka()) == []
+    #
+    # Yang diperiksa adalah projek INI, bukan "penyapunya tidak membuang apa
+    # pun". Syarat yang lebih keras itu lolos saat berkas ini dijalankan
+    # sendirian dan merah saat suite penuh: tes lain meninggalkan pindai
+    # yatim di memori, dan penyapu memang BERTUGAS membuangnya. Merahnya
+    # bukan tanda cacat, melainkan tanda tesnya mengukur hal yang salah.
+    dibuang = S.buang_pindai_menganggur(umur=0.0,
+                                        dipakai=S.store.srcs_terbuka())
+    assert kunci not in dibuang, \
+        f"projek yang sedang dibuka ikut dilepas: {dibuang!r}"
     assert S.pindai_bersama(d).items, "isinya ikut hilang"
 
 

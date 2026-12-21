@@ -236,7 +236,7 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 .page-head h1 .hl{color:var(--accent-ink)}
 .page-head .intro{margin-top:18px;color:var(--muted);font-size:1.0625rem;max-width:56ch;line-height:1.6}
 .head-art{display:flex;justify-content:flex-start}
-.plate{position:relative;width:100%;max-width:460px;aspect-ratio:560/406;display:grid;place-items:center;
+.plate{position:relative;width:100%;max-width:400px;aspect-ratio:560/406;display:grid;place-items:center;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow-md);overflow:hidden}
 .plate::before,.plate::after{content:"";position:absolute;pointer-events:none}
 .plate::before{inset:0;background-image:radial-gradient(var(--line-2) 1.2px,transparent 1.2px);background-size:24px 24px;background-position:center;
@@ -246,6 +246,52 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 .plate img{position:relative;z-index:1;width:48%;max-width:212px;height:auto;
   filter:drop-shadow(0 12px 26px color-mix(in srgb,var(--accent) 24%,transparent))}
 
+/* ======================== TIGA PERLAKUAN HERO ========================
+   Fitur, Cara penggunaan, dan Tentang tadinya memakai hero yang sama persis:
+   plat tinggi di kiri berisi lambang ANNOTATE yang itu-itu juga. Tiga halaman
+   berturut-turut dengan satu simbol besar yang sama membuat pemakai tak punya
+   penanda sedang ada di mana.
+
+   Sekarang tiap halaman punya bentuk, isi, dan letaknya sendiri, dan makin ke
+   belakang makin kecil, mengikuti seberapa banyak halamannya bicara:
+     (bawaan)    Fitur            plat tinggi di KIRI, lambang aplikasi
+     gaya-rel    Cara penggunaan  kartu lebar pendek di KANAN, jalur tempuh
+     gaya-emblem Tentang          satu kolom di TENGAH, emblem kecil di atas
+
+   Nama kelas perlakuannya diawali "gaya-" supaya tidak bertabrakan dengan
+   kelas kartunya sendiri (.rel, .emblem) yang juga menempel di hero. */
+
+/* --- gaya-rel: Cara penggunaan --- */
+.page-head.gaya-rel .head-grid{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)}
+.page-head.gaya-rel .head-copy{order:1}
+.page-head.gaya-rel .head-art{order:2;justify-content:flex-end}
+.page-head.gaya-rel .arc{left:auto;right:-320px;top:-520px}
+.rel{width:100%;max-width:460px;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r-card);box-shadow:var(--shadow-md);padding:20px 22px}
+.rel svg{display:block;width:100%;height:auto}
+.rel-jalur{fill:none;stroke:var(--line-2);stroke-width:2.5;stroke-dasharray:7 8;stroke-linecap:round}
+.rel-henti circle{fill:var(--surface);stroke:var(--line-2);stroke-width:2.5}
+.rel-awal{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5}
+.rel-no{fill:var(--accent-ink);font-size:11px;font-weight:600}
+.rel-tiba circle{fill:var(--accent)}
+.rel-tiba path{stroke:var(--btn-acc-fg)}
+
+/* --- gaya-emblem: Tentang --- */
+.page-head.gaya-emblem .head-grid{grid-template-columns:1fr;gap:0;justify-items:center}
+.page-head.gaya-emblem .head-art{order:1;justify-content:center}
+.page-head.gaya-emblem .head-copy{order:2;max-width:640px;text-align:center}
+.page-head.gaya-emblem .intro{margin-inline:auto}
+.page-head.gaya-emblem .chap{justify-content:center}
+.page-head.gaya-emblem .arc{left:calc(50% - 450px);top:-560px}
+.emblem{width:72px;margin-bottom:20px}
+.emblem svg{display:block;width:100%;height:auto}
+/* Satu warna, tiga kepekatan. Lapis tengahnya sempat memakai --accent-soft
+   dan di atas latar yang juga muda ia praktis hilang, jadi emblemnya terbaca
+   sebagai dua batang berjarak, bukan tiga lapis yang menumpuk. */
+.em-bawah{fill:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.em-tengah{fill:color-mix(in srgb,var(--accent) 50%,var(--surface))}
+.em-atas{fill:var(--accent)}
+
 /* ======================== RESPONSIF BERSAMA ======================== */
 @media (max-width:820px){
   .page-head{padding:32px 0 40px}
@@ -253,6 +299,7 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
   .head-copy{order:1}
   .head-art{order:2}
   .plate{max-width:380px}
+  .page-head.gaya-rel .head-grid{grid-template-columns:1fr}
   .section{padding:56px 0}
   .feature,.feature.rev{grid-template-columns:1fr;gap:32px}
   .feature-text,.feature.rev .feature-text{order:1}

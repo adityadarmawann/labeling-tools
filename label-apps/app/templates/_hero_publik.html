@@ -1,21 +1,32 @@
 {#- ===========================================================================
     HERO HALAMAN DALAM (Fitur, Cara penggunaan, Tentang)
 
-    Ilustrasi di kiri, teks di kanan, kebalikan dari beranda yang teksnya di
-    kiri. Ketiganya memakai hero yang sama persis supaya terasa satu keluarga.
+    Kerangkanya satu, isinya beda tiap halaman. Dulu ketiganya memakai hero
+    yang sama persis, lengkap dengan plat besar berisi lambang ANNOTATE yang
+    itu-itu juga, sehingga tiga halaman berturut-turut dibuka gambar yang sama
+    dan pemakai tak punya penanda sedang ada di mana.
 
     Diatur halaman lewat {% set %}:
-      hero_label   kata kecil di atas judul
-      hero_judul   judul besar, boleh memuat <span class="hl">...</span>
-      hero_intro   satu paragraf pengantar
+      hero_label     kata kecil di atas judul
+      hero_judul     judul besar, boleh memuat <span class="hl">...</span>
+      hero_intro     satu paragraf pengantar
+      hero_gaya      kelas perlakuan: kosong (plat di kiri, halaman Fitur),
+                     'gaya-rel' (kartu lebar di kanan), atau 'gaya-emblem'
+                     (satu kolom di tengah). Gayanya diatur di publik.css.
+      hero_ilustrasi berkas partial yang digambar di petak ilustrasi; kalau
+                     tak diisi, yang dipakai plat berisi lambang aplikasi
       bab          daftar {'id': ..., 'teks': ...}; kalau ada, keenamnya
                    muncul sebagai strip bab tepat di bawah paragraf
     ============================================================================ -#}
-<div class="page-head">
+<div class="page-head{% if hero_gaya is defined and hero_gaya %} {{ hero_gaya }}{% endif %}">
   <div class="bg" aria-hidden="true"><div class="arc"></div></div>
   <div class="wrap head-grid">
     <div class="head-art" aria-hidden="true">
+      {%- if hero_ilustrasi is defined and hero_ilustrasi %}
+      {% include hero_ilustrasi %}
+      {%- else %}
       <div class="plate"><img src="{{ statik('logo-512.png') }}" alt="" width="512" height="512" decoding="async"></div>
+      {%- endif %}
     </div>
     <div class="head-copy">
       <span class="label">{{ hero_label }}</span>
