@@ -5,7 +5,7 @@ satu untuk tim (`prod`), satu untuk mengoding (`dev`). Ditulis supaya kalau
 ada yang janggal, penyebabnya bisa dicari tanpa membaca kodenya lebih dulu.
 
 **Membedakan keduanya di layar.** Aplikasinya menyebut dirinya sesuai
-`LABELAPP_NAMA`: **HIGOLAB** di prod, **HIGOLAB-DEV** di dev. Nama itu
+`ANNOTATE_NAMA`: **ANNOTATE** di prod, **ANNOTATE-DEV** di dev. Nama itu
 tampil di judul tab peramban (di DEPAN nama halaman, karena tab yang sempit
 dipotong dari ujung kanan) dan di kepala halaman grid. `tests/test_mode.py`
 gagal kalau keduanya sampai sama — dua tab berjudul sama persis adalah cara
@@ -93,7 +93,7 @@ cd ~/computer-vision/smartbin/rvm/labeling-tools/label-apps
 ```
 
 Jangan menjalankan `uvicorn app.main:app` langsung. `start.sh` yang memuat
-`env/*.env`; tanpa itu seluruh `LABELAPP_*` hilang dan aplikasi memakai path
+`env/*.env`; tanpa itu seluruh `ANNOTATE_*` hilang dan aplikasi memakai path
 bawaan, sehingga projek tampak lenyap padahal berkasnya utuh.
 
 Menghentikan:
@@ -115,7 +115,7 @@ pekerjaan tim.
 
 Akun dev sebaiknya admin, supaya halaman kelola akun ikut bisa dicoba.
 
-`LABELAPP_DEV_AUTOLOGIN=devuser` di `env/dev.env` membuat permintaan **dari
+`ANNOTATE_DEV_AUTOLOGIN=devuser` di `env/dev.env` membuat permintaan **dari
 mesin itu sendiri** masuk tanpa password. Penjaganya `is_local()` di
 `app/deps.py`, dan permintaan lewat reverse proxy pun ditolak. Karena itu ia
 tetap aman walau dev mendengar di `0.0.0.0`: dari laptop, halaman login tetap
@@ -290,7 +290,7 @@ Ia MENULIS ke dataset dev lalu mengembalikannya. Jangan diarahkan ke prod.
 ## Kalau ada yang janggal
 
 **Dev tidak bisa dibuka dari laptop.** Periksa ufw mengizinkan 8043 dari IP
-kantor. `LABELAPP_HOST` di `dev.env` harus `0.0.0.0`, bukan `127.0.0.1`.
+kantor. `ANNOTATE_HOST` di `dev.env` harus `0.0.0.0`, bukan `127.0.0.1`.
 
 **Beranda projek kosong padahal prod penuh.** Jalankan `./sinkron-dev.sh
 --lihat`; kemungkinan folder akunnya belum ditautkan atau disalin. Bisa juga
@@ -302,7 +302,7 @@ dan `--anylabeling`, dan nilai bawaan itu ikut ditulis ke environment sehingga
 menimpa setelan yang barusan dimuat `start.sh`. `dev.env` menulis 20, aplikasi
 memakai 80, dan banner menyebut 80 dengan yakin. Sekarang yang tidak diberikan
 di baris perintah tidak ditulis sama sekali. Periksa dengan membaca banner saat
-menyala, atau `tr '\0' '\n' < /proc/<pid>/environ | grep LABELAPP_`.
+menyala, atau `tr '\0' '\n' < /proc/<pid>/environ | grep ANNOTATE_`.
 
 **Suite pytest tiba-tiba lambat sekali.** Penjaga `folder_aplikasi_tak_berubah`
 di `tests/conftest.py` memotret seluruh folder aplikasi dua kali untuk setiap

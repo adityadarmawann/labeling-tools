@@ -2,7 +2,7 @@
 Token unggah dari HP.
 
 Roboflow punya kartu "Upload data from your phone" yang menampilkan QR; ponsel
-memindainya lalu mengunggah gambar langsung ke projek. HIGOLAB menirunya: token
+memindainya lalu mengunggah gambar langsung ke projek. ANNOTATE menirunya: token
 pendek yang menitipkan SATU hak — menambah gambar ke SATU projek, atas nama SATU
 akun — ke sebuah tautan yang ponsel bisa buka tanpa login.
 

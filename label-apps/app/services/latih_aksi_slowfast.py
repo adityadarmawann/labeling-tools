@@ -25,6 +25,7 @@ from __future__ import annotations
 from collections import deque
 from pathlib import Path
 
+from . import latih
 from . import latih_aksi_umum as U
 
 NUM_FRAMES_SLOW = U.NUM_FRAMES_SLOW
@@ -260,9 +261,13 @@ def latih(*, versi_dir: Path, run_dir: Path, par: dict, progres, device: str,
     base_lrs_p2 = None
 
     def simpan(path, epoch, ma):
-        torch.save({"epoch": epoch, "model": model.state_dict(), "classes": kelas,
-                    "class_to_idx": c2i, "val_acc_ma": ma, "arch": "slowfast_r50"},
-                   path)
+        # Atomik: mesin yang mati di tengah penulisan tak boleh ikut
+        # menghapus checkpoint epoch sebelumnya. Lihat latih.simpan_atomik.
+        latih.simpan_atomik(
+            torch.save,
+            {"epoch": epoch, "model": model.state_dict(), "classes": kelas,
+             "class_to_idx": c2i, "val_acc_ma": ma, "arch": "slowfast_r50"},
+            path)
 
     for epoch in range(1, epochs + 1):
         if epoch == U.PHASE1_EPOCHS + 1 and phase == 1:

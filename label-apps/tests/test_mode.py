@@ -42,8 +42,8 @@ def _baca(nama: str) -> dict[str, str]:
     isi = {}
     for baris in (AKAR / "env" / f"{nama}.env").read_text().splitlines():
         baris = baris.strip()
-        if baris.startswith("LABELAPP_") and "=" in baris:
-            k, v = baris[len("LABELAPP_"):].split("=", 1)
+        if baris.startswith("ANNOTATE_") and "=" in baris:
+            k, v = baris[len("ANNOTATE_"):].split("=", 1)
             isi[k] = v.strip()
     return isi
 
@@ -62,7 +62,7 @@ def prod() -> dict:
 def test_dev_dan_prod_tidak_berbagi_tempat(dev, prod, kunci):
     assert kunci in dev and kunci in prod, f"{kunci} harus disebut di keduanya"
     assert dev[kunci] != prod[kunci], (
-        f"LABELAPP_{kunci} sama di dev dan prod: {dev[kunci]!r}")
+        f"ANNOTATE_{kunci} sama di dev dan prod: {dev[kunci]!r}")
 
 
 def test_folder_dev_tidak_bersarang_di_folder_prod(dev, prod):
@@ -88,12 +88,12 @@ def test_autologin_tidak_pernah_ada_di_prod(prod):
 
 @pytest.mark.parametrize("kunci", PERILAKU)
 def test_setelan_perilaku_disebut_di_kedua_mode(dev, prod, kunci):
-    assert kunci in prod, f"LABELAPP_{kunci} hilang dari prod.env"
+    assert kunci in prod, f"ANNOTATE_{kunci} hilang dari prod.env"
     assert kunci in dev, (
-        f"LABELAPP_{kunci} ada di prod tapi tidak di dev; dev akan memakai "
+        f"ANNOTATE_{kunci} ada di prod tapi tidak di dev; dev akan memakai "
         f"nilai bawaan dan berperilaku lain dari produksi")
     assert dev[kunci] == prod[kunci], (
-        f"LABELAPP_{kunci} beda: dev={dev[kunci]!r} prod={prod[kunci]!r}")
+        f"ANNOTATE_{kunci} beda: dev={dev[kunci]!r} prod={prod[kunci]!r}")
 
 
 # ============================================================
@@ -114,22 +114,22 @@ def test_setelan_env_tidak_ditimpa_nilai_bawaan_argparse(monkeypatch):
     sys.path.insert(0, str(AKAR))
     import run
 
-    monkeypatch.setenv("LABELAPP_MAX_UPLOAD_MB", "20")
-    monkeypatch.setenv("LABELAPP_OPEN_MODE", "dir")
-    monkeypatch.setenv("LABELAPP_ANYLABELING", "anylabeling-uji")
+    monkeypatch.setenv("ANNOTATE_MAX_UPLOAD_MB", "20")
+    monkeypatch.setenv("ANNOTATE_OPEN_MODE", "dir")
+    monkeypatch.setenv("ANNOTATE_ANYLABELING", "anylabeling-uji")
 
     a = run.build_parser().parse_args(["--port", "8043"])
     run.to_environ(a)
 
     import os
-    assert os.environ["LABELAPP_MAX_UPLOAD_MB"] == "20"
-    assert os.environ["LABELAPP_OPEN_MODE"] == "dir"
-    assert os.environ["LABELAPP_ANYLABELING"] == "anylabeling-uji"
+    assert os.environ["ANNOTATE_MAX_UPLOAD_MB"] == "20"
+    assert os.environ["ANNOTATE_OPEN_MODE"] == "dir"
+    assert os.environ["ANNOTATE_ANYLABELING"] == "anylabeling-uji"
 
     # Yang DIBERIKAN di baris perintah tetap menang atas env.
     b = run.build_parser().parse_args(["--max-upload-mb", "5"])
     run.to_environ(b)
-    assert os.environ["LABELAPP_MAX_UPLOAD_MB"] == "5"
+    assert os.environ["ANNOTATE_MAX_UPLOAD_MB"] == "5"
 
 
 # --------------------------------------------- gerbang persetujuan pendaftar
@@ -150,9 +150,9 @@ def test_prod_tidak_mengaktifkan_pendaftar_secara_langsung():
 
     p = Path(__file__).resolve().parent.parent / "env" / "prod.env"
     baris = [b.strip() for b in p.read_text(encoding="utf-8").splitlines()
-             if b.strip().startswith("LABELAPP_DAFTAR_LANGSUNG=")]
-    assert baris, "LABELAPP_DAFTAR_LANGSUNG hilang dari env/prod.env"
-    assert baris[-1] == "LABELAPP_DAFTAR_LANGSUNG=0", baris
+             if b.strip().startswith("ANNOTATE_DAFTAR_LANGSUNG=")]
+    assert baris, "ANNOTATE_DAFTAR_LANGSUNG hilang dari env/prod.env"
+    assert baris[-1] == "ANNOTATE_DAFTAR_LANGSUNG=0", baris
 
 
 def test_pendaftar_menunggu_tidak_bisa_masuk():

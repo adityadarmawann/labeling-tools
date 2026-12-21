@@ -1,7 +1,7 @@
 """Impor dataset klip aksi JADI menjadi VERSI siap-latih di projek video.
 
 Sejajar dengan impor dataset gambar (Roboflow) di jalur gambar: kadang klip
-sudah dipotong, dilabeli, di-split, dan di-augmentasi DI LUAR HIGOLAB (mis.
+sudah dipotong, dilabeli, di-split, dan di-augmentasi DI LUAR ANNOTATE (mis.
 `dataset/01-action/.../train` + `val` folder-per-kelas). Alur normal
 ingest -> label -> build versi akan MEMBANGUN ULANG (split + aug lagi) — salah
 untuk data yang sudah jadi. Importer ini mendaftarkan dataset apa adanya sebagai
@@ -185,7 +185,7 @@ def impor(ds: Path, train_dir: Path, val_dir: Path, *, oleh: str,
     jumlah = {s: sum(per_kelas[k][s] for k in pilih) for s in SPLIT}
 
     # aksi.yaml (format identik klip_olah.Pekerjaan.tutup) + MANIFES.json
-    yaml = ["# dataset klip aksi (HIGOLAB) — diimpor dari dataset jadi",
+    yaml = ["# dataset klip aksi (ANNOTATE) — diimpor dari dataset jadi",
             "train: train", "val: valid", f"nc: {len(pilih)}",
             "names: [" + ", ".join(f"'{k}'" for k in pilih) + "]",
             f"negatif: {negatif or '~'}", ""]
@@ -292,7 +292,7 @@ def main() -> int:
 
     ap = argparse.ArgumentParser(
         description="Impor dataset klip aksi jadi (train/val folder-per-kelas) "
-                    "sebagai versi siap-latih di projek video HIGOLAB.")
+                    "sebagai versi siap-latih di projek video ANNOTATE.")
     ap.add_argument("--root", required=True,
                     help="uploads root; projek dibuat di <root>/<oleh>/<projek> "
                          "(persis seperti app — kalau salah taruh app tak melihatnya)")
@@ -306,7 +306,7 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="hanya tampilkan rencana, tak menulis")
     a = ap.parse_args()
 
-    # Projek HIGOLAB tinggal di <uploads_root>/<pemilik>/<projek> (lihat
+    # Projek ANNOTATE tinggal di <uploads_root>/<pemilik>/<projek> (lihat
     # routers/projek.py), BUKAN langsung di root. Salah taruh = app tak pernah
     # melihatnya. Maka workspace-nya root/<oleh>.
     ws = Path(a.root) / a.oleh

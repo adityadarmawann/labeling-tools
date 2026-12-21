@@ -834,7 +834,7 @@ def test_siap_latih_menjawab_dengan_alasan():
     else:
         # Alasan yang cuma berkata "tidak bisa" tidak menolong siapa pun; ia
         # harus menyebut jalan keluarnya.
-        assert "LABELAPP_OLAH=gpu" in alasan, alasan
+        assert "ANNOTATE_OLAH=gpu" in alasan, alasan
 
 
 def test_bahan_form_membawa_kesiapan(klien, lingkungan):
@@ -855,10 +855,10 @@ def test_mulai_ditolak_lebih_dulu_kalau_server_belum_siap(
     masuk(klien, "paul", PW_PAUL)
     d = _projek(klien, lingkungan)
     monkeypatch.setattr(latih, "siap_latih",
-                        lambda: (False, "uji: LABELAPP_OLAH=gpu"))
+                        lambda: (False, "uji: ANNOTATE_OLAH=gpu"))
     r = klien.post("/api/latih/mulai", json={"versi": 1}).json()
     assert r["ok"] is False
-    assert "LABELAPP_OLAH=gpu" in r["error"]
+    assert "ANNOTATE_OLAH=gpu" in r["error"]
     assert latih.nomor_berikut(d) == 1, "manifes sempat dibuat padahal ditolak"
 
 

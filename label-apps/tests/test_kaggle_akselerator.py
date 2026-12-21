@@ -31,14 +31,14 @@ def test_bawaannya_t4_x2():
 def test_bisa_disetel_lewat_env(monkeypatch):
     """Supaya pindah perangkat tidak perlu menyunting kode."""
     import importlib
-    monkeypatch.setenv("LABELAPP_KAGGLE_GPU", "NvidiaTeslaP100")
+    monkeypatch.setenv("ANNOTATE_KAGGLE_GPU", "NvidiaTeslaP100")
     ulang = importlib.reload(k)
     try:
         assert ulang.AKSELERATOR == "NvidiaTeslaP100"
         assert ulang._meta_kernel("u", "s", "m.py", [])["machine_shape"] \
             == "NvidiaTeslaP100"
     finally:
-        monkeypatch.delenv("LABELAPP_KAGGLE_GPU", raising=False)
+        monkeypatch.delenv("ANNOTATE_KAGGLE_GPU", raising=False)
         importlib.reload(k)
 
 

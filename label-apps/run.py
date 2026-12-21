@@ -6,8 +6,8 @@ Argumen CLI diterjemahkan menjadi environment, lalu uvicorn dijalankan. Dengan
 begitu tiga cara menjalankan aplikasi memakai konfigurasi yang sama:
 
   python run.py --host 0.0.0.0 --datasets-root ~/datasets
-  LABELAPP_DATASETS_ROOT=~/datasets uvicorn app.main:app
-  systemd unit dengan Environment=LABELAPP_...
+  ANNOTATE_DATASETS_ROOT=~/datasets uvicorn app.main:app
+  systemd unit dengan Environment=ANNOTATE_...
 
 Contoh:
   python run.py --adduser paul                 # sekali per anggota tim
@@ -31,7 +31,7 @@ DEFAULT_PORT = 8042
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
-        description="HIGOLAB — papan periksa anotasi untuk dataset "
+        description="ANNOTATE — papan periksa anotasi untuk dataset "
                     "AnyLabeling / labelme / YOLO-seg.",
         formatter_class=argparse.RawDescriptionHelpFormatter)
 
@@ -65,18 +65,18 @@ def build_parser() -> argparse.ArgumentParser:
                    help="folder yang langsung dibuka setiap akun saat masuk.")
     g.add_argument("--max-upload-mb", type=int,
                    help="batas ukuran per berkas yang diunggah. Tanpa ini, "
-                        "dipakai LABELAPP_MAX_UPLOAD_MB dari env, lalu 80.")
+                        "dipakai ANNOTATE_MAX_UPLOAD_MB dari env, lalu 80.")
     g.add_argument("--impor-roots", type=Path, nargs="*", metavar="DIR",
                    help="akar server yang boleh jadi SUMBER 'Ambil dari folder "
                         "di server' (survei/impor/salin ke projek), di luar "
                         "ruang kerja & dataset bersama. Bisa beberapa. Projek "
                         "pribadi akun lain tetap aman. Padanan "
-                        "LABELAPP_IMPOR_ROOTS (dipisah os.pathsep).")
+                        "ANNOTATE_IMPOR_ROOTS (dipisah os.pathsep).")
 
     g = ap.add_argument_group("AnyLabeling")
     g.add_argument("--anylabeling",
                    help="perintah untuk menjalankan AnyLabeling "
-                        "(default: LABELAPP_ANYLABELING, lalu 'anylabeling').")
+                        "(default: ANNOTATE_ANYLABELING, lalu 'anylabeling').")
     g.add_argument("--open-mode", choices=["file", "dir"],
                    help="file = buka tepat berkas yang diklik (default). "
                         "dir = buka seluruh folder; tombol A/D aktif, tapi "
@@ -138,7 +138,7 @@ def to_environ(a: argparse.Namespace) -> None:
     }
     for k, v in env.items():
         if v not in (None, ""):
-            os.environ["LABELAPP_" + k] = str(v)
+            os.environ["ANNOTATE_" + k] = str(v)
 
 
 def main() -> None:

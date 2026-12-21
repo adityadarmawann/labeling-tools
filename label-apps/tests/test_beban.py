@@ -125,7 +125,7 @@ def test_batas_utas_benar_benar_dipasang_ke_cv2():
 
 
 def test_batas_bisa_diatur_lewat_env(monkeypatch):
-    monkeypatch.setenv("LABELAPP_UTAS", "3")
+    monkeypatch.setenv("ANNOTATE_UTAS", "3")
     assert buatversi.batasi_utas()["utas_per_pekerjaan"] == 3
-    monkeypatch.delenv("LABELAPP_UTAS")
+    monkeypatch.delenv("ANNOTATE_UTAS")
     buatversi.batasi_utas()          # kembalikan ke bawaan

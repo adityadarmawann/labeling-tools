@@ -265,7 +265,7 @@ def cari_email(users: dict, email: str) -> str | None:
 def menunggu_setujuan(users: dict, akun: str) -> bool:
     """Akun yang mendaftar sendiri dan belum disetujui admin.
 
-    Hanya ada kalau LABELAPP_DAFTAR_LANGSUNG dimatikan — dan itu memang
+    Hanya ada kalau ANNOTATE_DAFTAR_LANGSUNG dimatikan — dan itu memang
     bawaannya, karena menyalakannya bergantung pada firewall yang membatasi
     siapa saja yang bisa menjangkau aplikasi ini.
     """

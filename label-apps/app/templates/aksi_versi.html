@@ -13,7 +13,7 @@
 {% block body %}
 <header>
   <div class="top">
-    <h1>{{ nama_app() }}</h1>
+    {% include "_merek.html" %}
     {% include "_header.html" %}
   </div>
 </header>
@@ -31,7 +31,7 @@
   <div class="vs-kepala">
     <button class="cta" type="button" id="vs-mulai">+ Buat versi baru</button>
     {#- Impor duduk di samping CTA sebagai jalur sekunder: dataset yang sudah
-        dipotong+dibelah+diaugmentasi DI LUAR HIGOLAB didaftarkan apa adanya
+        dipotong+dibelah+diaugmentasi DI LUAR ANNOTATE didaftarkan apa adanya
         tanpa diproses ulang. -#}
     <label class="chip akv-impor-lbl" id="ak-impor-lbl"
            title="Impor .zip berisi train/ + val/ (folder per kelas) sebagai versi siap-latih">

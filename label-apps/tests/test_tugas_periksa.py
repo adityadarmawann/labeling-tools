@@ -75,7 +75,7 @@ def test_kelas_starter_simpan_eksplisit_project_wide(klien, lingkungan):
 
 
 def test_undang_email_pakai_nama_projek_asli(klien, lingkungan, monkeypatch):
-    """Nama proyek di email = nama projek HIGOLAB yang sedang dibuka (folder),
+    """Nama proyek di email = nama projek ANNOTATE yang sedang dibuka (folder),
     adaptif -- bukan nilai tetap. Kirim email dipalsukan; yang diperiksa argumen
     projek yang diteruskan."""
     from app.services import surel

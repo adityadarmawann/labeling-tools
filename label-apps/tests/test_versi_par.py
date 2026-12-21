@@ -197,7 +197,7 @@ def test_resize_menolak_ukuran_liar_tanpa_menggagalkan_versi():
 # `cahaya_vignette`, `kamera_downscale` dan `kamera_artefak_jpeg` terdaftar di
 # panel saklar v14 tetapi tidak pernah menghasilkan satu berkas pun di sana:
 # ketiganya varian Fase 5, dan bawaan PHASE5_VARIANTS_PER_RESULT=1 membuat
-# jumlah varian tambahan nol. Di HIGOLAB komentarnya sempat menyatakan
+# jumlah varian tambahan nol. Di ANNOTATE komentarnya sempat menyatakan
 # ketiganya "ADA dan benar-benar bekerja" padahal tidak satu pun terpasang.
 #
 # Karena itu yang diuji di sini BUKAN bahwa transformnya terbangun -- itu

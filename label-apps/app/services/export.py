@@ -379,7 +379,7 @@ def zip_aksi(versi_dir) -> bytes:
         z.writestr("README.txt",
                    f"{nama_ds} — dataset klip aksi\n"
                    f"{'=' * 40}\n\n"
-                   "Diekspor dari HIGOLAB (classifier aksi video).\n"
+                   "Diekspor dari ANNOTATE (classifier aksi video).\n"
                    "Tata letak folder-per-kelas, dibaca langsung oleh\n"
                    "VideoMAE / SlowFast / PoseC3D:\n\n"
                    "    train/<kelas>/*.mp4   (asli + augmentasi + penyeimbang)\n"
@@ -712,7 +712,7 @@ def zip_asli(items: list[dict], nama_dataset: str, segmentasi: bool = True,
         README.txt
         images/   labels/
 
-    Ini bentuk yang bisa diunggah kembali ke HIGOLAB apa adanya: scanner
+    Ini bentuk yang bisa diunggah kembali ke ANNOTATE apa adanya: scanner
     mengenali sebuah folder sebagai dataset YOLO begitu ia punya `images/` dan
     `labels/` bersebelahan, dan `data.yaml` di sampingnya yang membuat kelasnya
     terbaca sebagai nama, bukan sebagai angka 0/1/2.
@@ -772,10 +772,10 @@ def zip_asli(items: list[dict], nama_dataset: str, segmentasi: bool = True,
                 "ZIP ini hanya foto yang benar-benar dipotret.\n")
         z.writestr("README.txt",
                    f"{nama_dataset}\n{'=' * len(nama_dataset)}\n\n"
-                   "Dataset asli, diekspor dari HIGOLAB.\n"
+                   "Dataset asli, diekspor dari ANNOTATE.\n"
                    "Tata letaknya DATAR: images/ dan labels/ bersebelahan,\n"
                    "tanpa train/valid/test. Folder ini bisa diunggah kembali\n"
-                   "ke HIGOLAB apa adanya.\n\n"
+                   "ke ANNOTATE apa adanya.\n\n"
                    f"Gambar : {len(items)}\n"
                    f"Objek  : {n_objek}\n"
                    f"Kelas  : {len(peta)}  {', '.join(urut)}\n"

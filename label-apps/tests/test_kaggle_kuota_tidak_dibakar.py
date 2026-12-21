@@ -195,14 +195,14 @@ KELUARAN_NYATA = (
     "Warning: Looks like you're using an outdated `kaggle` version "
     "(installed: 2.2.4), please consider upgrading to the latest version "
     "(2.2.5)\n"
-    'darmaditya/higolab-coca-cola-l6-leg0 has status '
+    'darmaditya/annotate-coca-cola-l6-leg0 has status '
     '"KernelWorkerStatus.RUNNING"'
 )
 
 
 def test_peringatan_versi_dibuang_dari_keluaran():
     bersih = k._tanpa_bising(KELUARAN_NYATA)
-    assert bersih == ('darmaditya/higolab-coca-cola-l6-leg0 has status '
+    assert bersih == ('darmaditya/annotate-coca-cola-l6-leg0 has status '
                       '"KernelWorkerStatus.RUNNING"')
     assert "outdated" not in bersih
 

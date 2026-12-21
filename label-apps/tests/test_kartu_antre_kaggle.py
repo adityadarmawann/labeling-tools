@@ -6,7 +6,7 @@ mengiterasi. Untuk Kaggle tidak. Kernel bisa duduk berjam-jam di antrean
 Kaggle sebelum menyentuh satu gambar pun, dan selama itu kartu menulis
 "epoch 1 dari 250 - berjalan".
 
-Terlihat pada L6 "logo-v1-1", 14 Desember 2026: layar HIGOLAB menulis epoch 1
+Terlihat pada L6 "logo-v1-1", 14 Desember 2026: layar ANNOTATE menulis epoch 1
 berjalan, sementara halaman Kaggle berbunyi "Queued" dan `epochs_done` masih
 0. User membuka Kaggle justru karena curiga, dan ia benar.
 
@@ -41,7 +41,7 @@ def test_hanya_berlaku_kalau_belum_ada_epoch():
 
 
 def test_teks_antre_menyebut_mesinnya():
-    """HIGOLAB melatih di tiga tempat (GPU server ini, clvision, Kaggle) dan
+    """ANNOTATE melatih di tiga tempat (GPU server ini, clvision, Kaggle) dan
     dua di antaranya punya antreannya sendiri. "Mengantre" tanpa menyebut di
     mana membuat orang mencari masalah di mesin yang salah."""
     i = JS.index("dalam antrean GPU Kaggle")

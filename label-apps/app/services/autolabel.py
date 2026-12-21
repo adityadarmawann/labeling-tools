@@ -42,6 +42,7 @@ from . import olah_gpu
 from . import gpu_sinyal
 from ..log import catat
 from . import osam_api
+from ..env import env
 
 log = catat("labelapp.autolabel")
 
@@ -234,7 +235,7 @@ _gdino = None                 # (processor, model, device) atau None
 
 def dir_model() -> Path:
     """Folder berisi berkas .onnx MobileSAM."""
-    v = os.environ.get("LABELAPP_SAM_DIR", "").strip()
+    v = env("SAM_DIR", "").strip()
     if v:
         return Path(v).expanduser().resolve()
     # label-apps/app/services/autolabel.py -> labeling-tools/models
@@ -310,7 +311,7 @@ class MobileSam:
 
         opsi = ort.SessionOptions()
         opsi.log_severity_level = 3          # sembunyikan peringatan bentuk
-        # Penyedia ditentukan SAKLAR LABELAPP_OLAH, bukan sekadar "CUDA ada
+        # Penyedia ditentukan SAKLAR ANNOTATE_OLAH, bukan sekadar "CUDA ada
         # atau tidak". Kedua venv memang sudah dipisah, jadi dalam pemakaian
         # biasa hasilnya sama — tetapi mengandalkan kebetulan itu berarti
         # memasang onnxruntime-gpu ke .venv diam-diam mengubah jalur yang
@@ -483,7 +484,7 @@ def _segment_mobilesam(img: Path, points, labels, eps) -> Usulan:
 # ------------------------------------------------- model osam dan VRAM
 #
 # Model lewat osam (SAM 3, YOLO-World, EfficientSAM, SAM 2) DIPAKSA berjalan
-# di CPU, bahkan ketika saklar LABELAPP_OLAH bernilai gpu. Itu bukan
+# di CPU, bahkan ketika saklar ANNOTATE_OLAH bernilai gpu. Itu bukan
 # kehati-hatian berlebih — tanpa ini, prompt teks GAGAL TOTAL di mode GPU:
 #
 #   Failed to allocate memory for requested buffer of size 1719926784
@@ -505,8 +506,8 @@ def _segment_mobilesam(img: Path, points, labels, eps) -> Usulan:
 # itu berlaku untuk seluruh proses dan ikut mematikan torch, sehingga
 # pembuatan versi kehilangan GPU-nya juga.
 #
-# LABELAPP_OSAM_GPU=1 memaksa SEMUA model osam ke GPU (lewati penjaga ukuran).
-OSAM_GPU = (os.environ.get("LABELAPP_OSAM_GPU") or "").strip().lower() in (
+# ANNOTATE_OSAM_GPU=1 memaksa SEMUA model osam ke GPU (lewati penjaga ukuran).
+OSAM_GPU = (env("OSAM_GPU") or "").strip().lower() in (
     "1", "true", "ya")
 
 # Model osam yang boleh naik GPU (gate OSAM_GPU_BEBAS per-model). Diukur ulang
@@ -601,7 +602,7 @@ def _boleh_gpu_osam(model) -> bool:
     tak ada cara mengetahuinya selain menebak.
     """
     if olah_gpu.MODE != "gpu":
-        log.info("SAM %s ke CPU: LABELAPP_OLAH=%s, bukan gpu", model,
+        log.info("SAM %s ke CPU: ANNOTATE_OLAH=%s, bukan gpu", model,
                  olah_gpu.MODE)
         return False
     if not OSAM_GPU and model not in OSAM_GPU_KECIL:

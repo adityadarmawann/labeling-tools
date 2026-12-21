@@ -82,21 +82,21 @@ def _teks_undangan(nama: str, projek: str, tautan: str) -> str:
     sapa = f"Halo {nama}," if nama else "Halo,"
     return (
         f"{sapa}\n\n"
-        "Selamat datang di HIGOLAB!\n\n"
+        "Selamat datang di ANNOTATE!\n\n"
         f"Anda telah diundang oleh {ORG} untuk bergabung dengan tim IoT pada "
-        f"proyek \"{projek}\" melalui HIGOLAB, platform kolaborasi labeling "
+        f"proyek \"{projek}\" melalui ANNOTATE, platform kolaborasi labeling "
         "kami.\n\n"
         "Untuk memulai, silakan klik tautan di bawah ini untuk mengakses "
         "undangan dan bergabung ke proyek:\n\n"
         f"Tautan Undangan: {tautan}\n\n"
         "Catatan Penting:\n"
-        "HIGOLAB hanya dapat diakses melalui jaringan Wi-Fi kantor HIGO. "
+        "ANNOTATE hanya dapat diakses melalui jaringan Wi-Fi kantor HIGO. "
         "Apabila Anda ingin mengakses platform dari luar jaringan kantor HIGO, "
         "pastikan untuk mengaktifkan VPN perusahaan terlebih dahulu.\n\n"
         "Jika Anda memiliki pertanyaan atau membutuhkan bantuan lebih lanjut, "
         "silakan balas email ini. Kami akan dengan senang hati membantu Anda.\n\n"
         "Kami menantikan kolaborasi yang baik dan menyenangkan bersama Anda di "
-        "HIGOLAB!\n\n"
+        "ANNOTATE!\n\n"
         f"Salam hangat,\n\n{TIM}\n{ORG}\n")
 
 
@@ -107,9 +107,9 @@ def _html_undangan(nama: str, projek: str, tautan: str) -> str:
         '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;'
         'color:#1f2937;line-height:1.6;max-width:560px">'
         f"<p>{sapa}</p>"
-        "<p><b>Selamat datang di HIGOLAB!</b></p>"
+        "<p><b>Selamat datang di ANNOTATE!</b></p>"
         f"<p>Anda telah diundang oleh <b>{_esc(ORG)}</b> untuk bergabung dengan "
-        f"tim IoT pada proyek <b>{_esc(projek)}</b> melalui HIGOLAB, platform "
+        f"tim IoT pada proyek <b>{_esc(projek)}</b> melalui ANNOTATE, platform "
         "kolaborasi labeling kami.</p>"
         "<p>Untuk memulai, silakan klik tautan di bawah ini untuk mengakses "
         "undangan dan bergabung ke proyek:</p>"
@@ -117,14 +117,14 @@ def _html_undangan(nama: str, projek: str, tautan: str) -> str:
         'background:#1f8a70;color:#ffffff;text-decoration:none;border-radius:6px">'
         "Buka undangan &amp; bergabung</a></p>"
         f'<p style="color:#667085;font-size:12px">Atau salin tautan ini: {t}</p>'
-        "<p><b>Catatan Penting:</b><br>HIGOLAB hanya dapat diakses melalui "
+        "<p><b>Catatan Penting:</b><br>ANNOTATE hanya dapat diakses melalui "
         "jaringan Wi-Fi kantor HIGO. Apabila Anda ingin mengakses platform dari "
         "luar jaringan kantor HIGO, pastikan untuk mengaktifkan VPN perusahaan "
         "terlebih dahulu.</p>"
         "<p>Jika Anda memiliki pertanyaan atau membutuhkan bantuan lebih lanjut, "
         "silakan balas email ini. Kami akan dengan senang hati membantu Anda.</p>"
         "<p>Kami menantikan kolaborasi yang baik dan menyenangkan bersama Anda "
-        "di HIGOLAB!</p>"
+        "di ANNOTATE!</p>"
         f"<p>Salam hangat,<br><br><b>{_esc(TIM)}</b><br>{_esc(ORG)}</p>"
         "</div>")
 
@@ -135,7 +135,7 @@ def kirim_undangan(settings, ke: str, tautan: str, projek: str) -> bool:
     ke pemanggil jadi undangan tak hilang.
     """
     nama = _nama_dari_email(ke)
-    subjek = f'Undangan proyek "{projek}" di HIGOLAB'
+    subjek = f'Undangan proyek "{projek}" di ANNOTATE'
     try:
         kirim(settings, ke, subjek, _teks_undangan(nama, projek, tautan),
               _html_undangan(nama, projek, tautan))
@@ -147,15 +147,15 @@ def kirim_undangan(settings, ke: str, tautan: str, projek: str) -> bool:
 
 def _teks_ditambahkan(nama, projek, tautan):
     sapa = f"Halo {nama}," if nama else "Halo,"
-    ekor = f"\nBuka HIGOLAB: {tautan}\n" if tautan else ""
+    ekor = f"\nBuka ANNOTATE: {tautan}\n" if tautan else ""
     return (
         f"{sapa}\n\n"
         f"Anda baru saja ditambahkan sebagai anggota proyek \"{projek}\" di "
-        "HIGOLAB oleh tim.\n\n"
+        "ANNOTATE oleh tim.\n\n"
         "Akun Anda sudah terdaftar, jadi tak perlu mendaftar lagi: cukup masuk, "
         "dan proyek ini akan muncul di daftar \"Projek yang dibagikan\".\n"
         f"{ekor}\n"
-        "Catatan: HIGOLAB hanya bisa diakses lewat jaringan Wi-Fi kantor HIGO "
+        "Catatan: ANNOTATE hanya bisa diakses lewat jaringan Wi-Fi kantor HIGO "
         "(atau VPN perusahaan).\n\n"
         f"Salam,\n{TIM}\n{ORG}\n")
 
@@ -165,18 +165,18 @@ def _html_ditambahkan(nama, projek, tautan):
     tombol = (
         f'<p><a href="{_esc(tautan)}" style="display:inline-block;padding:10px 18px;'
         'background:#1f8a70;color:#ffffff;text-decoration:none;border-radius:6px">'
-        "Buka HIGOLAB</a></p>" if tautan else "")
+        "Buka ANNOTATE</a></p>" if tautan else "")
     return (
         '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;'
         'color:#1f2937;line-height:1.6;max-width:560px">'
         f"<p>{sapa}</p>"
         f"<p>Anda baru saja ditambahkan sebagai anggota proyek "
-        f"<b>{_esc(projek)}</b> di HIGOLAB oleh tim.</p>"
+        f"<b>{_esc(projek)}</b> di ANNOTATE oleh tim.</p>"
         "<p>Akun Anda sudah terdaftar, jadi tak perlu mendaftar lagi: cukup "
         "masuk, dan proyek ini akan muncul di daftar "
         "<b>Projek yang dibagikan</b>.</p>"
         f"{tombol}"
-        '<p style="color:#667085;font-size:12px">HIGOLAB hanya bisa diakses lewat '
+        '<p style="color:#667085;font-size:12px">ANNOTATE hanya bisa diakses lewat '
         "jaringan Wi-Fi kantor HIGO (atau VPN perusahaan).</p>"
         f"<p>Salam,<br><br><b>{_esc(TIM)}</b><br>{_esc(ORG)}</p>"
         "</div>")
@@ -187,7 +187,7 @@ def kirim_ditambahkan(settings, ke: str, projek: str, tautan: str = "") -> bool:
     proyek. Bukan tautan undangan (tak perlu daftar/terima), hanya pemberitahuan
     supaya ia tahu ada proyek baru yang dibagikan. True kalau terkirim."""
     nama = _nama_dari_email(ke)
-    subjek = f'Anda ditambahkan ke proyek "{projek}" di HIGOLAB'
+    subjek = f'Anda ditambahkan ke proyek "{projek}" di ANNOTATE'
     try:
         kirim(settings, ke, subjek, _teks_ditambahkan(nama, projek, tautan),
               _html_ditambahkan(nama, projek, tautan))
@@ -205,16 +205,16 @@ def _frasa_tugas(jumlah, judul, satuan="gambar"):
 
 def _teks_ditugaskan(nama, projek, jumlah, judul, tautan, satuan="gambar"):
     sapa = f"Halo {nama}," if nama else "Halo,"
-    ekor = f"\nBuka HIGOLAB: {tautan}\n" if tautan else ""
+    ekor = f"\nBuka ANNOTATE: {tautan}\n" if tautan else ""
     return (
         f"{sapa}\n\n"
         f"Anda baru saja mendapat tugas melabeli "
         f"{_frasa_tugas(jumlah, judul, satuan)} "
-        f"di proyek \"{projek}\" di HIGOLAB.\n\n"
-        "Masuk ke HIGOLAB, buka proyek ini, dan tugas Anda akan muncul di daftar "
+        f"di proyek \"{projek}\" di ANNOTATE.\n\n"
+        "Masuk ke ANNOTATE, buka proyek ini, dan tugas Anda akan muncul di daftar "
         "pekerjaan.\n"
         f"{ekor}\n"
-        "Catatan: HIGOLAB hanya bisa diakses lewat jaringan Wi-Fi kantor HIGO "
+        "Catatan: ANNOTATE hanya bisa diakses lewat jaringan Wi-Fi kantor HIGO "
         "(atau VPN perusahaan).\n\n"
         f"Salam,\n{TIM}\n{ORG}\n")
 
@@ -224,18 +224,18 @@ def _html_ditugaskan(nama, projek, jumlah, judul, tautan, satuan="gambar"):
     tombol = (
         f'<p><a href="{_esc(tautan)}" style="display:inline-block;padding:10px 18px;'
         'background:#1f8a70;color:#ffffff;text-decoration:none;border-radius:6px">'
-        "Buka HIGOLAB</a></p>" if tautan else "")
+        "Buka ANNOTATE</a></p>" if tautan else "")
     return (
         '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;'
         'color:#1f2937;line-height:1.6;max-width:560px">'
         f"<p>{sapa}</p>"
         f"<p>Anda baru saja mendapat tugas melabeli "
         f"<b>{_esc(_frasa_tugas(jumlah, judul, satuan))}</b> di proyek "
-        f"<b>{_esc(projek)}</b> di HIGOLAB.</p>"
-        "<p>Masuk ke HIGOLAB, buka proyek ini, dan tugas Anda akan muncul di "
+        f"<b>{_esc(projek)}</b> di ANNOTATE.</p>"
+        "<p>Masuk ke ANNOTATE, buka proyek ini, dan tugas Anda akan muncul di "
         "daftar pekerjaan.</p>"
         f"{tombol}"
-        '<p style="color:#667085;font-size:12px">HIGOLAB hanya bisa diakses lewat '
+        '<p style="color:#667085;font-size:12px">ANNOTATE hanya bisa diakses lewat '
         "jaringan Wi-Fi kantor HIGO (atau VPN perusahaan).</p>"
         f"<p>Salam,<br><br><b>{_esc(TIM)}</b><br>{_esc(ORG)}</p>"
         "</div>")
@@ -248,7 +248,7 @@ def kirim_ditugaskan(settings, ke: str, projek: str, jumlah: int = 0,
     ia tahu ada pekerjaan baru tanpa harus membuka web dulu. `satuan` = "gambar"
     atau "klip". True kalau terkirim."""
     nama = _nama_dari_email(ke)
-    subjek = f'Tugas baru di proyek "{projek}" di HIGOLAB'
+    subjek = f'Tugas baru di proyek "{projek}" di ANNOTATE'
     try:
         kirim(settings, ke, subjek,
               _teks_ditugaskan(nama, projek, jumlah, judul, tautan, satuan),
@@ -285,13 +285,13 @@ def _teks_hasil(nama_sapa, projek, nama, keadaan, catatan, rincian, tautan):
     if rincian:
         baris.append(f"{'Hasil' if keadaan == 'selesai' else 'Penyebab':<9} : {rincian}")
     isi = "\n".join(baris)
-    ekor = f"\nBuka HIGOLAB: {tautan}\n" if tautan else ""
+    ekor = f"\nBuka ANNOTATE: {tautan}\n" if tautan else ""
     return (
         f"{sapa}\n\n"
-        f"Training di HIGOLAB sudah {kalimat}.\n\n"
+        f"Training di ANNOTATE sudah {kalimat}.\n\n"
         f"{isi}\n"
         f"{ekor}\n"
-        f"Email ini otomatis dari HIGOLAB.\n\n"
+        f"Email ini otomatis dari ANNOTATE.\n\n"
         f"Salam,\n{TIM}\n{ORG}\n")
 
 
@@ -313,17 +313,17 @@ def _html_hasil(nama_sapa, projek, nama, keadaan, catatan, rincian, tautan):
     tombol = (
         f'<p><a href="{_esc(tautan)}" style="display:inline-block;padding:10px 18px;'
         'background:#1f8a70;color:#ffffff;text-decoration:none;border-radius:6px">'
-        "Buka HIGOLAB</a></p>" if tautan else "")
+        "Buka ANNOTATE</a></p>" if tautan else "")
     return (
         '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;'
         'color:#1f2937;line-height:1.6;max-width:560px">'
         f"<p>{sapa}</p>"
-        f"<p>Training di HIGOLAB sudah {_esc(kalimat)}.</p>"
+        f"<p>Training di ANNOTATE sudah {_esc(kalimat)}.</p>"
         f'<p><span style="display:inline-block;padding:3px 10px;border-radius:5px;'
         f'background:{warna};color:#fff;font-weight:700;font-size:12px">{label}</span></p>'
         f'<table style="border-collapse:collapse;font-size:14px">{sel}</table>'
         f"{tombol}"
-        '<p style="color:#98a2b3;font-size:12px">Email ini otomatis dari HIGOLAB.</p>'
+        '<p style="color:#98a2b3;font-size:12px">Email ini otomatis dari ANNOTATE.</p>'
         f"<p>Salam,<br><br><b>{_esc(TIM)}</b><br>{_esc(ORG)}</p>"
         "</div>")
 
@@ -334,7 +334,7 @@ def kirim_hasil_latih(settings, ke: str, projek: str, nama: str, keadaan: str,
     (dan tercatat) kalau gagal -- kegagalan email tak boleh merusak apa pun di
     pemanggil, jadi tidak pernah melempar."""
     label = _LABEL_LATIH.get(keadaan, (keadaan.upper(),))[0]
-    subjek = f'[HIGOLAB] Training "{nama}" {label} ({projek})'
+    subjek = f'[ANNOTATE] Training "{nama}" {label} ({projek})'
     sapa = _nama_dari_email(ke)
     try:
         kirim(settings, ke, subjek,

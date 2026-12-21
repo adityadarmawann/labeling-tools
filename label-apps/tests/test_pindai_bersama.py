@@ -1,6 +1,6 @@
 """Satu hasil pindai dipakai bersama semua sesi yang membuka projek yang sama.
 
-Dilaporkan 9 Desember 2026: HIGOLAB sangat lambat berpindah tab, membuka
+Dilaporkan 9 Desember 2026: ANNOTATE sangat lambat berpindah tab, membuka
 projek lain, dan membuka batch Anotasi, sementara RAM dan GPU masih longgar.
 
 Yang terukur di prod saat itu:

@@ -414,7 +414,7 @@ def boleh_buka(d: Path, akun: str, uploads_root, datasets_root,
                 return ""
             except ValueError:
                 pass
-        # Akar impor yang diizinkan admin (LABELAPP_IMPOR_ROOTS). Folder server
+        # Akar impor yang diizinkan admin (ANNOTATE_IMPOR_ROOTS). Folder server
         # di luar ruang kerja & dataset bersama boleh jadi SUMBER asalkan berada
         # di bawah salah satunya — itulah yang membuat "Ambil dari folder di
         # server" bisa menyalin aset dari folder lain di server, tanpa membuka

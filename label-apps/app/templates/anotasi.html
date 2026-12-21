@@ -15,7 +15,7 @@
 {% block body %}
 <header>
   <div class="top">
-    <h1>{{ nama_app() }}</h1>
+    {% include "_merek.html" %}
     {% include "_header.html" %}
   </div>
 </header>
@@ -573,12 +573,12 @@
   <div class="dlg-kotak" role="dialog" aria-modal="true" aria-labelledby="tg-judul">
     <div class="op-dlg-atas">
       <h3 id="tg-judul">Tugaskan ulang ke&hellip;</h3>
-      <p class="halus">Masukkan username HIGOLAB atau email, lalu Periksa. Gambar
+      <p class="halus">Masukkan username ANNOTATE atau email, lalu Periksa. Gambar
         dan label yang sudah ada tidak berubah; yang berpindah hanya siapa yang
         boleh menyuntingnya.</p>
       <div class="tg-cari-baris">
         <input class="op-cari" id="tg-q" type="search"
-               placeholder="username HIGOLAB atau email&hellip;" autocomplete="off">
+               placeholder="username ANNOTATE atau email&hellip;" autocomplete="off">
         <button class="wz-tbl wz-tbl-pri" type="button" id="tg-periksa">Periksa</button>
       </div>
     </div>

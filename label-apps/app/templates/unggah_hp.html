@@ -7,6 +7,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>Unggah dari HP &middot; {{ nama_app() }}</title>
+{#- Ikon tab peramban. favicon.ico berlapis (16/32/48) supaya tajam di tab
+    maupun bilah bookmark; PNG untuk peramban yang lebih suka itu, dan 180px
+    untuk layar utama iOS. -#}
+<link rel="icon" href="{{ statik('favicon.ico') }}" sizes="any">
+<link rel="icon" type="image/png" href="{{ statik('logo-192.png') }}" sizes="192x192">
+<link rel="apple-touch-icon" href="{{ statik('logo-180.png') }}">
   <style>
     :root{
       --bg:#0f1115; --kartu:#171a21; --garis:#262b36; --teks:#e8eaf0;

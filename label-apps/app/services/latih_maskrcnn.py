@@ -53,7 +53,7 @@ def _sekarang() -> str:
 
 
 def _tulis_progres(dl: Path, baris: list[tuple]) -> None:
-    """results.csv (konvensi HIGOLAB) dari baris (epoch, detik, mAP|None) supaya
+    """results.csv (konvensi ANNOTATE) dari baris (epoch, detik, mAP|None) supaya
     status() menampilkan epoch & waktu LIVE selagi training berjam-jam berjalan."""
     try:
         teks = ["epoch,time,metrics/mAP50-95(B)"]
@@ -327,13 +327,19 @@ def _latih_maskrcnn_asli(coco_dir: Path, dl: Path, model: str, par: dict,
                 "epoch": ep + 1, "n_kelas": n_kelas, "kelas": nama,
                 "best_map": best_map, "map_mask": ms, "lr": lr_ep,
                 "arsitektur": "maskrcnn", "ukuran": model}
-        torch.save(net.state_dict(), dl / "weights" / "last.pt")
-        torch.save(ckpt, dl / "maskrcnn" / "last.ckpt")
+        # Tiap epoch, dan tiap-tiapnya atomik: server yang mati mendadak
+        # paling buruk membuat kita kehilangan epoch yang SEDANG ditulis,
+        # tak pernah epoch yang sudah selesai ditulis sebelumnya.
+        latih.simpan_atomik(torch.save, net.state_dict(),
+                            dl / "weights" / "last.pt")
+        latih.simpan_atomik(torch.save, ckpt, dl / "maskrcnn" / "last.ckpt")
         if mp is not None and mp >= best_map:
             best_map = mp
-            torch.save(net.state_dict(), dl / "weights" / "best.pt")
+            latih.simpan_atomik(torch.save, net.state_dict(),
+                           dl / "weights" / "best.pt")
         elif not (dl / "weights" / "best.pt").exists():
-            torch.save(net.state_dict(), dl / "weights" / "best.pt")
+            latih.simpan_atomik(torch.save, net.state_dict(),
+                           dl / "weights" / "best.pt")
         lapor(pesan=f"epoch {ep + 1}/{total_ep}"
                     + (f", mAP kotak {mp:.3f}" if mp is not None else "")
                     + (f", mask {ms:.3f}" if ms is not None else "")

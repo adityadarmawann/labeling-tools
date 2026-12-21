@@ -53,7 +53,7 @@ merah()  { printf '\033[31m%s\033[0m\n' "$1"; }
 hijau()  { printf '\033[32m%s\033[0m\n' "$1"; }
 kuning() { printf '\033[33m%s\033[0m\n' "$1"; }
 
-nilai() { grep -oP "^LABELAPP_$2=\K.*" "env/$1.env" | tail -1; }
+nilai() { grep -oP "^ANNOTATE_$2=\K.*" "env/$1.env" | tail -1; }
 
 SUMBER=$(realpath -m "$(nilai prod UPLOADS_ROOT)")
 TUJUAN=$(realpath -m "$(nilai dev  UPLOADS_ROOT)")

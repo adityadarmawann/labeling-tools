@@ -105,7 +105,7 @@ def test_mode_undangan_tutup_daftar_publik(klien, monkeypatch):
     # Mode hanya-undangan: tak ada pendaftaran mandiri tanpa tautan undangan
     # bertoken yang sah, dan tautan "Daftar" publik di halaman masuk hilang.
     from app.config import get_settings
-    monkeypatch.setenv("LABELAPP_DAFTAR_HANYA_UNDANGAN", "1")
+    monkeypatch.setenv("ANNOTATE_DAFTAR_HANYA_UNDANGAN", "1")
     get_settings.cache_clear()
 
     r = klien.get("/daftar", follow_redirects=False)

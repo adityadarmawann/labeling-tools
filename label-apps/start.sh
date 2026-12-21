@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Nyalakan HIGOLAB (papan periksa anotasi).
+# Nyalakan ANNOTATE (papan periksa anotasi).
 #
 #   ./start.sh              mode dev (bawaan) — localhost, muat ulang otomatis
 #   ./start.sh dev
@@ -36,23 +36,23 @@ kuning() { printf '\033[33m%s\033[0m\n' "$1"; }
 [[ -f "$BERKAS" ]] || { merah "  $BERKAS tidak ada."; exit 1; }
 
 # Muat setelan mode ini. Nilai yang sudah ada di environment TIDAK ditimpa,
-# supaya LABELAPP_PORT=9000 ./start.sh dev tetap berlaku (awalan LABELAPP_ wajib).
+# supaya ANNOTATE_PORT=9000 ./start.sh dev tetap berlaku (awalan ANNOTATE_ wajib).
 set -a
 while IFS='=' read -r k v; do
-  [[ "$k" =~ ^LABELAPP_ ]] || continue
+  [[ "$k" =~ ^ANNOTATE_ ]] || continue
   [[ -n "${!k-}" ]] || printf -v "$k" '%s' "$v"
   export "$k"
-done < <(grep -E '^LABELAPP_' "$BERKAS")
+done < <(grep -E '^ANNOTATE_' "$BERKAS")
 
 # Kredensial yang tidak boleh masuk git dibaca dari berkas terpisah.
 # env/prod.env ikut ter-commit; menaruh client secret di situ berarti
 # mengunggahnya ke repositori.
 if [[ -f env/rahasia.env ]]; then
   while IFS='=' read -r k v; do
-    [[ "$k" =~ ^LABELAPP_ ]] || continue
+    [[ "$k" =~ ^ANNOTATE_ ]] || continue
     [[ -n "${!k-}" ]] || printf -v "$k" '%s' "$v"
     export "$k"
-  done < <(grep -E '^LABELAPP_' env/rahasia.env)
+  done < <(grep -E '^ANNOTATE_' env/rahasia.env)
 fi
 set +a
 
@@ -80,12 +80,12 @@ set +a
 # — lalu memeriksa venv itu benar-benar berisi torch. Kode aplikasinya satu
 # dan sama; jalur mana yang dipakai augmentasi ditentukan services/olah_gpu.py
 # yang membaca saklar yang sama.
-OLAH="${LABELAPP_OLAH:-cpu}"
+OLAH="${ANNOTATE_OLAH:-cpu}"
 case "$OLAH" in
   cpu) VENV=".venv" ;;
   gpu) VENV=".venv-gpu"
        [[ -x ".venv-gpu/bin/python" ]] || VENV=".venv" ;;
-  *)   merah "  LABELAPP_OLAH='$OLAH' tidak dikenal — isinya 'cpu' atau 'gpu'."
+  *)   merah "  ANNOTATE_OLAH='$OLAH' tidak dikenal — isinya 'cpu' atau 'gpu'."
        exit 1 ;;
 esac
 
@@ -96,7 +96,7 @@ pasang_gpu() {
 }
 
 [[ -x "$VENV/bin/python" ]] || {
-  merah "  Virtualenv '$VENV' belum ada (LABELAPP_OLAH=$OLAH)."
+  merah "  Virtualenv '$VENV' belum ada (ANNOTATE_OLAH=$OLAH)."
   echo  "    python3 -m venv $VENV"
   if [[ "$OLAH" == "gpu" ]]; then pasang_gpu "$VENV"
   else echo "    $VENV/bin/python -m pip install -r requirements.txt"; fi
@@ -114,29 +114,29 @@ if [[ "$OLAH" == "gpu" ]]; then
     compgen -G "$VENV/lib/python*/site-packages/$paket" >/dev/null || KURANG+=("$paket")
   done
   if (( ${#KURANG[@]} )); then
-    merah "  '$VENV' belum berisi ${KURANG[*]} (LABELAPP_OLAH=gpu)."
+    merah "  '$VENV' belum berisi ${KURANG[*]} (ANNOTATE_OLAH=gpu)."
     echo  "  Lengkapi venv ini:"
     pasang_gpu "$VENV"
-    echo  "  Atau jalankan mode CPU: LABELAPP_OLAH=cpu"
+    echo  "  Atau jalankan mode CPU: ANNOTATE_OLAH=cpu"
     exit 1
   fi
 fi
 
-PORT="${LABELAPP_PORT:-8042}"
-HOST="${LABELAPP_HOST:-127.0.0.1}"
-USERS="${LABELAPP_USERS_FILE:-users.json}"
+PORT="${ANNOTATE_PORT:-8042}"
+HOST="${ANNOTATE_HOST:-127.0.0.1}"
+USERS="${ANNOTATE_USERS_FILE:-users.json}"
 
 if [[ ! -s "$USERS" ]]; then
   merah "  Belum ada akun di $USERS (mode $MODE)."
   echo  "  Buat dulu:"
-  echo  "    LABELAPP_USERS_FILE=$USERS $VENV/bin/python run.py --users $USERS --adduser <nama>"
+  echo  "    ANNOTATE_USERS_FILE=$USERS $VENV/bin/python run.py --users $USERS --adduser <nama>"
   exit 1
 fi
 
-if [[ ! -d "${LABELAPP_DATASETS_ROOT:-}" ]]; then
-  kuning "  Folder dataset tidak ada: ${LABELAPP_DATASETS_ROOT:-(kosong)}"
-  if [[ "$MODE" == "dev" && -n "${LABELAPP_DATASETS_ROOT:-}" ]]; then
-    mkdir -p "$LABELAPP_DATASETS_ROOT"
+if [[ ! -d "${ANNOTATE_DATASETS_ROOT:-}" ]]; then
+  kuning "  Folder dataset tidak ada: ${ANNOTATE_DATASETS_ROOT:-(kosong)}"
+  if [[ "$MODE" == "dev" && -n "${ANNOTATE_DATASETS_ROOT:-}" ]]; then
+    mkdir -p "$ANNOTATE_DATASETS_ROOT"
     kuning "  dibuatkan untuk dev."
   fi
 fi
@@ -147,7 +147,7 @@ IP=$(ip -4 -o addr show scope global 2>/dev/null | awk '{print $4}' | cut -d/ -f
 
 printf '\n  \033[1mmode %s\033[0m  ·  %s\n' "$MODE" "$BERKAS"
 echo "  Akun    : ${AKUN:-(tidak terbaca)}   <- dari $USERS"
-echo "  Dataset : ${LABELAPP_DATASETS_ROOT:-(tidak diisi)}"
+echo "  Dataset : ${ANNOTATE_DATASETS_ROOT:-(tidak diisi)}"
 if [[ "$HOST" == "0.0.0.0" ]]; then
   echo "  Alamat  : http://${IP:-<ip-mesin-ini>}:$PORT"
   echo "  Firewall: pastikan $PORT diizinkan  ->  sudo ufw status | grep $PORT"
@@ -159,11 +159,11 @@ ARGS=(--host "$HOST" --port "$PORT" --users "$USERS")
 # Bentuk `if`, bukan `[[ ... ]] && ...`: dengan set -e, baris && yang kondisinya
 # salah membuat skrip berhenti tanpa pesan — dan itu justru terjadi pada mode
 # prod, yang paling tidak boleh gagal diam-diam.
-if [[ -n "${LABELAPP_DATASETS_ROOT:-}" ]]; then
-  ARGS+=(--datasets-root "$LABELAPP_DATASETS_ROOT")
+if [[ -n "${ANNOTATE_DATASETS_ROOT:-}" ]]; then
+  ARGS+=(--datasets-root "$ANNOTATE_DATASETS_ROOT")
 fi
-if [[ -n "${LABELAPP_UPLOADS_ROOT:-}" ]]; then
-  ARGS+=(--uploads-root "$LABELAPP_UPLOADS_ROOT")
+if [[ -n "${ANNOTATE_UPLOADS_ROOT:-}" ]]; then
+  ARGS+=(--uploads-root "$ANNOTATE_UPLOADS_ROOT")
 fi
 # Muat ulang otomatis hanya di dev: di produksi restart mendadak berarti semua
 # orang kehilangan sesinya di tengah pekerjaan.

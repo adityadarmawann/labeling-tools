@@ -61,13 +61,14 @@ from __future__ import annotations
 import os
 
 from ..log import catat
+from ..env import env
 
 log = catat("labelapp.olah_gpu")
 
 # Saklar yang sama dengan yang dibaca start.sh untuk memilih venv. Dibaca
 # sekali per proses: menggantinya di tengah jalan akan membuat separuh sebuah
 # versi dibuat di CPU dan separuhnya di GPU.
-MODE = (os.environ.get("LABELAPP_OLAH") or "cpu").strip().lower()
+MODE = (env("OLAH") or "cpu").strip().lower()
 
 _siap: bool | None = None
 _alasan = ""
@@ -85,7 +86,7 @@ def tersedia() -> bool:
     if _siap is not None:
         return _siap
     if MODE != "gpu":
-        _siap, _alasan = False, "LABELAPP_OLAH=%s" % MODE
+        _siap, _alasan = False, "ANNOTATE_OLAH=%s" % MODE
         return False
     try:
         import torch

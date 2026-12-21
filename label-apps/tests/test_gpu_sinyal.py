@@ -249,7 +249,7 @@ def test_semua_model_pilihan_boleh_naik_gpu():
 
 
 def test_saklar_paksa_benar_benar_memaksa(monkeypatch):
-    """LABELAPP_OSAM_GPU=1 menjanjikan "semua model osam ke GPU".
+    """ANNOTATE_OSAM_GPU=1 menjanjikan "semua model osam ke GPU".
 
     Dulu ia hanya melewati penjaga ukuran, sedangkan ambang VRAM tetap
     menjatuhkannya ke CPU: saklar yang tidak benar-benar memaksa. Penjaga
@@ -401,7 +401,7 @@ def test_tiap_jalan_ke_cpu_menyebut_alasannya(monkeypatch, caplog):
     def mode_bukan_gpu():
         monkeypatch.setattr(autolabel.olah_gpu, "MODE", "cpu")
         monkeypatch.setattr(autolabel.gpu_sinyal, "latih_aktif", lambda: False)
-    assert "LABELAPP_OLAH" in sebab(mode_bukan_gpu)
+    assert "ANNOTATE_OLAH" in sebab(mode_bukan_gpu)
 
     # Jalur "training aktif" TIDAK LAGI menuju CPU: ia menolak permintaannya.
     # Alasannya tetap wajib disebut, cuma lewat pengecualian, bukan log CPU.

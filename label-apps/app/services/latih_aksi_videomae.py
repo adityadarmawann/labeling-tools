@@ -10,7 +10,7 @@ Yang DIPERTAHANKAN dari acuan (resep yang dibayar dengan percobaan v1..v12):
     WeightedRandomSampler (cap 1,5x) + AMP + grad-accum.
   * Dropout Phase 2 = 0.1 (0.7 pernah meruntuhkan training — lihat acuan).
 
-Yang DISESUAIKAN untuk HIGOLAB (bukan perubahan resep, hanya I/O):
+Yang DISESUAIKAN untuk ANNOTATE (bukan perubahan resep, hanya I/O):
   * Jumlah & nama kelas DINAMIS dari aksi.yaml versinya (acuan mengunci 6 kelas
     basket) — classifier aksi tiap projek berbeda kelas.
   * Membaca .versi/vN/{train,valid}/<kelas>/ (acuan: train/ + val/).
@@ -25,6 +25,7 @@ from __future__ import annotations
 from collections import defaultdict, deque
 from pathlib import Path
 
+from . import latih
 from . import latih_aksi_umum as U
 
 # Konstanta resep (disamakan antar backend lewat U).
@@ -237,9 +238,14 @@ def latih(*, versi_dir: Path, run_dir: Path, par: dict, progres, device: str,
     base_lrs_p2 = None
 
     def simpan(path, epoch, ma):
-        torch.save({"epoch": epoch, "model": model.state_dict(), "classes": kelas,
-                    "class_to_idx": c2i, "val_acc_ma": ma, "arch": "videomae",
-                    "model_ckpt": MODEL_CKPT}, path)
+        # Atomik: mesin yang mati di tengah penulisan tak boleh ikut
+        # menghapus checkpoint epoch sebelumnya. Lihat latih.simpan_atomik.
+        latih.simpan_atomik(
+            torch.save,
+            {"epoch": epoch, "model": model.state_dict(), "classes": kelas,
+             "class_to_idx": c2i, "val_acc_ma": ma, "arch": "videomae",
+             "model_ckpt": MODEL_CKPT},
+            path)
 
     for epoch in range(1, epochs + 1):
         if epoch == U.PHASE1_EPOCHS + 1 and phase == 1:

@@ -867,7 +867,7 @@ async def periksa_akun(q: str = "", sess: Session = Depends(current_session_api)
         return {"ok": False, "error": "hanya pemilik atau editor yang bisa menugaskan"}
     s = (q or "").strip()
     if not s:
-        return {"ok": False, "error": "isi username HIGOLAB atau email dulu"}
+        return {"ok": False, "error": "isi username ANNOTATE atau email dulu"}
     from ..security import load_users
     users = load_users(settings.users_file)
     low = s.lower()
@@ -904,7 +904,7 @@ async def _email_ditambahkan(settings, request, akun: str, projek_nama: str) -> 
                 or (str(request.base_url).rstrip("/") if request else "")).rstrip("/")
         tautan = (base + "/") if base else ""
         return await asyncio.to_thread(surel.kirim_ditambahkan, settings, ke,
-                                       projek_nama or "HIGOLAB", tautan)
+                                       projek_nama or "ANNOTATE", tautan)
     except Exception:                                 # noqa: BLE001
         return False
 
@@ -926,7 +926,7 @@ async def _email_ditugaskan(settings, request, akun: str, projek_nama: str,
                 or (str(request.base_url).rstrip("/") if request else "")).rstrip("/")
         tautan = (base + "/") if base else ""
         return await asyncio.to_thread(surel.kirim_ditugaskan, settings, ke,
-                                       projek_nama or "HIGOLAB", jumlah, judul,
+                                       projek_nama or "ANNOTATE", jumlah, judul,
                                        tautan, satuan)
     except Exception:                                 # noqa: BLE001
         return False
@@ -1077,10 +1077,10 @@ async def undang_email(email: str = "", peran: str = "pelabel", akses: str = "",
     # tetap dikembalikan supaya bisa dibagikan manual -- undangan tak hilang.
     terkirim = False
     if surel.aktif(settings):
-        # Nama projek SEBENARNYA yang ditampilkan HIGOLAB = nama folder projek
+        # Nama projek SEBENARNYA yang ditampilkan ANNOTATE = nama folder projek
         # (projek.ringkas/daftar semuanya memakai d.name). Diambil adaptif dari
         # projek yang sedang dibuka, bukan nilai tetap.
-        projek = sess.src.name if sess.src else "HIGOLAB"
+        projek = sess.src.name if sess.src else "ANNOTATE"
         terkirim = await asyncio.to_thread(surel.kirim_undangan, settings,
                                            r["email"], tautan, projek)
     return {"ok": True, "sudah_terdaftar": False, "email": r["email"],

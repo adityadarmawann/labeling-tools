@@ -1,5 +1,5 @@
 """
-Ekspor sebuah VERSI HIGOLAB (YOLO txt per split) ke COCO PER-SPLIT —
+Ekspor sebuah VERSI ANNOTATE (YOLO txt per split) ke COCO PER-SPLIT —
 tiap folder split berisi gambarnya + satu `_annotations.coco.json`. Inilah
 bentuk yang dibutuhkan RF-DETR (`dataset_dir` dengan train/valid/test).
 
@@ -126,7 +126,7 @@ def versi_ke_coco(versi_dir: Path, out_dir: Path, *, salin_gambar: bool = True) 
                     "id": aid, "image_id": gid, "category_id": cid,
                     "bbox": [round(v, 2) for v in bbox], "area": round(area, 2),
                     "iscrowd": 0, "segmentation": seg})
-        doc = {"info": {"description": f"HIGOLAB versi {versi_dir.name}"},
+        doc = {"info": {"description": f"ANNOTATE versi {versi_dir.name}"},
                "licenses": [{"id": 1, "name": "Unknown", "url": ""}],
                "images": images, "annotations": anns, "categories": kategori}
         (tujuan / "_annotations.coco.json").write_text(

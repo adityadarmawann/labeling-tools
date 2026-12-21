@@ -129,7 +129,7 @@ def test_osam_dipaksa_memakai_cpu():
     from app.services import osam_api
 
     if al.OSAM_GPU:
-        pytest.skip("LABELAPP_OSAM_GPU sengaja dinyalakan")
+        pytest.skip("ANNOTATE_OSAM_GPU sengaja dinyalakan")
     pytest.importorskip("osam")
     if osam_api.baru():
         pytest.skip("osam 0.12 tak punya pembuat sesi untuk ditambal")
@@ -215,7 +215,7 @@ def test_osam_routing_per_model_dan_sesak_cpu(monkeypatch):
     from app.services import olah_gpu
 
     if al.OSAM_GPU:
-        pytest.skip("LABELAPP_OSAM_GPU sengaja dinyalakan (paksa semua GPU)")
+        pytest.skip("ANNOTATE_OSAM_GPU sengaja dinyalakan (paksa semua GPU)")
 
     # Uji ini soal ambang VRAM & ukuran model; netralkan penanda training supaya
     # hasilnya tak bergantung ada-tidaknya training nyata saat suite berjalan.

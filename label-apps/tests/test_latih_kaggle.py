@@ -55,9 +55,9 @@ def test_siap_mati_tanpa_akun(tmp_path):
 
 
 def test_nama_dataset_dan_kernel_stabil():
-    assert k.nama_dataset("/x/Skle Court", 3) == "higolab-skle-court-v3"
-    assert k.nama_kernel("/x/skle", 5, 0) == "higolab-skle-l5-leg0"
-    assert k.nama_kernel("/x/skle", 5, 2) == "higolab-skle-l5-leg2"
+    assert k.nama_dataset("/x/Skle Court", 3) == "annotate-skle-court-v3"
+    assert k.nama_kernel("/x/skle", 5, 0) == "annotate-skle-l5-leg0"
+    assert k.nama_kernel("/x/skle", 5, 2) == "annotate-skle-l5-leg2"
 
 
 # ============================================================
@@ -659,13 +659,13 @@ def test_skrip_latih_menerbitkan_progres_tanpa_bocor_token():
     dicetak. prog_id kosong -> fitur mati, skrip tetap valid."""
     s = k.skrip_latih("segment", "yolov8n-seg.pt", {"epochs": 30}, run="run-l5",
                       batas_jam=11.0, resume=False,
-                      prog_id="u/higolab-prog-l5-leg0")
+                      prog_id="u/annotate-prog-l5-leg0")
     assert "KGAT_" not in s, "token tak boleh ditanam di sumber kernel"
-    assert "higolab_tok.txt" in s and "KAGGLE_API_TOKEN" in s, \
+    assert "annotate_tok.txt" in s and "KAGGLE_API_TOKEN" in s, \
         "token dibaca dari berkas ter-mount ke env"
     assert "print(_TOK" not in s and "print(os.environ" not in s, \
         "isi token tak pernah dicetak ke log"
-    assert 'PROG_ID = "u/higolab-prog-l5-leg0"' in s
+    assert 'PROG_ID = "u/annotate-prog-l5-leg0"' in s
     assert "_terbitkan()" in s and "_terbitkan(force=True)" in s
     # Mati: inert, tetap valid, PROG_ID kosong -> _terbitkan() langsung return.
     s0 = k.skrip_latih("segment", "yolov8n-seg.pt", {"epochs": 30}, run="r",
@@ -689,7 +689,7 @@ def test_unggah_kredensial_privat_dan_hapus(monkeypatch):
     monkeypatch.setattr(k, "_tidur", lambda d: None)
     akun = {"user": "u", "token": tok}
     dsid = k._unggah_kredensial(akun)
-    assert dsid.startswith("u/higolab-kg-"), dsid
+    assert dsid.startswith("u/annotate-kg-"), dsid
     create = [c for c in calls if c[:2] == ["datasets", "create"]][0]
     assert "--public" not in create, "dataset kredensial WAJIB privat"
     assert not any(tok in " ".join(c) for c in calls), \

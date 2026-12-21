@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fitur HIGOLAB</title>
+<title>Fitur ANNOTATE</title>
+{#- Ikon tab peramban. favicon.ico berlapis (16/32/48) supaya tajam di tab
+    maupun bilah bookmark; PNG untuk peramban yang lebih suka itu, dan 180px
+    untuk layar utama iOS. -#}
+<link rel="icon" href="{{ statik('favicon.ico') }}" sizes="any">
+<link rel="icon" type="image/png" href="{{ statik('logo-192.png') }}" sizes="192x192">
+<link rel="apple-touch-icon" href="{{ statik('logo-180.png') }}">
 <script>
 (function () {
   try {
@@ -85,7 +91,7 @@ p{margin:0}
   background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);
   border:1px solid var(--line);border-radius:var(--r-pill);padding:9px 10px 9px 20px;box-shadow:var(--shadow-sm)}
 .brand{display:inline-flex;align-items:center;gap:10px;font-family:"Schibsted Grotesk",sans-serif;font-weight:800;font-size:1.1rem;letter-spacing:-.03em}
-.brand .mark{width:28px;height:28px;flex:none}
+.brand .mark{width:28px;height:28px;flex:none;object-fit:contain}
 .nav-links{display:flex;gap:4px;margin:0 auto}
 .nav-links a{padding:8px 14px;border-radius:var(--r-pill);font-weight:500;font-size:.93rem;color:var(--muted);transition:color .15s,background .15s}
 .nav-links a:hover,.nav-links a[aria-current="page"]{color:var(--ink);background:var(--surface-2)}
@@ -234,15 +240,9 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 
 <header class="nav-shell">
   <nav class="nav" aria-label="Navigasi utama">
-    <a class="brand" href="/landing" aria-label="HIGOLAB beranda">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-        <rect x="1" y="1" width="30" height="30" rx="9" class="s-ink"/>
-        <rect x="6.5" y="6.5" width="8.5" height="8.5" rx="2.5" class="s-acc"/>
-        <rect x="17" y="6.5" width="8.5" height="8.5" rx="2.5" class="s-vid"/>
-        <rect x="6.5" y="17" width="8.5" height="8.5" rx="2.5" class="s-vid"/>
-        <rect x="17" y="17" width="8.5" height="8.5" rx="2.5" class="s-acc"/>
-      </svg>
-      <span>HIGOLAB</span>
+    <a class="brand" href="/landing" aria-label="ANNOTATE beranda">
+      <img class="mark" src="{{ statik('logo-192.png') }}" alt="" width="28" height="28" aria-hidden="true">
+      <span>ANNOTATE</span>
     </a>
     <div class="nav-links">
       <a href="/fitur" aria-current="page">Fitur</a>
@@ -266,7 +266,7 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
     <nav class="crumbs" aria-label="Remah navigasi"><a href="/landing">Beranda</a><span>/</span><span>Fitur</span></nav>
     <span class="label" style="margin-top:16px">Fitur lengkap</span>
     <h1><span class="hl">One way</span> from label to model.</h1>
-    <p class="intro">HIGOLAB menyatukan anotasi, kerja tim, dataset, versi, training, dan ekspor dalam satu projek, untuk gambar maupun video. Enam area kerjanya:</p>
+    <p class="intro">ANNOTATE menyatukan anotasi, kerja tim, dataset, versi, training, dan ekspor dalam satu projek, untuk gambar maupun video. Enam area kerjanya:</p>
   </div>
 </div>
 
@@ -636,7 +636,7 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
         <h2>Mulai dari projek pertama.</h2>
         <p>Seluruh proses, dari anotasi sampai training, berjalan dalam satu platform.</p>
         <div class="row">
-          <a class="btn btn-acc btn-lg" href="/login">Masuk ke HIGOLAB</a>
+          <a class="btn btn-acc btn-lg" href="/login">Masuk ke ANNOTATE</a>
           <a class="btn btn-ghost btn-lg" href="/landing">Kembali ke beranda</a>
         </div>
       </div>
@@ -648,14 +648,8 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 <footer>
   <div class="wrap foot">
     <a class="brand" href="/landing">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-        <rect x="1" y="1" width="30" height="30" rx="9" class="s-ink"/>
-        <rect x="6.5" y="6.5" width="8.5" height="8.5" rx="2.5" class="s-acc"/>
-        <rect x="17" y="6.5" width="8.5" height="8.5" rx="2.5" class="s-vid"/>
-        <rect x="6.5" y="17" width="8.5" height="8.5" rx="2.5" class="s-vid"/>
-        <rect x="17" y="17" width="8.5" height="8.5" rx="2.5" class="s-acc"/>
-      </svg>
-      <span>HIGOLAB</span>
+      <img class="mark" src="{{ statik('logo-192.png') }}" alt="" width="28" height="28" aria-hidden="true">
+      <span>ANNOTATE</span>
     </a>
     <p class="foot-copy">&copy; 2026 PT Higo Fitur Indonesia</p>
   </div>

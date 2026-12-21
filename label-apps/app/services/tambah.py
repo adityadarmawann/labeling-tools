@@ -194,7 +194,7 @@ def ratakan_split(d: Path) -> dict:
     """
     Ratakan ekspor bersplit (train/valid/test) jadi satu kolam YOLO datar.
 
-    HIGOLAB membelah datasetnya SENDIRI saat membuat versi — pembagian
+    ANNOTATE membelah datasetnya SENDIRI saat membuat versi — pembagian
     anti-bocor berdasarkan sesi + dHash. Kalau split bawaan Roboflow dibiarkan,
     `export.bagi_split` mempertahankannya (aturan 1) dan justru MEMBATALKAN
     pembelahan kita: gambar yang tadinya di valid tetap di valid, kebocoran

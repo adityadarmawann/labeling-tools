@@ -201,7 +201,7 @@ async def ingest_scrape(ds: str = "", query: str = "", maks: int = 10,
     """
     Scrape kata kunci YouTube -> unduh massal ke `_sumber/` (rencana C.1c).
 
-    DIGERBANG saklar scraper (LABELAPP_SCRAPER, MATI bawaan — lihat MEMORY
+    DIGERBANG saklar scraper (ANNOTATE_SCRAPER, MATI bawaan — lihat MEMORY
     "label-apps tertutup dari internet"): kalau mati, menjawab pesan jelas
     "scraper dimatikan", bukan diam-diam tak melakukan apa-apa. Kalau nyala,
     berjalan di THREAD LATAR (unduh banyak video memakan menit; menahannya di
@@ -211,7 +211,7 @@ async def ingest_scrape(ds: str = "", query: str = "", maks: int = 10,
     if not video_ingest.scraper_aktif(settings):
         return {"ok": False, "error": (
             "scraper dimatikan di server ini — nyalakan dengan "
-            "LABELAPP_SCRAPER=1 kalau unduh massal dari YouTube memang "
+            "ANNOTATE_SCRAPER=1 kalau unduh massal dari YouTube memang "
             "diinginkan (tempel-URL satuan dan unggah berkas tetap bisa)")}
     siap, alasan = video_ingest.siap_ingest()
     if not siap:
@@ -1328,7 +1328,7 @@ async def aksi_versi_isi(ds: str = "", nomor: int = 0,
 # ============================================================
 # IMPOR dataset klip JADI (.zip) -> versi siap-latih
 # ============================================================
-# Kadang klip sudah dipotong+dilabeli+di-split+di-augmentasi DI LUAR HIGOLAB.
+# Kadang klip sudah dipotong+dilabeli+di-split+di-augmentasi DI LUAR ANNOTATE.
 # Alih-alih menempel path server mentah (rawan), user mengunggah .zip berisi
 # train/ + val|valid/ folder-per-kelas; dibongkar (arsip.bongkar, berbatas
 # byte/entri) lalu didaftarkan apa adanya sebagai satu versi (impor_aksi) tanpa

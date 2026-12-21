@@ -5,7 +5,7 @@ Ini kebalikan dari ekspor Versi. Di sana yang keluar adalah HASIL sebuah resep
 — sudah dibelah train/valid/test, sudah dipreprocessing, sudah diaugmentasi —
 dan bentuk itu tidak bisa diunggah balik tanpa menjadi dataset yang berbeda
 dari yang dimulai. Di sini tidak ada satu pun keputusan yang dibekukan ke dalam
-ZIP-nya, dan yang keluar bisa langsung diunggah lagi ke HIGOLAB.
+ZIP-nya, dan yang keluar bisa langsung diunggah lagi ke ANNOTATE.
 """
 import io
 import json

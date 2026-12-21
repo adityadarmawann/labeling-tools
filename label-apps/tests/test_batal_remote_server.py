@@ -23,11 +23,11 @@ from app.services import latih_server as ls
 
 
 class _St:
-    remote_key = "~/.ssh/higolab_remote"
+    remote_key = "~/.ssh/annotate_remote"
 
 
 REK = {"backend": "server",
-       "remote_run": {"host": "clvision@10.0.0.1", "dir": "~/higolab-train/L1-abc",
+       "remote_run": {"host": "clvision@10.0.0.1", "dir": "~/annotate-train/L1-abc",
                       "run_id": "abc", "mulai": "2026-12-12 17:03"}}
 
 
@@ -55,7 +55,7 @@ def test_mematikan_grup_proses_lalu_membuang_folder(monkeypatch):
     # TERM dulu, KILL belakangan, supaya ultralytics sempat menutup berkasnya.
     assert cmd.index("-TERM") < cmd.index("-KILL"), cmd
     assert "run/PID" in cmd, cmd
-    assert "rm -rf ~/higolab-train/L1-abc" in cmd, cmd
+    assert "rm -rf ~/annotate-train/L1-abc" in cmd, cmd
     # Kunci SSH harus sudah dimekarkan; "~" tidak dimengerti oleh ssh -i.
     assert not dicatat["key"].startswith("~"), dicatat["key"]
 

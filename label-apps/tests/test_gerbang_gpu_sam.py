@@ -128,7 +128,7 @@ def test_keadaan_gpu_ditanyakan_sekali(gpu, monkeypatch):
     assert len(n) == 1
 
 
-# ------------------------------------------------- saklar paksa LABELAPP_OSAM_GPU
+# ------------------------------------------------- saklar paksa ANNOTATE_OSAM_GPU
 
 def test_paksa_tetap_membebaskan_ruang_lebih_dulu(gpu, monkeypatch):
     """"Paksa" tidak boleh berarti "lewati persiapannya".
@@ -203,4 +203,4 @@ def test_sam_dan_training_berdampingan_saat_vram_cukup(monkeypatch):
 def test_prod_menyalakan_saklarnya():
     import pathlib
     env = (pathlib.Path(__file__).resolve().parents[1] / "env" / "prod.env").read_text()
-    assert "LABELAPP_OSAM_GPU=1" in env
+    assert "ANNOTATE_OSAM_GPU=1" in env

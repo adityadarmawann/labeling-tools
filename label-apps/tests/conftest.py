@@ -139,7 +139,7 @@ def _penanda_gpu_terisolasi(tmp_path, monkeypatch):
     Pernah terjadi sungguhan: satu uji menjalankan jalur peluncuran training,
     penandanya tertulis dengan pid pytest, dan PROD membacanya lalu mengirim
     semua klik SAM ke CPU selama suite berjalan. Dari luar itu tampak sebagai
-    "HIGOLAB mendadak lemot" tanpa sebab yang kelihatan.
+    "ANNOTATE mendadak lemot" tanpa sebab yang kelihatan.
 
     Dipasang di conftest, bukan di satu berkas uji, karena yang menulis bukan
     hanya uji yang memanggilnya langsung: kode aplikasi pun menulisnya.
@@ -179,7 +179,7 @@ def lingkungan(tmp_path, monkeypatch):
         "THUMB_ROOT": tmp_path / "thumb",
         "MAX_UPLOAD_MB": "1",
     }.items():
-        monkeypatch.setenv("LABELAPP_" + k, str(v))
+        monkeypatch.setenv("ANNOTATE_" + k, str(v))
 
     # get_settings di-cache per proses; bersihkan supaya tiap tes memakai
     # tmp_path miliknya sendiri, bukan milik tes sebelumnya.

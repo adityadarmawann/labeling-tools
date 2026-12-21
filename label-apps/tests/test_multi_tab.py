@@ -217,7 +217,7 @@ def test_autologin_juga_menghormati_projek_di_url(aplikasi, lingkungan,
     from app.config import get_settings
 
     botol, _ = _dua_projek(lingkungan)
-    monkeypatch.setenv("LABELAPP_DEV_AUTOLOGIN", "paul")
+    monkeypatch.setenv("ANNOTATE_DEV_AUTOLOGIN", "paul")
     get_settings.cache_clear()
     try:
         lokal = TestClient(aplikasi, client=("127.0.0.1", 50000))

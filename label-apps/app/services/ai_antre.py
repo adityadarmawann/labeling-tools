@@ -18,8 +18,8 @@ Dua hal yang dijaga di sini, dan hanya di sini:
               itu pesannya jadi "masih ada auto-label yang berjalan" padahal
               yang jalan sebenarnya pre-label.
 
-Env LABELAPP_AI_SERENTAK menggantikan LABELAPP_PRELABEL_SERENTAK dan
-LABELAPP_AUTOLABEL_SERENTAK; keduanya masih dibaca supaya pemasangan lama tak
+Env ANNOTATE_AI_SERENTAK menggantikan ANNOTATE_PRELABEL_SERENTAK dan
+ANNOTATE_AUTOLABEL_SERENTAK; keduanya masih dibaca supaya pemasangan lama tak
 berubah diam-diam, dan yang TERKECIL yang menang -- menaikkan batas harus
 disengaja, bukan efek samping satu env yang tertinggal.
 """
@@ -35,8 +35,8 @@ def _env(*nama: str) -> int:
     return max(1, min(nilai)) if nilai else 1
 
 
-SERENTAK = _env("LABELAPP_AI_SERENTAK", "LABELAPP_PRELABEL_SERENTAK",
-                "LABELAPP_AUTOLABEL_SERENTAK")
+SERENTAK = _env("ANNOTATE_AI_SERENTAK", "ANNOTATE_PRELABEL_SERENTAK",
+                "ANNOTATE_AUTOLABEL_SERENTAK")
 giliran = threading.Semaphore(SERENTAK)
 
 _kunci = threading.Lock()

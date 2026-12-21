@@ -1,7 +1,7 @@
 """Kemajuan training backend SERVER harus sampai ke UI, termasuk sebelum epoch.
 
 LATAR BELAKANG. Menjelang tahap training di server clvision: "pastikan setiap
-progressnya bisa masuk UI higolab, sinkron dan tidak terputus karena kemaren
+progressnya bisa masuk UI annotate, sinkron dan tidak terputus karena kemaren
 kemaren sering terputus."
 
 MASALAHNYA bukan pelaporan epoch -- itu sudah berjalan lewat results.csv yang

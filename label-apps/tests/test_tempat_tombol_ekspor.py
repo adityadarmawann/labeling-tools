@@ -1,7 +1,7 @@
 """Tombol Ekspor berdiri di tempat yang menjelaskan apa yang diekspor.
 
 LATAR BELAKANG. Ditanyakan 12 Desember 2026: "di tab versi samping kanan
-HIGOLAB kenapa tiba tiba ada button ekspor?" lalu "kalo kondisi sekarang
+ANNOTATE kenapa tiba tiba ada button ekspor?" lalu "kalo kondisi sekarang
 bingung apa yang mau di export".
 
 Tombolnya tidak baru -- ia di header halaman Versi sejak 8 September 2026 --

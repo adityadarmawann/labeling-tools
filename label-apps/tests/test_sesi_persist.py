@@ -1,6 +1,6 @@
 """
 Sesi BERTAHAN melewati restart proses (deploy) -> tak perlu login ulang, tapi
-DIBUANG saat mesin reboot (boot berubah) atau LABELAPP_SESI_RESET. Ganti proses
+DIBUANG saat mesin reboot (boot berubah) atau ANNOTATE_SESI_RESET. Ganti proses
 disimulasikan dengan membuat SessionStore baru yang membaca berkas yang sama.
 """
 from __future__ import annotations
@@ -32,7 +32,7 @@ def test_sesi_reset_manual(lingkungan):
     st = get_settings()
     a = S.SessionStore(); a.siapkan(st)
     sid, _ = a.create("paul", st)
-    # LABELAPP_SESI_RESET -> cabut semua tanpa reboot.
+    # ANNOTATE_SESI_RESET -> cabut semua tanpa reboot.
     b = S.SessionStore(); b.siapkan(st, reset=True)
     assert b.get(sid) is None
     assert not (st.uploads_root / "_sesi.json").exists()

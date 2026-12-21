@@ -96,6 +96,64 @@ def kosong(pemilik: str = "") -> dict:
             "warisan": True}
 
 
+# Simpanan hasil baca(), ditandai (waktu-ubah, ukuran) berkasnya.
+#
+# KENAPA ADA. tolak_tulis() membaca berkas tugas DAN berkas tag untuk SETIAP
+# gambar, dan ia dipanggil di dalam perulangan di sepuluh tempat. Pada
+# darma/basket-object-detection (39.828 gambar di berkas tag) itu berarti
+# puluhan json.loads penuh untuk satu halaman kisi.
+#
+# Terbukti lewat py-spy 18 Desember 2026: sembilan dari lima belas potret
+# tumpukan prod berada di frame yang sama persis selama satu permintaan
+# berjalan 39,93 detik --
+#
+#     index (review.py:306) -> tolak_tulis (tugas.py) -> tag.baca -> json.loads
+#
+# Polanya menyalin tag.baca_cepat() yang sudah ada dan sudah terbukti.
+_cache_baca: dict[str, tuple[int, int, dict]] = {}
+_kunci_cache_baca = threading.Lock()
+MAKS_CACHE_BACA = 8
+
+
+def baca_cepat(ds: Path, pemilik: str = "") -> dict:
+    """baca() yang boleh menjawab dari simpanan. HANYA UNTUK MEMBACA.
+
+    Yang dikembalikan objek yang DIPAKAI BERSAMA, sama seperti
+    tag.baca_cepat(). Mengubahnya berarti mengubah apa yang dilihat pemanggil
+    lain. Jalur yang menulis WAJIB memakai baca() biasa.
+    """
+    p = _p(ds)
+    k = f"{p}|{pemilik}"
+    try:
+        st = p.stat()
+        tanda = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return baca(ds, pemilik)
+    with _kunci_cache_baca:
+        ada = _cache_baca.get(k)
+        if ada is not None and (ada[0], ada[1]) == tanda:
+            return ada[2]
+    d = baca(ds, pemilik)
+    with _kunci_cache_baca:
+        if len(_cache_baca) >= MAKS_CACHE_BACA:
+            _cache_baca.clear()
+        _cache_baca[k] = (tanda[0], tanda[1], d)
+    return d
+
+
+def _lupakan_cache_baca(p: Path) -> None:
+    """Buang semua simpanan untuk satu berkas tugas, pemilik mana pun.
+
+    Kuncinya berawalan "<jalur>|" sebab isi yang dikembalikan baca() ikut
+    bergantung `pemilik`. Jadi satu berkas bisa punya beberapa entri, dan
+    sesudah ditulis semuanya basi.
+    """
+    awalan = f"{p}|"
+    with _kunci_cache_baca:
+        for k in [k for k in _cache_baca if k.startswith(awalan)]:
+            del _cache_baca[k]
+
+
 def baca(ds: Path, pemilik: str = "") -> dict:
     """
     Isi berkas tugas, selalu lengkap.
@@ -184,6 +242,12 @@ def _tanpa_perubahan(data: dict, hasil: dict) -> dict:
 def _tulis(ds: Path, data: dict) -> None:
     simpan = {k: v for k, v in data.items() if k != "warisan"}
     p = _p(ds)
+    # Lapis kedua pembatalan, sama seperti tag._tulis. Tanda (mtime, ukuran)
+    # saja TIDAK cukup untuk tulisan kita sendiri: granularitas mtime sistem
+    # berkas bisa lebih kasar daripada jarak dua penulisan, dan dua tulisan
+    # berurutan yang kebetulan berukuran sama akan bertanda IDENTIK. Tanpa
+    # baris ini, tulis-lalu-baca bisa menyajikan keadaan sebelum tulisan.
+    _lupakan_cache_baca(p)
     tmp = p.with_suffix(".json.tmp")
     try:
         tmp.write_text(json.dumps(simpan, ensure_ascii=False, indent=1),
@@ -643,8 +707,11 @@ def tolak_tulis(ds: Path, akun: str, gambar: Path) -> str:
     from . import tag as _tag
 
     kunci = kunci_gambar(ds, gambar)
-    batch = _tag.untuk(_tag.baca(ds), kunci).get("batch", "")
-    return alasan_tolak(baca(ds), akun, kunci, batch)
+    # Keduanya lewat jalur ber-cache: fungsi ini MEMBACA saja, dan ia
+    # dipanggil per gambar di dalam perulangan. alasan_tolak() dan
+    # boleh_labeli() sudah diperiksa tidak pernah mengubah isinya.
+    batch = _tag.untuk(_tag.baca_cepat(ds), kunci).get("batch", "")
+    return alasan_tolak(baca_cepat(ds), akun, kunci, batch)
 
 
 def alasan_tolak(data: dict, akun: str, kunci: str, batch: str = "") -> str:

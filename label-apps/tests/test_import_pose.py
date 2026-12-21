@@ -275,7 +275,7 @@ def test_read_yolo_pose_baris_asli(tmp_path):
 
 
 def test_read_yolo_round_trip(tmp_path):
-    """Baris gaya-HIGOLAB (v0 = 0 0 0) -> impor -> ekspor == sumber (<1e-6)."""
+    """Baris gaya-ANNOTATE (v0 = 0 0 0) -> impor -> ekspor == sumber (<1e-6)."""
     titik = ["a", "b", "c"]
     W, H = 100, 200
     sumber = ("0 0.400000 0.300000 0.200000 0.200000 "

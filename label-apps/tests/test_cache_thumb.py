@@ -8,7 +8,7 @@ menyuruh peramban BERTANYA ULANG tiap kali sebelum memakai salinannya.
 
 Benar, tetapi mahal: satu halaman grid memuat ratusan thumbnail, jadi tiap
 kali halaman dibuka ada ratusan perjalanan bolak-balik walau tak ada satu pun
-gambar yang berubah. HIGOLAB sudah dipakai banyak orang, dan di sanalah ia
+gambar yang berubah. ANNOTATE sudah dipakai banyak orang, dan di sanalah ia
 terasa berat.
 
 Sekarang URL-nya membawa kunci isi (`&v=`). Kuncinya berubah tepat ketika

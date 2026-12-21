@@ -518,7 +518,7 @@
   /* Teks sisa kuota GPU satu akun Kaggle.
    *
    * `sumber` menyebut ASAL angkanya: "kaggle" berarti dibaca langsung dari
-   * `kaggle quota`, "perkiraan" berarti tebakan ledger HIGOLAB karena Kaggle
+   * `kaggle quota`, "perkiraan" berarti tebakan ledger ANNOTATE karena Kaggle
    * tidak bisa ditanya saat itu. Dulu semua angka ditulis "sisa ~Xj" dengan
    * tilde, padahal semuanya memang tebakan: ledger menjumlahkan lama tiap leg
    * lalu menguranginya dari 28 jam.
@@ -863,7 +863,7 @@
      * Kaggle sebelum menyentuh satu gambar pun, dan selama itu kartu menulis
      * "epoch 1 dari 250 - berjalan".
      *
-     * Terlihat pada L6 "logo-v1-1", 14 Desember 2026: layar HIGOLAB menulis
+     * Terlihat pada L6 "logo-v1-1", 14 Desember 2026: layar ANNOTATE menulis
      * epoch 1 berjalan, sementara halaman Kaggle berbunyi "Queued" dan
      * `epochs_done` masih 0. User membuka Kaggle justru karena curiga.
      *
@@ -871,7 +871,7 @@
      * bilang queued: status yang tidak terbaca tidak boleh membuat kartu
      * menebak-nebak ke arah sebaliknya.
      *
-     * MESINNYA HARUS DISEBUT. HIGOLAB punya tiga tempat training berjalan
+     * MESINNYA HARUS DISEBUT. ANNOTATE punya tiga tempat training berjalan
      * (GPU server ini, GPU clvision lewat SSH, GPU Kaggle) dan dua di
      * antaranya punya antreannya sendiri. "Mengantre" tanpa menyebut di mana
      * membuat orang mengira trainingnya tertahan di server sendiri, lalu

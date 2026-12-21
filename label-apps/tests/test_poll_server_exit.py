@@ -110,8 +110,8 @@ def test_tanpa_batas_jam_dinding_secara_bawaan():
 
 def test_batas_jam_bisa_dinyalakan_lewat_env(monkeypatch):
     import importlib
-    monkeypatch.setenv("LABELAPP_LATIH_BATAS_JAM", "48")
-    monkeypatch.setenv("LABELAPP_LATIH_BATAS_DIAM_JAM", "3")
+    monkeypatch.setenv("ANNOTATE_LATIH_BATAS_JAM", "48")
+    monkeypatch.setenv("ANNOTATE_LATIH_BATAS_DIAM_JAM", "3")
     m = importlib.reload(ls)
     try:
         assert m.BATAS_JAM == 48.0

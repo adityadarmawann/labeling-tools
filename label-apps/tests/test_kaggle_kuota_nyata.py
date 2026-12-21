@@ -1,13 +1,13 @@
 """
-Sisa kuota GPU dibaca dari Kaggle, bukan ditebak HIGOLAB sendiri.
+Sisa kuota GPU dibaca dari Kaggle, bukan ditebak ANNOTATE sendiri.
 
 APA YANG SALAH SEBELUMNYA
 
-Ledger HIGOLAB menjumlahkan lama tiap leg yang pernah dijalankannya, lalu
+Ledger ANNOTATE menjumlahkan lama tiap leg yang pernah dijalankannya, lalu
 menguranginya dari 28 jam. Itu bukan kuota Kaggle, dan selisihnya besar.
 Terukur 14 Desember 2026 dengan `kaggle quota`:
 
-    akun               Kaggle   ledger HIGOLAB   kelebihan
+    akun               Kaggle   ledger ANNOTATE   kelebihan
     adityadarmawannn   11,51j   20,03j           +8,52j
     babangboboboy       0,01j    3,86j           +3,85j
 

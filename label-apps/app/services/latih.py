@@ -62,6 +62,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ..log import catat
+from ..env import env
 
 log = catat("labelapp.latih")
 
@@ -332,7 +333,7 @@ def siap_rfdetr() -> tuple[bool, str]:
     import importlib.util
     if importlib.util.find_spec("rfdetr") is None:
         return False, ("Server ini tanpa paket 'rfdetr' (hanya ada di .venv-gpu). "
-                       "Nyalakan dengan LABELAPP_OLAH=gpu untuk melatih RF-DETR.")
+                       "Nyalakan dengan ANNOTATE_OLAH=gpu untuk melatih RF-DETR.")
     return True, ""
 
 
@@ -367,7 +368,7 @@ def siap_maskrcnn() -> tuple[bool, str]:
     import importlib.util
     if importlib.util.find_spec("torchvision") is None:
         return False, ("Server ini tanpa 'torchvision' (hanya ada di .venv-gpu). "
-                       "Nyalakan dengan LABELAPP_OLAH=gpu untuk melatih Mask R-CNN.")
+                       "Nyalakan dengan ANNOTATE_OLAH=gpu untuk melatih Mask R-CNN.")
     return True, ""
 
 
@@ -400,7 +401,7 @@ def tugas_bobot(stem: str) -> str:
 
 def dir_bobot() -> list[Path]:
     """Tempat berkas .pt dicari, berurutan."""
-    v = (os.environ.get("LABELAPP_BOBOT_DIR") or "").strip()
+    v = (env("BOBOT_DIR") or "").strip()
     urut = [Path(v).expanduser()] if v else []
     # app/services/latih.py -> app -> label-apps -> labeling-tools(-dev)
     akar = Path(__file__).resolve().parents[3]
@@ -599,6 +600,53 @@ def baca(ds, nomor: int) -> dict | None:
 # memakai implementasi yang SAMA -- dulu keduanya punya salinan sendiri dan
 # bug yang sama harus diperbaiki dua kali.
 
+def simpan_atomik(simpan, obj, tujuan: Path) -> None:
+    """Simpan bobot/checkpoint sedemikian rupa sehingga server yang mati
+    mendadak tak bisa menghapus yang sudah tersimpan.
+
+    torch.save menulis LANGSUNG ke berkas tujuannya. Checkpoint itu besar
+    (last.ckpt Mask R-CNN 366 MB), jadi jendela penulisannya bukan sekejap.
+    Kalau mesin mati di tengah jendela itu (listrik padam, OOM killer,
+    reboot), yang tersisa adalah berkas terpotong DAN checkpoint epoch
+    sebelumnya sudah terlanjur tertimpa. Yang hilang bukan satu epoch,
+    melainkan seluruh training yang sudah berjam-jam berjalan, sebab
+    "Lanjutkan" tak bisa memuat berkas terpotong.
+
+    Maka: tulis ke berkas sementara, paksa isinya turun ke disk, baru ganti
+    namanya. os.replace() atomik dalam satu sistem berkas, jadi pembaca
+    melihat checkpoint LAMA secara utuh atau yang BARU secara utuh, tak
+    pernah yang separuh.
+
+    fsync-nya perlu dan bukan berlebihan: tanpa itu penggantian nama bisa
+    mendarat di disk lebih dulu daripada isinya, dan sesudah listrik padam
+    namanya benar tetapi isinya kosong.
+
+    Nama tmp dibuat unik per proses dengan alasan yang sama seperti
+    tulis_rekam: dua training yang menulis nama tmp yang sama lalu
+    os.replace akan menerbitkan isi campur-aduk.
+
+    `simpan` dioper (bukan torch.save langsung) supaya logikanya bisa diuji
+    di venv CPU tanpa torch, termasuk kasus mati-di-tengah-penulisan.
+    """
+    tujuan = Path(tujuan)
+    tujuan.parent.mkdir(parents=True, exist_ok=True)
+    tmp = tujuan.with_name(f"{tujuan.name}.{os.getpid()}.tmp")
+    try:
+        with open(tmp, "wb") as fh:
+            simpan(obj, fh)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, tujuan)
+    except BaseException:
+        # Yang lama HARUS tetap utuh; .tmp yang tertinggal cuma jadi sampah
+        # yang nanti membingungkan.
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+
 def tulis_rekam(p: Path, isi: dict) -> None:
     """Tulis record secara atomik. Nama sementara UNIK PER PROSES: dengan nama
     tmp yang sama, dua proses menulis ke berkas yang sama lalu os.replace
@@ -675,7 +723,7 @@ def perbarui(ds, nomor: int, **nilai) -> dict:
 #
 # Saat training mencapai keadaan akhir, pemiliknya sering tidak sedang menonton
 # -- apalagi kalau GPU kehabisan memori dan ia baru tahu berjam-jam kemudian saat
-# membuka HIGOLAB lagi. Fungsi ini mengirim SATU email ringkas ke email akun
+# membuka ANNOTATE lagi. Fungsi ini mengirim SATU email ringkas ke email akun
 # pemiliknya. Idempoten lewat flag `surel_terkirim` di record, jadi boleh
 # dipanggil dari subprocess training MAUPUN dari status() ketika ia menemukan
 # proses yang mati mendadak -- email tetap cuma sekali. SMTP mati (smtp_host
@@ -1359,7 +1407,7 @@ def siap_latih() -> tuple[bool, str]:
     Melatih di CPU sebenarnya bisa, tetapi memakan berhari-hari untuk pekerjaan
     yang di GPU selesai dalam menit, jadi ultralytics sengaja TIDAK dipasang di
     venv CPU. Yang benar bukan memasangnya di sana, melainkan mengatakan apa
-    adanya bahwa server ini perlu dijalankan dengan LABELAPP_OLAH=gpu.
+    adanya bahwa server ini perlu dijalankan dengan ANNOTATE_OLAH=gpu.
     """
     try:
         import importlib.util
@@ -1371,7 +1419,7 @@ def siap_latih() -> tuple[bool, str]:
 
         return False, (
             "Server ini berjalan tanpa ultralytics, jadi training belum bisa "
-            "dijalankan dari sini. Nyalakan server dengan LABELAPP_OLAH=gpu "
+            "dijalankan dari sini. Nyalakan server dengan ANNOTATE_OLAH=gpu "
             "(lihat requirements-gpu.txt); melatih di CPU memakan berhari-hari "
             "untuk pekerjaan yang di GPU selesai dalam menit.")
     return True, ""
@@ -1393,7 +1441,7 @@ def jalankan(ds, nomor: int, sambung: bool = False) -> dict:
 
     akar = Path(__file__).resolve().parents[2]
     # Subproses dijalankan dengan interpreter YANG SAMA dengan server, jadi
-    # saklar LABELAPP_OLAH ikut menentukan venv mana yang melatih — sama
+    # saklar ANNOTATE_OLAH ikut menentukan venv mana yang melatih — sama
     # seperti bagian lain sistem ini.
     #
     # DUA JALUR, dipilih oleh field backend yang dibekukan di siapkan():
@@ -1420,6 +1468,24 @@ def jalankan(ds, nomor: int, sambung: bool = False) -> dict:
         modul = "app.services.latih_jalan"
     lokal_gpu = modul not in ("app.services.latih_kaggle",
                               "app.services.latih_server")
+
+    # Muat tidak di VRAM yang ADA SEKARANG? Tolak DI MUKA, jangan menyala lalu
+    # mati OOM di tengah jalan. Dulu tidak ada pemeriksaan ini sama sekali:
+    # `sam_boleh_gpu` menjaga klik SAM dari training, tetapi tak ada yang
+    # menjaga training dari apa pun, jadi training yang terlalu besar mati
+    # beberapa menit kemudian dan pemakainya hanya melihat "gagal" tanpa
+    # sebab, dengan epoch yang sudah berjalan terbuang percuma.
+    #
+    # Hanya arsitektur yang kebutuhannya TERUKUR yang dijaga (lihat
+    # gpu_sinyal.perkiraan_vram_latih); sisanya lewat tanpa diganggu.
+    if lokal_gpu:
+        from . import gpu_sinyal
+        par_latih = isi.get("par") or {}
+        boleh, sebab = gpu_sinyal.latih_boleh_gpu(
+            str(isi.get("arsitektur") or ""),
+            par_latih.get("batch_size"), par_latih.get("resolution"))
+        if not boleh:
+            raise RuntimeError(sebab)
     # SESI SAM TIDAK LAGI DIBEBASKAN SEBELUM TRAINING.
     #
     # Dulu VRAM sesi SAM dibebaskan sebelum training mulai, supaya training

@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{{ nama_app() }}</title>
+{#- Ikon tab peramban. favicon.ico berlapis (16/32/48) supaya tajam di tab
+    maupun bilah bookmark; PNG untuk peramban yang lebih suka itu, dan 180px
+    untuk layar utama iOS. -#}
+<link rel="icon" href="{{ statik('favicon.ico') }}" sizes="any">
+<link rel="icon" type="image/png" href="{{ statik('logo-192.png') }}" sizes="192x192">
+<link rel="apple-touch-icon" href="{{ statik('logo-180.png') }}">
 <link rel="stylesheet" href="{{ statik('app.css') }}">
 <link rel="stylesheet" href="{{ statik('label.css') }}">
 <script>

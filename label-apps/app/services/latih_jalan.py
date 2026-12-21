@@ -96,7 +96,7 @@ def main() -> int:
         # tetapi tidak menyebut SEBAB antrenya. "Antre" yang tak berkesudahan
         # tanpa alasan sama membingungkannya dengan bilah 0% yang diam.
         #
-        # MESINNYA IKUT DISEBUT. HIGOLAB menjalankan training di tiga tempat
+        # MESINNYA IKUT DISEBUT. ANNOTATE menjalankan training di tiga tempat
         # (GPU server ini, GPU clvision lewat SSH, GPU Kaggle) dan dua di
         # antaranya punya antreannya sendiri. "Menunggu giliran GPU" tanpa
         # menyebut yang mana membuat orang mencari masalah di mesin yang salah.
@@ -200,7 +200,7 @@ def main() -> int:
         # PENJAGA RAM, DIPERIKSA TIAP EPOCH
         # ---------------------------------
         # Pemakaian memori training merayap naik berjam-jam, dan orang masih
-        # memakai HIGOLAB selagi ia berjalan. Pada 14 Desember 2026 kombinasi
+        # memakai ANNOTATE selagi ia berjalan. Pada 14 Desember 2026 kombinasi
         # itu menghabiskan RAM mesin: kernel mencatat `global_oom` jam
         # 09:32:31, membunuh proses ber-RSS 10,6 GB, dan SELURUH server tidak
         # bisa diakses -- bukan cuma trainingnya yang mati.

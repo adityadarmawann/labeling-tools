@@ -366,7 +366,7 @@ def test_header_proxy_membatalkan_status_lokal(klien_lokal, lingkungan):
 # ---------------------------------------------------------------- autologin dev
 
 def test_autologin_tanpa_setelan_tetap_minta_login(klien_lokal, monkeypatch):
-    """Tanpa LABELAPP_DEV_AUTOLOGIN, tidak ada jalan pintas."""
+    """Tanpa ANNOTATE_DEV_AUTOLOGIN, tidak ada jalan pintas."""
     # "/" kini landing publik — gerbang autologin diuji lewat halaman terlindung.
     r = klien_lokal.get("/pilih", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("/login")
@@ -382,7 +382,7 @@ def test_autologin_hanya_dari_mesin_itu_sendiri(aplikasi, lingkungan, monkeypatc
 
     from app.config import get_settings
 
-    monkeypatch.setenv("LABELAPP_DEV_AUTOLOGIN", "paul")
+    monkeypatch.setenv("ANNOTATE_DEV_AUTOLOGIN", "paul")
     get_settings.cache_clear()
     try:
         # dari mesin itu sendiri: langsung masuk tanpa password
@@ -412,7 +412,7 @@ def test_autologin_akun_tidak_ada_ditolak(aplikasi, monkeypatch):
 
     from app.config import get_settings
 
-    monkeypatch.setenv("LABELAPP_DEV_AUTOLOGIN", "hantu-tidak-terdaftar")
+    monkeypatch.setenv("ANNOTATE_DEV_AUTOLOGIN", "hantu-tidak-terdaftar")
     get_settings.cache_clear()
     try:
         lokal = TestClient(aplikasi, client=("127.0.0.1", 50000))
@@ -514,7 +514,7 @@ def test_tambah_impor_tidak_bisa_menyedot_projek_akun_lain(klien, aplikasi,
 
 def test_boleh_buka_mengizinkan_akar_impor_terdaftar(tmp_path):
     """Folder di LUAR ruang kerja & dataset bersama tetap ditolak -- KECUALI
-    bila ada di bawah salah satu akar impor (LABELAPP_IMPOR_ROOTS). Itu yang
+    bila ada di bawah salah satu akar impor (ANNOTATE_IMPOR_ROOTS). Itu yang
     membuat "Ambil dari folder di server" bisa menyalin aset dari folder server
     lain, tanpa membuka seluruh disk. Projek akun lain (di bawah uploads_root)
     TIDAK lewat jalur ini: ia dicabang lebih dulu dan tetap tunduk kepemilikan,
@@ -544,7 +544,7 @@ def test_boleh_buka_mengizinkan_akar_impor_terdaftar(tmp_path):
 def test_tambah_impor_menerima_folder_dari_akar_impor(klien, lingkungan,
                                                        monkeypatch):
     """"Ambil dari folder di server" MENERIMA folder di luar ruang kerja &
-    dataset bersama kalau ada di bawah LABELAPP_IMPOR_ROOTS -- isinya disalin ke
+    dataset bersama kalau ada di bawah ANNOTATE_IMPOR_ROOTS -- isinya disalin ke
     projek yang sedang dibuka. Tanpa daftar itu, ditolak seperti sebelumnya."""
     from conftest import buat_dataset
     from app.config import get_settings
@@ -563,7 +563,7 @@ def test_tambah_impor_menerima_folder_dari_akar_impor(klien, lingkungan,
     assert klien.post(f"/tambah/impor?path={aset}").json()["ok"] is False
 
     # Daftarkan akarnya -> ketiganya tersalin ke projek tujuan.
-    monkeypatch.setenv("LABELAPP_IMPOR_ROOTS",
+    monkeypatch.setenv("ANNOTATE_IMPOR_ROOTS",
                        str(lingkungan["tmp"] / "aset-server"))
     get_settings.cache_clear()
     r = klien.post(f"/tambah/impor?path={aset}").json()

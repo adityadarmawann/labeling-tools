@@ -378,7 +378,7 @@ def siap_filter(metode: str, model: str | None = None) -> tuple[bool, str]:
         if importlib.util.find_spec("ultralytics") is None:
             return False, (
                 "Metode YOLO butuh ultralytics yang hanya ada di .venv-gpu — "
-                "nyalakan server dengan LABELAPP_OLAH=gpu, atau pakai metode "
+                "nyalakan server dengan ANNOTATE_OLAH=gpu, atau pakai metode "
                 "warna (bebas model, jalan di CPU).")
         if _cari_model(model or KONFIG_BAWAAN["model"]) is None:
             return False, (

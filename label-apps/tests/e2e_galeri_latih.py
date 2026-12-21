@@ -88,7 +88,7 @@ srv = subprocess.Popen(
      "--users", str(TMP / "users.json"), "--datasets-root", str(TMP / "datasets"),
      "--uploads-root", str(TMP / "unggahan")],
     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    env={**os.environ, "LABELAPP_DEV_AUTOLOGIN": ""})
+    env={**os.environ, "ANNOTATE_DEV_AUTOLOGIN": ""})
 for _ in range(60):
     try:
         urllib.request.urlopen(f"http://127.0.0.1:{PORT}/login", timeout=1)

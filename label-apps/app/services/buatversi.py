@@ -37,6 +37,7 @@ import numpy as np
 from ..log import catat
 from . import (export, olah, olah_gpu, scanner, tag, tugas, mode_warna,
                warna_gerbang)
+from ..env import env
 
 log = catat("labelapp.buatversi")
 
@@ -146,7 +147,7 @@ def mulai_sekali(kunci: str) -> bool:
 # Yang dibatasi jumlah yang BERJALAN, bukan jumlah yang boleh diminta. Yang
 # belum kebagian menunggu giliran dan melihat posisinya — bukan ditolak,
 # karena menolak berarti orang harus menekan tombolnya lagi nanti.
-SERENTAK = max(1, int(os.environ.get("LABELAPP_VERSI_SERENTAK") or 3))
+SERENTAK = max(1, int(env("VERSI_SERENTAK") or 3))
 _giliran = threading.Semaphore(SERENTAK)
 _antre_kunci = threading.Lock()
 _antre = 0
@@ -214,7 +215,7 @@ def batasi_utas() -> dict:
     """Pasang batas utas untuk proses ini. Kembalikan yang dipasang."""
     inti = os.cpu_count() or 4
     jatah = max(1, (inti - 1) // SERENTAK)
-    minta = os.environ.get("LABELAPP_UTAS")
+    minta = env("UTAS")
     if minta:
         jatah = max(1, int(minta))
     try:

@@ -1,12 +1,12 @@
-# HIGOLAB
+# ANNOTATE
 
 Papan periksa anotasi berbasis web untuk dataset **AnyLabeling / labelme / YOLO-seg**,
 dipakai bersama satu tim.
 
 Dev dan prod berjalan bersamaan di mesin yang sama, dan keduanya menyebut
-dirinya berbeda supaya tab peramban bisa dibedakan sekilas: **HIGOLAB** di
-prod (port 8042), **HIGOLAB-DEV** di dev (port 8043). Namanya dari
-`LABELAPP_NAMA` di `env/prod.env` dan `env/dev.env`; `tests/test_mode.py`
+dirinya berbeda supaya tab peramban bisa dibedakan sekilas: **ANNOTATE** di
+prod (port 8042), **ANNOTATE-DEV** di dev (port 8043). Namanya dari
+`ANNOTATE_NAMA` di `env/prod.env` dan `env/dev.env`; `tests/test_mode.py`
 gagal kalau keduanya sampai sama.
 
 Menjawab satu kebutuhan: melihat banyak anotasi sekaligus, menemukan yang salah,
@@ -262,7 +262,7 @@ di folder ini.
 
 ## Setelan
 
-Semua lewat environment berawalan `LABELAPP_`, atau lewat argumen `run.py` yang
+Semua lewat environment berawalan `ANNOTATE_`, atau lewat argumen `run.py` yang
 menimpanya. Lihat [.env.example](.env.example) untuk daftar lengkap.
 Yang paling sering dipakai:
 
@@ -270,13 +270,13 @@ Yang paling sering dipakai:
 |---|---|---|
 | `--host` | — | `127.0.0.1` (default) atau `0.0.0.0` untuk dibuka ke jaringan |
 | `--port` | — | default `8042` |
-| `--users` | `LABELAPP_USERS_FILE` | berkas akun |
-| `--datasets-root` | `LABELAPP_DATASETS_ROOT` | folder induk; subfoldernya jadi daftar pilihan |
-| `--uploads-root` | `LABELAPP_UPLOADS_ROOT` | tempat unggahan, dipisah per akun |
-| `--src` | `LABELAPP_DEFAULT_SRC` | folder yang langsung dibuka saat akun masuk |
-| `--max-upload-mb` | `LABELAPP_MAX_UPLOAD_MB` | batas per berkas, default 80 |
-| `--open-mode` | `LABELAPP_OPEN_MODE` | `file` atau `dir` untuk AnyLabeling |
-| `--lock-labels` | `LABELAPP_LOCK_LABELS` | tolak label di luar daftar |
+| `--users` | `ANNOTATE_USERS_FILE` | berkas akun |
+| `--datasets-root` | `ANNOTATE_DATASETS_ROOT` | folder induk; subfoldernya jadi daftar pilihan |
+| `--uploads-root` | `ANNOTATE_UPLOADS_ROOT` | tempat unggahan, dipisah per akun |
+| `--src` | `ANNOTATE_DEFAULT_SRC` | folder yang langsung dibuka saat akun masuk |
+| `--max-upload-mb` | `ANNOTATE_MAX_UPLOAD_MB` | batas per berkas, default 80 |
+| `--open-mode` | `ANNOTATE_OPEN_MODE` | `file` atau `dir` untuk AnyLabeling |
+| `--lock-labels` | `ANNOTATE_LOCK_LABELS` | tolak label di luar daftar |
 
 ## Tata letak dataset yang dikenali
 
