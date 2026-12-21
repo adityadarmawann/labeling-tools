@@ -374,3 +374,59 @@ def test_tiap_pemanggil_bentuk_untuk_kanvas_menjamin_geometri():
     assert diperiksa >= 2, (
         f"hanya {diperiksa} pemanggil bentuk_untuk_kanvas yang ketemu; "
         "ratchet-nya berhenti mengawasi apa pun")
+
+
+def test_rekonsiliasi_dari_memori_ramping_tak_kehilangan_geometri(
+        klien, lingkungan, monkeypatch):
+    """Celah terakhir: projek dibuka lewat JALUR CEPAT, lalu isinya berubah.
+
+    Jalur cepat memberi item ramping dan `geo_dimuat` False; geometrinya diisi
+    utas latar beberapa detik kemudian. Kalau ada yang menyimpan sebuah gambar
+    sebelum utas itu selesai, rekonsiliasi memakai ulang item ramping dari
+    MEMORI, dan cache yang ditulis sesudahnya kehilangan geometrinya.
+
+    Sesudah perbaikan, kehilangan itu tak merusak data (cachenya mengaku tak
+    punya geometri, bukan menyimpan None), tetapi ia memelihara dirinya
+    sendiri: tiap ekspor dan pembuatan versi lalu membaca ulang satu berkas
+    per gambar, berulang, sampai ada yang memindai penuh.
+    """
+    monkeypatch.setattr(S, "_CACHE_PINDAI_MIN", 0)
+    d = _projek(lingkungan["roots"], n=3)
+    masuk(klien, "paul", PW_PAUL)
+    klien.post(f"/setsrc?path={d}")
+
+    sess = _sesi_klien(klien)
+    st, src = sess.settings, sess.src
+    S.tulis_cache_pindai(st, src, sess.items, sess.names, sigs=sess._p.sigs)
+
+    # Keadaan persis sesudah jalur cepat: item memori RAMPING, geo_dimuat
+    # False, dan utas latar sengaja dimatikan supaya ia tak menolong.
+    monkeypatch.setattr(S.Session, "_isi_geometri_di_latar", lambda self: None)
+    ramping, _ = S._lepas_geometri(sess._p.items)
+    for it, r in zip(sess._p.items, ramping):
+        it["shapes"] = r["shapes"]
+    sess._p.geo_dimuat = False
+    assert S._geometri_lengkap(sess._p.items) is False, "prasyarat"
+
+    # Satu gambar berubah di disk -> rekonsiliasi dengan peta DARI MEMORI.
+    import json
+    ip = d / "uji0.jpg"
+    ip.with_suffix(".json").write_text(json.dumps({
+        "version": "0.4.36", "flags": {},
+        "shapes": BENTUK + [{"label": "botol", "shape_type": "rectangle",
+                             "points": [[1, 1], [20, 20]]}],
+        "imagePath": ip.name, "imageData": None,
+        "imageHeight": 100, "imageWidth": 120,
+    }))
+    sess._sidik = None                       # paksa jalur pindai ulang
+    items = sess.load(str(d))
+
+    assert S._geometri_lengkap(items) is True, (
+        "item yang dipakai ulang dari memori ramping masuk tanpa geometri; "
+        "cache berikutnya ditulis tanpa geometri, dan projek itu membaca "
+        "ulang satu berkas per gambar selamanya")
+
+    S.tulis_cache_pindai(st, src, items, sess.names, sigs=sess._p.sigs)
+    sasaran, _ = S._lepas_geometri(items)
+    assert S.muat_geometri_pindai(st, src, sasaran) is True, \
+        "cache tetap ditulis tanpa geometri; jalur cepatnya hilang permanen"

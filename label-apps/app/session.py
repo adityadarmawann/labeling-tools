@@ -1107,6 +1107,26 @@ class Session:
                 # berubah dibaca ulang jadi objek baru. Pembaca yang sedang
                 # memegang daftar lama karena itu tak pernah melihat isi
                 # sebuah gambar berubah di bawah tangannya.
+                # Geometri dipastikan ADA di item memori sebelum ia jadi
+                # peta, dengan alasan yang sama seperti cabang cache di bawah.
+                #
+                # Kasusnya nyata: projek dibuka lewat jalur cepat, jadi item
+                # memori ramping dan `geo_dimuat` masih False. Kalau ada yang
+                # menyimpan sebuah gambar beberapa detik kemudian -- sebelum
+                # utas latar selesai -- rekonsiliasi ini memakai ulang item
+                # ramping itu, dan cache yang ditulis sesudahnya kehilangan
+                # geometrinya.
+                #
+                # Sesudah perbaikan hari ini kehilangan itu tak lagi MERUSAK:
+                # cachenya mengaku tak punya geometri, bukan menyimpan None.
+                # Tetapi ia tetap mahal, dan memelihara dirinya sendiri:
+                # projek 32 ribu gambar lalu membaca 32 ribu berkas tiap kali
+                # ekspor atau pembuatan versi meminta geometri, berulang
+                # sampai ada yang memindai penuh. Satu pemasangan murah di
+                # sini menghentikannya.
+                if not self._p.geo_dimuat and muat_geometri_pindai(
+                        self.settings, self.src, self._p.items):
+                    self._p.geo_dimuat = True
                 sigs_lama = self._p.sigs
                 peta = {k: (sigs_lama.get(k), it)
                         for k, it in self._p._by_path.items()}
