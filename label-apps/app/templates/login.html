@@ -1,6 +1,23 @@
 {% extends "base.html" %}
 {% block body %}
 <main>
+  {#- Jalan pulang. Halaman masuk berdiri di luar kerangka publik: tak ada
+      navbar di sini, jadi tanpa tombol ini satu-satunya jalan kembali ke
+      beranda adalah tombol mundur peramban -- dan orang yang mendarat di
+      sini dari tautan undangan tidak punya halaman sebelumnya untuk
+      dimunduri sama sekali.
+      Letaknya DI LUAR kartu dan di atasnya, bukan di kaki kartu bersama
+      "Daftar di sini": yang di dalam kartu adalah lanjutan dari urusan
+      masuk, yang ini justru meninggalkannya. Lebarnya dikunci selebar
+      kartu supaya tepi kirinya lurus dengan tepi kartu, bukan mengambang
+      sendiri di tengah halaman. -#}
+  <div class="login-balik">
+    <a href="/landing">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+           aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+      {{ _("Kembali ke beranda") }}</a>
+  </div>
   <form class="card-form" method="POST" action="/login">
     {#- Tujuan semula, dibawa lewat halaman ini. Tanpa ini tautan undangan
         lenyap di tengah alurnya sendiri: orang menekan tautan dari surel,

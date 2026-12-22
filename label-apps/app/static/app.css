@@ -766,6 +766,19 @@ td:last-child{text-align:right;color:var(--ink-dim);font-variant-numeric:tabular
 .card-form{max-width:390px;margin:14vh auto 0;background:var(--panel);
   border:1px solid var(--line);border-radius:10px;padding:26px 26px 22px;
   box-shadow:0 4px 20px rgba(var(--bayang),.06)}
+/* Jalan pulang di halaman masuk. Lebarnya SAMA dengan kartu (dan ikut
+   mengecil bersamanya di layar sempit) supaya tepi kirinya lurus dengan tepi
+   kartu; jarak 14vh dari atas pindah ke sini, lalu kartunya kehilangan
+   jaraknya sendiri -- tanpa itu keduanya menumpuk jadi dua kali 14vh dan
+   kartu masuk terdorong ke separuh bawah layar. */
+.login-balik{width:min(390px,100%);margin:14vh auto 12px;display:flex}
+.login-balik + .card-form{margin-top:0}
+.login-balik a{display:inline-flex;align-items:center;gap:7px;
+  padding:8px 14px 8px 11px;border:1px solid var(--line);border-radius:999px;
+  background:var(--panel);color:var(--ink-dim);font-size:13px;font-weight:600;
+  text-decoration:none;transition:background .15s,color .15s,border-color .15s}
+.login-balik a:hover{background:var(--hover);color:var(--ink);border-color:var(--line2)}
+.login-balik svg{flex:none}
 .card-form h2{font-size:18px;font-weight:600;margin-bottom:4px}
 .card-form .sub{color:var(--ink-dim);font-size:13px;margin-bottom:18px}
 .login-ingat{display:flex;align-items:center;gap:7px;font-size:13px;

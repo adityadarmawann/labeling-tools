@@ -124,3 +124,20 @@ def test_pendaftaran_berhasil_juga_lewat_redirect(klien, lingkungan):
     assert "tio" in h
     # Dan halamannya bisa dimuat ulang berkali-kali tanpa efek apa pun.
     assert klien.get(lokasi).status_code == 200
+
+
+def test_halaman_masuk_punya_jalan_pulang(klien):
+    """Halaman masuk berdiri di luar kerangka publik: tak ada navbar di sini.
+
+    Tanpa tautan ini satu-satunya jalan kembali ke beranda adalah tombol
+    mundur peramban, dan orang yang mendarat lewat tautan undangan dari surel
+    tidak punya halaman sebelumnya untuk dimunduri sama sekali: ia terkurung
+    di halaman masuk sampai berhasil masuk atau menutup tabnya.
+    """
+    h = klien.get("/login").text
+    assert 'class="login-balik"' in h, "halaman masuk tak punya tombol pulang"
+    awal = h.index('class="login-balik"')
+    assert 'href="/landing"' in h[awal:awal + 400], "tombol pulang tak ke beranda"
+    # Di ATAS kartu, bukan di kakinya: yang di dalam kartu adalah lanjutan
+    # urusan masuk, yang ini justru meninggalkannya.
+    assert awal < h.index('class="card-form"'), "tombol pulang jatuh di bawah kartu"
