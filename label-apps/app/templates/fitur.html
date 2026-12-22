@@ -40,12 +40,13 @@
    dengan keterangan di kanan menyisakan separuh baris kosong, sebab
    keterangannya cuma satu kalimat. Berdampingan dua-dua, keterangannya
    duduk di bawah klipnya sendiri dan tak ada lajur yang menganggur. */
-.fklip{margin:44px auto 0;display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:30px 26px;max-width:1080px}
+/* Selebar .wrap, tanpa batas sendiri: wadah dan navbar sama-sama
+   min(92%,1440px), jadi tepi klipnya segaris dengan tepi navbar. */
+.fklip{margin:44px 0 0;display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 26px}
 .fklip figure{margin:0}
 .fklip figure:last-child:nth-child(odd){grid-column:1 / -1;
-  justify-self:center;width:100%;max-width:calc((1080px - 26px) / 2)}
+  justify-self:center;width:calc((100% - 26px) / 2)}
 .fklip-bingkai{position:relative;aspect-ratio:1280/548;overflow:hidden;
   border-radius:var(--r-card);border:1px solid var(--line);
   background:var(--surface-2);box-shadow:var(--shadow-md)}
@@ -58,7 +59,7 @@
   line-height:1.45;margin-top:3px}
 @media (max-width:760px){
   .fklip{grid-template-columns:minmax(0,1fr);gap:26px}
-  .fklip figure:last-child:nth-child(odd){max-width:none}
+  .fklip figure:last-child:nth-child(odd){width:100%}
 }
 
 /* training: teks di atas (satu blok), lalu dua grafik BERDAMPINGAN di bawah */
