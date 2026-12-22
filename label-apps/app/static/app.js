@@ -712,7 +712,7 @@ const pilihProjek = (() => {
 
     d.querySelector('#sp-judul').textContent = o.judul || T('Salin ke projek lain');
     d.querySelector('#sp-ket').textContent = o.keterangan || '';
-    d.querySelector('#sp-ok').textContent = o.aksi || 'Salin';
+    d.querySelector('#sp-ok').textContent = o.aksi || T('Salin');
     d.querySelector('#sp-label').checked = o.labelAwal !== false;
     d.querySelector('#sp-label-ket').textContent = o.labelKet
       || T('Kalau tidak dicentang, gambarnya saja yang disalin.');
@@ -721,8 +721,8 @@ const pilihProjek = (() => {
     const isi = d.querySelector('#sp-daftar');
     isi.innerHTML = daftar.map((x) => {
       const ket = [];
-      if (x.jumlah != null) ket.push(esc(String(x.jumlah)) + ' gambar');
-      if (x.anotasi != null) ket.push(esc(String(x.anotasi)) + ' beranotasi');
+      if (x.jumlah != null) ket.push(esc(String(x.jumlah)) + T(' gambar'));
+      if (x.anotasi != null) ket.push(esc(String(x.anotasi)) + T(' beranotasi'));
       if (x.jenis) ket.push(esc(String(x.jenis)));
       return `<button type="button" class="sp-baris" role="radio"
                       aria-checked="false" tabindex="-1"
@@ -903,7 +903,7 @@ const Progres = (() => {
 
   const pad = v => String(v).padStart(2, '0');
   const jam = d => d >= 60 ? `${Math.floor(d / 60)}:${pad(Math.round(d % 60))}`
-                           : `${Math.round(d)} dtk`;
+                           : T('%(a1)s dtk', {a1: Math.round(d)});
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g,
     c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
@@ -1039,13 +1039,13 @@ const Progres = (() => {
       keadaan = 'gagal';
       nilai = 1;
       judul.textContent = gagal[0].judul;
-      label = gagal.length > 1 ? `${gagal.length} gagal` : T('Gagal');
+      label = gagal.length > 1 ? T('%(a1)s gagal', {a1: gagal.length}) : T('Gagal');
       sebut = T('%(a1)s pekerjaan gagal. Buka daftar untuk melihatnya.', {a1: gagal.length});
     } else {
       keadaan = 'selesai';
       nilai = 1;
       judul.textContent = semua[0].judul;
-      label = 'Selesai';
+      label = T('Selesai');
       sebut = T('Pekerjaan selesai.');
     }
     wadah.setAttribute('data-keadaan', keadaan);
@@ -1211,7 +1211,7 @@ const Progres = (() => {
       if (!jalan.delete(this)) return this;
       this.keadaan = keadaan;
       this.tutupPada = Date.now();
-      this.rinci = pesan || (keadaan === 'gagal' ? T('Gagal') : 'Selesai');
+      this.rinci = pesan || (keadaan === 'gagal' ? T('Gagal') : T('Selesai'));
       const dtk = (this.tutupPada - this.mulai) / 1000;
       if (this.el) {
         this.el.dataset.keadaan = keadaan;
@@ -1219,15 +1219,18 @@ const Progres = (() => {
         this.el.querySelector('.prog i').style.width = '100%';
         this.el.querySelector('.pr-teks span').textContent = this.rinci;
         this.el.querySelector('.pr-teks b').textContent =
-          keadaan === 'gagal' ? 'gagal' : jam(dtk);
+          keadaan === 'gagal' ? T('gagal') : jam(dtk);
       }
       arsip.push(this);
-      if (keadaan === 'gagal') ucap(`${this.judul} gagal: ${this.rinci}`, true);
-      else ucap(`${this.judul} selesai, ${jam(dtk)}.`);
+      if (keadaan === 'gagal') {
+        ucap(T('%(a1)s gagal: %(a2)s', {a1: this.judul, a2: this.rinci}), true);
+      } else {
+        ucap(T('%(a1)s selesai, %(a2)s.', {a1: this.judul, a2: jam(dtk)}));
+      }
       minta();
       return this;
     }
-    selesai(pesan) { return this._tutup('selesai', pesan || 'Selesai'); }
+    selesai(pesan) { return this._tutup('selesai', pesan || T('Selesai')); }
     gagal(pesan) { return this._tutup('gagal', pesan || T('Gagal')); }
     buang() {
       jalan.delete(this);
@@ -1460,8 +1463,9 @@ const Progres = (() => {
     const pindah = (r.dipindah.valid || 0) + (r.dipindah.test || 0);
     const objek = s => Object.values(r.kelas[s] || {}).reduce((a, b) => a + b, 0);
     let h = '<span class="split-angka">'
-      + `<b>${angka(r.n_sesi)} sesi pemotretan</b> (kunci per-${r.granularitas}`
-      + `, terbesar ${n(r.grup_terbesar_pct)}%)<br>`;
+      + `<b>${T('%(a1)s sesi pemotretan', {a1: angka(r.n_sesi)})}</b> `
+      + T('(kunci per-%(a1)s, terbesar %(a2)s%)',
+          {a1: r.granularitas, a2: n(r.grup_terbesar_pct)}) + '<br>';
     for (const s of ['train', 'valid', 'test']) {
       h += T('%(a1)s <b>%(a2)s</b> (%(a3)s%)', {
         a1: s, a2: angka(r.jumlah[s]), a3: n(r.persen[s])})
@@ -1498,8 +1502,9 @@ const Progres = (() => {
         const kata = nilai >= 0.95 ? T('semandiri yang data ini bisa')
                    : nilai >= 0.8 ? T('cukup mandiri')
                    : T('masih mirip train');
-        h += `${s} <b>${nilai.toFixed(2)}x</b> mandiri (${kata}) · `
-           + `${angka(b.n_sesi)} sesi<br>`;
+        h += `${s} ` + T('%(a1)s mandiri (%(a2)s) · %(a3)s sesi',
+                        {a1: `<b>${nilai.toFixed(2)}x</b>`, a2: kata,
+                         a3: angka(b.n_sesi)}) + '<br>';
       }
     }
     h += '</span>';
@@ -1508,8 +1513,8 @@ const Progres = (() => {
     // isinya tetap satu-satunya tempat yang menjelaskan kalau angkanya aneh.
     const w = r.peringatan || [];
     if (w.length) {
-      h += `<details class="catatan-lipat"><summary>${w.length} catatan `
-         + T('tentang hasil ini</summary>')
+      h += `<details class="catatan-lipat"><summary>${
+              T('%(a1)s catatan tentang hasil ini', {a1: w.length})}</summary>`
          + w.map(x => `<span class="split-warn">${x}</span>`).join('')
          + '</details>';
     }
@@ -1550,9 +1555,10 @@ const Progres = (() => {
       const j = await post('/api/split/jalankan?split=' + encodeURIComponent(rasio()));
       if (!j.ok) {
         sHasil.innerHTML = j.batal
-          ? '<span class="split-warn">Dihentikan. Splitting cepat berbasis '
+          ? T('<span class="split-warn">Dihentikan. Splitting cepat berbasis ')
             + T('nama berkas tetap dipakai.</span>')
-          : `<span class="split-warn">Gagal: ${esc(j.error || '')}</span>`;
+          : `<span class="split-warn">${T('Gagal: %(a1)s',
+                                          {a1: esc(j.error || '')})}</span>`;
         return;
       }
       sIsi.style.width = '100%';
@@ -1953,8 +1959,9 @@ const Progres = (() => {
                      : (k.total ? (k.berkas || k.n || 0) / k.total : null);
         if (persen == null) return;
         const n = k.n != null ? k.n : (k.berkas || 0);
-        pr.set(persen, k.total ? `${n.toLocaleString(LOCALE)} dari `
-                                 + `${k.total.toLocaleString(LOCALE)} berkas` : '');
+        pr.set(persen, k.total ? T('%(a1)s dari %(a2)s berkas',
+                                   {a1: n.toLocaleString(LOCALE),
+                                    a2: k.total.toLocaleString(LOCALE)}) : '');
       }, 400);
     }
     let j;
@@ -2036,7 +2043,7 @@ const Progres = (() => {
       if (!baru || baru === nama) return;
       const j = await kirim('/api/projek/ganti-nama', {nama, baru},
                             T('Mengganti nama'));
-      if (j && j.ok) { toast(`Jadi "${j.nama}"`); muat(); }
+      if (j && j.ok) { toast(T('Jadi "%(a1)s"', {a1: j.nama})); muat(); }
       return;
     }
     if (a === 'duplikat') {
@@ -2066,7 +2073,7 @@ const Progres = (() => {
       const tujuan = pil.tujuan;
       const j = await kirim('/api/projek/gabung',
                             {sumber: nama, tujuan, label: pil.label ? 1 : 0},
-                            `Menggabungkan ${nama} ke ${tujuan}`,
+                            T('Menggabungkan %(a1)s ke %(a2)s', {a1: nama, a2: tujuan}),
                             '/api/impor/kemajuan');
       if (j && j.ok) {
         const ikut = pil.label ? T('beserta label') : T('gambar saja');
@@ -2148,9 +2155,9 @@ const Progres = (() => {
           if (r && r.ok) ok++; else gagal++;
         } catch (e) { gagal++; }
       }
-      if (gagal) pr.gagal(`${ok} dihapus, ${gagal} gagal`);
+      if (gagal) pr.gagal(T('%(a1)s dihapus, %(a2)s gagal', {a1: ok, a2: gagal}));
       else pr.selesai(T('%(a1)s projek dihapus permanen', {a1: ok}));
-      toast(T('%(a1)s projek dihapus permanen%(a2)s', {a1: ok, a2: gagal ? `, ${gagal} gagal` : ''}));
+      toast(T('%(a1)s projek dihapus permanen%(a2)s', {a1: ok, a2: gagal ? T(', %(a1)s gagal', {a1: gagal}) : ''}));
       muat();
       return;
     }
@@ -2470,7 +2477,7 @@ const Progres = (() => {
         + T('jangan lewat pesan yang bisa dibaca orang banyak.'));
       if (!sandi) return;
       const j = await kirim('/api/akun/ubah', {akun, sandi}, T('Mengganti sandi'));
-      if (j && j.ok) { toast(`Sandi "${akun}" diganti`); muat(); }
+      if (j && j.ok) { toast(T('Sandi "%(a1)s" diganti', {a1: akun})); muat(); }
       return;
     }
     if (a === 'admin') {
@@ -2494,8 +2501,9 @@ const Progres = (() => {
         if (jwb !== null) toast(T('Nama tidak cocok, dibatalkan'));
         return;
       }
-      const j = await kirim('/api/akun/hapus', {akun}, `Menghapus ${akun}`);
-      if (j && j.ok) { toast(`Akun "${akun}" dihapus`); muat(); }
+      const j = await kirim('/api/akun/hapus', {akun},
+                            T('Menghapus %(a1)s', {a1: akun}));
+      if (j && j.ok) { toast(T('Akun "%(a1)s" dihapus', {a1: akun})); muat(); }
     }
   });
 
@@ -2516,7 +2524,7 @@ const Progres = (() => {
         {nama, sandi, email, admin}), {method: 'POST'})).json();
     } catch (e) { pr.gagal(T('Gagal menghubungi server')); return; }
     if (!j.ok) { pr.gagal(j.error); toast(j.error); return; }
-    pr.selesai(`Akun "${j.akun}" dibuat`);
+    pr.selesai(T('Akun "%(a1)s" dibuat', {a1: j.akun}));
     ['a-nama', 'a-email', 'a-sandi'].forEach(i => {
       document.getElementById(i).value = '';
     });
@@ -2762,7 +2770,7 @@ window.pilihRentang = function (wadah, sel, saatUbah) {
       return;
     }
     if (!j || !j.ok) {
-      pr.gagal((j && j.error) || 'gagal');
+      pr.gagal((j && j.error) || T('gagal'));
       tombol.disabled = false;
       return;
     }

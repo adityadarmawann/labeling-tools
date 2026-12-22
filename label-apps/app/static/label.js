@@ -942,8 +942,8 @@ function jadwalkanAutosave() {
 const NAMA_MODE = { 'p+': '+Point', 'p-': '−Point', rect: '+Rect',
                     kotak: 'Rectangle manual', poly: T('Poligon manual'),
                     circle: 'Circle', line: 'Line', linestrip: 'LineStrip',
-                    point: 'Point', pose: 'Keypoint', edit: 'Sunting',
-                    geser: 'Geser' };
+                    point: 'Point', pose: 'Keypoint', edit: T('Sunting'),
+                    geser: T('Geser') };
 // Mode menggambar -> tipe bentuk yang dihasilkannya.
 const JENIS_DARI_MODE = { poly: 'polygon', kotak: 'rectangle', circle: 'circle',
                           line: 'line', linestrip: 'linestrip', point: 'point' };
@@ -1062,7 +1062,8 @@ async function mintaSam(muatan) {
     if (r.status === 401) { toast(T('Sesi habis, masuk lagi')); location.href = '/login'; return null; }
     if (!j.ok && j.gpu_penuh) { popupGpuPenuh(j.error); return null; }
     if (!j.ok) { pesan('SAM: ' + (j.error || j.detail || 'gagal')); return null; }
-    pesan(`Selesai · ${j.points.length} titik · ${Math.round(performance.now() - t0)} ms`
+    pesan(T('Selesai · %(a1)s titik · %(a2)s ms',
+            {a1: j.points.length, a2: Math.round(performance.now() - t0)})
           + (j.dari_cache ? '' : T(' (encoder jalan)')) + T('. Periksa hasilnya, lalu Finish Object (F)'));
     return j;
   } catch (e) {
@@ -2785,7 +2786,7 @@ function renderObjek() {
   box.innerHTML = '';
   if (!S.shapes.length) {
     box.innerHTML = T('<div class="obj-kosong">Belum ada objek. Klik objeknya, ')
-                  + 'lalu Finish Object.</div>';
+                  + T('lalu Finish Object.</div>');
     return;
   }
   S.shapes.forEach((s, i) => {
@@ -2806,7 +2807,7 @@ function renderObjek() {
     d.appendChild(sp);
     const b = document.createElement('b');
     b.textContent = RINGKAS_JENIS[s.shape_type]
-                    || `${s.points.length} titik`;
+                    || T('%(a1)s titik', {a1: s.points.length});
     if (s.group_id != null) b.textContent += ` · g${s.group_id}`;
     d.appendChild(b);
     d.onclick = ev => { pilihBentuk(i, ev.ctrlKey); setMode('edit'); render(); };
@@ -2928,7 +2929,8 @@ function renderBerkas() {
     info.textContent = T('%(a1)s berkas lagi tidak ', {a1: sisa.toLocaleString(LOCALE)})
       + T('ditampilkan. Pakai kotak cari di atas untuk mempersempit.');
   } else {
-    info.textContent = `${cocok.length.toLocaleString(LOCALE)} berkas`;
+    info.textContent = T('%(a1)s berkas',
+                         {a1: cocok.length.toLocaleString(LOCALE)});
   }
 }
 
@@ -4277,7 +4279,7 @@ render();
           || confirm(T('Kosongkan susunan di kanvas dan mulai dari lingkaran?\n\n')
                    + T('Yang tersimpan di server belum berubah: selama kamu tidak ')
                    + T('menekan Simpan template, susunan lama masih bisa ')
-                   + 'dikembalikan.')) {
+                   + T('dikembalikan.'))) {
         SK.tata = []; skSesuaikanPanjang(); skGambar();
       }
     };

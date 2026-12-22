@@ -25,14 +25,14 @@ const angka = (n, dec = 0) => (n == null || isNaN(n)) ? '0'
   : Number(n).toLocaleString(LOCALE, { minimumFractionDigits: dec, maximumFractionDigits: dec });
 function durasi(dtk) {
   dtk = Math.max(0, Math.round(dtk || 0));
-  if (dtk < 60) return `${dtk} dtk`;
-  if (dtk < 3600) return `${Math.floor(dtk / 60)} mnt`;
+  if (dtk < 60) return T('%(a1)s dtk', {a1: dtk});
+  if (dtk < 3600) return T('%(a1)s mnt', {a1: Math.floor(dtk / 60)});
   const j = Math.floor(dtk / 3600), m = Math.round((dtk % 3600) / 60);
-  return `${j} jam ${m} mnt`;
+  return T('%(a1)s jam %(a2)s mnt', {a1: j, a2: m});
 }
 const LABEL_KEADAAN = {
-  antre: 'Antre', jalan: 'Berjalan', selesai: 'Selesai',
-  gagal: T('Gagal'), batal: T('Dibatalkan'), hilang: 'Terputus',
+  antre: T('Antre'), jalan: T('Berjalan'), selesai: T('Selesai'),
+  gagal: T('Gagal'), batal: T('Dibatalkan'), hilang: T('Terputus'),
 };
 
 // ===========================================================================
@@ -115,7 +115,8 @@ function kartuHasil(t) {
   } else {
     isi = `<div class="tr-k-isi">
       <div class="tr-skor">${acc != null
-        ? `<b>${angka(acc * 100, 1)}<span>%</span></b><i>akurasi (${esc(t.utama || 'val')})</i>`
+        ? `<b>${angka(acc * 100, 1)}<span>%</span></b><i>${
+            T('akurasi (%(a1)s)', {a1: esc(t.utama || 'val')})}</i>`
         : T('<b>—</b><i>belum ada metrik</i>')}</div>
       <dl class="tr-k-angka">
         <div><dt>Epoch</dt><dd>${angka(t.epoch)} / ${angka(t.epochs)}</dd></div>
@@ -159,7 +160,8 @@ function renderEval(panel, ev, nomor, btn) {
   const ak = mk.akurasi != null ? (mk.akurasi * 100).toFixed(1) + '%' : '-';
   const rk = mk.akurasi_rerata_kelas != null ? (mk.akurasi_rerata_kelas * 100).toFixed(1) + '%' : '-';
   let html = `<p class="ak-eval-vonis" data-tingkat="${esc(mk.tingkat || '')}">`
-    + `<b>${esc((mk.tingkat || '').toUpperCase())}</b> · akurasi ${ak} · rata-kelas ${rk}</p>`;
+    + `<b>${esc((mk.tingkat || '').toUpperCase())}</b> · `
+    + T('akurasi %(a1)s · rata-kelas %(a2)s', {a1: ak, a2: rk}) + '</p>';
   if (mk.pesan) html += `<p class="ak-eval-pesan">${esc(mk.pesan)}</p>`;
   if ((mk.pasangan_bingung || []).length) {
     html += '<ul class="ak-eval-bingung">' + mk.pasangan_bingung.slice(0, 5).map(b =>
@@ -366,7 +368,8 @@ if (BOLEH) {
       const o = document.createElement('option');
       o.value = v.nomor;
       const j = v.jumlah || {};
-      o.textContent = `v${v.nomor} · ${v.n || 0} klip · ${v.kelas || 0} kelas`;
+      o.textContent = `v${v.nomor} · `
+        + T('%(a1)s klip · %(a2)s kelas', {a1: v.n || 0, a2: v.kelas || 0});
       o.dataset.ket = (j.train != null || j.valid != null)
         ? `train ${j.train || 0} / valid ${j.valid || 0}` : '';
       selVersi.appendChild(o);

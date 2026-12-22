@@ -56,6 +56,12 @@ POSISI = (
 #   ${T(...)}   sudah diterjemahkan di dalam template literal
 DIKECUALIKAN = {
     ("label.js", "data.yaml"),   # nama berkas, sama di semua bahasa
+    # Nama split dipakai apa adanya di YOLO, Roboflow dan di seluruh dunia:
+    # menerjemahkannya justru memutus kaitan dengan isi data.yaml.
+    ("app.js", "train ${s.train} \u00b7 valid ${s.valid} \u00b7 test ${s.test}"),
+    ("app.js", " \u00b7 ${nAdmin} admin"),   # "admin" sama di kedua bahasa
+    # Istilah visibilitas keypoint COCO, dipakai apa adanya di kedua bahasa.
+    ("label.js", '<option value="2">Visible</option>'),
 }
 
 
@@ -143,8 +149,11 @@ def test_teks_yang_pasti_dibaca_orang_lewat_T():
                     continue
                 # Template literal yang isinya sudah diterjemahkan di
                 # dalam: placeholder="${T('Cari projek')}". Yang dipasang
-                # ke atribut adalah hasil T(), bukan kalimat mentah.
-                if "${" in teks:
+                # ke atribut adalah hasil T(), bukan kalimat mentah. Tetapi
+                # `Tandai ${n} latar` JUGA mengandung "${", dan dulu ikut
+                # lolos lewat celah ini: yang diperiksa kini apa yang TERSISA
+                # sesudah penggantinya dibuang, bukan ada-tidaknya "${".
+                if "${" in teks and not _berprosa(teks):
                     continue
                 if (f.name, teks) in DIKECUALIKAN:
                     continue
@@ -153,3 +162,115 @@ def test_teks_yang_pasti_dibaca_orang_lewat_T():
     assert not mentah, (
         "teks yang pasti dibaca orang ditulis tanpa T(), jadi ia tak pernah "
         "ikut berganti bahasa:\n  " + "\n  ".join(mentah[:40]))
+
+
+# ---------------------------------------------------------------------------
+# Potongan yang DITEMPEL ke hasil T()
+# ---------------------------------------------------------------------------
+# Kalimat panjang sering dipotong supaya satu kata bisa ditebalkan, atau supaya
+# barisnya tidak lewat 100 huruf. Yang terjadi berulang kali: potongan PERTAMA
+# dibungkus T(), potongan terakhirnya lupa. Di halaman Indonesia tak ada yang
+# tahu, karena T() mengembalikan kalimat Indonesianya apa adanya; di halaman
+# Inggris potongan itu berdiri sendirian:
+#
+#     "Final classes (result) · 5 classes masuk model"
+#
+# Aturannya sempit dengan sengaja: literal yang BERSEBELAHAN dengan panggilan
+# T() lewat `+` di ungkapan yang sama. Kalau tetangganya sudah diterjemahkan,
+# potongan di sebelahnya jelas bagian dari kalimat yang sama.
+
+RX_TANPA_PROSA = re.compile(r"<[^>]*>|&[a-z]+;|&#\d+;")
+RX_PROSA = re.compile(r"[A-Za-zÀ-ɏ]{3,}")
+
+# Bukan kalimat walau berhuruf: potongan alamat, atribut HTML, satuan CSS.
+BUKAN_KALIMAT = re.compile(r"[/=?&]|^[a-z-]+:|^\s*(selected|checked|disabled|"
+                           r"hidden|px|em|rem|%|mono|halus|Email)\s*$")
+
+
+def _ujung_panggilan(s: str, i: int) -> int:
+    """Posisi sesudah ')' penutup panggilan yang '(' -nya ada di s[i]."""
+    dalam = 0
+    kutip = ""
+    while i < len(s):
+        c = s[i]
+        if kutip:
+            if c == "\\":
+                i += 2
+                continue
+            if c == kutip:
+                kutip = ""
+        elif c in "'\"`":
+            kutip = c
+        elif c == "(":
+            dalam += 1
+        elif c == ")":
+            dalam -= 1
+            if dalam == 0:
+                return i + 1
+        i += 1
+    return -1
+
+
+def _tanpa_pengganti(teks: str) -> str:
+    """Buang `${...}` berikut isinya, termasuk kurung kurawal bersarang.
+
+    Regex sederhana `\\$\\{[^{}]*\\}` menyerah pada `${T('x', {a1: y})}`,
+    dan itu justru bentuk yang paling sering dipakai: potongan yang sudah
+    diterjemahkan DI DALAM template literal.
+    """
+    keluar: list[str] = []
+    i = 0
+    while i < len(teks):
+        if teks.startswith("${", i):
+            dalam = 1
+            i += 2
+            while i < len(teks) and dalam:
+                if teks[i] == "{":
+                    dalam += 1
+                elif teks[i] == "}":
+                    dalam -= 1
+                i += 1
+            keluar.append(" ")
+            continue
+        keluar.append(teks[i])
+        i += 1
+    return "".join(keluar)
+
+
+def _berprosa(teks: str) -> bool:
+    # Tag dan pengganti dibuang DULU: '</div>' mengandung garis miring, dan
+    # kalau BUKAN_KALIMAT diperiksa lebih dahulu maka tiap potongan yang
+    # kebetulan menutup sebuah tag ikut lolos -- persis kasus
+    # "masuk model</div>" yang jadi sebab aturan ini ada.
+    sisa = RX_TANPA_PROSA.sub(" ", _tanpa_pengganti(teks))
+    if BUKAN_KALIMAT.search(sisa):
+        return False
+    return bool(RX_PROSA.search(sisa))
+
+
+def test_potongan_yang_ditempel_ke_T_ikut_diterjemahkan():
+    mentah: list[str] = []
+    for f in berkas_js():
+        s = _tanpa_komentar(f.read_text(encoding="utf-8"))
+        for m in re.finditer(r"\bT\(", s):
+            ujung = _ujung_panggilan(s, m.end() - 1)
+            if ujung < 0:
+                continue
+            # Sesudah penutup: `) + 'potongan'`
+            lanjut = re.match(r"\s*\+\s*(['\"`])((?:\\.|(?!\1).)*)\1",
+                              s[ujung:])
+            if (lanjut and _berprosa(_buka(lanjut.group(2)))
+                    and (f.name, _buka(lanjut.group(2))) not in DIKECUALIKAN):
+                mentah.append(f"{f.name}:{s[:ujung].count(chr(10)) + 1} "
+                              f"{_buka(lanjut.group(2))!r}")
+            # Sebelum pembuka: `'potongan' + T(`
+            awal = re.search(r"(['\"`])((?:\\.|(?!\1).)*)\1\s*\+\s*$",
+                             s[:m.start()])
+            if (awal and _berprosa(_buka(awal.group(2)))
+                    and (f.name, _buka(awal.group(2))) not in DIKECUALIKAN):
+                mentah.append(f"{f.name}:{s[:m.start()].count(chr(10)) + 1} "
+                              f"{_buka(awal.group(2))!r}")
+    assert not mentah, (
+        "potongan kalimat ditempel ke hasil T() tanpa ikut diterjemahkan, "
+        "jadi di halaman Inggris ia berdiri sendirian dalam bahasa "
+        "Indonesia:\n  " + "\n  ".join(sorted(set(mentah))[:40]))

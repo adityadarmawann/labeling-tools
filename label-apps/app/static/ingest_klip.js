@@ -193,7 +193,7 @@
         scrBtn.disabled = false;
         maju.textContent = k.tahap === 'gagal'
           ? T('Gagal: ') + (k.error || '')
-          : `Selesai: ${k.diunduh || 0}${T(' video terunduh.')}`;
+          : T('Selesai: %(a1)s', {a1: k.diunduh || 0}) + T(' video terunduh.');
         muatSumber();
       }
     }

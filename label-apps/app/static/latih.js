@@ -39,9 +39,10 @@
   function durasi(det) {
     det = Math.max(0, Math.round(Number(det) || 0));
     const j = Math.floor(det / 3600), m = Math.floor((det % 3600) / 60);
-    if (j) return `${j}j ${String(m).padStart(2, '0')}m`;
-    if (m) return `${m}m ${String(det % 60).padStart(2, '0')}d`;
-    return `${det}d`;
+    if (j) return T('%(a1)sj %(a2)sm', {a1: j, a2: String(m).padStart(2, '0')});
+    if (m) return T('%(a1)sm %(a2)sd',
+                    {a1: m, a2: String(det % 60).padStart(2, '0')});
+    return T('%(a1)sd', {a1: det});
   }
 
   async function ambil(url, opsi) {
@@ -204,7 +205,8 @@
     sel.innerHTML = siap.map((v) => {
       const j = v.jumlah || {};
       const n = (j.train || 0) + (j.valid || 0) + (j.test || 0);
-      return `<option value="${v.nomor}">v${v.nomor}, ${angka(n)} gambar`
+      return `<option value="${v.nomor}">${
+               T('v%(a1)s, %(a2)s gambar', {a1: v.nomor, a2: angka(n)})}`
            + `${v.catatan ? ' · ' + esc(v.catatan.slice(0, 40)) : ''}</option>`;
     }).join('');
     sel.onchange = pilihVersi;
@@ -251,7 +253,7 @@
     $('tr-versi-ket').innerHTML =
       `train <b>${angka(j.train || 0)}</b> ${T('· valid')} <b>${angka(j.valid || 0)}</b>`
       + ` · test <b>${angka(j.test || 0)}</b>`
-      + (kelas ? ` · ${kelas} kelas` : '')
+      + (kelas ? T(' · %(a1)s kelas', {a1: kelas}) : '')
       + (v.negatif ? ` · ${angka(v.negatif)}${T(' sampel negatif')}` : '')
       + (v.jenis ? ` · ${esc(v.jenis)}` : '');
 
@@ -376,7 +378,7 @@
     if (mustahil) {
       pesan = T('Model diminta memakai warna kemasan sebagai penanda kelas, ')
         + T('seperti untuk produk yang bentuknya mirip tapi kemasannya beda ')
-        + 'warna.';
+        + T('warna.');
     } else if (beda) {
       pesan = T('Versi v%(a1)s dibuat dengan warna dipertahankan, tetapi model ini ', {a1: n})
         + T('akan dilatih untuk mengabaikan warna. Itu boleh, hanya kurang kuat ')
@@ -532,7 +534,8 @@
   function sisaKuota(a) {
     if (a.habis) return T('kuota habis');
     const n = String(Math.round((a.sisa_jam || 0) * 10) / 10).replace('.', ',');
-    return a.sumber === 'kaggle' ? `sisa ${n}j` : `sisa ~${n}${T('j (perkiraan)')}`;
+    return a.sumber === 'kaggle' ? T('sisa %(a1)sj', {a1: n})
+                                 : T('sisa ~%(a1)sj (perkiraan)', {a1: n});
   }
 
     const ket = $('tr-backend-ket');
@@ -567,7 +570,7 @@
     const akun = BAHAN.kaggle_akun || [];
     if (!akun.length) {
       daftar.innerHTML = T('<p class="tr-bantu">Belum ada akun. Tekan "+ Tambah akun", ')
-        + 'tempel username + API token Kaggle, lalu Test.</p>';
+        + T('tempel username + API token Kaggle, lalu Test.</p>');
     } else {
       // Hanya username + status kuota. TOKEN tak pernah ditampilkan (bahkan
       // prefix ter-mask pun bocoran).
@@ -597,11 +600,11 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      if (r.ok === false) { galat(r.error || 'gagal'); return; }
+      if (r.ok === false) { galat(r.error || T('gagal')); return; }
       if (r.akun) BAHAN.kaggle_akun = r.akun;
       BAHAN.kaggle_siap = (BAHAN.kaggle_akun || []).length > 0;
       gambarAkun(); terapkanBackend();
-    } catch (e) { galat('gagal: ' + e); }
+    } catch (e) { galat(T('gagal: ') + e); }
   }
 
   let _verifPoll = null;
@@ -628,7 +631,10 @@
       });
       if (r.ok === false) { setelTest('gagal', r.error || T('gagal memulai Test')); if (tbl) tbl.disabled = false; return; }
       id = r.id;
-    } catch (e) { setelTest('gagal', 'gagal: ' + e); if (tbl) tbl.disabled = false; return; }
+    } catch (e) {
+      setelTest('gagal', T('gagal: ') + e);
+      if (tbl) tbl.disabled = false; return;
+    }
     if (_verifPoll) clearInterval(_verifPoll);
     _verifPoll = setInterval(async () => {
       try {
@@ -732,9 +738,9 @@
   // ============================================================
 
   const LABEL_KEADAAN = {
-    antre: T('Menunggu giliran'), jalan: 'Berjalan', selesai: 'Selesai',
-    gagal: T('Gagal'), batal: 'Dihentikan', hilang: 'Terputus',
-    tertunda: 'Tertunda',
+    antre: T('Menunggu giliran'), jalan: T('Berjalan'), selesai: T('Selesai'),
+    gagal: T('Gagal'), batal: T('Dihentikan'), hilang: T('Terputus'),
+    tertunda: T('Tertunda'),
   };
 
   /* Pita info khusus training yang di-offload ke Kaggle: lencana + akun + leg,
@@ -819,7 +825,8 @@
     if (!t.tahap && !diam) return '';
     const teks = t.tahap || T('menunggu kabar dari backend');
     return `<p class="tr-tahap${diam ? ' tr-tahap-diam' : ''}">
-      ${esc(teks)}${diam ? `${T(' · terakhir terdengar ')}${durasi(umur)} lalu` : ''}</p>`;
+      ${esc(teks)}${diam ? T(' · terakhir terdengar %(a1)s lalu',
+                            {a1: durasi(umur)}) : ''}</p>`;
   }
 
   /* Kapan "Sambungkan lagi" pantas ditawarkan.
@@ -1053,7 +1060,7 @@
       + `${cukup ? '' : ' disabled'} title="${judul || ''}" style="text-align:left`
       + `${cukup ? '' : ';opacity:.5'}">${label}</button>`;
     const baris = ['<div style="color:#9fb0c3;padding:2px 2px 4px">'
-      + 'Lanjutkan pakai akun:</div>'];
+      + T('Lanjutkan pakai akun:</div>')];
     akun.forEach((a) => {
       const sisa = Math.round((a.sisa_jam || 0) * 10) / 10;
       const cukup = !a.habis && sisa >= 11;        // muat satu leg 11 jam
@@ -1228,7 +1235,8 @@
             <b>${w.tingkat === 'tak-terukur' ? '-' : angka(w.skor_rona, 0) + '%'}</b>
             <u>${e.mode === 'warna'
                  ? T('wajar di mode ini, rona memang penentu kelas')
-                 : angka(w.berubah_rona) + ' dari ' + angka(w.total) + ' berubah'}</u></span>
+                 : T('%(a1)s dari %(a2)s berubah',
+                     {a1: angka(w.berubah_rona), a2: angka(w.total)})}</u></span>
           <span data-tingkat="${w.skor_terang >= 50 ? 'buruk'
                               : (w.skor_terang >= 20 ? 'sedang' : 'baik')}">
             <i>${T('Berubah karena TERANG')}</i>
@@ -1240,7 +1248,7 @@
           <span data-tingkat="${esc(d.tingkat)}">
             <i>${T('Kelas default')}</i>
             <b>${d.teratas ? esc(d.teratas) : T('tidak ada')}</b>
-            <u>${d.teratas ? angka(d.porsi, 0) + T('% dari ') + angka(d.n) + ' latar'
+            <u>${d.teratas ? angka(d.porsi, 0) + T('% dari ') + angka(d.n) + T(' latar')
                            : angka(d.n) + T(' latar kosong bersih')}</u></span>
         </div>
         ${blokPerKelas(a)}

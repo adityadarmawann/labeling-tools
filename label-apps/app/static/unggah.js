@@ -374,8 +374,9 @@
   const mb = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB'
                   : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB'
                   : Math.max(1, Math.round(b / 1e3)) + ' KB';
-  const jam = (d) => d >= 60 ? `${Math.floor(d / 60)} mnt ${Math.round(d % 60)} dtk`
-                             : `${Math.max(1, Math.round(d))} dtk`;
+  const jam = (d) => d >= 60
+    ? T('%(a1)s mnt %(a2)s dtk', {a1: Math.floor(d / 60), a2: Math.round(d % 60)})
+    : T('%(a1)s dtk', {a1: Math.max(1, Math.round(d))});
 
   /* Satu berkas, lewat XMLHttpRequest — BUKAN fetch. Dua alasan, keduanya
      langsung menyentuh keluhan "tidak ada progress":
@@ -522,7 +523,8 @@
         }
         if (r.keadaan === 'gagal') {
           return `<div class="ug-ekstrak-baris ug-ekstrak-gagal">`
-            + `<span class="ug-ekstrak-ikon">✕</span><span>${nm} gagal`
+            + `<span class="ug-ekstrak-ikon">✕</span><span>${
+                T('%(a1)s gagal', {a1: nm})}`
             + (r.galat ? `, ${esc(r.galat)}` : '') + `</span>` + tutup + `</div>`;
         }
         return '';
@@ -641,8 +643,9 @@
       pr.set(total / byteTotal,
         T('%(a1)s dari %(a2)s berkas', {a1: ke.toLocaleString(LOCALE), a2: semua.length.toLocaleString(LOCALE)})
         + ` · ${mb(total)} / ${mb(byteTotal)}`
-        + (laju > 0 ? ` · ${mb(laju)}/dtk · sisa ${jam(sisa)}` : '')
-        + (gagal ? ` · ${gagal} gagal` : ''));
+        + (laju > 0 ? T(' · %(a1)s/dtk · sisa %(a2)s',
+                        {a1: mb(laju), a2: jam(sisa)}) : '')
+        + (gagal ? T(' · %(a1)s gagal', {a1: gagal}) : ''));
     };
 
     for (const b of semua) {
@@ -711,7 +714,7 @@
       // DATAR yang sudah berisi: /gabung-zip (ratakan + konversi YOLO->labelme +
       // satukan di akar sebagai batch). Keduanya membongkar di server;
       // persentasenya tak diketahui, tetapi bahwa ia berjalan perlu terlihat.
-      pr.taktentu((BERISI ? 'Menggabungkan ' : 'Membongkar ') + nama
+      pr.taktentu((BERISI ? T('Menggabungkan ') : T('Membongkar ')) + nama
         + T('… (berkas besar perlu waktu)'));
       try {
         const rute = BERISI ? '/gabung-zip' : '/unzip';
@@ -950,9 +953,11 @@
       const mb = s.bytes / 1048576;
       const ukuran = mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB'
                                 : mb.toFixed(0) + ' MB';
-      pr.selesai(`${s.berkas.toLocaleString(LOCALE)} berkas · ${ukuran}`);
+      pr.selesai(T('%(a1)s berkas · %(a2)s',
+                   {a1: s.berkas.toLocaleString(LOCALE), a2: ukuran}));
       survei = { path, ...s };
-      tombol.textContent = `Salin ${s.berkas.toLocaleString(LOCALE)} berkas (${ukuran})`;
+      tombol.textContent = T('Salin %(a1)s berkas (%(a2)s)',
+                             {a1: s.berkas.toLocaleString(LOCALE), a2: ukuran});
       tombol.dataset.siap = '1';
       return;
     }
@@ -1078,7 +1083,8 @@
     // Sambung ulang: kirim HANYA yang belum berhasil (berhasil bertahan
     // lintas percobaan), jadi 5.000 dari 6.000 yang sudah masuk tidak diulang.
     $('ug-coba-lagi').onclick = () => kirim(true);
-    $('ug-server-impor').onclick = imporServer;
+    const srvImpor = $('ug-server-impor');
+    if (srvImpor) srvImpor.onclick = imporServer;
     const jelajah = $('ug-server-jelajah');
     if (jelajah) {
       jelajah.onclick = async () => {
@@ -1092,18 +1098,21 @@
         location.href = j.nama ? '/?ds=' + encodeURIComponent(j.nama) : '/';
       };
     }
-    $('ug-server-path').addEventListener('input', () => {
+    const srvPath = $('ug-server-path');
+    if (srvPath) srvPath.addEventListener('input', () => {
       if (JENIS === 'video') return;   // video: satu klik, tak ada survei dua tahap
       // Path berubah berarti hasil surveinya sudah bukan milik path itu lagi.
       survei = null;
       const b = $('ug-server-impor');
+      if (!b) return;
       delete b.dataset.siap;
       b.textContent = T('Salin');
     });
     for (const b of document.querySelectorAll('.ug-riwayat-path')) {
       b.onclick = () => {
-        $('ug-server-path').value = b.dataset.path;
-        $('ug-server-path').dispatchEvent(new Event('input'));
+        if (!srvPath) return;
+        srvPath.value = b.dataset.path;
+        srvPath.dispatchEvent(new Event('input'));
       };
     }
     for (const b of document.querySelectorAll('.ug-riwayat-lupa')) {
@@ -1116,7 +1125,8 @@
     // Unggahan yang selesai lalu mendarat di grid tidak menjawab pertanyaan
     // berikutnya, yaitu siapa yang mengerjakan ini. Halaman bagi tugas yang
     // menjawabnya, jadi ke situ tujuannya.
-    $('ug-lanjut').href = '/bagi?ds=' + encodeURIComponent(PROJEK);
+    $('ug-lanjut').href = (JENIS === 'video' ? '/aksi/bagi?ds=' : '/bagi?ds=')
+      + encodeURIComponent(PROJEK);
 
     // Nama batch bawaan: tanggal dan jam hari ini. Kolom kosong membuat orang
     // mengarangnya sendiri tiap kali, dan yang dikarang jarang konsisten.

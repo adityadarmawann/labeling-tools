@@ -79,7 +79,8 @@
                                      : T('Tambahkan ke dataset');
     $('jb-masukkan').disabled = !n;
     $('jb-keluarkan').disabled = !n || !BOLEH_UNGGAH;
-    $('jb-latar').textContent = n ? `Tandai ${n} latar` : T('Tandai latar');
+    $('jb-latar').textContent = n ? T('Tandai %(a1)s latar', {a1: n})
+                                 : T('Tandai latar');
     $('jb-latar').disabled = !n;
     $('jb-batal-latar').disabled = !n;
     $('jb-hapus').textContent = n ? T('Hapus %(a1)s dari projek', {a1: n}) : T('Hapus dari projek');
@@ -219,7 +220,8 @@
     if (berisi.length && !confirm(
         T('%(a1)s dari %(a2)s gambar yang dipilih sudah ', {a1: berisi.length, a2: dipilih.length})
         + T('berisi objek, dan itu akan dilewati. Objeknya tidak dihapus.\n\n')
-        + `Tandai ${dipilih.length - berisi.length}${T(' sisanya sebagai latar?')}`)) return;
+        + T('Tandai %(a1)s', {a1: dipilih.length - berisi.length})
+        + T(' sisanya sebagai latar?'))) return;
 
     const tombol = lepas ? $('jb-batal-latar') : $('jb-latar');
     tombol.disabled = true;

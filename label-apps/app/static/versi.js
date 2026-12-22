@@ -478,7 +478,7 @@
     { id: 'basket', nama: T('Basket / olahraga'), sub: T('pemain · bola · lapangan'),
       jelas: T('Warna tiap tim DIJAGA supaya bisa dibedakan, tanpa bayangan yang ')
            + T('menutupi pemain, tak dibalik atas-bawah, dan TANPA latar ruang RVM. ')
-           + 'Frame video 16:9 (1280×720); blur/pecah dibiarkan karena crop 1 '
+           + T('Frame video 16:9 (1280×720); blur/pecah dibiarkan karena crop 1 ')
            + T('frame kadang jelek.'),
       warna: 'warna', off: ['flip_h', 'flip_v', 'bayangan'],
       resize: { mode: 'regang', lebar: 1280, tinggi: 720 },
@@ -1070,13 +1070,13 @@
         `<label class="kl-pakai-bungkus" title="${T("Centang: dipakai. Lepas: jadi latar.")}">` +
         `<input class="kl-pakai" type="checkbox"${dibuang ? '' : ' checked'}></label>` +
         `<div class="kl-kiri"><b>${k.nama}</b>` +
-        `<span class="kl-n">${k.objek.toLocaleString(LOCALE)} objek${
+        `<span class="kl-n">${T('%(a1)s objek', {a1: k.objek.toLocaleString(LOCALE)})}${
           bentukRingkas(k) ? ' · ' + bentukRingkas(k) : ''}</span></div>` +
         '<select class="kl-sel">' +
         `<option value=""${kini === '' ? ' selected' : ''}>${T('Biarkan')}</option>` +
         `<option value="nama"${kini === 'nama' ? ' selected' : ''}>${T('Ganti nama')}</option>` +
         lain.map((x) => `<option value="g:${x.i}"` +
-          `${kini === `g:${x.i}` ? ' selected' : ''}>Gabung ke ${x.nama}</option>`).join('') +
+          `${kini === `g:${x.i}` ? ' selected' : ''}>${T('Gabung ke %(a1)s', {a1: x.nama})}</option>`).join('') +
         '</select>' +
         `<input class="kl-nama" type="text" maxlength="60" placeholder="${T("nama baru")}" ` +
         `value="${nama[k.i] !== undefined ? String(nama[k.i]).replace(/"/g, '&quot;') : ''}"` +
@@ -1215,8 +1215,9 @@
     // Rincian per kelas tampil DI BARIS kelas (layarKelas, di bawah nama kelas);
     // di sini cukup totalnya saja supaya tidak ganda.
     el('wz-bentuk-hitung').innerHTML =
-      `<span class="halus">${T('Total anotasi: %(a1)s kotak ·', {a1: total.kotak})} `
-      + `${total.poligon} poligon${total.lain ? ` · ${total.lain} lain` : ''}</span>`;
+      `<span class="halus">${T('Total anotasi: %(a1)s kotak · %(a2)s poligon',
+          {a1: total.kotak, a2: total.poligon})}${
+          total.lain ? T(' · %(a1)s lain', {a1: total.lain}) : ''}</span>`;
 
     // Kompatibilitas format.
     const awas = el('wz-format-awas');
@@ -1392,11 +1393,11 @@
         wadah.appendChild(hk);
         const ketatKini = (resep.warna || {}).ketat || 'sedang';
         const KETAT = [
-          { v: 'longgar', nama: 'Longgar',
+          { v: 'longgar', nama: T('Longgar'),
             sub: T('Hanya warna yang jauh beda yang ditolak.') },
           { v: 'sedang', nama: T('Sedang (disarankan)'),
             sub: T('Seimbang untuk kebanyakan kasus.') },
-          { v: 'ketat', nama: 'Ketat',
+          { v: 'ketat', nama: T('Ketat'),
             sub: T('Selisih warna kecil pun ditolak; contoh warna-salah dibuat ')
                + T('lebih banyak.') },
         ];
@@ -1638,8 +1639,8 @@
       if (lst.length) {
         kf.hidden = false;
         kf.innerHTML =
-          `<div class="wz-kf-judul">${T('Kelas final (hasil) &middot;')} <b>${lst.length}</b> ${T('kelas')} `
-          + 'masuk model</div>'
+          `<div class="wz-kf-judul">${T('Kelas final (hasil) &middot; %(a1)s kelas masuk model',
+              {a1: `<b>${lst.length}</b>`})}</div>`
           + '<div class="wz-kf-chips">'
           + lst.map((n, i) => `<span class="wz-kf-chip"><i>${i}</i>${kfEsc(n)}</span>`).join('')
           + '</div>';
@@ -1672,8 +1673,9 @@
         + T('sampel negatif ikut tidak berjalan.</span><br>') : '';
     el('wz-perkira').innerHTML = keluhan + bandingMinta + matiAug +
       `<b>${r.n.toLocaleString(LOCALE)}</b> ${T('gambar diperkirakan')} ` +
-      `(${r.n_sumber.toLocaleString(LOCALE)} sumber + ${r.tambahan.toLocaleString(LOCALE)} hasil), ` +
-      `sekitar <b>${mb(r.byte)}</b> di disk. ` +
+      T('(%(a1)s sumber + %(a2)s hasil), sekitar %(a3)s di disk. ',
+        {a1: r.n_sumber.toLocaleString(LOCALE), a2: r.tambahan.toLocaleString(LOCALE),
+         a3: `<b>${mb(r.byte)}</b>`}) +
       `${T('Disk sistem tersedia sekarang:')} <b>${mb(r.disk_kosong)}</b> ${T('kosong.')}` +
       (r.cukup ? '' : `<span class="split-warn"> ${T('Ruang tidak cukup untuk')} ` +
         `${T('versi ini (perlu sisa cadangan di atas ukuran versinya).')}</span>`) +

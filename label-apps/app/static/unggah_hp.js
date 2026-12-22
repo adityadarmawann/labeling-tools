@@ -70,7 +70,7 @@
     }
     var nm = document.createElement("span");
     nm.className = "nama";
-    nm.textContent = (file.name || ((isVid ? "video " : "foto ") + (i + 1)))
+    nm.textContent = (file.name || ((isVid ? "video " : T("foto ")) + (i + 1)))
       + (isVid ? " · video" : "");
     var tk = document.createElement("span");
     tk.className = "tanda jalan";
@@ -111,12 +111,12 @@
             item.tk.title = T("video terunggah, sedang diekstrak jadi gambar");
           }
         } else {
-          gagal++; item.tk.className = T("tanda gagal"); item.tk.textContent = "✕";
+          gagal++; item.tk.className = "tanda gagal"; item.tk.textContent = "✕";
           item.tk.title = (j && j.error) || "gagal";
         }
       })
       .catch(function () {
-        gagal++; item.tk.className = T("tanda gagal"); item.tk.textContent = "✕";
+        gagal++; item.tk.className = "tanda gagal"; item.tk.textContent = "✕";
       })
       .then(perbaruiRingkas);
   }
@@ -138,7 +138,7 @@
       var lim = isVid ? maksVideoByte : maksByte;
       if (file.size > lim) {
         var tk = tambahBaris(file, total);
-        tk.className = T("tanda gagal"); tk.textContent = "✕";
+        tk.className = "tanda gagal"; tk.textContent = "✕";
         tk.title = T("lebih dari ") + Math.round(lim / 1048576) + " MB";
         total++; gagal++; perbaruiRingkas();
         return;

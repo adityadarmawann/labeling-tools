@@ -451,7 +451,7 @@
       }
       if (m.selesai) {
         box.innerHTML = '<div style="padding:12px 16px"><p><b>' + T('Selesai.') + '</b> '
-          + (m.diproses || 0) + T(' gambar diisi, ') + (m.objek || 0) + ' objek'
+          + (m.diproses || 0) + T(' gambar diisi, ') + (m.objek || 0) + T(' objek')
           + rincianLewat(m) + '.</p>'
           + '<button class="wz-tbl wz-tbl-pri" type="button" onclick="location.reload()">'
           + T('Muat ulang untuk melihat</button></div>');
@@ -620,7 +620,7 @@
     const tambah = v === 'belum' ? ''
       : T(' Bentuk baru ditambahkan ke yang sudah ada, bukan menggantinya.');
     if (!c) { ket.textContent = tambah.trim(); azMulaiSiap(); return; }
-    let t = azAngka(c.total) + ' gambar';
+    let t = azAngka(c.total) + T(' gambar');
     // Gambar yang tak boleh ditulis akun ini tetap masuk lingkup lalu
     // dilewati saat jalan. Disebut di sini, bukan baru muncul di hasil.
     if (c.boleh < c.total) {
@@ -811,7 +811,7 @@
       }
       if (m.selesai) {
         box.innerHTML = '<div style="padding:12px 16px"><p><b>' + T('Selesai.') + '</b> '
-          + (m.diproses || 0) + T(' gambar diisi, ') + (m.objek || 0) + ' objek'
+          + (m.diproses || 0) + T(' gambar diisi, ') + (m.objek || 0) + T(' objek')
           + rincianLewat(m) + '.</p>'
           + '<button class="wz-tbl wz-tbl-pri" type="button" onclick="location.reload()">'
           + T('Muat ulang untuk melihat</button></div>');

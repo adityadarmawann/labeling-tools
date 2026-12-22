@@ -279,8 +279,8 @@ if (wz) {
     const fase = el('wz-fase'), persen = el('wz-persen'), fill = el('wz-fill');
     if (k.galat) { fase.textContent = T('Gagal: ') + k.galat; return; }
     if (k.batal) { fase.textContent = T('Dibatalkan.'); return; }
-    if (k.selesai) { fase.textContent = `${T('Versi v')}${k.nomor || ''} selesai.`; persen.textContent = '100%'; fill.style.width = '100%'; return; }
-    fase.textContent = k.fase_nama || 'Menyiapkan…';
+    if (k.selesai) { fase.textContent = T('Versi v%(a1)s selesai.', {a1: k.nomor || ''}); persen.textContent = '100%'; fill.style.width = '100%'; return; }
+    fase.textContent = k.fase_nama || T('Menyiapkan…');
     const p = (k.persen != null) ? k.persen : 0;
     persen.textContent = p + '%'; fill.style.width = p + '%';
   }
@@ -292,7 +292,7 @@ if (wz) {
     if (k.selesai || k.batal || k.galat) {
       berhenti();
       if (k.selesai && k.nomor) {
-        toast(`${T('Versi v')}${k.nomor} dibuat`);
+        toast(T('Versi v%(a1)s dibuat', {a1: k.nomor}));
         if (!versiData.some(v => v.nomor === k.nomor)) {
           const rk = k.ringkas || {};
           versiData.unshift({ nomor: k.nomor, n: rk.n || 0, kelas: rk.kelas || 0, jumlah: rk.jumlah || {} });
@@ -340,9 +340,9 @@ if (wz) {
     function impTampil(k) {
       impMaju.hidden = false;
       if (k.galat) { impMaju.textContent = T('Gagal: ') + k.galat; return; }
-      if (k.selesai) { impMaju.textContent = `${T('Versi v')}${k.nomor || ''} selesai.`; return; }
+      if (k.selesai) { impMaju.textContent = T('Versi v%(a1)s selesai.', {a1: k.nomor || ''}); return; }
       const p = (k.persen != null) ? ` ${k.persen}%` : '';
-      impMaju.textContent = (k.fase_nama || 'Memproses') + p;
+      impMaju.textContent = (k.fase_nama || T('Memproses')) + p;
     }
     async function impPantau() {
       const k = await send(`/api/aksi/impor/kemajuan?ds=${EDS}`);
