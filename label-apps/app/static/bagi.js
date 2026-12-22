@@ -108,7 +108,7 @@
   // ===================================================== ANGGOTA & PERAN
   // Label peran untuk badge di baris anggota.
   function labelPeran(a) {
-    if (a.akun === PEMILIK || a.peran === 'pemilik') return 'Pemilik';
+    if (a.akun === PEMILIK || a.peran === 'pemilik') return T('Pemilik');
     if (a.peran === 'editor') return 'Editor';
     if (a.peran === 'pelabel') {
       if (a.akses === 'spesifik') {
@@ -189,7 +189,7 @@
           const r = await post('/api/tugas/keluarkan-anggota?akun='
                                + encodeURIComponent(a.akun));
           if (!r.ok) { toast(r.error); return; }
-          toast(`${a.nama} dikeluarkan`);
+          toast(T('%(a1)s dikeluarkan', {a1: a.nama}));
           if (pelabel === a.akun) pelabel = '';
           muatOrang();
         };

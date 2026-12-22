@@ -146,7 +146,7 @@
   async function unggahVideo(f) {
     if (!f) return;
     const maju = el('ik-unggah-maju');
-    maju.textContent = `Mengunggah ${(f.size / 1048576).toFixed(0)} MB…`;
+    maju.textContent = T('Mengunggah %(a1)s MB…', {a1: (f.size / 1048576).toFixed(0)});
     try {
       const { ok, j } = await putKlip(`/upload?ds=${EDS}&name=${enc(f.name)}`, f);
       fin.value = '';
@@ -171,7 +171,7 @@
     const r = await send(`/api/video/url?ds=${EDS}&url=${enc(url)}`, { method: 'POST' });
     urlBtn.disabled = false;
     if (!r || !r.ok) { maju.textContent = (r && r.error) || 'gagal'; toast((r && r.error) || T('gagal unduh')); return; }
-    maju.textContent = `Terunduh: ${r.judul || r.nama}`;
+    maju.textContent = T('Terunduh: %(a1)s', {a1: r.judul || r.nama});
     el('ik-url').value = '';
     await muatSumber();
     if (r.nama) pilihSumber(r.nama);

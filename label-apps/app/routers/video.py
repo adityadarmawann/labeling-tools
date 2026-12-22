@@ -918,6 +918,9 @@ async def halaman_aksi_bagi(request: Request, ds: str = "", batch: str = "",
     return templates.TemplateResponse(request, "aksi_bagi.html", {
         "sess": sess, "pr": pr, "aktif": "aksi", "aktif_sub": "bagi",
         "boleh_bagi": tugas.boleh_bagi(data, sess.user),
+        # Kelola anggota (undang/atur/keluarkan) HANYA pemilik: aksi_bagi.js
+        # memakainya untuk menyembunyikan tombolnya, bukan sekadar hiasan.
+        "boleh_kelola": tugas.boleh_kelola(data, sess.user),
         "pemilik": data["pemilik"] or sess.user,
         "batch": batch,
         "belum": ubin,

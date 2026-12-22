@@ -41,7 +41,10 @@ LEWAT_BERKAS = {"i18n.js"}
 ESC = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "'": "'", "\\": "\\",
        "/": "/", "b": "\b", "f": "\f", "0": "\0"}
 
-LITERAL = re.compile(r"""(['"])((?:\\.|(?!\1).)*)\1""")
+# Backtick IKUT: `toast(`${a.nama} dikeluarkan`)` tak terlihat sama sekali
+# selama pola ini cuma mengenal dua jenis kutip, dan justru template literal
+# yang dipakai setiap kali kalimatnya membawa angka atau nama.
+LITERAL = re.compile(r"""(['"`])((?:\\.|(?!\1).)*)\1""")
 SEBELUM_T = re.compile(r"\bT\($")
 
 # Posisi yang isinya pasti dibaca orang.
@@ -56,12 +59,6 @@ POSISI = (
 #   ${T(...)}   sudah diterjemahkan di dalam template literal
 DIKECUALIKAN = {
     ("label.js", "data.yaml"),   # nama berkas, sama di semua bahasa
-    # Nama split dipakai apa adanya di YOLO, Roboflow dan di seluruh dunia:
-    # menerjemahkannya justru memutus kaitan dengan isi data.yaml.
-    ("app.js", "train ${s.train} \u00b7 valid ${s.valid} \u00b7 test ${s.test}"),
-    ("app.js", " \u00b7 ${nAdmin} admin"),   # "admin" sama di kedua bahasa
-    # Istilah visibilitas keypoint COCO, dipakai apa adanya di kedua bahasa.
-    ("label.js", '<option value="2">Visible</option>'),
 }
 
 
@@ -182,9 +179,19 @@ def test_teks_yang_pasti_dibaca_orang_lewat_T():
 RX_TANPA_PROSA = re.compile(r"<[^>]*>|&[a-z]+;|&#\d+;")
 RX_PROSA = re.compile(r"[A-Za-zÀ-ɏ]{3,}")
 
-# Bukan kalimat walau berhuruf: potongan alamat, atribut HTML, satuan CSS.
-BUKAN_KALIMAT = re.compile(r"[/=?&]|^[a-z-]+:|^\s*(selected|checked|disabled|"
-                           r"hidden|px|em|rem|%|mono|halus|Email)\s*$")
+# Bukan kalimat walau berhuruf: potongan alamat dan atribut HTML.
+BUKAN_ALAMAT = re.compile(r"[/=?&]|^[a-z-]+:")
+
+# Kata yang EJAANNYA sama di kedua bahasa, jadi membungkusnya dengan T() cuma
+# menambah baris katalog yang terjemahannya identik -- dan itu ditolak
+# test_terjemahan_tidak_boleh_kosong_atau_sama_persis. Potongan yang SELURUH
+# katanya ada di sini dianggap bukan kalimat. Daftarnya sempit dengan sengaja:
+# tiap kata di sini benar-benar dipakai apa adanya di halaman Inggris.
+NETRAL = {
+    "selected", "checked", "disabled", "hidden", "px", "em", "rem", "mono",
+    "halus", "email", "fps", "aug", "cap", "keypoint", "occluded", "visible",
+    "train", "valid", "test", "admin", "epoch", "log", "split", "batch",
+}
 
 
 def _ujung_panggilan(s: str, i: int) -> int:
@@ -243,9 +250,10 @@ def _berprosa(teks: str) -> bool:
     # kebetulan menutup sebuah tag ikut lolos -- persis kasus
     # "masuk model</div>" yang jadi sebab aturan ini ada.
     sisa = RX_TANPA_PROSA.sub(" ", _tanpa_pengganti(teks))
-    if BUKAN_KALIMAT.search(sisa):
+    if BUKAN_ALAMAT.search(sisa):
         return False
-    return bool(RX_PROSA.search(sisa))
+    kata = RX_PROSA.findall(sisa)
+    return any(k.lower() not in NETRAL for k in kata)
 
 
 def test_potongan_yang_ditempel_ke_T_ikut_diterjemahkan():

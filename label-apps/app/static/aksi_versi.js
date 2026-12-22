@@ -354,7 +354,7 @@ if (wz) {
           const rk = k.ringkas || {};
           versiData.unshift({ nomor: k.nomor, n: rk.n || 0, kelas: rk.kelas || 0, jumlah: rk.jumlah || {} });
           renderRing(); bukaVersi(k.nomor);
-          toast(`${T('Versi v')}${k.nomor} diimpor`);
+          toast(T('Versi v%(a1)s diimpor', {a1: k.nomor}));
         }
       }
     }
@@ -369,7 +369,7 @@ if (wz) {
         const f = impFile.files && impFile.files[0];
         if (!f) return;
         impMaju.hidden = false;
-        impMaju.textContent = `Mengunggah ${(f.size / 1048576).toFixed(0)} MB…`;
+        impMaju.textContent = T('Mengunggah %(a1)s MB…', {a1: (f.size / 1048576).toFixed(0)});
         const r = await send(`/api/aksi/impor?ds=${EDS}`, { method: 'POST', body: f });
         impFile.value = '';
         if (!r || !r.ok) { impMaju.textContent = (r && r.error) || 'gagal'; toast((r && r.error) || T('gagal impor')); return; }

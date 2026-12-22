@@ -4662,7 +4662,7 @@ function visibilitasKeypoint(v) {
     }
   });
   if (n) { tandaiKotor(); render();
-           toast(`${n} keypoint → ${['absen', 'occluded', 'visible'][v]}`); }
+           toast(`${n} keypoint → ${[T('absen'), 'occluded', 'visible'][v]}`); }
   return n > 0;
 }
 
@@ -4960,7 +4960,7 @@ function bukaMenuInstance(x, y, gid) {
   const flip = skelTpl().flip_idx || [];
   const adaFlip = titik.length > 0 && flip.length === titik.length;
   pasangMenu(x, y, [
-    ['judul', `Instance pose #${gid}`],
+    ['judul', T('Instance pose #%(a1)s', {a1: gid})],
     ['aksi', T('Balik horizontal (Flip H)'), adaFlip ? 'flip_idx' : 'cermin', true,
      () => flipInstance(gid, 'h'), false],
     ['aksi', T('Balik vertikal (Flip V)'), '', true, () => flipInstance(gid, 'v'), false],

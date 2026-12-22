@@ -2166,7 +2166,7 @@ const Progres = (() => {
       ev.preventDefault();
       const j = await kirim('/api/projek/pulihkan', {folder: pulih.dataset.pulih},
                             T('Mengembalikan dari tempat sampah'));
-      if (j && j.ok) { toast(`"${j.nama}" dikembalikan`); muat(); }
+      if (j && j.ok) { toast(T('"%(a1)s" dikembalikan', {a1: j.nama})); muat(); }
       return;
     }
     const hapus = ev.target.closest('[data-hapus]');

@@ -20,6 +20,16 @@
   const PEMILIK = isi.dataset.pemilik || '';
   const DS = isi.dataset.ds || '';
 
+  // Kelola anggota (undang/atur/keluarkan/batalkan) = HANYA pemilik
+  // (boleh_kelola). Editor boleh membagi tugas dan melihat daftar anggota
+  // untuk memilih pelabel, tetapi bukan mengelola keanggotaan -- rute-rutenya
+  // memang menolaknya. Di halaman gambar ini sudah diperbaiki; di halaman klip
+  // tombolnya masih tetap tampil lalu selalu gagal.
+  const KELOLA = isi.dataset.kelola === '1';
+  if (!KELOLA) {
+    const tb = $('bg-tambah-orang'); if (tb) tb.hidden = true;
+  }
+
   let batchTersedia = [];
   let akunData = [];
   let edit = null;
@@ -93,7 +103,7 @@
 
   // ===================================================== ANGGOTA & PERAN
   function labelPeran(a) {
-    if (a.akun === PEMILIK || a.peran === 'pemilik') return 'Pemilik';
+    if (a.akun === PEMILIK || a.peran === 'pemilik') return T('Pemilik');
     if (a.peran === 'editor') return 'Editor';
     if (a.peran === 'pelabel') {
       if (a.akses === 'spesifik') {
@@ -117,7 +127,10 @@
     akunData = j.akun || [];
     wadah.replaceChildren();
 
-    for (const u of (j.undangan || [])) {
+    // Undangan yang belum dipakai ditampilkan lebih dulu: pekerjaan yang
+    // belum selesai, dan tautan yang tak bisa dicabut berlaku selamanya.
+    // Hanya untuk pemilik -- editor tak mengelola undangan.
+    for (const u of (KELOLA ? (j.undangan || []) : [])) {
       const el = document.createElement('div');
       el.className = 'bg-orang-baris bg-menunggu';
       el.innerHTML =
@@ -150,7 +163,9 @@
         + `<span class="halus">${esc(a.email || a.akun)}${badge}</span></span>`
         + '<span class="bg-orang-n"></span>';
 
-      if (a.anggota && a.akun !== j.pemilik) {
+      // Anggota non-pemilik: tombol Atur peran + tombol Keluarkan. HANYA
+      // untuk pemilik; editor cukup melihat daftarnya untuk memilih pelabel.
+      if (a.anggota && a.akun !== j.pemilik && KELOLA) {
         const atur = document.createElement('button');
         atur.type = 'button'; atur.className = 'bg-atur';
         atur.textContent = T('Atur');
@@ -169,7 +184,7 @@
           const r = await post('/api/tugas/keluarkan-anggota?akun='
                                + encodeURIComponent(a.akun));
           if (!r.ok) { toast(r.error); return; }
-          toast(`${a.nama} dikeluarkan`);
+          toast(T('%(a1)s dikeluarkan', {a1: a.nama}));
           if (pelabel === a.akun) pelabel = '';
           muatOrang();
         };

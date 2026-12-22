@@ -418,7 +418,7 @@ if (BOLEH) {
       toast((r && r.error) || T('gagal memulai')); majuEl.textContent = (r && r.error) || '';
       menjalankanAntrean = false; btnMulai.disabled = false; return false;
     }
-    toast(`Training A${r.nomor} dimulai`);
+    toast(T('Training A%(a1)s dimulai', {a1: r.nomor}));
     majuEl.hidden = true;
     if (!pollTr) pollTr = setInterval(pantauTr, 3000);
     pantauTr();

@@ -835,8 +835,9 @@
         x.className = 'op-mati';
         x.type = 'button';
         x.textContent = '×';
-        x.setAttribute('aria-label', `Matikan ${meta.nama}`);
-        x.title = `Matikan ${meta.nama}`;
+        const matikan = T('Matikan %(a1)s', {a1: meta.nama});
+        x.setAttribute('aria-label', matikan);
+        x.title = matikan;
         x.onclick = () => {
           resep[tahap][oid] = { ...(resep[tahap][oid] || {}), aktif: false };
           gambarOperasi();
@@ -1897,7 +1898,7 @@
       ev.target.value = '';
       const info = el('lt-info');
       for (const f of berkas) {
-        info.textContent = `mengunggah ${f.name}…`;
+        info.textContent = T('mengunggah %(a1)s…', {a1: f.name});
         const r = await fetch(
           `/api/latar?name=${encodeURIComponent(f.name)}`
           + `&mode=${encodeURIComponent(modeLatar())}`,
