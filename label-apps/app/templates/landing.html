@@ -230,14 +230,12 @@
 <section class="demo" aria-label="{{ _("Model hasil training, sedang bekerja") }}">
   <div class="wrap demo-tata">
     {%- set klip = [
-      {'id': 'sirsak',  'judul': _("Sampah daur ulang"),
-       'tugas': _("Segmentasi"), 'ket': _("5 kelas")},
+      {'id': 'sirsak',  'judul': _("Jenis kemasan"),
+       'tugas': _("Segmentasi"), 'ket': _("botol, kaleng, tetra, dan dua lagi")},
       {'id': 'pet',     'judul': _("Botol PET"),
        'tugas': _("Segmentasi"), 'ket': _("8 jenis")},
       {'id': 'logo',    'judul': _("Logo kemasan"),
        'tugas': _("Deteksi"), 'ket': _("objek kecil")},
-      {'id': 'frisian', 'judul': _("Kemasan minuman"),
-       'tugas': _("Segmentasi"), 'ket': _("3 jenis")},
       {'id': 'pose',    'judul': _("Pose pemain"),
        'tugas': _("Skeleton"), 'ket': _("17 titik kunci per orang")},
       {'id': 'pemain',  'judul': _("Pemain basket"),

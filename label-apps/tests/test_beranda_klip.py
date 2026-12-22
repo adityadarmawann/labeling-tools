@@ -23,7 +23,7 @@ from pathlib import Path
 
 AKAR = Path(__file__).resolve().parents[1]
 VIDEO = AKAR / "app" / "static" / "video"
-KLIP = ("sirsak", "pet", "logo", "frisian", "pose", "pemain")
+KLIP = ("sirsak", "pet", "logo", "pose", "pemain")
 # Keenamnya TIDAK diunduh bersamaan: panggungnya cuma satu dan hanya klip
 # yang sedang dipilih yang diambil, jadi yang ditanggung muatan pertama
 # satu berkas saja. Dua batas, dua sebabnya: BATAS_SATU menjaga yang
@@ -93,7 +93,7 @@ def test_tiap_klip_punya_keterangan_terbaca(klien):
     h = klien.get("/landing").text
     for tugas in ("Segmentasi", "Deteksi", "Skeleton"):
         assert tugas in h, f"tugas {tugas} tak tertulis di pita"
-    for contoh in ("Sampah daur ulang", "Logo kemasan",
+    for contoh in ("Jenis kemasan", "Logo kemasan",
                    "Pose pemain", "Pemain basket"):
         assert contoh in h, f"contoh {contoh} tak tertulis di pita"
 
@@ -124,7 +124,7 @@ def test_atribut_pemutar_utuh(klien):
 def test_satu_klip_tampil_sisanya_disembunyikan(klien):
     """Panggungnya satu, dan hanya satu klip boleh menempatinya.
 
-    Kelima video memang ada di markup supaya daftarnya bisa dipakai tanpa
+    Semua video memang ada di markup supaya daftarnya bisa dipakai tanpa
     menunggu apa pun, tapi empat di antaranya harus `hidden` sejak awal.
     Kalau tidak, kelimanya saling bertumpuk di kotak yang sama dan yang
     terlihat cuma klip terakhir, sementara daftar di sebelahnya menyebut
