@@ -141,6 +141,53 @@
     });
   }
 
+  // Klip "model bekerja" di beranda. Tiga hal yang diurus di sini:
+  //
+  //  1. Memuat sendiri. preload="none" di HTML-nya berarti lima berkas ini
+  //     tidak ikut mengantre di muatan pertama halaman; src-nya baru
+  //     benar-benar diambil saat tilenya mendekati layar.
+  //  2. Berhenti saat tak terlihat. Lima klip yang terus berputar di latar
+  //     memakan baterai dan tenaga tanpa ada yang menontonnya.
+  //  3. Menghormati "kurangi gerak". Yang minta gerak dikurangi tidak
+  //     dipaksa menonton; yang tampil poster diamnya, dengan satu tombol
+  //     putar kalau ia memang ingin melihatnya.
+  var klip = Array.prototype.slice.call(document.querySelectorAll('.demo-video'));
+  if (klip.length) {
+    var redam = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (redam) {
+      klip.forEach(function (v) {
+        v.setAttribute('preload', 'metadata');
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'demo-putar';
+        b.setAttribute('aria-label', v.getAttribute('aria-label') || '');
+        b.innerHTML = '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"'
+          + ' aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg>';
+        b.addEventListener('click', function () {
+          b.remove();
+          v.controls = true;
+          v.play();
+        });
+        v.parentNode.appendChild(b);
+      });
+    } else if ('IntersectionObserver' in window) {
+      var mata = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          var v = e.target;
+          if (e.isIntersecting) {
+            var p = v.play();
+            if (p && p.catch) p.catch(function () {});
+          } else if (!v.paused) {
+            v.pause();
+          }
+        });
+      }, { rootMargin: '220px 0px', threshold: 0.1 });
+      klip.forEach(function (v) { mata.observe(v); });
+    } else {
+      klip.forEach(function (v) { v.setAttribute('autoplay', ''); });
+    }
+  }
+
   // Strip bab: sorot bab yang sedang dibaca. Halaman tanpa strip bab
   // melewati blok ini karena #chapnav-nya memang tidak ada.
   var links = Array.prototype.slice.call(document.querySelectorAll('#chapnav a'));
