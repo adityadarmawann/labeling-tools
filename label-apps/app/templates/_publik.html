@@ -103,6 +103,44 @@
     });
   }
 
+  // Saklar bahasa: tombol + panel dua pilihan. Perilakunya disamakan dengan
+  // menu profil di dalam aplikasi (app.js) supaya yang sudah hafal satu
+  // menu tak perlu belajar yang kedua: Escape menutup dan mengembalikan
+  // fokus, panah berputar antar pilihan, klik di luar menutup tanpa merebut
+  // fokus. Pilihannya <a href> biasa, jadi kliknya menavigasi sendiri.
+  var bhsTombol = document.getElementById('bahasa-tombol');
+  var bhsMenu = document.getElementById('bahasa-menu');
+  if (bhsTombol && bhsMenu) {
+    var bhsOpsi = function () { return [].slice.call(bhsMenu.querySelectorAll('[role^="menuitem"]')); };
+    var bhsBuka = function (mau) {
+      bhsMenu.hidden = !mau;
+      bhsTombol.setAttribute('aria-expanded', String(mau));
+    };
+    bhsTombol.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      bhsBuka(bhsMenu.hidden);
+    });
+    bhsTombol.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+      ev.preventDefault();
+      if (bhsMenu.hidden) bhsBuka(true);
+      var l = bhsOpsi();
+      if (l.length) (ev.key === 'ArrowDown' ? l[0] : l[l.length - 1]).focus();
+    });
+    bhsMenu.addEventListener('keydown', function (ev) {
+      var l = bhsOpsi();
+      var i = l.indexOf(document.activeElement);
+      if (ev.key === 'Escape') { bhsBuka(false); bhsTombol.focus(); }
+      else if (ev.key === 'ArrowDown' && i > -1) { ev.preventDefault(); l[(i + 1) % l.length].focus(); }
+      else if (ev.key === 'ArrowUp' && i > -1) { ev.preventDefault(); l[(i - 1 + l.length) % l.length].focus(); }
+      else if (ev.key === 'Tab') bhsBuka(false);
+    });
+    document.addEventListener('click', function (ev) {
+      var sarang = document.getElementById('bahasa');
+      if (!bhsMenu.hidden && sarang && !sarang.contains(ev.target)) bhsBuka(false);
+    });
+  }
+
   // Strip bab: sorot bab yang sedang dibaca. Halaman tanpa strip bab
   // melewati blok ini karena #chapnav-nya memang tidak ada.
   var links = Array.prototype.slice.call(document.querySelectorAll('#chapnav a'));

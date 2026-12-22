@@ -246,8 +246,36 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 .plate img{position:relative;z-index:1;width:48%;max-width:212px;height:auto;
   filter:drop-shadow(0 12px 26px color-mix(in srgb,var(--accent) 24%,transparent))}
 
-.tgl-bahasa{font-size:.78rem;font-weight:700;letter-spacing:.02em;
-  text-decoration:none;font-family:"JetBrains Mono",ui-monospace,monospace}
+/* Saklar bahasa: tombol sekecil .tgl tetangganya, cuma lebih lebar karena
+   memuat kode + caret. Panelnya menggantung di bawahnya, rata kanan supaya
+   tak pernah keluar layar di sisi kanan navbar. */
+.bahasa{position:relative;flex:none}
+.tgl-bahasa{width:auto;display:flex;align-items:center;gap:6px;padding:0 10px 0 9px;
+  font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.72rem;
+  font-weight:700;letter-spacing:.02em}
+.bahasa-globe{flex:none;color:var(--muted)}
+.tgl-bahasa:hover .bahasa-globe{color:var(--ink)}
+/* Chevron membalik saat panel terbuka, jadi tombolnya ikut mengatakan
+   keadaan panelnya, bukan cuma aria-expanded untuk pembaca layar. */
+.bahasa-caret{flex:none;color:var(--muted);transition:transform .18s}
+.tgl-bahasa[aria-expanded="true"] .bahasa-caret{transform:rotate(180deg)}
+.tgl-bahasa[aria-expanded="true"]{background:var(--surface-3)}
+.bahasa-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:5;min-width:184px;
+  display:flex;flex-direction:column;padding:6px;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  box-shadow:var(--shadow-md)}
+.bahasa-menu[hidden]{display:none}
+/* Kolom penanda selebar itu terus, centang atau tidak: visibility, bukan
+   display, supaya nama bahasanya tak bergeser saat pilihannya pindah. */
+.bahasa-opsi{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:9px;
+  font-size:.9rem;font-weight:500;color:var(--muted);text-decoration:none;
+  transition:color .15s,background .15s}
+.bahasa-opsi:hover{color:var(--ink);background:var(--surface-2)}
+.bahasa-cek{flex:0 0 auto;width:14px;height:14px;display:grid;place-items:center;
+  color:var(--accent-ink);font-size:12px;line-height:1;visibility:hidden}
+.bahasa-opsi[aria-checked="true"]{color:var(--ink);font-weight:600}
+.bahasa-opsi[aria-checked="true"] .bahasa-cek{visibility:visible}
+.bahasa-opsi[aria-checked="true"] .bahasa-cek::before{content:"\2713"}
 
 /* ======================== TIGA PERLAKUAN HERO ========================
    Fitur, Cara penggunaan, dan Tentang tadinya memakai hero yang sama persis:

@@ -196,6 +196,7 @@ templates.env.globals["_"] = _
 templates.env.globals["bahasa"] = bahasa
 templates.env.globals["katalog_bahasa"] = katalog_bahasa
 templates.env.globals["BAHASA"] = i18n.BAHASA
+templates.env.globals["LABEL_BAHASA"] = i18n.LABEL
 
 
 @jinja2.pass_context
@@ -210,8 +211,12 @@ def url_bahasa(ctx, kode: str) -> str:
     req = ctx.get("request")
     if req is None:
         return f"?bahasa={kode}"
-    return str(req.url.replace_query_params(
-        **{**dict(req.query_params), "bahasa": kode}))
+    u = req.url.replace_query_params(**{**dict(req.query_params), "bahasa": kode})
+    # Jalur + query saja, TANPA skema dan host. Di belakang nginx alamat yang
+    # dilihat aplikasi adalah http://127.0.0.1:8142, dan menuliskannya utuh
+    # berarti saklar bahasa menyeret pemakai keluar dari annotate.higo.id ke
+    # alamat dalam yang tak bisa dijangkau peramban mana pun.
+    return u.path + (f"?{u.query}" if u.query else "")
 
 
 templates.env.globals["url_bahasa"] = url_bahasa

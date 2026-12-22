@@ -38,6 +38,11 @@ KODE_BAWAAN = "id"
 # Nama di saklar bahasa ditulis dalam bahasanya sendiri (endonim). Pemakai
 # yang tidak mengerti bahasa yang sedang tampil tetap mengenali "English".
 BAHASA = {"id": "Bahasa Indonesia", "en": "English"}
+# Kode pendek untuk saklar di navbar, tempat nama utuhnya tidak muat. Bukan
+# kode BCP 47-nya: "ENG" dipakai karena begitulah situs Indonesia menulisnya,
+# dan yang dibaca orang di sini memang labelnya, bukan kodenya. Kode yang
+# sebenarnya tetap berjalan di hreflang dan di alamat halaman.
+LABEL = {"id": "ID", "en": "ENG"}
 NAMA_COOKIE = "labelapp_bahasa"
 # Setahun. Pilihan bahasa bukan sesi: pemakai memilih sekali.
 UMUR_COOKIE = 60 * 60 * 24 * 365

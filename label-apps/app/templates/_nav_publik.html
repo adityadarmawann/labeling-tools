@@ -36,14 +36,48 @@
       {%- endfor %}
     </div>
     <div class="nav-right">
-      {#- Saklar bahasa. Yang tertulis adalah bahasa YANG AKAN DITUJU, bukan
-          yang sedang dipakai: tombol bertuliskan "EN" saat halaman berbahasa
-          Indonesia berarti "ganti ke English". Kodenya ditulis dua huruf
-          supaya muat di navbar ponsel yang sudah dua baris. -#}
-      {%- for kode, nama in BAHASA.items() if kode != bahasa() %}
-      <a class="tgl tgl-bahasa" href="{{ url_bahasa(kode) }}" hreflang="{{ kode }}"
-         aria-label="{{ _("Ganti bahasa ke") }} {{ nama }}" title="{{ nama }}">{{ kode|upper }}</a>
-      {%- endfor %}
+      {#- Saklar bahasa: tombol yang MENYEBUTKAN bahasa yang sedang dipakai,
+          lalu membuka dua pilihannya. Dulu tombolnya menyebut bahasa TUJUAN
+          -- halaman Indonesia memasang tombol bertuliskan "ENG" -- dan itu
+          terbaca sebagai keterangan keadaan ("halaman ini bahasa Inggris"),
+          persis kebalikan maksudnya. Salah bacanya tak kelihatan dari sisi
+          pengembang karena tombolnya memang berfungsi.
+          Sekarang tombol menjawab "sekarang bahasa apa", dan menunya
+          menjawab "ada bahasa apa saja" -- dua pertanyaan, dua tempat.
+          Bentuknya sengaja meniru menu profil di dalam aplikasi (_akun.html),
+          karena di sanalah pemakai yang sudah masuk menggantinya.
+          Pilihannya TAUTAN sungguhan, jadi tetap jalan tanpa JavaScript:
+          menunya cuma tidak bisa ditutup kembali tanpa memilih. -#}
+      <div class="bahasa" id="bahasa">
+        <button class="tgl tgl-bahasa" id="bahasa-tombol" type="button"
+                aria-haspopup="menu" aria-expanded="false" aria-controls="bahasa-menu"
+                title="{{ BAHASA[bahasa()] }}"
+                aria-label="{{ _("Bahasa") }}: {{ BAHASA[bahasa()] }}">
+          {#- Globe + kode + chevron, seperti pemilih bahasa di higo.id, dengan
+              satu tambahan: globenya. Tanpa itu "ID" sendirian di sebelah
+              tombol tema terbaca sebagai nomor identitas, bukan bahasa.
+              Chevronnya membalik saat panel terbuka (lihat publik.css). -#}
+          <svg class="bahasa-globe" width="15" height="15" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round"
+               stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M2.9 9h18.2M2.9 15h18.2"/><path d="M12 2.8c2.3 2.5 3.5 5.7 3.5 9.2s-1.2 6.7-3.5 9.2c-2.3-2.5-3.5-5.7-3.5-9.2s1.2-6.7 3.5-9.2z"/></svg>
+          <span aria-hidden="true">{{ LABEL_BAHASA[bahasa()] }}</span>
+          <svg class="bahasa-caret" width="13" height="13" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+               stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="bahasa-menu" id="bahasa-menu" role="menu"
+             aria-labelledby="bahasa-tombol" hidden>
+          {#- Nama bahasa ditulis dalam bahasanya sendiri (endonim) dan tidak
+              ikut diterjemahkan: orang yang tak mengerti bahasa yang sedang
+              tampil tetap mengenali barisnya sendiri. -#}
+          {%- for kode, nama in BAHASA.items() %}
+          <a class="bahasa-opsi" role="menuitemradio" hreflang="{{ kode }}"
+             aria-checked="{{ 'true' if kode == bahasa() else 'false' }}"
+             href="{{ url_bahasa(kode) }}">
+            <span class="bahasa-cek" aria-hidden="true"></span>{{ nama }}</a>
+          {%- endfor %}
+        </div>
+      </div>
       <button class="tgl" id="tema" type="button" aria-label="{{ _("Ganti tema terang atau gelap") }}">
         <svg class="ico-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
         <svg class="ico-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>

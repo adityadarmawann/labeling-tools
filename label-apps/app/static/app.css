@@ -217,12 +217,14 @@ header h1{display:inline-flex;align-items:center;gap:9px}
 /* Item tema berbaris: kolom penanda tetap + label. Penanda centang muncul pada
    yang aktif (aria-checked) — visibility, bukan display, supaya kolomnya tetap
    selebar itu dan labelnya tak bergeser saat pindah pilihan. */
-.akun-item.akun-tema{display:flex;align-items:center;gap:8px}
+.akun-item.akun-tema,.akun-item.akun-bahasa{display:flex;align-items:center;gap:8px}
 .akun-cek{flex:0 0 auto;width:14px;height:14px;display:grid;place-items:center;
   color:var(--aksi);font-size:12px;line-height:1;visibility:hidden}
-.akun-tema[aria-checked="true"]{color:var(--ink);font-weight:600}
-.akun-tema[aria-checked="true"] .akun-cek{visibility:visible}
-.akun-tema[aria-checked="true"] .akun-cek::before{content:"\2713"}
+.akun-tema[aria-checked="true"],.akun-bahasa[aria-checked="true"]{color:var(--ink);font-weight:600}
+.akun-tema[aria-checked="true"] .akun-cek,
+.akun-bahasa[aria-checked="true"] .akun-cek{visibility:visible}
+.akun-tema[aria-checked="true"] .akun-cek::before,
+.akun-bahasa[aria-checked="true"] .akun-cek::before{content:"\2713"}
 /* Item menu dapat fokus papan ketik langsung (navigasi panah), jadi butuh
    garis fokus sendiri; .pmenu hanya memberi latar hover. */
 .akun-item:focus-visible{outline:2px solid var(--ok);outline-offset:-2px;

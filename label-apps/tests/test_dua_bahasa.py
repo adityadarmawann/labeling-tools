@@ -217,6 +217,81 @@ def test_pilihan_bahasa_tidak_membuang_query_lain(klien):
     assert "request" in url_bahasa.__doc__ or "ds=" in url_bahasa.__doc__
 
 
+def test_alamat_saklar_bahasa_tidak_membawa_host_dalam(klien):
+    """Tautannya harus relatif: jalur + query, tanpa skema dan host.
+
+    Di belakang nginx, alamat yang dilihat aplikasi adalah alamat DALAM
+    (127.0.0.1:8142), bukan annotate.higo.id. Saklar yang menuliskan alamat
+    utuh akan melempar pemakai ke alamat yang tak bisa dijangkau peramban
+    mana pun, dan itu baru ketahuan sesudah deploy karena di mesin
+    pengembang host dalam dan host luar kebetulan sama.
+    """
+    r = klien.get("/landing")
+    for tautan in re.findall(r'href="([^"]*bahasa=[^"]*)"', r.text):
+        assert tautan.startswith("/"), f"saklar bahasa beralamat mutlak: {tautan}"
+
+
+def test_saklar_bahasa_menyebut_bahasa_yang_sedang_dipakai(klien):
+    """Tombolnya menyebut bahasa SEKARANG, menunya menyebut pilihannya.
+
+    Dulu tombolnya menyebut bahasa TUJUAN: halaman Indonesia memasang satu
+    tombol bertuliskan "ENG". Pemakai membacanya sebagai keterangan keadaan
+    ("halaman ini bahasa Inggris"), persis kebalikan dari maksudnya, dan
+    salah bacanya tak kelihatan dari sisi pengembang karena tombolnya memang
+    berfungsi. Penjaga ini menguncinya dari dua sisi: kode di tombol harus
+    kode bahasa yang SEDANG dipakai, dan yang bercentang di menu harus
+    bahasa yang sama.
+    """
+    from app import i18n
+    for bahasa in i18n.BAHASA:
+        r = klien.get(f"/landing?bahasa={bahasa}")
+        klien.cookies.delete(i18n.NAMA_COOKIE)
+        tombol = r.text.split('id="bahasa-tombol"', 1)[1].split("</button>", 1)[0]
+        assert f">{i18n.LABEL[bahasa]}<" in tombol, \
+            f"tombol bahasa tak menyebut {i18n.LABEL[bahasa]} di halaman {bahasa}"
+        for kode, label in i18n.LABEL.items():
+            if kode != bahasa:
+                assert f">{label}<" not in tombol, \
+                    f"tombol menyebut {label}, padahal halaman berbahasa {bahasa}"
+        menu = r.text.split('id="bahasa-menu"', 1)[1].split("</div>", 1)[0]
+        for nama in i18n.BAHASA.values():
+            assert nama in menu, f"{nama} tak ada di menu bahasa"
+        dicek = [b for b in menu.split("<a ")[1:] if 'aria-checked="true"' in b]
+        assert len(dicek) == 1, f"pilihan bercentang ada {len(dicek)}, harus 1"
+        assert i18n.BAHASA[bahasa] in dicek[0], \
+            f"yang bercentang bukan {i18n.BAHASA[bahasa]}"
+
+
+def test_dalam_aplikasi_bahasa_dipilih_dari_menu_profil(klien, lingkungan):
+    """Pemakai yang sudah masuk tak pernah melihat navbar publik lagi.
+
+    Tanpa saklar di dalam, pilihan bahasa cuma bisa diubah dengan mengetik
+    ?bahasa= sendiri di alamat, dan itu sama saja dengan tidak ada. Tempatnya
+    di menu profil, sebaris dengan Tema: dua-duanya "bagaimana aplikasi ini
+    tampil untukku".
+    """
+    from conftest import PW_PAUL, masuk
+    from app import i18n
+
+    masuk(klien, "paul", PW_PAUL)
+    for bahasa in ("id", "en"):
+        r = klien.get(f"/pilih?bahasa={bahasa}")
+        klien.cookies.delete(i18n.NAMA_COOKIE)
+        assert r.status_code == 200
+        assert "akun-bahasa" in r.text, "menu profil tak punya pilihan bahasa"
+        for nama in i18n.BAHASA.values():
+            assert nama in r.text, f"{nama} tak ada di menu profil"
+        # Nama bahasa ditulis dalam bahasanya sendiri, jadi tak ikut
+        # diterjemahkan; yang menandai keadaan hanya aria-checked.
+        potong = r.text.split('class="akun-item akun-bahasa"')
+        aktif = [b for b in potong[1:] if 'aria-checked="true"' in b.split(">", 1)[0]
+                 or 'aria-checked="true"' in b[:120]]
+        assert len(aktif) == 1, \
+            f"pilihan bahasa aktif di menu profil ada {len(aktif)}, harus 1"
+        assert i18n.BAHASA[bahasa] in aktif[0], \
+            f"yang ditandai aktif bukan {i18n.BAHASA[bahasa]}"
+
+
 # -------------------------------------------------------------- katalognya
 
 def test_tiap_kalimat_yang_ditandai_punya_terjemahan():

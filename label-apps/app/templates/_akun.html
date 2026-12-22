@@ -67,6 +67,27 @@
             type="button" data-tema="dark">
       <span class="akun-cek" aria-hidden="true"></span>{{ _("Gelap") }}</button>
 
+    {# Bahasa: bentuknya sama dengan Tema di atasnya, tapi urusannya beda.
+       Tema cuma soal warna di peramban, jadi tombol + localStorage cukup.
+       Bahasa dipegang SERVER (cookie labelapp_bahasa): yang diterjemahkan
+       bukan hanya teks di halaman ini, tapi juga pesan yang dikirim server
+       saat menjawab tindakan. Karena itu itemnya TAUTAN sungguhan, bukan
+       tombol — halaman dimuat ulang ke alamat yang sama persis, lengkap
+       dengan ?ds= projek yang sedang dibuka tab ini (lihat url_bahasa),
+       hanya bahasanya yang berganti. Jalan tanpa JavaScript sama sekali.
+       Penanda aktifnya ikut dirender di sini, bukan dipasang app.js seperti
+       tema, karena servernya yang tahu bahasa mana yang sedang dipakai.
+       Nama bahasa sengaja TIDAK diterjemahkan: "English" ditulis "English"
+       di halaman Indonesia, supaya orang yang tak mengerti bahasa yang
+       sedang tampil tetap mengenali barisnya sendiri. #}
+    <span class="menu-judul" role="presentation">{{ _("Bahasa") }}</span>
+    {%- for kode, nama in BAHASA.items() %}
+    <a class="akun-item akun-bahasa" role="menuitemradio" hreflang="{{ kode }}"
+       aria-checked="{{ 'true' if kode == bahasa() else 'false' }}"
+       href="{{ url_bahasa(kode) }}">
+      <span class="akun-cek" aria-hidden="true"></span>{{ nama }}</a>
+    {%- endfor %}
+
     <span class="menu-pisah" role="separator"></span>
     {# "Tempat sampah" tinggal di sini, bukan lagi di samping "+ Projek baru".
        Tautan ke /pilih#sampah supaya bekerja dari halaman mana pun (termasuk
