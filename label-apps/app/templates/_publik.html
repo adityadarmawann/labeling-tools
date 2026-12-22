@@ -141,65 +141,106 @@
     });
   }
 
-  // Klip "model bekerja" di beranda. Tiga hal yang diurus di sini:
+  // Pita "model bekerja" di beranda: satu panggung, lima klip bergantian.
+  // Empat hal yang diurus di sini:
   //
-  //  1. Memuat sendiri. preload="none" di HTML-nya berarti lima berkas ini
-  //     tidak ikut mengantre di muatan pertama halaman; src-nya baru
-  //     benar-benar diambil saat tilenya mendekati layar.
-  //  2. Berhenti saat tak terlihat. Lima klip yang terus berputar di latar
+  //  1. Memuat sendiri, dan hanya yang dipakai. preload="none" di HTML-nya
+  //     berarti kelima berkas ini tidak ikut mengantre di muatan pertama
+  //     halaman; yang diambil cuma klip yang sedang dipilih.
+  //  2. Berhenti saat tak terlihat. Klip yang terus berputar di latar
   //     memakan baterai dan tenaga tanpa ada yang menontonnya.
-  //  3. Menghormati "kurangi gerak". Yang minta gerak dikurangi tidak
+  //  3. Berpindah sendiri. Selesai satu klip, giliran projek berikutnya,
+  //     supaya pemakai yang diam saja tetap melihat kelimanya.
+  //  4. Menghormati "kurangi gerak". Yang minta gerak dikurangi tidak
   //     dipaksa menonton; yang tampil poster diamnya, dengan satu tombol
   //     putar kalau ia memang ingin melihatnya.
   var klip = Array.prototype.slice.call(document.querySelectorAll('.demo-video'));
+  var pilih = Array.prototype.slice.call(document.querySelectorAll('.demo-pilih'));
   if (klip.length) {
     var redam = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (redam) {
-      klip.forEach(function (v) {
-        v.setAttribute('preload', 'metadata');
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'demo-putar';
-        b.setAttribute('aria-label', v.getAttribute('aria-label') || '');
-        // Ikonnya dirakit simpul demi simpul, bukan ditempel sebagai
-        // potongan HTML mentah. Berkas ini dijaga uji agar tak memakai
-        // penempelan semacam itu di mana pun, karena strip bab harus
-        // DIPINDAHKAN, bukan disalin -- dan satu pemakaian yang tak
-        // berbahaya di sini akan melemahkan penjaganya untuk seluruh
-        // berkas (lihat tests/test_strip_bab_menempel.py).
-        var NS = 'http://www.w3.org/2000/svg';
-        var svg = document.createElementNS(NS, 'svg');
-        svg.setAttribute('width', '34');
-        svg.setAttribute('height', '34');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('fill', 'currentColor');
-        svg.setAttribute('aria-hidden', 'true');
-        var jalur = document.createElementNS(NS, 'path');
-        jalur.setAttribute('d', 'M8 5.2v13.6L19 12z');
-        svg.appendChild(jalur);
-        b.appendChild(svg);
-        b.addEventListener('click', function () {
-          b.remove();
-          v.controls = true;
-          v.play();
-        });
-        v.parentNode.appendChild(b);
+    var kini = 0, terlihat = false;
+
+    function maju(i, lebar) {
+      var bar = pilih[i] && pilih[i].querySelector('.demo-maju');
+      if (bar) bar.style.width = lebar;
+    }
+
+    function putar(v) {
+      var p = v.play();
+      if (p && p.catch) p.catch(function () {});
+    }
+
+    function ke(i, sendiri) {
+      if (i === kini && !sendiri) return;
+      var lama = klip[kini];
+      lama.pause();
+      maju(kini, '0%');
+      lama.hidden = true;
+      kini = i;
+      pilih.forEach(function (b, j) {
+        b.setAttribute('aria-selected', j === i ? 'true' : 'false');
       });
+      var v = klip[i];
+      v.hidden = false;
+      try { v.currentTime = 0; } catch (e) {}
+      if (terlihat && !redam) putar(v);
+    }
+
+    klip.forEach(function (v, i) {
+      // Berpindah sendiri saat klipnya habis. Klip ini sengaja TIDAK
+      // diputar berulang: yang berulang terus menahan panggung di satu
+      // projek, dan empat projek lainnya tak pernah terlihat.
+      v.addEventListener('ended', function () { ke((i + 1) % klip.length); });
+      v.addEventListener('timeupdate', function () {
+        if (i !== kini || !v.duration) return;
+        maju(i, Math.min(100, (v.currentTime / v.duration) * 100) + '%');
+      });
+    });
+    pilih.forEach(function (b, i) {
+      b.addEventListener('click', function () { ke(i); });
+    });
+
+    if (redam) {
+      klip[0].setAttribute('preload', 'metadata');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'demo-putar';
+      b.setAttribute('aria-label', klip[0].getAttribute('aria-label') || '');
+      // Ikonnya dirakit simpul demi simpul, bukan ditempel sebagai
+      // potongan HTML mentah. Berkas ini dijaga uji agar tak memakai
+      // penempelan semacam itu di mana pun, karena strip bab harus
+      // DIPINDAHKAN, bukan disalin -- dan satu pemakaian yang tak
+      // berbahaya di sini akan melemahkan penjaganya untuk seluruh
+      // berkas (lihat tests/test_strip_bab_menempel.py).
+      var NS = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('width', '42');
+      svg.setAttribute('height', '42');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'currentColor');
+      svg.setAttribute('aria-hidden', 'true');
+      var jalur = document.createElementNS(NS, 'path');
+      jalur.setAttribute('d', 'M8 5.2v13.6L19 12z');
+      svg.appendChild(jalur);
+      b.appendChild(svg);
+      b.addEventListener('click', function () {
+        b.remove();
+        klip[kini].controls = true;
+        putar(klip[kini]);
+      });
+      klip[0].parentNode.appendChild(b);
     } else if ('IntersectionObserver' in window) {
       var mata = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
-          var v = e.target;
-          if (e.isIntersecting) {
-            var p = v.play();
-            if (p && p.catch) p.catch(function () {});
-          } else if (!v.paused) {
-            v.pause();
-          }
+          terlihat = e.isIntersecting;
+          if (terlihat) putar(klip[kini]);
+          else if (!klip[kini].paused) klip[kini].pause();
         });
       }, { rootMargin: '220px 0px', threshold: 0.1 });
-      klip.forEach(function (v) { mata.observe(v); });
+      mata.observe(klip[0].parentNode);
     } else {
-      klip.forEach(function (v) { v.setAttribute('autoplay', ''); });
+      terlihat = true;
+      klip[0].setAttribute('autoplay', '');
     }
   }
 

@@ -45,52 +45,63 @@
 
 /* ======================== BARIS ANGKA ======================== */
 /* ==================== PITA MODEL BEKERJA ====================
-   Satu baris, dua bentuk tile. Enam lajur: empat projek gambar mengisi satu
-   lajur masing-masing (persegi), satu projek video mengisi dua lajur
-   (memanjang). Tinggi barisnya ditentukan aspect-ratio tile persegi, jadi
-   tile lebar ikut setinggi itu tanpa satu pun angka tinggi yang dipaku, dan
-   barisnya tetap rata saat halaman mengecil.
+   SATU panggung besar, bukan sebaris tile. Lima tile seukuran sebelumnya
+   terbaca sebagai galeri ponsel: lima gambar kecil yang sama penting dan
+   tak satu pun cukup besar untuk benar-benar dilihat. Di sini yang dilihat
+   satu klip selebar hampir separuh layar, dan daftar di sebelahnya
+   menyatakan klip mana yang sedang jalan serta apa lagi yang ada.
 
-   Klipnya dipanggang sekali untuk KEDUA tema, jadi warnanya tak bisa ikut
-   berganti. Yang menyesuaikan diri wadahnya: tepi, sudut, dan bayangan
+   Klipnya sendiri sudah dipotong 16:9 dan memenuhi bingkainya penuh, jadi
+   tak ada bidang kosong yang perlu ditambal di CSS.
+
+   Klip dipanggang sekali untuk KEDUA tema, jadi warnanya tak bisa ikut
+   berganti. Yang menyesuaikan diri wadahnya: tepi, sudut dan bayangan
    mengambil token tema seperti kartu lain di halaman ini. */
-.demo{padding:6px 0 26px}
-.demo-garis{color:var(--muted);font-size:.95rem;margin:0 0 14px;max-width:62ch}
-.demo-rak{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
-.demo-tile{position:relative;margin:0;overflow:hidden;border-radius:var(--r-card);
-  border:1px solid var(--line);background:var(--surface-2);box-shadow:var(--shadow-sm);
-  aspect-ratio:1/1}
-/* Rasio klipnya sendiri (820x380). Di layar lebar angka ini TIDAK
-   terpakai: tile lebar sebaris dengan tile persegi, dan tinggi baris
-   grid yang menang. Ia baru bekerja di layar sempit, tempat tile ini
-   sendirian di barisnya -- tanpa itu tingginya jadi NOL, karena
-   seluruh isinya diposisikan mutlak dan tak ada yang menegakkannya. */
-.demo-lebar{grid-column:span 2;aspect-ratio:41/19}
+.demo{padding:4px 0 30px}
+.demo-tata{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);
+  gap:30px;align-items:center}
+.demo-panggung{position:relative;margin:0;aspect-ratio:16/9;overflow:hidden;
+  border-radius:var(--r-card);border:1px solid var(--line);
+  background:var(--surface-3);box-shadow:var(--shadow-md)}
 /* Dilepas dari aliran dan dipakukan ke keempat tepi. Dengan height:100%
-   biasa, tingginya bergantung tinggi figure yang baru ditentukan
+   biasa tingginya bergantung tinggi figure yang baru ditentukan
    aspect-ratio, dan sisa satu dua baris muncul sebagai garis kosong di
-   tepi atas tile. */
-.demo-video{position:absolute;top:0;left:0;right:0;bottom:0;display:block;width:100%;height:100%;
-  object-fit:cover;background:var(--surface-3)}
-/* Keterangan DI ATAS klip, bukan di bawahnya: di bawah ia menambah tinggi
-   baris dan memaksa klipnya mengecil. Tirai gelap supaya teksnya tetap
-   terbaca di atas frame apa pun, termasuk talang RVM yang terang. */
-.demo-ket{position:absolute;left:0;right:0;bottom:0;padding:22px 11px 9px;
-  display:flex;flex-direction:column;gap:1px;color:#FFF;pointer-events:none;
-  background:linear-gradient(to top,rgba(6,16,15,.88),rgba(6,16,15,.6) 48%,transparent)}
-.demo-ket b{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.72rem;
-  font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.demo-ket span{font-size:.74rem;line-height:1.3;color:rgba(255,255,255,.84);
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+   tepi atas panggung. */
+.demo-video{position:absolute;top:0;left:0;right:0;bottom:0;display:block;
+  width:100%;height:100%;object-fit:cover}
+.demo-video[hidden]{display:none}
+.demo-judul{font-size:1.45rem;line-height:1.25;margin:0 0 4px;letter-spacing:-.01em}
+.demo-daftar{list-style:none;margin:14px 0 0;padding:0;display:flex;
+  flex-direction:column;gap:7px}
+.demo-pilih{position:relative;width:100%;display:block;text-align:left;
+  padding:10px 13px 11px;border:1px solid var(--line);border-radius:var(--r-chip);
+  background:transparent;color:inherit;cursor:pointer;overflow:hidden;
+  transition:background .15s,border-color .15s}
+.demo-pilih:hover{background:var(--surface-2)}
+.demo-pilih b{display:block;font-family:"JetBrains Mono",ui-monospace,monospace;
+  font-size:.8rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+.demo-pilih span{display:block;font-size:.8rem;line-height:1.35;color:var(--muted);
+  margin-top:1px}
+.demo-pilih[aria-selected="true"]{background:var(--surface-2);
+  border-color:color-mix(in srgb,var(--accent) 42%,var(--line))}
+.demo-pilih[aria-selected="true"] b{color:var(--accent-ink)}
+/* Garis setipis rambut di dasar baris yang sedang jalan, selebar bagian
+   klip yang sudah lewat. Bukan hiasan: ia yang menerangkan kenapa sebentar
+   lagi daftarnya berpindah sendiri ke baris berikutnya. */
+.demo-maju{position:absolute;left:0;bottom:0;height:2px;width:0;
+  background:var(--accent);transition:width .25s linear}
 /* Tombol putar hanya dipasang JS saat pemakai meminta gerak dikurangi. */
-.demo-putar{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;place-items:center;border:0;
-  background:rgba(6,16,15,.34);color:#FFF;cursor:pointer}
+.demo-putar{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;
+  place-items:center;border:0;background:rgba(6,16,15,.34);color:#FFF;cursor:pointer}
 .demo-putar:hover{background:rgba(6,16,15,.2)}
-@media (max-width:1100px){
-  /* Enam lajur jadi dua. Tile lebar mengambil keduanya dan duduk sendiri di
-     barisnya, persis seperti di layar lebar ia sendirian memanjang. */
-  .demo-rak{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .demo-lebar{grid-column:span 2}
+@media (max-width:900px){
+  /* Panggung di atas, daftar di bawahnya. Dua lajur di layar sempit
+     menyisakan panggung selebar telapak tangan, dan seluruh gunanya
+     hilang. */
+  .demo-tata{grid-template-columns:minmax(0,1fr);gap:18px}
+  .demo-judul{font-size:1.2rem}
+  .demo-daftar{margin-top:10px}
 }
 
 .stats{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface)}
@@ -203,49 +214,57 @@
 </section>
 
 <!-- ======================== PITA MODEL BEKERJA ========================
-     Letaknya PERSIS di bawah hero, dan itu bukan kebetulan: hero menjanjikan
-     "dari label sampai model terlatih", dan hero juga satu-satunya bagian
-     halaman yang gambarnya SKEMA, bukan foto. Pita ini jawabannya. Yang
-     berputar di sini keluaran sungguhan dari bobot hasil training di
-     ANNOTATE, dijalankan atas data tim sendiri, bukan animasi yang
-     digambar supaya kelihatan pintar.
+     Keluaran model sungguhan milik akun prod, dilatih di ANNOTATE dan
+     dijalankan atas data tim sendiri.
 
-     Bentuknya ikut menerangkan isinya: empat tile PERSEGI untuk projek
-     gambar, satu tile LEBAR untuk projek video. Pemakai melihat perbedaan
-     jenis projek sebelum sempat membaca keterangannya.
+     Satu panggung, satu klip pada satu waktu. Daftar di sebelahnya bukan
+     sekadar keterangan: ia menyatakan projek mana yang sedang jalan dan
+     projek apa lagi yang ada, dan bisa diklik untuk melompat.
 -->
 <section class="demo" aria-label="{{ _("Model hasil training, sedang bekerja") }}">
-  <div class="wrap">
-    <p class="demo-garis">{{ _("Bukan animasi: lima model yang dilatih di ANNOTATE, berjalan atas data tim sendiri.") }}</p>
-    <div class="demo-rak">
-      {%- set klip = [
-        {'id': 'sirsak',  'projek': 'sirsak-general', 'tugas': _("Segmentasi"),
-         'ket': _("5 kelas sampah"), 'lebar': false},
-        {'id': 'pet',     'projek': 'coca-cola', 'tugas': _("Segmentasi"),
-         'ket': _("8 merek botol PET"), 'lebar': false},
-        {'id': 'logo',    'projek': 'coca-cola', 'tugas': _("Deteksi"),
-         'ket': _("logo kemasan"), 'lebar': false},
-        {'id': 'frisian', 'projek': 'frisian-flag', 'tugas': _("Segmentasi"),
-         'ket': _("3 jenis kemasan"), 'lebar': false},
-        {'id': 'basket',  'projek': 'basket-object-detection', 'tugas': _("Deteksi dan keypoint"),
-         'ket': _("pemain dan rangka lapangan"), 'lebar': true},
-      ] -%}
+  <div class="wrap demo-tata">
+    {%- set klip = [
+      {'id': 'sirsak',  'projek': 'sirsak-general', 'tugas': _("Segmentasi"),
+       'ket': _("5 kelas sampah")},
+      {'id': 'pet',     'projek': 'coca-cola', 'tugas': _("Segmentasi"),
+       'ket': _("8 merek botol PET")},
+      {'id': 'logo',    'projek': 'coca-cola', 'tugas': _("Deteksi"),
+       'ket': _("logo kemasan")},
+      {'id': 'frisian', 'projek': 'frisian-flag', 'tugas': _("Segmentasi"),
+       'ket': _("3 jenis kemasan")},
+      {'id': 'basket',  'projek': 'basket-object-detection', 'tugas': _("Deteksi dan keypoint"),
+       'ket': _("pemain dan rangka lapangan")},
+    ] -%}
+    <figure class="demo-panggung" id="demo-panggung">
       {%- for k in klip %}
-      <figure class="demo-tile{% if k.lebar %} demo-lebar{% endif %}">
-        {#- muted + playsinline wajib supaya ponsel mau memutar sendiri;
-            preload="none" supaya lima berkas ini tidak ikut mengantre di
-            muatan pertama halaman. Pemutarnya dinyalakan saat tergulir ke
-            layar (lihat _publik.html). -#}
-        <video class="demo-video" src="{{ statik('video/' ~ k.id ~ '.mp4') }}"
-               poster="{{ statik('video/' ~ k.id ~ '.jpg') }}"
-               muted loop playsinline preload="none" disablepictureinpicture
-               aria-label="{{ k.projek }}: {{ k.ket }}"></video>
-        <figcaption class="demo-ket">
-          <b>{{ k.projek }}</b>
-          <span>{{ k.tugas }} &middot; {{ k.ket }}</span>
-        </figcaption>
-      </figure>
+      {#- muted + playsinline wajib supaya ponsel mau memutar sendiri;
+          preload="none" supaya lima berkas ini tidak ikut mengantre di
+          muatan pertama halaman. Hanya klip yang sedang dipilih yang
+          dimuat, dan pemutarnya baru menyala saat pita ini tergulir ke
+          layar (lihat _publik.html). -#}
+      <video class="demo-video" src="{{ statik('video/' ~ k.id ~ '.mp4') }}"
+             poster="{{ statik('video/' ~ k.id ~ '.jpg') }}"
+             muted playsinline preload="none" disablepictureinpicture
+             {% if not loop.first %}hidden{% endif %}
+             aria-label="{{ k.projek }}: {{ k.tugas }}, {{ k.ket }}"></video>
       {%- endfor %}
+    </figure>
+    <div class="demo-sisi">
+      <h2 class="demo-judul">{{ _("Model hasil training, sedang bekerja") }}</h2>
+      <ul class="demo-daftar" role="tablist"
+          aria-label="{{ _("Pilih model") }}">
+        {%- for k in klip %}
+        <li role="presentation">
+          <button type="button" class="demo-pilih" role="tab"
+                  aria-selected="{{ 'true' if loop.first else 'false' }}"
+                  aria-controls="demo-panggung" data-klip="{{ loop.index0 }}">
+            <b>{{ k.projek }}</b>
+            <span>{{ k.tugas }} &middot; {{ k.ket }}</span>
+            <i class="demo-maju" aria-hidden="true"></i>
+          </button>
+        </li>
+        {%- endfor %}
+      </ul>
     </div>
   </div>
 </section>

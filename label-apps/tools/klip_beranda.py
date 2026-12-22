@@ -38,6 +38,14 @@ from ultralytics import YOLO
 BASE = Path("/home/paul/computer-vision/datasets/_unggahan/darma")
 KERJA = Path(__file__).resolve().parents[1] / "app" / "static" / "video"
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+FONT_BIASA = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+FONT_MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
+# Satu panggung, satu bentuk. Kelima klip dipanggang ke ukuran yang SAMA
+# supaya beranda bisa memutarnya di satu bingkai besar yang tidak berubah
+# tinggi saat klipnya berganti -- bingkai yang melompat tiap pergantian
+# jauh lebih mengganggu daripada bingkai yang sedikit memotong gambar.
+PANGGUNG = (1152, 648)
+LATAR = (10, 19, 18)
 SUMBER_BASKET = Path("/home/paul/computer-vision/campus-league/basketball"
                      "/smart-vision-cl/expect/audit-18-sept-2026/clip_q1_15s.mp4")
 
@@ -145,15 +153,12 @@ def garis_sapu(gbr: np.ndarray, y: int, rgb=(18, 165, 148)) -> None:
 
 
 def tanpa_bantalan(im: np.ndarray) -> tuple[int, int, int, int]:
-    """Kotak gambar SESUDAH bantalan putihnya dibuang, lalu dipersegi.
+    """Kotak gambar SESUDAH bantalan putihnya dibuang.
 
     Sebagian gambar latih datang dari ekspor Roboflow, yang membuat gambar
     jadi persegi dengan menambah bidang putih rata di tepinya. Bidang itu
-    bukan bagian dari fotonya, dan di tile beranda ia muncul sebagai pita
-    putih di atas klip yang tak bisa diterangkan oleh apa pun di halaman.
-
-    Dikembalikan kotak persegi di tengah bagian yang bukan bantalan, supaya
-    tilenya tetap 1:1 tanpa gambarnya dipipihkan.
+    bukan bagian dari fotonya, dan di klip beranda ia muncul sebagai pita
+    putih yang tak bisa diterangkan oleh apa pun di halaman.
     """
     h, w = im.shape[:2]
     abu = im.mean(2)
@@ -171,13 +176,82 @@ def tanpa_bantalan(im: np.ndarray) -> tuple[int, int, int, int]:
         kiri += 1
     while kanan > w * 2 // 3 and polos(abu[:, kanan - 1]):
         kanan -= 1
-    sisi = min(bawah - atas, kanan - kiri)
-    if sisi < 32:
+    if bawah - atas < 32 or kanan - kiri < 32:
         return 0, 0, w, h
-    cx, cy = (kiri + kanan) // 2, (atas + bawah) // 2
-    x0 = max(0, min(w - sisi, cx - sisi // 2))
-    y0 = max(0, min(h - sisi, cy - sisi // 2))
-    return x0, y0, x0 + sisi, y0 + sisi
+    return kiri, atas, kanan, bawah
+
+
+def jendela(isi: tuple[int, int, int, int],
+            pusat: tuple[float, float]) -> tuple[int, int, int, int]:
+    """Kotak selebar panggung di dalam kotak isi, digeser ke arah `pusat`.
+
+    Panggungnya 16:9 dan fotonya kebanyakan persegi, jadi salah satu sisi
+    harus dibuang. Yang dibuang adalah pinggiran yang paling jauh dari
+    temuan model: begitu klipnya memenuhi lebar halaman, bagian yang
+    dilihat orang memang bagian yang ada isinya, bukan lantai kosong.
+
+    Memotong, bukan memberi bantalan. Foto persegi yang dipasang utuh di
+    panggung lebar meninggalkan dua bidang kosong di kiri kanan, dan
+    sebesar apa pun bidang itu dihias, yang terbaca tetap gambar kecil di
+    tengah halaman lebar, bukan halaman yang terisi.
+    """
+    x0, y0, x1, y1 = isi
+    lebar, tinggi = PANGGUNG
+    rasio = lebar / tinggi
+    cw, ch = x1 - x0, y1 - y0
+    if cw / ch >= rasio:                     # isinya lebih lebar: potong kiri kanan
+        jh = ch
+        jw = int(round(ch * rasio))
+        jy = y0
+        jx = int(round(pusat[0] - jw / 2))
+        jx = max(x0, min(x1 - jw, jx))
+    else:                                    # isinya lebih tinggi: potong atas bawah
+        jw = cw
+        jh = int(round(cw / rasio))
+        jx = x0
+        jy = int(round(pusat[1] - jh / 2))
+        jy = max(y0, min(y1 - jh, jy))
+    return jx, jy, jx + jw, jy + jh
+
+
+def _panel(gbr: np.ndarray, projek: str,
+           baris: list[tuple[str, str, tuple]]) -> None:
+    """Kartu bacaan yang mengambang di sudut kiri bawah panggung.
+
+    Isinya yang tak bisa dibaca dari gambarnya sendiri: projek mana, dan
+    kelas apa yang barusan ditemukan beserta keyakinannya. Tanpa kartu ini
+    klipnya cuma gambar bergerak; dengan kartu ini ia menyatakan apa yang
+    sedang terjadi.
+
+    Sengaja tanpa kalimat: nama projek dan nama kelas datang dari datanya
+    sendiri dan sama di bahasa mana pun. Keterangan yang perlu
+    diterjemahkan tinggal di HTML halamannya, bukan dipanggang ke dalam
+    mp4 yang tak bisa diganti bahasanya.
+    """
+    pil = Image.fromarray(gbr)
+    d = ImageDraw.Draw(pil, "RGBA")
+    f_nama = ImageFont.truetype(FONT_MONO, 22)
+    f_kelas = ImageFont.truetype(FONT_BIASA, 18)
+    f_nilai = ImageFont.truetype(FONT_MONO, 17)
+
+    pad = 20
+    lebar_kartu = 318
+    tinggi_kartu = 46 + len(baris) * 30 + (8 if baris else 0)
+    x0 = 36
+    y0 = PANGGUNG[1] - 36 - tinggi_kartu
+    d.rounded_rectangle([x0, y0, x0 + lebar_kartu, y0 + tinggi_kartu],
+                        radius=14, fill=(8, 18, 17, 214),
+                        outline=(255, 255, 255, 38), width=1)
+    d.text((x0 + pad, y0 + 14), projek, font=f_nama, fill=(255, 255, 255, 255))
+    y = y0 + 52
+    for nama, nilai, rgb in baris:
+        d.ellipse([x0 + pad, y + 6, x0 + pad + 10, y + 16], fill=(*rgb, 255))
+        d.text((x0 + pad + 20, y), nama, font=f_kelas, fill=(236, 243, 240, 255))
+        lebar_nilai = d.textbbox((0, 0), nilai, font=f_nilai)[2]
+        d.text((x0 + lebar_kartu - pad - lebar_nilai, y + 1), nilai,
+               font=f_nilai, fill=(150, 168, 163, 255))
+        y += 30
+    gbr[:] = np.asarray(pil)
 
 
 def pilih_gambar(model: YOLO, calon: list[Path], mau: int, sisi: int,
@@ -264,38 +338,83 @@ def poster(frame: np.ndarray, nama: str) -> None:
         KERJA / f"{nama}.jpg", quality=72, optimize=True)
 
 
-def montase(nama: str, bobot: str, calon: list[Path], sisi: int, n: int,
-            conf: float, tugas: str, crf: int, beda: float = 12.0) -> None:
+def montase(nama: str, bobot: str, calon: list[Path], ukur: int, n: int,
+            conf: float, tugas: str, crf: int, projek: str,
+            beda: float = 12.0) -> None:
+    """Gambar diam dipotong cepat, masing-masing memenuhi panggung yang sama.
+
+    Ketukannya: foto polos sebentar, hasil model tersapu masuk dari atas ke
+    bawah, lalu ditahan. Barisan bacaan di panel ikut muncul menyusul
+    sapuannya, jadi yang dibaca orang tumbuh bersama yang dilihatnya.
+    """
     model = YOLO(bobot)
-    pilih = pilih_gambar(model, calon, n, 640, conf, beda)
+    pilih = pilih_gambar(model, calon, n, ukur, conf, beda)
     if len(pilih) < 3:
         raise RuntimeError(f"{nama}: cuma {len(pilih)} gambar berisi")
     print(f"  {nama}: {len(pilih)} gambar")
 
+    lebar, tinggi = PANGGUNG
     FPS = 25
-    POLOS, SAPU, TAHAN = 5, 7, 11          # frame per ketukan -> 23/25 dtk
+    # Dua kali lebih lambat daripada versi pertama. Yang pertama membaca
+    # seperti kedipan: potongannya berganti sebelum mata sempat menemukan
+    # apa yang disorot model, apalagi membaca namanya.
+    POLOS, SAPU, TAHAN = 10, 14, 22        # 46 frame -> 1,84 dtk per gambar
     frames: list[np.ndarray] = []
     for f, r in pilih:
         asli = muat(f)
-        x0, y0, x1, y1 = tanpa_bantalan(asli)
-        skala = sisi / (x1 - x0)
-        dasar = cv2.resize(asli[y0:y1, x0:x1], (sisi, sisi),
+        isi = tanpa_bantalan(asli)
+        kotak = (r.boxes.xyxy.cpu().numpy() if r.boxes is not None
+                 and len(r.boxes) else np.zeros((0, 4), np.float32))
+        if len(kotak):
+            pusat = (float(((kotak[:, 0] + kotak[:, 2]) / 2).mean()),
+                     float(((kotak[:, 1] + kotak[:, 3]) / 2).mean()))
+        else:
+            pusat = ((isi[0] + isi[2]) / 2, (isi[1] + isi[3]) / 2)
+        jx0, jy0, jx1, jy1 = jendela(isi, pusat)
+        skala = lebar / (jx1 - jx0)
+        dasar = cv2.resize(asli[jy0:jy1, jx0:jx1], (lebar, tinggi),
                            interpolation=cv2.INTER_AREA)
-        lapis = (lapis_segmentasi(dasar, r, skala, (x0, y0)) if tugas == "segment"
-                 else lapis_kotak(dasar, r, skala, (x0, y0)))
-        for i in range(POLOS):
-            frames.append(dasar.copy())
+        lapis = (lapis_segmentasi(dasar, r, skala, (jx0, jy0)) if tugas == "segment"
+                 else lapis_kotak(dasar, r, skala, (jx0, jy0)))
+
+        # Bacaan panel, diurut dari yang paling atas: itu pula urutan sapuan
+        # menemukannya, jadi barisnya muncul searah dengan garis yang turun.
+        # Yang terpotong keluar jendela tidak disebut: panel hanya boleh
+        # menyebut apa yang sedang kelihatan.
+        temuan = []
+        if len(kotak):
+            for b, k, c in zip(kotak,
+                               r.boxes.cls.cpu().numpy().astype(int),
+                               r.boxes.conf.cpu().numpy()):
+                bx, by = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+                if not (jx0 <= bx <= jx1 and jy0 <= by <= jy1):
+                    continue
+                temuan.append(((float(b[1]) - jy0) * skala,
+                               r.names[k], f"{c:.2f}", warna(k)))
+        temuan.sort()
+        temuan = temuan[:3]
+
+        def baris(sampai_y: float) -> list:
+            return [(t[1], t[2], t[3]) for t in temuan if t[0] <= sampai_y]
+
+        polos = dasar.copy()
+        _panel(polos, projek, [])
+        for _ in range(POLOS):
+            frames.append(polos.copy())
         for i in range(SAPU):
-            y = int(sisi * (i + 1) / SAPU)
+            y = int(tinggi * (i + 1) / SAPU)
             g = tempel(dasar, lapis, sampai_y=y)
             garis_sapu(g, y)
+            _panel(g, projek, baris(y))
             frames.append(g)
-        penuh = tempel(dasar, lapis)
-        for i in range(TAHAN):
-            frames.append(penuh.copy())
+        isi_penuh = tempel(dasar, lapis)
+        _panel(isi_penuh, projek, baris(tinggi))
+        for _ in range(TAHAN):
+            frames.append(isi_penuh.copy())
     tulis(frames, KERJA / f"{nama}.mp4", FPS, crf)
-    poster(frames[POLOS + SAPU + 2], nama)
-    print(f"  {nama}: {len(frames)} frame -> {(KERJA / f'{nama}.mp4').stat().st_size//1024} KB")
+    poster(frames[POLOS + SAPU + TAHAN // 2], nama)
+    kb = (KERJA / f"{nama}.mp4").stat().st_size // 1024
+    print(f"  {nama}: {len(frames)} frame, {kb} KB")
 
 
 CL = Path("/home/paul/computer-vision/campus-league/basketball/smart-vision-cl"
@@ -346,15 +465,17 @@ def _lapangan():
     return meter, [np.asarray(g, np.float32) for g in garis]
 
 
-def gerak(nama: str, detik_mulai: float, n: int, lebar: int, crf: int) -> None:
+def gerak(nama: str, detik_mulai: float, n: int, crf: int,
+          projek: str) -> None:
     """Basket: rangka lapangan + kotak pemain, di atas rekaman pertandingan.
 
     Sumbernya klip contoh UNESA UBAYA milik projek Campus League, bukan
     frame latih: klip beranda harus menunjukkan model bekerja pada rekaman
     yang BUKAN bahan latihannya, kalau tidak yang dipamerkan cuma hafalan.
 
-    Sumbernya 60 fps. Frame diambil berselang satu lalu ditulis 30 fps,
-    jadi gerakannya sama cepat dengan aslinya, bukan gerak lambat.
+    Sumbernya 60 fps dan ditulis 30 fps tanpa frame yang dilewati, jadi
+    jalannya setengah kecepatan asli. Disengaja: pada kecepatan penuh
+    kotak dan garis lapangan berkelebat terlalu singkat untuk diikuti.
     """
     meter, garis_lapangan = _lapangan()
     det = YOLO(str(BASE / "basket-object-detection/.latih/L3/weights/best.pt"))
@@ -364,23 +485,27 @@ def gerak(nama: str, detik_mulai: float, n: int, lebar: int, crf: int) -> None:
     # Papan skor siaran menempel di bawah frame. Dipotong karena yang hendak
     # ditunjukkan keluaran model, bukan grafis siaran milik pihak lain.
     BAWAH = 595
-    # Genap: h264 dengan yuv420p mencicil warna per dua piksel, jadi sisi
-    # ganjil ditolak encodernya dan pipanya putus tanpa pesan yang jelas.
-    tinggi = round(lebar * BAWAH / 1280) // 2 * 2
+    lebar, tinggi = PANGGUNG
+    # Jendela dihitung SEKALI, bukan per frame: jendela yang mengikuti
+    # temuan tiap frame membuat gambarnya bergeser sendiri, dan pergeseran
+    # itu terbaca sebagai kamera yang goyang, bukan sebagai sorotan.
+    jx0, jy0, jx1, jy1 = jendela((0, 0, 1280, BAWAH), (640, BAWAH / 2))
+    skala = lebar / (jx1 - jx0)
     frames = []
     H_lama = None
     while len(frames) < n:
         ok, bgr = cap.read()
         if not ok:
             break
-        if not cap.read()[0]:            # lewati satu: 60 fps -> 30 fps
-            break
         asli = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
         rd = det.predict(asli, imgsz=1280, conf=0.4, verbose=False, device=0)[0]
         rp = pose.predict(asli, imgsz=1280, conf=0.25, verbose=False, device=0)[0]
-        skala = lebar / asli.shape[1]
-        dasar = cv2.resize(asli[:BAWAH], (lebar, tinggi), interpolation=cv2.INTER_AREA)
+        dasar = cv2.resize(asli[jy0:jy1, jx0:jx1], (lebar, tinggi),
+                           interpolation=cv2.INTER_AREA)
         lapis = np.zeros((tinggi, lebar, 4), np.uint8)
+
+        def ke_panggung(p: np.ndarray) -> np.ndarray:
+            return ((p - np.asarray([jx0, jy0], np.float32)) * skala)
 
         # --- rangka lapangan lewat homografi dari titik kunci model
         H = None
@@ -413,8 +538,9 @@ def gerak(nama: str, detik_mulai: float, n: int, lebar: int, crf: int) -> None:
         elif H_lama is not None:
             # Diratakan antarframe: homografi yang dihitung ulang tiap frame
             # bergetar beberapa piksel, dan getaran itu yang paling kelihatan
-            # di tile kecil. Dinormalkan dulu karena H hanya berarti sampai
-            # skala; mencampur dua H tanpa itu memberi bobot yang salah.
+            # begitu klipnya dipasang selebar halaman. Dinormalkan dulu karena
+            # H hanya berarti sampai skala; mencampur dua H tanpa itu memberi
+            # bobot yang salah.
             a = H / H[2, 2]
             b = H_lama / H_lama[2, 2]
             H = 0.45 * a + 0.55 * b
@@ -424,31 +550,40 @@ def gerak(nama: str, detik_mulai: float, n: int, lebar: int, crf: int) -> None:
         if H is not None:
             for g in garis_lapangan:
                 p = cv2.perspectiveTransform(g.reshape(-1, 1, 2), H).reshape(-1, 2)
-                p = (p * skala).astype(np.int32)
+                p = ke_panggung(p).astype(np.int32)
                 cv2.polylines(lapis, [p], False, (18, 165, 148, 235), 2, cv2.LINE_AA)
 
         # --- kotak pemain DI ATAS rangka
+        hitung: dict[str, tuple[int, tuple]] = {}
         for b, kk, c in zip(rd.boxes.xyxy.cpu().numpy(),
                             rd.boxes.cls.cpu().numpy().astype(int),
                             rd.boxes.conf.cpu().numpy()):
             n_kelas = rd.names[kk]
             if n_kelas == "number":
-                continue                 # nomor punggung: terlalu kecil di tile
+                continue                 # nomor punggung: terlalu kecil untuk dibaca
             rgb = warna(kk)
-            x1, y1 = int(b[0] * skala), int(b[1] * skala)
-            x2, y2 = int(b[2] * skala), int(b[3] * skala)
-            if y1 >= tinggi:
+            x1, y1 = ke_panggung(np.asarray(b[:2], np.float32)).astype(int)
+            x2, y2 = ke_panggung(np.asarray(b[2:], np.float32)).astype(int)
+            if y1 >= tinggi or x2 <= 0 or x1 >= lebar:
                 continue
-            cv2.rectangle(lapis, (x1, y1), (x2, min(y2, tinggi - 1)),
+            cv2.rectangle(lapis, (max(x1, 0), y1),
+                          (min(x2, lebar - 1), min(y2, tinggi - 1)),
                           (*rgb, 255), 2, cv2.LINE_AA)
-            chip(lapis, x1, y1 - 16, n_kelas, rgb, 11)
-        frames.append(tempel(dasar, lapis))
+            chip(lapis, max(x1, 0), y1 - 18, n_kelas, rgb, 13)
+            jml, _ = hitung.get(n_kelas, (0, rgb))
+            hitung[n_kelas] = (jml + 1, rgb)
+        gbr = tempel(dasar, lapis)
+        baris = [(k, str(v[0]), v[1]) for k, v in
+                 sorted(hitung.items(), key=lambda kv: -kv[1][0])[:3]]
+        _panel(gbr, projek, baris)
+        frames.append(gbr)
     cap.release()
     if len(frames) < 30:
         raise RuntimeError(f"{nama}: cuma {len(frames)} frame")
     tulis(frames, KERJA / f"{nama}.mp4", 30, crf)
     poster(frames[len(frames) // 3], nama)
-    print(f"  {nama}: {len(frames)} frame -> {(KERJA / f'{nama}.mp4').stat().st_size//1024} KB")
+    kb = (KERJA / f"{nama}.mp4").stat().st_size // 1024
+    print(f"  {nama}: {len(frames)} frame, {kb} KB")
 
 
 def calon_sirsak() -> list[Path]:
@@ -506,18 +641,18 @@ def calon_frisian() -> list[Path]:
 
 if __name__ == "__main__":
     mau = sys.argv[1:] or ["sirsak", "pet", "logo", "frisian", "basket"]
-    SISI, CRF = 456, 31
+    UKUR, N, CRF = 640, 5, 30
     if "sirsak" in mau:
         montase("sirsak", str(BASE / "sirsak-general/.latih/L3/weights/best.pt"),
-                calon_sirsak(), SISI, 7, 0.45, "segment", CRF)
+                calon_sirsak(), UKUR, N, 0.45, "segment", CRF, "sirsak-general")
     if "pet" in mau:
         montase("pet", str(BASE / "coca-cola/.latih/L10/weights/best.pt"),
-                calon_coca(), SISI, 7, 0.5, "segment", CRF, beda=0.0)
+                calon_coca(), UKUR, N, 0.5, "segment", CRF, "coca-cola", beda=0.0)
     if "logo" in mau:
         montase("logo", str(BASE / "coca-cola/.latih/L8/weights/best.pt"),
-                calon_coca(), SISI, 7, 0.45, "detect", CRF, beda=0.0)
+                calon_coca(), UKUR, N, 0.45, "detect", CRF, "coca-cola", beda=0.0)
     if "frisian" in mau:
         montase("frisian", str(BASE / "frisian-flag/.latih/L7/weights/best.pt"),
-                calon_frisian(), SISI, 7, 0.5, "segment", CRF, beda=0.0)
+                calon_frisian(), UKUR, N, 0.5, "segment", CRF, "frisian-flag", beda=0.0)
     if "basket" in mau:
-        gerak("basket", 6.5, 150, 820, 32)
+        gerak("basket", 6.5, 190, 31, "basket-object-detection")
