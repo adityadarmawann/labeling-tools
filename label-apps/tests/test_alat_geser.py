@@ -46,7 +46,9 @@ def test_mode_geser_tidak_membuang_pilihan():
 
 
 def test_mode_geser_punya_nama_dan_pintasan():
-    assert "geser: 'Geser'" in JS
+    # Namanya dibungkus T() sejak sapuan dua bahasa: yang dijaga di sini tetap
+    # sama, yaitu alatnya punya nama yang dibaca orang, bukan cuma kode.
+    assert "geser: T('Geser')" in JS
     assert "k === 'h') setMode('geser')" in JS
 
 
