@@ -58,7 +58,7 @@
       const nm = document.createElement('span');
       nm.className = 'ik-sumber-nama'; nm.textContent = `${v.nama} · ${v.mb} MB`;
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'chip'; b.textContent = 'Potong →';
+      b.type = 'button'; b.className = 'chip'; b.textContent = T('Potong →');
       b.addEventListener('click', () => pilihSumber(v.nama));
       row.appendChild(nm); row.appendChild(b);
       box.appendChild(row);
@@ -103,7 +103,7 @@
       const { ok, j } = await putKlip(`/upload?ds=${EDS}&name=${enc(f.name)}`, f);
       fin.value = '';
       if (!ok || j.ok === false) { maju.textContent = j.error || T('gagal unggah'); toast(j.error || T('gagal unggah')); return; }
-      maju.textContent = 'Terunggah.';
+      maju.textContent = T('Terunggah.');
       await muatSumber();
       pilihSumber(f.name);
     } catch (e) { maju.textContent = T('gagal menghubungi server'); }
@@ -147,7 +147,7 @@
     }
     scrBtn.addEventListener('click', async () => {
       const q = (el('ik-scrape-q').value || '').trim();
-      if (!q) { toast('Isi kata kunci'); return; }
+      if (!q) { toast(T('Isi kata kunci')); return; }
       const maks = Math.min(50, Math.max(1, parseInt(el('ik-scrape-maks').value, 10) || 10));
       scrBtn.disabled = true;
       const r = await send(`/api/video/scrape?ds=${EDS}&query=${enc(q)}&maks=${maks}`, { method: 'POST' });

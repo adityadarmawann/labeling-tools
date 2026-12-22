@@ -153,8 +153,8 @@
       if (a.anggota && a.akun !== j.pemilik) {
         const atur = document.createElement('button');
         atur.type = 'button'; atur.className = 'bg-atur';
-        atur.textContent = 'Atur';
-        atur.title = 'Atur peran & akses';
+        atur.textContent = T('Atur');
+        atur.title = T('Atur peran & akses');
         atur.onclick = (ev) => { ev.stopPropagation(); bukaAtur(a); };
         el.appendChild(atur);
 
@@ -254,7 +254,7 @@
       setSeg('bg-akses', 'semua');
       renderScope([]);
     }
-    $('bg-undang-kirim').textContent = 'Undang';
+    $('bg-undang-kirim').textContent = T('Undang');
     $('bg-undang-batal').hidden = true;
     $('bg-undang-jalur').replaceChildren();
     perbaruiFormPeran();
@@ -266,7 +266,7 @@
     $('bg-undang-akun').hidden = true;
     const nm = $('bg-undang-nama');
     nm.hidden = false;
-    nm.textContent = 'Atur peran: ' + a.nama;
+    nm.textContent = T('Atur peran: ') + a.nama;
     setSeg('bg-peran', a.peran === 'editor' ? 'editor' : 'pelabel');
     setSeg('bg-akses', a.akses === 'spesifik' ? 'spesifik' : 'semua');
     renderScope(a.batch_scope || []);
@@ -337,7 +337,7 @@
         + '<button class="chip" type="button" id="bg-salin">Salin</button></div>');
       $('bg-tautan-teks').textContent = j.tautan;
       $('bg-salin').onclick = async () => {
-        if (await salinTeks(j.tautan, $('bg-tautan-teks'))) toast('Tautan disalin');
+        if (await salinTeks(j.tautan, $('bg-tautan-teks'))) toast(T('Tautan disalin'));
         else toast(T('Tautannya sudah disorot, tekan Ctrl+C untuk menyalin'));
       };
     } else {

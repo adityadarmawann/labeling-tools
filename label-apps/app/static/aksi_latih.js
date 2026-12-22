@@ -152,7 +152,7 @@ function renderEval(panel, ev, nomor, btn) {
   if (ev.keadaan === 'gagal' || ev.keadaan === 'hilang') {
     panel.innerHTML = `<p class="ak-eval-galat">Evaluasi ${ev.keadaan}`
       + (ev.galat ? ': ' + esc(ev.galat) : '') + '</p>';
-    if (btn) { btn.disabled = false; btn.textContent = 'Uji produksi'; }
+    if (btn) { btn.disabled = false; btn.textContent = T('Uji produksi'); }
     return;
   }
   const mk = ev.metrik || {};
@@ -405,7 +405,7 @@ if (BOLEH) {
 
   // Dipanggil juga oleh pantauTr untuk percobaan berikutnya di antrean.
   submitKonfig = async (c) => {
-    majuEl.hidden = false; majuEl.textContent = 'Memulai…';
+    majuEl.hidden = false; majuEl.textContent = T('Memulai…');
     const r = await send(`/api/aksi/latih/mulai?ds=${EDS}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ versi: c.versi, backend: c.backend,
@@ -438,7 +438,7 @@ if (BOLEH) {
         + T(' · %(a1)s epoch', {a1: c.par.epochs || '?'});
       row.appendChild(sp);
       const x = document.createElement('button');
-      x.type = 'button'; x.className = 'chip'; x.textContent = 'Buang';
+      x.type = 'button'; x.className = 'chip'; x.textContent = T('Buang');
       x.addEventListener('click', () => { antrean.splice(i, 1); renderAntrean(); });
       row.appendChild(x);
       antreDaftar.appendChild(row);

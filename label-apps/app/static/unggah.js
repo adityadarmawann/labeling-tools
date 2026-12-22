@@ -1098,7 +1098,7 @@
       survei = null;
       const b = $('ug-server-impor');
       delete b.dataset.siap;
-      b.textContent = 'Salin';
+      b.textContent = T('Salin');
     });
     for (const b of document.querySelectorAll('.ug-riwayat-path')) {
       b.onclick = () => {
@@ -1149,7 +1149,7 @@
     };
 
     const minta = async () => {
-      st.textContent = 'Menyiapkan QR…';
+      st.textContent = T('Menyiapkan QR…');
       tampil.disabled = true;
       try {
         const r = await fetch('/api/unggah/token?ds='

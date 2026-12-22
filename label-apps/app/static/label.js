@@ -1584,9 +1584,9 @@ function bukaMenu(x, y) {
   pasangMenu(x, y, [
     ['judul', n ? T('%(a1)s objek terpilih', {a1: n}) : T('tidak ada yang terpilih')],
     ['aksi', T('Ubah kelas'), 'Ctrl+E', n === 1, ubahKelasTerpilih, false],
-    ['aksi', 'Duplikat', 'Ctrl+D', n >= 1, duplikatTerpilih, false],
-    ['aksi', 'Salin', 'Ctrl+C', n >= 1, salinTerpilih, false],
-    ['aksi', 'Tempel', 'Ctrl+V', adaSalinan, tempel, false],
+    ['aksi', T('Duplikat'), 'Ctrl+D', n >= 1, duplikatTerpilih, false],
+    ['aksi', T('Salin'), 'Ctrl+C', n >= 1, salinTerpilih, false],
+    ['aksi', T('Tempel'), 'Ctrl+V', adaSalinan, tempel, false],
     ['aksi', n > 1 ? T('Sembunyikan %(a1)s objek', {a1: n}) : 'Sembunyikan', '', n >= 1,
      () => { S.terpilih.forEach(i => { S.shapes[i].sembunyi = true; }); render(); }, false],
     ['pisah'],
@@ -1601,7 +1601,7 @@ function bukaMenu(x, y) {
     ['pisah'],
     ['aksi', n > 1 ? T('Hapus %(a1)s objek', {a1: n}) : T('Hapus objek'), 'Del', n >= 1,
      hapusTerpilih, true],
-    ['aksi', 'Urungkan', 'Ctrl+Z', S.undo.length > 0, urungkan, false],
+    ['aksi', T('Urungkan'), 'Ctrl+Z', S.undo.length > 0, urungkan, false],
   ]);
 }
 
@@ -1904,7 +1904,7 @@ const KUNCI_LIPAT = 'labelapp_panel_lipat';
 
     tombol.disabled = true;
     const semula = tombol.textContent;
-    tombol.textContent = 'Mendeteksi…';
+    tombol.textContent = T('Mendeteksi…');
     info.textContent = o && o.dataset.terunduh !== '1'
       ? T('mengunduh model dulu, ini bisa beberapa menit') : T('memindai gambar…');
     try {
@@ -2655,7 +2655,7 @@ function pilihWarnaKelas(k) {
   kaki.className = 'warna-pop-kaki';
   const reset = document.createElement('button');
   reset.type = 'button'; reset.className = 'warna-reset';
-  reset.textContent = 'Pakai warna bawaan';
+  reset.textContent = T('Pakai warna bawaan');
   reset.onclick = () => simpanWarnaKelas(k, '');
   kaki.appendChild(reset);
   pop.appendChild(kaki);
@@ -2795,7 +2795,7 @@ function renderObjek() {
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.checked = !s.sembunyi;
-    cb.title = 'Tampilkan / sembunyikan';
+    cb.title = T('Tampilkan / sembunyikan');
     cb.onclick = e => { e.stopPropagation(); s.sembunyi = !cb.checked; gambar(); };
     d.appendChild(cb);
     const ik = document.createElement('i');
@@ -2950,13 +2950,13 @@ function renderTeks() {
   ta.disabled = false;
   if (S.sel < 0) {
     if (document.activeElement !== ta) ta.value = S.teksGambar || '';
-    judul.textContent = 'Image Text';
+    judul.textContent = T('Image Text');
     info.textContent = T('Catatan untuk gambar ini (tanpa objek terpilih)');
     return;
   }
   const s = S.shapes[S.sel];
   if (document.activeElement !== ta) ta.value = s.text || '';
-  judul.textContent = 'Object Text';
+  judul.textContent = T('Object Text');
   info.textContent = T('Catatan untuk objek "%(kelas)s"', {kelas: s.label || T('tanpa kelas')});
 }
 
@@ -3125,7 +3125,7 @@ async function _simpanSekali(diam = false) {
   }
   const tanpaKelas = S.shapes.filter(s => !s.label).length;
   if (tanpaKelas) { toast(T('%(a1)s bentuk belum punya kelas', {a1: tanpaKelas})); return; }
-  status('Menyimpan…');
+  status(T('Menyimpan…'));
   // Gambar yang SEDANG disimpan. Jawabannya bisa tiba sesudah orangnya pindah
   // gambar -- tombol kembali peramban memanggil muatGambar tanpa menunggu
   // simpanan selesai. Keadaan kanvas sesudah itu milik gambar LAIN, dan
@@ -3181,7 +3181,7 @@ async function _simpanSekali(diam = false) {
     if (j.disunting) S.dasarDisunting = j.disunting;
     S.kotor = false;
     el('btn-simpan').removeAttribute('data-kotor');
-    status('Tersimpan');
+    status(T('Tersimpan'));
     // Jejak "oleh <aku> <waktu>" di kepala kanvas langsung diperbarui: saya baru
     // saja menyimpan gambar ini, jadi sayalah pelabel terakhirnya.
     perbaruiJejak(D.aku, Math.floor(Date.now() / 1000));
@@ -3204,7 +3204,7 @@ async function _simpanSekali(diam = false) {
     // mengira seluruh yang digambarnya tersimpan.
     else if (j.kurang_titik) {
       toast(T('Tersimpan · %(a1)s bentuk dibuang karena titiknya kurang', {a1: j.kurang_titik}));
-    } else if (!diam) toast('Tersimpan');
+    } else if (!diam) toast(T('Tersimpan'));
   } catch (e) {
     toast(T('Gagal menghubungi server'));
     status(T('Gagal simpan'));
@@ -3238,7 +3238,7 @@ async function pindah(path) {
  * di sini lebih berisiko daripada satu reload yang jujur.
  */
 async function muatGambar(path, dorongRiwayat) {
-  status('Memuat…');
+  status(T('Memuat…'));
   let d;
   try {
     const r = await fetch(urlData(path));
@@ -3684,7 +3684,7 @@ img.onload = () => {
   // Nama berkasnya sudah terpampang di bar atas; mengulangnya di slot pesan
   // hanya memakan tempat yang dipakai kalimat hasil menyimpan.
   pesan('');
-  status('Siap');
+  status(T('Siap'));
   // Baru SESUDAH gambar ini tampil: siapkan tetangganya di latar. Foto di
   // dataset ini 2296x4080 ~3 MB; di jaringan kantor mengunduhnya baru saat
   // panah ditekan memakan 2-3 detik tiap pindah. Diambil lebih dulu, ia sudah
@@ -4959,18 +4959,18 @@ function bukaMenuInstance(x, y, gid) {
   const adaFlip = titik.length > 0 && flip.length === titik.length;
   pasangMenu(x, y, [
     ['judul', `Instance pose #${gid}`],
-    ['aksi', 'Balik horizontal (Flip H)', adaFlip ? 'flip_idx' : 'cermin', true,
+    ['aksi', T('Balik horizontal (Flip H)'), adaFlip ? 'flip_idx' : 'cermin', true,
      () => flipInstance(gid, 'h'), false],
-    ['aksi', 'Balik vertikal (Flip V)', '', true, () => flipInstance(gid, 'v'), false],
-    ['aksi', 'Edit visibilitas keypoint…', '', true, () => bukaDlgKpVis(gid), false],
+    ['aksi', T('Balik vertikal (Flip V)'), '', true, () => flipInstance(gid, 'v'), false],
+    ['aksi', T('Edit visibilitas keypoint…'), '', true, () => bukaDlgKpVis(gid), false],
     ['pisah'],
-    ['aksi', 'Duplikat instance', 'Ctrl+D', true, () => duplikatInstance(gid), false],
+    ['aksi', T('Duplikat instance'), 'Ctrl+D', true, () => duplikatInstance(gid), false],
     ['aksi', T('Jadikan Box (buang titik)'), '', true, () => jadikanBox(gid), false],
     ['pisah'],
     ['aksi', T('Bawa ke depan'), '', true, () => instanceZ(gid, true), false],
     ['aksi', T('Kirim ke belakang'), '', true, () => instanceZ(gid, false), false],
     ['pisah'],
-    ['aksi', 'Jadikan contoh negatif', '', true, () => jadikanNegatif(gid), true],
+    ['aksi', T('Jadikan contoh negatif'), '', true, () => jadikanNegatif(gid), true],
     ['aksi', T('Hapus instance'), 'Del', true, () => hapusInstance(gid), true],
   ]);
 }

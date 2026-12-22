@@ -168,12 +168,12 @@ function kartu(it) {
     lab.textContent = it.label;
   } else {
     lab.className = 'akg-label akg-label-x';
-    lab.textContent = 'belum';
+    lab.textContent = T('belum');
   }
   li.appendChild(lab);
   if (it.di_dataset) {
     const d = document.createElement('span');
-    d.className = 'akg-ds'; d.textContent = 'dataset'; li.appendChild(d);
+    d.className = 'akg-ds'; d.textContent = T('dataset'); li.appendChild(d);
   }
 
   const bar = document.createElement('div');

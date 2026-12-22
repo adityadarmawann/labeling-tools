@@ -1077,7 +1077,7 @@
       o.onclick = async () => {
         tutup();
         b.disabled = true;
-        b.textContent = 'Menyambung…';
+        b.textContent = T('Menyambung…');
         const q = `/api/latih/sambung-kaggle?nomor=${nomor}`
           + (o.dataset.akun ? `&akun=${encodeURIComponent(o.dataset.akun)}` : '');
         const j = await ambil(q, {method: 'POST'});
@@ -1120,11 +1120,11 @@
     document.querySelectorAll('[data-uji]').forEach((b) => {
       b.onclick = async () => {
         b.disabled = true;
-        b.textContent = 'Menguji…';
+        b.textContent = T('Menguji…');
         const j = await ambil(`/api/latih/evaluasi?nomor=${b.dataset.uji}`,
                               {method: 'POST'});
         if (!j.ok) { alert(j.error || T('gagal memulai evaluasi')); b.disabled = false;
-                     b.textContent = 'Uji produksi'; return; }
+                     b.textContent = T('Uji produksi'); return; }
         // Evaluasi selesai dalam belasan detik; panelnya dibuka supaya
         // hasilnya muncul di tempat ia akan dibaca, bukan hilang di daftar.
         setTimeout(() => bukaRincian(Number(b.dataset.uji)), 2500);
@@ -1585,7 +1585,7 @@
     $('tr-lanjut-jalan').onclick = async () => {
       if (!lanjutDari) return;
       const btn = $('tr-lanjut-jalan');
-      btn.disabled = true; btn.textContent = 'Meluncurkan…';
+      btn.disabled = true; btn.textContent = T('Meluncurkan…');
       const payload = {
         dari: lanjutDari,
         jenis: $('tr-lanjut-jenis').value,
@@ -1596,7 +1596,7 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       }).catch(() => null);
-      btn.disabled = false; btn.textContent = 'Jalankan lanjutan';
+      btn.disabled = false; btn.textContent = T('Jalankan lanjutan');
       if (!j || !j.ok) { alert((j && j.error) || T('gagal memulai lanjutan')); return; }
       tutupLanjut();
       muatDaftar();

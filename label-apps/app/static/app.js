@@ -258,7 +258,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function openIn(p, btn) {
   const old = btn.textContent;
-  btn.textContent = 'Membuka...';
+  btn.textContent = T('Membuka...');
   try {
     const j = await post('/open?path=' + encodeURIComponent(p));
     toast(j.ok ? ('AnyLabeling: ' + (j.msg || 'dibuka')) : T('Gagal: ') + j.error);
@@ -807,7 +807,7 @@ const TiraiBuka = (() => {
 
   function tampil(nama) {
     bangun();
-    judul.textContent = 'Membuka ' + (nama || 'projek');
+    judul.textContent = T('Membuka ') + (nama || 'projek');
     lama.hidden = true;
     el.hidden = false;
     clearTimeout(pewaktu);
@@ -1308,7 +1308,7 @@ const Progres = (() => {
   }
 
   async function muatRingkasan() {
-    info.textContent = 'menghitung…';
+    info.textContent = T('menghitung…');
     try {
       const r = await fetch('/api/ekspor/ringkasan?format=yolo-seg&split='
                             + encodeURIComponent(rasio()));
@@ -1532,7 +1532,7 @@ const Progres = (() => {
     sProg.hidden = false;
     sIsi.style.width = '0%';
     sPersen.textContent = '0%';
-    sFase.textContent = 'Menyiapkan…';
+    sFase.textContent = T('Menyiapkan…');
     // Kemajuannya ditanyakan berkala: /api/split/jalankan menggantung sampai
     // selesai, jadi tidak bisa melaporkan apa pun di tengah jalan.
     pantauSplit = setInterval(async () => {
@@ -1557,7 +1557,7 @@ const Progres = (() => {
       }
       sIsi.style.width = '100%';
       sPersen.textContent = '100%';
-      sFase.textContent = 'Selesai';
+      sFase.textContent = T('Selesai');
       rasioSaatJalan = rasio();
       sUlang.hidden = true;
       tampilkanRencana(j);
@@ -1575,7 +1575,7 @@ const Progres = (() => {
   sBatal.onclick = async ev => {
     ev.preventDefault();
     sBatal.disabled = true;
-    sFase.textContent = 'Menghentikan…';
+    sFase.textContent = T('Menghentikan…');
     try { await post('/api/split/batal'); } catch (e) {}
     sBatal.disabled = false;
   };
@@ -1935,10 +1935,10 @@ const Progres = (() => {
       stop = document.createElement('button');
       stop.className = 'chip';
       stop.type = 'button';
-      stop.textContent = 'Hentikan';
+      stop.textContent = T('Hentikan');
       stop.onclick = () => {
         stop.disabled = true;
-        stop.textContent = 'Menghentikan…';
+        stop.textContent = T('Menghentikan…');
         post(batalUrl);
       };
       note.parentElement.appendChild(stop);
@@ -2027,7 +2027,7 @@ const Progres = (() => {
     }
     if (a === 'salin') {
       const p = semua.find(x => x.nama === nama).path;
-      if (await salinTeks(p)) toast('Path disalin');
+      if (await salinTeks(p)) toast(T('Path disalin'));
       else prompt(T('Salin path ini:'), p);
       return;
     }

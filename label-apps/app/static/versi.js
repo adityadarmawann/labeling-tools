@@ -1132,7 +1132,7 @@
   function muatKelas() {
     const wrap = el('wz-kelas');
     if (!wrap) return;
-    if (!sumber) { wrap.textContent = 'memuat…'; return; }
+    if (!sumber) { wrap.textContent = T('memuat…'); return; }
     wrap.innerHTML = '';
     wrap.appendChild(layarKelas('pra', 'ubah_kelas'));
     ringkasKelas();
@@ -1316,7 +1316,7 @@
     if (tahap === 'pra' && !q) {
       const hp = document.createElement('div');
       hp.className = 'op-grup';
-      hp.textContent = 'Jenis proyek (default)';
+      hp.textContent = T('Jenis proyek (default)');
       wadah.appendChild(hp);
       const aktifId = presetDipilih
         || ((resep.warna || {}).mode === 'warna' ? 'basket' : 'smartbin');
@@ -1388,7 +1388,7 @@
       if (modeKini === 'color-gated') {
         const hk = document.createElement('div');
         hk.className = 'op-grup';
-        hk.textContent = 'Seberapa ketat gerbang warnanya?';
+        hk.textContent = T('Seberapa ketat gerbang warnanya?');
         wadah.appendChild(hk);
         const ketatKini = (resep.warna || {}).ketat || 'sedang';
         const KETAT = [
@@ -1625,7 +1625,7 @@
       kf.innerHTML = T('<div class="wz-kf-judul">Kelas final (hasil)</div>')
         + '<div class="wz-kf-chips"><span class="halus">menyiapkan…</span></div>';
     }
-    el('wz-perkira').textContent = 'menghitung perkiraan…';
+    el('wz-perkira').textContent = T('menghitung perkiraan…');
     const r = await kirimResep('/api/versi/estimasi');
     if (!r || !r.ok) { el('wz-perkira').textContent = (r && r.error) || 'gagal'; return; }
     // Daftar kelas FINAL dari server (sesudah buang/gabung/ganti nama), persis

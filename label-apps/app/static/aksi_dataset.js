@@ -146,7 +146,7 @@ function kartu(it) {
   bar.className = 'akg-kartu-bar';
   const lihat = document.createElement('button');
   lihat.type = 'button'; lihat.className = 'chip akg-lihat';
-  lihat.textContent = 'Lihat';
+  lihat.textContent = T('Lihat');
   lihat.addEventListener('click', () => putar(it));
   bar.appendChild(lihat);
 

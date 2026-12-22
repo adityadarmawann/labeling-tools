@@ -362,7 +362,7 @@
       if (inp) inp.onfocus = () => inp.select();
       const s = document.getElementById('tg-salin');
       if (s) s.onclick = async () => {
-        try { await navigator.clipboard.writeText(r.tautan); toast('Link disalin'); }
+        try { await navigator.clipboard.writeText(r.tautan); toast(T('Link disalin')); }
         catch (e) { if (inp) { inp.focus(); inp.select(); } toast(T('Tekan Ctrl+C untuk menyalin')); }
       };
     };
@@ -401,7 +401,7 @@
     plEl('pl-maju').innerHTML = '';
     plEl('pl-batal').hidden = true;
     const mulai = plEl('pl-mulai');
-    mulai.disabled = true; mulai.textContent = 'Memuat model…';
+    mulai.disabled = true; mulai.textContent = T('Memuat model…');
     const sel = plEl('pl-model'); sel.innerHTML = '';
     const j = await send('/api/prelabel/model');
     if (!j || !j.ok || !j.model || !j.model.length) {
@@ -409,13 +409,13 @@
       plEl('pl-maju').innerHTML = '<p class="halus" style="padding:12px 16px">'
         + T('Belum ada model terlatih di projek ini. Latih dulu lewat tab ')
         + T('Training (dari gambar yang sudah dilabeli), lalu kembali ke sini.</p>');
-      mulai.textContent = 'Mulai';
+      mulai.textContent = T('Mulai');
       return;
     }
     sel.innerHTML = j.model.map((m) => '<option value="' + m.nomor + '">'
       + 'Latihan L' + m.nomor + (m.versi != null ? T(' (versi v') + m.versi + ')' : '')
       + ' — ' + ((m.kelas || []).length) + T(' kelas</option>')).join('');
-    mulai.textContent = 'Mulai'; mulai.disabled = false;
+    mulai.textContent = T('Mulai'); mulai.disabled = false;
   }
 
   /*
@@ -492,7 +492,7 @@
     });
     plEl('pl-batal').addEventListener('click', async () => {
       await send('/api/prelabel/batal', { method: 'POST' });
-      toast('Membatalkan…');
+      toast(T('Membatalkan…'));
     });
     for (const x of plDlg.querySelectorAll('[data-pl-tutup]')) {
       x.addEventListener('click', plTutup);
@@ -678,7 +678,7 @@
     azEl('az-batal').hidden = true;
     azEl('az-unggah-status').textContent = '';
     const mulai = azEl('az-mulai');
-    mulai.disabled = true; mulai.textContent = 'Memuat…';
+    mulai.disabled = true; mulai.textContent = T('Memuat…');
     // Lingkup ikut dikirim: cacahnya harus cacah gambar JOB/BATCH ini,
     // bukan seluruh projek.
     const q = new URLSearchParams();
@@ -689,11 +689,11 @@
     if (!j || !j.ok) {
       azEl('az-maju').innerHTML = '<p class="bad" style="padding:12px 16px">'
         + azEsc((j && j.error) || T('gagal memuat')) + '</p>';
-      mulai.textContent = 'Mulai'; return;
+      mulai.textContent = T('Mulai'); return;
     }
     azCacah = (j.cacah && Object.keys(j.cacah).length) ? j.cacah : null;
     azIsiInfo(j, true);
-    mulai.textContent = 'Mulai';
+    mulai.textContent = T('Mulai');
     /* Dua keadaan membuat dialog ini tak bisa dipakai sama sekali, dan dulu
        dua-duanya baru ketahuan SESUDAH Mulai ditekan: orang menyetel sumber,
        ambang dan nama kelas lebih dulu, lalu dijawab satu baris merah.
@@ -836,13 +836,13 @@
       const f = azEl('az-file').files[0];
       if (!f) return;
       const st = azEl('az-unggah-status');
-      st.textContent = 'Mengunggah ' + f.name + '…';
+      st.textContent = T('Mengunggah ') + f.name + '…';
       try {
         const r = await fetch('/api/autolabel/model-unggah?nama='
                               + encodeURIComponent(f.name), { method: 'PUT', body: f });
         const j = await r.json();
         if (!j || !j.ok) { st.textContent = T('Gagal: ') + ((j && j.error) || ''); return; }
-        st.textContent = 'Terunggah: ' + j.nama;
+        st.textContent = T('Terunggah: ') + j.nama;
         const info = await send('/api/autolabel/info');
         if (info && info.ok) {
           azIsiInfo(info, false);
@@ -910,7 +910,7 @@
     });
     azEl('az-batal').addEventListener('click', async () => {
       await send('/api/autolabel/batal', { method: 'POST' });
-      toast('Membatalkan…');
+      toast(T('Membatalkan…'));
     });
     for (const x of azDlg.querySelectorAll('[data-az-tutup]')) {
       x.addEventListener('click', azTutup);
@@ -943,7 +943,7 @@
   sel.onchange = async () => {
     const pesan = document.getElementById('an-jenis-pesan');
     sel.disabled = true;
-    if (pesan) pesan.textContent = 'menyimpan…';
+    if (pesan) pesan.textContent = T('menyimpan…');
     try {
       const r = await fetch(
         `/api/tugas/jenis?ds=${encodeURIComponent(sel.dataset.ds)}`

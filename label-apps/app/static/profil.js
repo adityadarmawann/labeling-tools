@@ -71,7 +71,7 @@
     const j = await kirim('/api/profil' + qs({nama, email}),
                           {method: 'POST'}, 'Menyimpan profil', note);
     if (j && j.ok) {
-      toast('Profil tersimpan');
+      toast(T('Profil tersimpan'));
       // Server merapikan nama (kosong -> slug); pakai yang IA kembalikan.
       $('profil-nama').value = j.nama || nama;
       setNamaKepala(j.nama || nama || akun);
@@ -94,7 +94,7 @@
     const j = await kirim('/api/profil/sandi' + qs({sandi_lama: lama, sandi_baru: baru}),
                           {method: 'POST'}, 'Mengganti sandi', note);
     if (j && j.ok) {
-      toast('Kata sandi diganti');
+      toast(T('Kata sandi diganti'));
       if (lamaEl) lamaEl.value = '';
       $('profil-sandi-baru').value = '';
     }
@@ -118,7 +118,7 @@
                             {method: 'POST', body: f}, 'Mengunggah foto', fnote);
       berkas.value = '';           // supaya memilih berkas sama lagi tetap memicu change
       if (j && j.ok) {
-        toast('Foto diperbarui');
+        toast(T('Foto diperbarui'));
         setAvatarKepala(j.foto);
         gambarUlangPratinjau(j.foto);
         if (hapus) hapus.hidden = false;
