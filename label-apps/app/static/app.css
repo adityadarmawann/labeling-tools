@@ -3713,6 +3713,9 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
        text-transform:uppercase; letter-spacing:.05em}
 .tr-sub{margin:3px 0 0; max-width:60ch}
 .tr-kepala .cta{margin-left:auto; flex:none}
+#ak-tr-kepala{align-items:center}
+#ak-tr-kepala .tr-sub{margin:0}
+#ak-latih .tr-par{grid-template-columns:repeat(auto-fill,170px)}
 .tr-diam{color:var(--ink-faint); font-size:13px}
 
 /* -- form --------------------------------------------------------------- */

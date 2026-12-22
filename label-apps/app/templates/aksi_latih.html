@@ -25,14 +25,16 @@
   <div class="tr-mesin" id="tr-mesin"><div class="tr-mesin-isi" id="tr-mesin-isi"></div></div>
 
   <h2 class="hal-judul">{{ _("Training model aksi") }}</h2>
-  <p class="halus hal-ket">{{ _("Latih classifier aksi dari sebuah") }} <b>{{ _("versi") }}</b> {{ _("klip. Backend yang ditawarkan hanya yang pustakanya terpasang di server ini. Tiap run punya unduhan") }} <code>best.pt</code> + <b>{{ _("Uji produksi") }}</b> {{ _("(confusion matrix). Buat versinya dulu di tab") }}
+  <p class="halus hal-ket">{{ _("Latih classifier aksi dari sebuah versi klip. Tiap run punya unduhan") }}
+    <code>best.pt</code>
+    {{ _("dan uji produksi berupa confusion matrix. Backend yang ditawarkan hanya yang pustakanya terpasang di server ini.") }}
+    {{ _("Versinya dibuat dulu di") }}
     <a href="/aksi/versi?ds={{ pr.ds | urlquote }}">{{ _("Versi") }}</a>.</p>
 
   {% if boleh_latih %}
   <div class="tr-kepala" id="ak-tr-kepala" hidden>
     <div>
-      <div class="tr-h2">{{ _("Training") }}</div>
-      <div class="tr-sub">{{ _("Satu run = satu versi klip dilatih dengan satu backend.") }}</div>
+      <p class="halus tr-sub">{{ _("Satu run = satu versi klip dilatih dengan satu backend.") }}</p>
     </div>
     <span class="spacer"></span>
     <button class="cta" type="button" id="ak-tr-baru">{{ _("+ Training baru") }}</button>
@@ -93,8 +95,15 @@
     <h3 class="tr-h3">{{ _("Hasil") }}</h3>
     <div id="ak-tr-hasil"></div>
   </div>
-  <p class="halus tr-diam" id="ak-tr-kosong" hidden>
-    {{ _("Belum ada training di projek ini.") }}</p>
+  <div class="pkosong" id="ak-tr-kosong" hidden>
+    <b>{{ _("Belum ada training di projek ini") }}</b>
+    {{ _("Pilih versi klip yang sudah dibekukan, pilih backend-nya, lalu jalankan. "
+          "Tiap run yang selesai muncul di sini lengkap dengan kurva akurasinya, "
+          "jadi dua percobaan bisa dibandingkan berdampingan.") }}
+    {% if not boleh_latih %}
+    <span style="display:block;margin-top:10px">{{ _("Pemilik/Editor projek yang menjalankannya.") }}</span>
+    {% endif %}
+  </div>
 
   {#- Panel rincian run: kurva akurasi per-epoch + setelan + log. Padanan
       tr-tirai halaman Training gambar. -#}
