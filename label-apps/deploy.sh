@@ -247,7 +247,10 @@ if [[ "$UJI" == 1 ]]; then
   echo "2/5  Menjalankan pytest ($VENV, ANNOTATE_OLAH=$MODE_UJI)"
   if [[ -n "$SEBAB" ]]; then
     kuning "     Mode cpu: $SEBAB."
-    if [[ "${OLAH:-cpu}" == gpu ]]; then
+    # Saran mengulang di GPU HANYA kalau jalur itu memang tak terjaga.
+    # Kalau yang naik cuma templat dan CSS, tak ada yang perlu diulang,
+    # dan menyuruhnya tiap kali justru melatih orang mengabaikan pesan.
+    if [[ "${OLAH:-cpu}" == gpu && "$DEPAN_SAJA" != 1 ]]; then
       redup "     Jalur GPU TIDAK diuji di sini. Sesudah training selesai:"
       redup "       ANNOTATE_OLAH=gpu $VENV/bin/python -m pytest"
     fi

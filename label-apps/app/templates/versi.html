@@ -93,7 +93,7 @@
                 <span><b>{{ _("Segmentasi (poligon)") }}</b>{{ _(". Objek ditulis sebagai mask. Anotasi kotak tidak bisa jadi mask.") }}</span></label>
               <label class="wz-pilihan">
                 <input type="radio" name="wz-format" value="campuran">
-                <span><b>{{ _("Campuran (untuk Mask R-CNN)") }}</b>{{ _(". Objek berpoligon ditulis sebagai mask, objek berkotak IKUT (jadi poligon-rektangel). Satu versi membawa mask produk + kotak logo bersama &mdash; untuk melatih SATU model Mask R-CNN (mask + kotak sekaligus).") }}</span></label>
+                <span><b>{{ _("Campuran (untuk Mask R-CNN)") }}</b>{{ _(". Objek berpoligon ditulis sebagai mask, objek berkotak IKUT (jadi poligon-rektangel). Satu versi membawa mask produk + kotak logo bersama, untuk melatih SATU model Mask R-CNN (mask + kotak sekaligus).") }}</span></label>
             </div>
             <p class="wz-format-awas" id="wz-format-awas" hidden></p>
           </div>
@@ -233,7 +233,7 @@
 
           <div class="wz-fase">
             <span class="menu-judul">{{ _("Fase lanjutan") }}</span>
-            <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-crop" checked><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>{{ _("Crop &amp; zoom") }}</b><em>{{ _("Potong keras dan zoom-keluar pada sebagian train, ditempel ke pelat ruang detektor.") }}</em></span></label>
+            <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-crop" checked><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>{{ _("Crop & zoom") }}</b><em>{{ _("Potong keras dan zoom-keluar pada sebagian train, ditempel ke pelat ruang detektor.") }}</em></span></label>
             <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-skala" checked><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>{{ _("Seimbangkan ukuran objek") }}</b><em>{{ _("Sapu skala lalu tambal kekurangan per bin, supaya tiap kelas punya sebaran ukuran yang sepadan.") }}</em></span></label>
             <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-kelas" checked><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>{{ _("Seimbangkan jumlah kelas") }}</b><em>{{ _("Perbanyak kelas minoritas sampai persentil 75.") }}</em></span></label>
             <label class="sk"><input class="sk-in" type="checkbox" role="switch" id="wz-f-neg" checked><span class="sk-track"><span class="sk-knob"></span></span><span class="sk-teks"><b>{{ _("Pulihkan porsi sampel negatif") }}</b><em>{{ _("Fase lain hanya memperbanyak gambar berobjek, jadi porsi negatif menyusut. Ini mengembalikannya ke porsi negatif train sesudah kelas dibuang, bukan ke porsi dataset sumber. Kalau banyak kelas dibuang, porsi itu jauh lebih besar daripada jumlah gambar yang memang tak berlabel.") }}</em></span></label>
@@ -333,7 +333,7 @@
             tahu Esc menutup yang mana. Tombol ini satu-satunya jalan pulang,
             jadi ia duduk di kepala yang tidak ikut menggulung. -#}
         <button class="op-kembali" id="op-kembali" type="button" hidden>
-          {{ _("&#8592; Semua langkah") }}</button>
+          {{ _("← Semua langkah") }}</button>
         <h3 id="op-judul">{{ _("Augmentasi") }}</h3>
         <p class="halus" id="op-ket"></p>
         <input class="op-cari" id="op-cari" type="search" hidden

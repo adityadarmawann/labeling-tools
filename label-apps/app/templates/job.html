@@ -16,7 +16,7 @@
      data-unggah="{{ 1 if boleh_unggah else 0 }}">
 
   <a class="sisi-balik jb-balik" href="/anotasi?ds={{ pr.ds | urlquote }}">
-    {{ _("&larr; Papan anotasi") }}</a>
+    {{ _("← Papan anotasi") }}</a>
 
   <div class="jb-tata">
     {# ---------------------------------------------------------- kiri #}
@@ -456,7 +456,7 @@
           _("kelas %(a1)s", a1=kelas_aktif | join(', '))) %}{% endif %}
     {%- if latar_aktif %}{% set _buang = jb_aktif.append(_("latar")) %}{% endif %}
     {% if jb_aktif %}{{ _("Saringan yang berlaku:") }} <b>{{ jb_aktif | join(' &middot; ') }}</b>.
-    <a class="chip" href="{{ jt(s='semua', dd='semua') }}#jb-kisi">{{ _("&times; Bersihkan") }}</a>
+    <a class="chip" href="{{ jt(s='semua', dd='semua') }}#jb-kisi">{{ _("× Bersihkan") }}</a>
     {% else %}{{ _("Tidak ada gambar pada saringan ini.") }}{% endif %}
   </div>
 

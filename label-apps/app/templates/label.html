@@ -105,7 +105,7 @@
   {#- "Panduan" pindah ke menu akun (bareng Tema/Kelola akun), lihat _akun.html;
       ada_panduan diset di bawah. Pintasan ? dan F1 tetap membuka dialognya. -#}
     <div class="menu" id="menu-view">
-    <button class="tbl" id="view-tombol" title="{{ _("Tampilan &amp; perilaku") }}">{{ ikon('mata', 18) }}<span>View</span></button>
+    <button class="tbl" id="view-tombol" title="{{ _("Tampilan & perilaku") }}">{{ ikon('mata', 18) }}<span>View</span></button>
     <div class="menu-isi" id="view-isi">
       {# Mematikan sebuah panel di sini menghapus tombolnya dari rel kiri juga.
          Dulu centang "Bar Auto Labeling" tidak melakukan apa pun sama sekali:
@@ -386,7 +386,7 @@
       <span class="tool-sep"></span>
       <button class="tool" type="button" id="btn-skeleton-tpl"
               title="{{ _("Setel template keypoint/pose projek ini (nama titik, edge, flip)") }}">
-        {{ ikon('titik', 21) }}<span>{{ _("Template&nbsp;KP") }}</span></button>
+        {{ ikon('titik', 21) }}<span>{{ _("Template KP") }}</span></button>
       {% endif %}
 
       {% if skeleton and skeleton.titik %}
@@ -565,7 +565,7 @@
   <div class="dlg-kotak" role="dialog" aria-modal="true"
        aria-labelledby="skel-judul" style="max-width:560px">
     <h3 id="skel-judul">{{ _("Template keypoint projek") }}</h3>
-    <p class="dlg-sub2" id="skel-ket">{{ _("Tentukan sekali untuk projek ini; dipakai tiap objek di tiap gambar. Jumlah &amp; nama keypoint bebas sesuai objeknya.") }}</p>
+    <p class="dlg-sub2" id="skel-ket">{{ _("Tentukan sekali untuk projek ini; dipakai tiap objek di tiap gambar. Jumlah & nama keypoint bebas sesuai objeknya.") }}</p>
 
     <label class="form-lbl2" for="skel-kelas">{{ _("Kelas objek") }}</label>
     <input id="skel-kelas" type="text" autocomplete="off"

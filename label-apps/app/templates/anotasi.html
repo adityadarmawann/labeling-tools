@@ -64,7 +64,7 @@
   <p class="an-tanpa-tugas">
     <b>{{ tanpa_tugas | join(", ") }}</b>
     {{ _("sudah jadi anggota tapi belum kebagian tugas.") }}
-    <a href="/bagi?ds={{ pr.ds | urlquote }}">{{ _("Bagi sekarang &rarr;") }}</a>
+    <a href="/bagi?ds={{ pr.ds | urlquote }}">{{ _("Bagi sekarang →") }}</a>
   </p>
   {% endif %}
 
@@ -246,7 +246,7 @@
             <button class="an-titik" type="button"
                     title="{{ _("Kelola batch ini") }}" aria-label="{{ _("Kelola batch") }}">&#8942;</button>
             <span class="menu-isi">
-              <a class="menu-aksi" href="/bagi?ds={{ pr.ds | urlquote }}{% if b.batch %}&batch={{ b.batch | urlquote }}{% endif %}">{{ _("Bagikan batch ini &rarr;") }}</a>
+              <a class="menu-aksi" href="/bagi?ds={{ pr.ds | urlquote }}{% if b.batch %}&batch={{ b.batch | urlquote }}{% endif %}">{{ _("Bagikan batch ini →") }}</a>
               {#- Muncul hanya kalau memang ada hasil AI yang menunggu.
                   Auto-label yang salah resep meninggalkan ratusan anotasi
                   keliru sekaligus, dan membetulkannya satu per satu jauh
@@ -281,7 +281,7 @@
         <button class="an-mulai an-autolabel" type="button"
                 data-autolabel-batch="{{ b.batch }}"
                 title="{{ _("Isi anotasi otomatis untuk semua gambar unggahan ini, lalu tinggal diverifikasi") }}">
-          {{ _("Auto-label semua &rarr;") }}</button>
+          {{ _("Auto-label semua →") }}</button>
         {#- Jalan menuju verifikasinya. Tanpa tautan ini, menjalankan auto-label
             sebatch tidak meninggalkan jejak apa pun di kartunya: tidak ada yang
             menyebut ada pekerjaan verifikasi yang menunggu, dan gambarnya tak
@@ -300,7 +300,7 @@
           {{ _("Verifikasi %(a1)s hasil AI &rarr;", a1=b.dicek) }}</a>
         {% endif %}
         <a class="an-mulai" href="/bagi?ds={{ pr.ds | urlquote }}{% if b.batch %}&batch={{ b.batch | urlquote }}{% endif %}">
-          {{ _("Bagi tugas &rarr;") }}</a>
+          {{ _("Bagi tugas →") }}</a>
         {% endif %}
         {#- Jalan KERJA langsung ke gambar unggahan ini, tanpa harus dibagi jadi
             job dulu. Dibuka untuk siapa pun yang memang berhak menulis ke
@@ -318,7 +318,7 @@
         <a class="an-mulai an-kerja"
            href="/?f=unlab&amp;dsf=belum{% if b.batch %}&amp;bt={{ b.batch | urlquote }}{% endif %}"
            title="{{ _("Buka gambar unggahan ini yang belum dilabeli, tanpa perlu dibagi dulu") }}">
-          {{ _("Labeli sendiri &rarr;") }}</a>
+          {{ _("Labeli sendiri →") }}</a>
         {% endif %}
       </article>
       {%- endfor %}
@@ -373,15 +373,15 @@
                 {{ _("Buang %(a1)s hasil AI&hellip;", a1=k.dicek) }}</button>
               {% endif %}
               <button class="menu-aksi" type="button" data-aksi="prelabel"
-                      data-id="{{ k.id }}">{{ _("Pre-label dengan AI&hellip;") }}</button>
+                      data-id="{{ k.id }}">{{ _("Pre-label dengan AI…") }}</button>
               <button class="menu-aksi" type="button" data-aksi="pelabel"
-                      data-id="{{ k.id }}">{{ _("Tugaskan ulang&hellip;") }}</button>
+                      data-id="{{ k.id }}">{{ _("Tugaskan ulang…") }}</button>
               <button class="menu-aksi" type="button" data-aksi="catatan"
-                      data-id="{{ k.id }}">{{ _("Ubah catatan&hellip;") }}</button>
+                      data-id="{{ k.id }}">{{ _("Ubah catatan…") }}</button>
               <button class="menu-aksi" type="button" data-aksi="judul"
-                      data-id="{{ k.id }}">{{ _("Ganti judul&hellip;") }}</button>
+                      data-id="{{ k.id }}">{{ _("Ganti judul…") }}</button>
               <button class="menu-aksi" type="button" data-aksi="kirim"
-                      data-id="{{ k.id }}" data-judul="{{ k.judul }}">{{ _("Kirim ke projek lain&hellip;") }}</button>
+                      data-id="{{ k.id }}" data-judul="{{ k.judul }}">{{ _("Kirim ke projek lain…") }}</button>
               <span class="menu-pisah"></span>
               <button class="menu-aksi menu-bahaya" type="button" data-aksi="bubar"
                       data-id="{{ k.id }}">{{ _("Bubarkan tugas") }}</button>
@@ -412,7 +412,7 @@
         <button class="an-mulai an-autolabel" type="button"
                 data-autolabel-job="{{ k.id }}"
                 title="{{ _("Isi anotasi otomatis untuk gambar yang belum di tugas ini, lalu tinggal diverifikasi") }}">
-          {{ _("Auto-label &rarr;") }}</button>
+          {{ _("Auto-label →") }}</button>
         {% endif %}
         {#- Hasil auto-label di dalam job ini yang menunggu diperiksa.
             Tanpa baris ini papan diam saja sesudah auto-label dijalankan atas
@@ -427,7 +427,7 @@
           {{ _("Verifikasi %(a1)s hasil AI &rarr;", a1=k.dicek) }}</a>
         {% endif %}
         <a class="an-mulai" href="/tugas/{{ k.id }}?ds={{ pr.ds | urlquote }}">
-          {{ _("Lihat isinya &rarr;") }}</a>
+          {{ _("Lihat isinya →") }}</a>
       </article>
       {%- else %}
       {#- Kalimatnya berbeda untuk yang membaginya dan yang menunggu dibagi.
@@ -478,7 +478,7 @@
           <span><b>{{ dk.jumlah }}</b> {{ _("gambar masuk dataset") }}</span>
           <b class="an-persen">100%</b>
         </div>
-        <a class="an-mulai" href="/?ds={{ pr.ds | urlquote }}">{{ _("Lihat di dataset &rarr;") }}</a>
+        <a class="an-mulai" href="/?ds={{ pr.ds | urlquote }}">{{ _("Lihat di dataset →") }}</a>
       </article>
       {%- endfor %}
       {%- for k in selesai %}
@@ -504,15 +504,15 @@
                 {{ _("Buang %(a1)s hasil AI&hellip;", a1=k.dicek) }}</button>
               {% endif %}
               <button class="menu-aksi" type="button" data-aksi="prelabel"
-                      data-id="{{ k.id }}">{{ _("Pre-label dengan AI&hellip;") }}</button>
+                      data-id="{{ k.id }}">{{ _("Pre-label dengan AI…") }}</button>
               <button class="menu-aksi" type="button" data-aksi="pelabel"
-                      data-id="{{ k.id }}">{{ _("Tugaskan ulang&hellip;") }}</button>
+                      data-id="{{ k.id }}">{{ _("Tugaskan ulang…") }}</button>
               <button class="menu-aksi" type="button" data-aksi="catatan"
-                      data-id="{{ k.id }}">{{ _("Ubah catatan&hellip;") }}</button>
+                      data-id="{{ k.id }}">{{ _("Ubah catatan…") }}</button>
               <button class="menu-aksi" type="button" data-aksi="judul"
-                      data-id="{{ k.id }}">{{ _("Ganti judul&hellip;") }}</button>
+                      data-id="{{ k.id }}">{{ _("Ganti judul…") }}</button>
               <button class="menu-aksi" type="button" data-aksi="kirim"
-                      data-id="{{ k.id }}" data-judul="{{ k.judul }}">{{ _("Kirim ke projek lain&hellip;") }}</button>
+                      data-id="{{ k.id }}" data-judul="{{ k.judul }}">{{ _("Kirim ke projek lain…") }}</button>
               <span class="menu-pisah"></span>
               <button class="menu-aksi menu-bahaya" type="button" data-aksi="bubar"
                       data-id="{{ k.id }}">{{ _("Bubarkan tugas") }}</button>
@@ -534,7 +534,7 @@
         <button class="an-mulai an-autolabel" type="button"
                 data-autolabel-job="{{ k.id }}"
                 title="{{ _("Isi anotasi otomatis untuk gambar yang belum di tugas ini, lalu tinggal diverifikasi") }}">
-          {{ _("Auto-label &rarr;") }}</button>
+          {{ _("Auto-label →") }}</button>
         {% endif %}
         {#- Hasil auto-label di dalam job ini yang menunggu diperiksa.
             Tanpa baris ini papan diam saja sesudah auto-label dijalankan atas
@@ -549,7 +549,7 @@
           {{ _("Verifikasi %(a1)s hasil AI &rarr;", a1=k.dicek) }}</a>
         {% endif %}
         <a class="an-mulai" href="/tugas/{{ k.id }}?ds={{ pr.ds | urlquote }}">
-          {{ _("Lihat isinya &rarr;") }}</a>
+          {{ _("Lihat isinya →") }}</a>
       </article>
       {%- endfor %}
       {%- if not selesai and not dataset_kartu %}
@@ -572,11 +572,11 @@
   <div class="dlg-tirai" data-tg-tutup></div>
   <div class="dlg-kotak" role="dialog" aria-modal="true" aria-labelledby="tg-judul">
     <div class="op-dlg-atas">
-      <h3 id="tg-judul">{{ _("Tugaskan ulang ke&hellip;") }}</h3>
+      <h3 id="tg-judul">{{ _("Tugaskan ulang ke…") }}</h3>
       <p class="halus">{{ _("Masukkan username ANNOTATE atau email, lalu Periksa. Gambar dan label yang sudah ada tidak berubah; yang berpindah hanya siapa yang boleh menyuntingnya.") }}</p>
       <div class="tg-cari-baris">
         <input class="op-cari" id="tg-q" type="search"
-               placeholder="{{ _("username ANNOTATE atau email&hellip;") }}" autocomplete="off">
+               placeholder="{{ _("username ANNOTATE atau email…") }}" autocomplete="off">
         <button class="wz-tbl wz-tbl-pri" type="button" id="tg-periksa">{{ _("Periksa") }}</button>
       </div>
     </div>

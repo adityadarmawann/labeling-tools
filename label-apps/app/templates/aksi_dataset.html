@@ -24,7 +24,7 @@
   <div class="akg-bar">
     <span class="akg-info"><b id="akd-n">0</b> {{ _("klip di dataset") }}</span>
     <form class="ak-cari" id="akd-cari-form" role="search">
-      <input type="search" id="akd-cari" placeholder="{{ _("Cari nama berkas&hellip;") }}"
+      <input type="search" id="akd-cari" placeholder="{{ _("Cari nama berkas…") }}"
              autocomplete="off" aria-label="{{ _("Cari nama berkas klip") }}">
       <button class="chip" type="submit">{{ _("Cari") }}</button>
     </form>
@@ -34,12 +34,12 @@
       <select id="akd-f-batch" class="akg-kelas"><option value="">{{ _("Semua") }}</option></select></label>
     <label class="halus">{{ _("Urut") }}
       <select id="akd-urut" class="akg-kelas">
-        <option value="nama">{{ _("Nama (A&ndash;Z)") }}</option>
-        <option value="nama-balik">{{ _("Nama (Z&ndash;A)") }}</option>
+        <option value="nama">{{ _("Nama (A–Z)") }}</option>
+        <option value="nama-balik">{{ _("Nama (Z–A)") }}</option>
         <option value="batch">{{ _("Per unggahan") }}</option>
       </select></label>
     <button class="chip ak-bersih" type="button" id="akd-bersih" hidden
-            title="{{ _("Batalkan semua saringan") }}">{{ _("&times; Bersihkan saringan") }}</button>
+            title="{{ _("Batalkan semua saringan") }}">{{ _("× Bersihkan saringan") }}</button>
     {% if boleh_kelola %}
     <label class="halus"><input type="checkbox" id="akd-semua"> {{ _("Pilih semua di halaman ini") }}</label>
     <button class="chip" type="button" id="akd-keluarkan" disabled
@@ -55,7 +55,7 @@
 {#- Overlay pemutar: muncul hanya saat "Lihat". Auto-play + loop di sini saja. -#}
 <div class="akg-overlay" id="akg-overlay" hidden>
   <div class="akg-main">
-    <button class="chip akg-tutup" id="akg-tutup" type="button">{{ _("Tutup &times;") }}</button>
+    <button class="chip akg-tutup" id="akg-tutup" type="button">{{ _("Tutup ×") }}</button>
     <video class="akg-video" id="akg-video" controls loop playsinline></video>
     <p class="halus akg-vnama" id="akg-vnama"></p>
   </div>

@@ -587,7 +587,7 @@
     {%- if saring_aktif | length > 1 %}
     <a class="chip saring-bersih" title="{{ saring_nama | join(' · ') }}"
        href="{{ tautan(val_f='all', val_dsf='di', val_c=[], val_x=[], val_m='atau', val_q='', val_tg=[], val_bt='', val_sp=[], val_tu=[]) }}"
-       >{{ _("&times; Bersihkan semua") }} <b>{{ saring_aktif | length }}</b></a>
+       >{{ _("× Bersihkan semua") }} <b>{{ saring_aktif | length }}</b></a>
     {%- endif %}
 
     {#- Tindakan atas dataset, didorong ke ujung KANAN baris yang sama.
@@ -813,7 +813,7 @@
       <b>{{ saring_nama | join(' · ') }}</b></p>
     <p><a class="chip saring-bersih"
           href="{{ tautan(val_f='all', val_c=[], val_x=[], val_m='atau', val_q='', val_tg=[], val_bt='', val_sp=[], val_tu=[]) }}"
-          >{{ _("&times; Bersihkan saringan") }}</a></p>
+          >{{ _("× Bersihkan saringan") }}</a></p>
     {%- endif %}
     {%- endif %}
   </div>

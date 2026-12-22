@@ -65,7 +65,7 @@
   <p class="an-tanpa-tugas">
     <b>{{ tanpa_tugas | join(", ") }}</b>
     {{ _("sudah jadi anggota tapi belum kebagian tugas.") }}
-    <a href="/aksi/bagi?ds={{ pr.ds | urlquote }}">{{ _("Bagi sekarang &rarr;") }}</a>
+    <a href="/aksi/bagi?ds={{ pr.ds | urlquote }}">{{ _("Bagi sekarang →") }}</a>
   </p>
   {% endif %}
 
@@ -120,7 +120,7 @@
             <button class="an-titik" type="button"
                     title="{{ _("Kelola unggahan ini") }}" aria-label="{{ _("Kelola unggahan") }}">&#8942;</button>
             <span class="menu-isi">
-              <a class="menu-aksi" href="/aksi/bagi?ds={{ pr.ds | urlquote }}{% if b.batch %}&batch={{ b.batch | urlquote }}{% endif %}">{{ _("Bagikan batch ini &rarr;") }}</a>
+              <a class="menu-aksi" href="/aksi/bagi?ds={{ pr.ds | urlquote }}{% if b.batch %}&batch={{ b.batch | urlquote }}{% endif %}">{{ _("Bagikan batch ini →") }}</a>
               <button class="menu-aksi menu-bahaya an-hapus-batch" type="button"
                       data-hapus-batch="{{ b.batch }}" data-n="{{ b.n }}"
                       data-nama="{{ b.batch or 'Tanpa nama unggahan' }}"
@@ -135,7 +135,7 @@
         {% endif %}
         {% if boleh_bagi %}
         <a class="an-mulai" href="/aksi/bagi?ds={{ pr.ds | urlquote }}{% if b.batch %}&batch={{ b.batch | urlquote }}{% endif %}">
-          {{ _("Bagi tugas &rarr;") }}</a>
+          {{ _("Bagi tugas →") }}</a>
         {% endif %}
       </article>
       {%- endfor %}
@@ -171,11 +171,11 @@
               <a class="menu-aksi" href="/aksi?ds={{ pr.ds | urlquote }}&job={{ k.id | urlquote }}">
                 {{ _("Lihat isinya") }}</a>
               <button class="menu-aksi" type="button" data-aksi="pelabel"
-                      data-id="{{ k.id }}">{{ _("Tugaskan ulang&hellip;") }}</button>
+                      data-id="{{ k.id }}">{{ _("Tugaskan ulang…") }}</button>
               <button class="menu-aksi" type="button" data-aksi="catatan"
-                      data-id="{{ k.id }}">{{ _("Ubah catatan&hellip;") }}</button>
+                      data-id="{{ k.id }}">{{ _("Ubah catatan…") }}</button>
               <button class="menu-aksi" type="button" data-aksi="judul"
-                      data-id="{{ k.id }}">{{ _("Ganti judul&hellip;") }}</button>
+                      data-id="{{ k.id }}">{{ _("Ganti judul…") }}</button>
               <span class="menu-pisah"></span>
               <button class="menu-aksi menu-bahaya" type="button" data-aksi="bubar"
                       data-id="{{ k.id }}">{{ _("Bubarkan tugas") }}</button>
@@ -200,7 +200,7 @@
         <p class="an-catatan">{{ k.catatan }}</p>
         {% endif %}
         <a class="an-mulai" href="/aksi?ds={{ pr.ds | urlquote }}&job={{ k.id | urlquote }}">
-          {{ _("Lihat isinya &rarr;") }}</a>
+          {{ _("Lihat isinya →") }}</a>
       </article>
       {%- else %}
       <div class="an-kosong">
@@ -240,7 +240,7 @@
           <span><b>{{ dk.jumlah }}</b> {{ _("klip masuk dataset") }}</span>
           <b class="an-persen">100%</b>
         </div>
-        <a class="an-mulai" href="/aksi/dataset?ds={{ pr.ds | urlquote }}">{{ _("Lihat di dataset &rarr;") }}</a>
+        <a class="an-mulai" href="/aksi/dataset?ds={{ pr.ds | urlquote }}">{{ _("Lihat di dataset →") }}</a>
       </article>
       {%- endfor %}
       {%- for k in selesai %}
@@ -256,11 +256,11 @@
               <a class="menu-aksi" href="/aksi?ds={{ pr.ds | urlquote }}&job={{ k.id | urlquote }}">
                 {{ _("Lihat isinya") }}</a>
               <button class="menu-aksi" type="button" data-aksi="pelabel"
-                      data-id="{{ k.id }}">{{ _("Tugaskan ulang&hellip;") }}</button>
+                      data-id="{{ k.id }}">{{ _("Tugaskan ulang…") }}</button>
               <button class="menu-aksi" type="button" data-aksi="catatan"
-                      data-id="{{ k.id }}">{{ _("Ubah catatan&hellip;") }}</button>
+                      data-id="{{ k.id }}">{{ _("Ubah catatan…") }}</button>
               <button class="menu-aksi" type="button" data-aksi="judul"
-                      data-id="{{ k.id }}">{{ _("Ganti judul&hellip;") }}</button>
+                      data-id="{{ k.id }}">{{ _("Ganti judul…") }}</button>
               <span class="menu-pisah"></span>
               <button class="menu-aksi menu-bahaya" type="button" data-aksi="bubar"
                       data-id="{{ k.id }}">{{ _("Bubarkan tugas") }}</button>
@@ -276,7 +276,7 @@
           <b class="an-persen">{{ k.persen }}%</b>
         </div>
         <a class="an-mulai" href="/aksi?ds={{ pr.ds | urlquote }}&job={{ k.id | urlquote }}">
-          {{ _("Lihat isinya &rarr;") }}</a>
+          {{ _("Lihat isinya →") }}</a>
       </article>
       {%- endfor %}
       {%- if not selesai and not dataset_kartu %}

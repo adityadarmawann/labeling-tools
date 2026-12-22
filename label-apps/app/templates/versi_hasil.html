@@ -15,7 +15,7 @@
   {#- Kepala: judul per-versi + ringkasan + kembali -#}
   <div class="vh-kepala">
     <div>
-      <a class="vh-balik" href="/versi">{{ _("&larr; Versi") }}</a>
+      <a class="vh-balik" href="/versi">{{ _("← Versi") }}</a>
       <h2 class="vh-judul">{{ _("Hasil augmentasi versi %(a1)s", a1=nomor) }}</h2>
     </div>
     <div class="vh-ringkas">
@@ -127,7 +127,7 @@
     {%- if neg_dipilih %}{% set _buang = vh_aktif.append('sampel negatif') %}{% endif %}
     {% if vh_aktif %}<span class="halus">{{ _("Saringan yang berlaku:") }}
       <b>{{ vh_aktif | join(' &middot; ') }}</b></span>
-    <a class="chip" href="/versi/hasil?nomor={{ nomor }}&amp;per={{ per }}">{{ _("&times; Bersihkan") }}</a>
+    <a class="chip" href="/versi/hasil?nomor={{ nomor }}&amp;per={{ per }}">{{ _("× Bersihkan") }}</a>
     {% endif %}
   </div>
   {% endif %}
@@ -135,7 +135,7 @@
   {#- Paginasi: jendela nomor halaman di sekitar halaman kini -#}
   {% if n_hal > 1 %}
   <nav class="vh-nav">
-    {% if hal > 1 %}<a href="?{{ qbase }}&hal={{ hal - 1 }}">{{ _("&larr; Sebelumnya") }}</a>{% endif %}
+    {% if hal > 1 %}<a href="?{{ qbase }}&hal={{ hal - 1 }}">{{ _("← Sebelumnya") }}</a>{% endif %}
     {% set lo = [1, hal - 3]|max %}
     {% set hi = [n_hal, hal + 3]|min %}
     {% if lo > 1 %}<a href="?{{ qbase }}&hal=1">1</a><span class="vh-elip">&hellip;</span>{% endif %}
@@ -144,7 +144,7 @@
       {% else %}<a href="?{{ qbase }}&hal={{ p }}">{{ p }}</a>{% endif %}
     {% endfor %}
     {% if hi < n_hal %}<span class="vh-elip">&hellip;</span><a href="?{{ qbase }}&hal={{ n_hal }}">{{ n_hal }}</a>{% endif %}
-    {% if hal < n_hal %}<a href="?{{ qbase }}&hal={{ hal + 1 }}">{{ _("Berikutnya &rarr;") }}</a>{% endif %}
+    {% if hal < n_hal %}<a href="?{{ qbase }}&hal={{ hal + 1 }}">{{ _("Berikutnya →") }}</a>{% endif %}
   </nav>
   {% endif %}
 
