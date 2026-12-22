@@ -176,7 +176,7 @@
     potBtn.disabled = false;
     if (!r || !r.ok) { maju.textContent = (r && r.error) || 'gagal'; toast((r && r.error) || T('gagal potong')); return; }
     maju.innerHTML = T('%(a1)s klip dibuat%(a2)s di unggahan "%(a3)s". ', {a1: r.ditulis, a2: r.dikarantina ? ` (${r.dikarantina} dikarantina)` : '', a3: r.batch})
-      + `<a href="/aksi?ds=${EDS}">Lihat di Label Aksi &rarr;</a>`;
+      + `<a href="/aksi?ds=${EDS}">${T('Lihat di Label Aksi &rarr;')}</a>`;
     toast(T('%(a1)s klip dibuat', {a1: r.ditulis}));
     el('ik-filter-kartu').hidden = false;
     isiFilterBatch(r.batch);
@@ -215,7 +215,7 @@
       maju.textContent = T('%(a1)s/%(a2)s lolos (%(a3)s%); %(a4)s akan dibuang.', {a1: r.lolos, a2: r.total, a3: pr, a4: r.ditolak});
       el('ik-filter-terapkan').disabled = r.ditolak === 0;
     } else {
-      maju.innerHTML = `${T('%(a1)s klip dibuang.', {a1: (r.dipindah || []).length})} <a href="/aksi?ds=${EDS}">Lihat &rarr;</a>`;
+      maju.innerHTML = `${T('%(a1)s klip dibuang.', {a1: (r.dipindah || []).length})} <a href="/aksi?ds=${EDS}">${T('Lihat &rarr;')}</a>`;
       toast(T('%(a1)s klip dibuang', {a1: (r.dipindah || []).length}));
       el('ik-filter-terapkan').disabled = true;
     }

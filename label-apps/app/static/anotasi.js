@@ -271,7 +271,7 @@
   async function tgPeriksa() {
     const q = (document.getElementById('tg-q').value || '').trim();
     if (!q) { toast(T('Isi username ANNOTATE atau email dulu')); return; }
-    tgPesan('<p class="halus" style="padding:12px 20px">memeriksa…</p>');
+    tgPesan('<p class="halus" style="padding:12px 20px">' + T('memeriksa…') + '</p>');
     const j = await send('/api/tugas/periksa-akun?q=' + encodeURIComponent(q));
     if (!j || !j.ok) {
       tgPesan('<p class="halus" style="padding:12px 20px">'
@@ -357,7 +357,7 @@
           + T('terkirim otomatis, jadi bagikan link ini:');
       tgPesan(`<div class="tg-kartu"><div>${kepala}</div></div>`
         + `<div class="tg-aksi"><input class="op-cari" id="tg-link" readonly value="${tgEsc(r.tautan)}">`
-        + '<button class="wz-tbl wz-tbl-sek" type="button" id="tg-salin">Salin</button></div>');
+        + '<button class="wz-tbl wz-tbl-sek" type="button" id="tg-salin">' + T('Salin') + '</button></div>');
       const inp = document.getElementById('tg-link');
       if (inp) inp.onfocus = () => inp.select();
       const s = document.getElementById('tg-salin');
@@ -450,7 +450,7 @@
         plSelesai(); return;
       }
       if (m.selesai) {
-        box.innerHTML = '<div style="padding:12px 16px"><p><b>Selesai.</b> '
+        box.innerHTML = '<div style="padding:12px 16px"><p><b>' + T('Selesai.') + '</b> '
           + (m.diproses || 0) + T(' gambar diisi, ') + (m.objek || 0) + ' objek'
           + rincianLewat(m) + '.</p>'
           + '<button class="wz-tbl wz-tbl-pri" type="button" onclick="location.reload()">'
@@ -810,7 +810,7 @@
         azSelesai(); return;
       }
       if (m.selesai) {
-        box.innerHTML = '<div style="padding:12px 16px"><p><b>Selesai.</b> '
+        box.innerHTML = '<div style="padding:12px 16px"><p><b>' + T('Selesai.') + '</b> '
           + (m.diproses || 0) + T(' gambar diisi, ') + (m.objek || 0) + ' objek'
           + rincianLewat(m) + '.</p>'
           + '<button class="wz-tbl wz-tbl-pri" type="button" onclick="location.reload()">'

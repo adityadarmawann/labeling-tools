@@ -930,7 +930,7 @@ const Progres = (() => {
       + '<span class="kg-judul"></span><span class="kg-teks"></span></button>'
       + '<div class="kg-panel" id="kg-panel" role="group"'
       + T(' aria-label="Pekerjaan berjalan" hidden>')
-      + '<div class="kg-kepala"><h4>Pekerjaan berjalan</h4>'
+      + '<div class="kg-kepala"><h4>' + T('Pekerjaan berjalan') + '</h4>'
       + '<button class="kg-tutup" type="button"'
       + T(' aria-label="Tutup daftar pekerjaan">×</button></div>')
       + '<ul class="kg-daftar"></ul></div>';
@@ -1763,7 +1763,7 @@ const Progres = (() => {
           <button type="button" role="menuitem" data-aksi="salin">${T('Salin path')}</button>
           <span class="menu-pisah"></span>
           <button type="button" role="menuitem" data-aksi="ganti">${T('Ganti nama\u2026')}</button>
-          <button type="button" role="menuitem" data-aksi="duplikat">Duplikat</button>
+          <button type="button" role="menuitem" data-aksi="duplikat">${T('Duplikat')}</button>
           <button type="button" role="menuitem" data-aksi="gabung">${T('Gabungkan ke projek lain\u2026')}</button>
           <span class="menu-pisah"></span>
           <button type="button" role="menuitem" class="bahaya" data-aksi="sampah">
@@ -1902,7 +1902,7 @@ const Progres = (() => {
           <div class="sampah-nama">${esc(s.nama)}</div>
           <div class="sampah-meta">dibuang ${esc(s.usia)}${s.ukuran ? ' · ' + esc(s.ukuran) : ''}</div>
         </div>
-        <button class="chip" data-pulih="${esc(s.folder)}">Kembalikan</button>
+        <button class="chip" data-pulih="${esc(s.folder)}">${T('Kembalikan')}</button>
         <button class="chip chip-bahaya" data-hapus="${esc(s.folder)}"
                 data-nama="${esc(s.nama)}">${T('Hapus permanen')}</button>
       </div>`).join('')

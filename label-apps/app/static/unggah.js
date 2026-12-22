@@ -511,7 +511,7 @@
         // Baris yang SUDAH kelar (selesai/gagal) bisa ditutup supaya tak
         // menetap selamanya tiap halaman dibuka. Yang 'jalan' tanpa tombol.
         const tutup = `<button type="button" class="ug-ekstrak-tutup"`
-          + ` data-video="${esc(v)}" title="Sembunyikan" aria-label="Sembunyikan">×</button>`;
+          + ` data-video="${esc(v)}" title="${T('Sembunyikan')}" aria-label="${T('Sembunyikan')}">×</button>`;
         if (r.keadaan === 'selesai') {
           const n = r.n != null
             ? T(' · %(a1)s gambar', {a1: Number(r.n).toLocaleString(LOCALE)}) : '';
@@ -811,7 +811,7 @@
         ket.textContent = T('Berikutnya: bagi gambarnya ke anggota tim.');
       }
       if ((buka.peringatan || []).length) {
-        ket.innerHTML = '<b>Perlu dicek:</b><br>'
+        ket.innerHTML = '<b>' + T('Perlu dicek:') + '</b><br>'
           + buka.peringatan.map((p) => '· ' + p).join('<br>');
       }
       lanjut.hidden = false;

@@ -28,7 +28,7 @@
   async function bukaVersi(n) {
     cincin.forEach((c) => c.toggleAttribute('data-on', c.dataset.nomor === String(n)));
     if (!detail) return;
-    detail.innerHTML = '<div class="vs-detail-muat">memuat…</div>';
+    detail.innerHTML = '<div class="vs-detail-muat">' + T('memuat…') + '</div>';
     const r = await fetch(`/api/versi/isi?nomor=${n}`).then((x) => x.json())
       .catch(() => null);
     if (!r || !r.ok) {
@@ -225,7 +225,7 @@
         </div>
       </div>
 
-      <div class="vs-bagian"><h4>Pembagian</h4>
+      <div class="vs-bagian"><h4>${T('Pembagian')}</h4>
         <div class="vs-split">
           <div class="vs-kotak vs-k-train"><span>TRAIN</span><b>${(j.train || 0).toLocaleString(LOCALE)}</b>
             <em>${tot ? Math.round((j.train || 0) / tot * 100) : 0}%</em></div>
@@ -248,12 +248,12 @@
       ${contoh}
       ${barisKelas}
 
-      <div class="vs-bagian"><h4>Resep</h4>
+      <div class="vs-bagian"><h4>${T('Resep')}</h4>
         <div class="vs-tinjau">
-          <div><span>Preprocessing</span><b>${langkah('pra')}</b></div>
-          <div><span>Augmentasi</span><b>${langkah('aug')}</b></div>
+          <div><span>${T('Preprocessing')}</span><b>${langkah('pra')}</b></div>
+          <div><span>${T('Augmentasi')}</span><b>${langkah('aug')}</b></div>
           <div><span>${T('Salinan per gambar')}</span><b>${(resep.volume || {}).per_gambar ?? '-'}</b></div>
-          <div><span>Ukuran</span><b>${punyaHasil ? `${rs.lebar || 640}×${rs.tinggi || 640}` : '-'}</b></div>
+          <div><span>${T('Ukuran')}</span><b>${punyaHasil ? `${rs.lebar || 640}×${rs.tinggi || 640}` : '-'}</b></div>
           <div><span>${T('Rasio diminta')}</span><b>${v.rasio || '-'}</b></div>
           ${hasil.jenis ? `<div><span>${T('Format anotasi')}</span><b>${
             ({kotak: T('Kotak (deteksi)'), poligon: T('Poligon (segmentasi)'),
@@ -444,7 +444,7 @@
     html += judul(T('Warna yang DITERIMA (diukur otomatis dari anotasi):'));
     for (const k of (r.kelas || [])) {
       html += baris(`<span style="min-width:130px;font-size:12px">${k.nama}</span>`
-        + ((k.rona || []).map(chipWarna).join('') || '<span class="halus">pucat, tak terukur</span>'));
+        + ((k.rona || []).map(chipWarna).join('') || '<span class="halus">' + T('pucat, tak terukur') + '</span>'));
     }
     html += judul(T('Contoh warna yang akan DITOLAK (jadi contoh negatif):'));
     html += baris((r.salah || []).map(chipWarna).join('') || T('<span class="halus">tidak ada</span>'));
@@ -595,10 +595,10 @@
     // bukan diblokir — subset kecil yang disengaja tetap boleh.
     const banjir = frac > 0.4;
     el('wz-sumber').innerHTML =
-      `<span><b>${r.n_sumber}</b> gambar</span>` +
-      `<span><b>${r.objek_sumber}</b> objek</span>` +
-      `<span><b>${r.kelas}</b> kelas</span>` +
-      `<span><b>${r.negatif_sumber}</b> sampel negatif</span>` +
+      `<span><b>${r.n_sumber}</b> ${T('gambar')}</span>` +
+      `<span><b>${r.objek_sumber}</b> ${T('objek')}</span>` +
+      `<span><b>${r.kelas}</b> ${T('kelas')}</span>` +
+      `<span><b>${r.negatif_sumber}</b> ${T('sampel negatif')}</span>` +
       (buang ? `<span class="wz-buang${banjir ? ' wz-buang-banyak' : ''}">`
         + T('−%(a1)s dibuang filter', {a1: buang}) + '</span>' : '');
     el('wz-r1').textContent = T('%(a1)s gambar · %(a2)s kelas',
@@ -829,7 +829,7 @@
         // membuatnya tampil polos di antara baris berlencana.
         baris.innerHTML =
           `<div class="op-nama" title="${meta.nama}">${meta.nama}` +
-          (meta.bawaan_aktif ? '' : '<span class="op-tanda">ditambahkan</span>') +
+          (meta.bawaan_aktif ? '' : '<span class="op-tanda">' + T('ditambahkan') + '</span>') +
           `</div><div class="op-ket">${ringkasPar(meta, par)}</div>`;
         const x = document.createElement('button');
         x.className = 'op-mati';
@@ -1073,7 +1073,7 @@
         `<span class="kl-n">${k.objek.toLocaleString(LOCALE)} objek${
           bentukRingkas(k) ? ' · ' + bentukRingkas(k) : ''}</span></div>` +
         '<select class="kl-sel">' +
-        `<option value=""${kini === '' ? ' selected' : ''}>Biarkan</option>` +
+        `<option value=""${kini === '' ? ' selected' : ''}>${T('Biarkan')}</option>` +
         `<option value="nama"${kini === 'nama' ? ' selected' : ''}>${T('Ganti nama')}</option>` +
         lain.map((x) => `<option value="g:${x.i}"` +
           `${kini === `g:${x.i}` ? ' selected' : ''}>Gabung ke ${x.nama}</option>`).join('') +

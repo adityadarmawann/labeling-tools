@@ -64,9 +64,9 @@ function skorUtama(t) {
   return m;
 }
 function metaBaris(t) {
-  return `<span class="tr-k-meta">A${t.nomor}<i>dari</i>v${t.versi}`
+  return `<span class="tr-k-meta">A${t.nomor}<i>${T('dari')}</i>v${t.versi}`
     + `<i>·</i>${esc(t.backend_nama || t.backend || '')}`
-    + (t.oleh ? `<i>oleh</i>${esc(t.oleh)}` : '')
+    + (t.oleh ? `<i>${T('oleh')}</i>${esc(t.oleh)}` : '')
     + (t.dibuat ? `<i>·</i>${esc(t.dibuat)}` : '') + '</span>';
 }
 function kepala(t) {
@@ -78,7 +78,7 @@ function kepala(t) {
 function unduhBobot(t) {
   if (!t.punya_bobot) return '';
   return `<a class="chip" href="/aksi/latih/bobot?ds=${EDS}&nomor=${t.nomor}&jenis=best"
-      download="A${t.nomor}-best.pt" title="Bobot akurasi terbaik">best.pt</a>`;
+      download="A${t.nomor}-best.pt" title="${T('Bobot akurasi terbaik')}">best.pt</a>`;
 }
 
 function kartuJalan(t) {
@@ -92,13 +92,13 @@ function kartuJalan(t) {
       <div class="tr-skor"><b>${angka(pj, 0)}<span>%</span></b>
         <i>${T('epoch %(a1)s dari %(a2)s', {a1: angka(t.epoch), a2: angka(t.epochs)})}</i></div>
       <dl class="tr-k-angka">
-        <div><dt>Terpakai</dt><dd>${durasi(t.detik)}</dd></div>
+        <div><dt>${T('Terpakai')}</dt><dd>${durasi(t.detik)}</dd></div>
         <div><dt>${T('Perkiraan sisa')}</dt><dd>${t.sisa ? durasi(t.sisa) : '—'}</dd></div>
         ${acc != null ? `<div><dt>akurasi</dt><dd>${angka(acc * 100, 1)}%</dd></div>` : ''}
       </dl>
     </div>
     <footer class="tr-k-aksi">
-      <button class="chip chip-utama" type="button" data-rinci="${t.nomor}">Rincian</button>
+      <button class="chip chip-utama" type="button" data-rinci="${t.nomor}">${T('Rincian')}</button>
       ${t.punya_bobot ? `<span class="tr-unduh">${T('Unduh sementara %(a1)s', {a1: unduhBobot(t)})}</span>` : ''}
       <span class="spacer"></span>
       ${BOLEH ? `<button class="chip chip-bahaya" type="button" data-batal="${t.nomor}">Hentikan</button>` : ''}
@@ -119,7 +119,7 @@ function kartuHasil(t) {
         : T('<b>—</b><i>belum ada metrik</i>')}</div>
       <dl class="tr-k-angka">
         <div><dt>Epoch</dt><dd>${angka(t.epoch)} / ${angka(t.epochs)}</dd></div>
-        <div><dt>Durasi</dt><dd>${durasi(t.detik)}</dd></div>
+        <div><dt>${T('Durasi')}</dt><dd>${durasi(t.detik)}</dd></div>
         ${lain.map(k => `<div><dt>${esc(k)}</dt><dd>${angka((t.terbaik[k] || 0) * 100, 1)}%</dd></div>`).join('')}
       </dl></div>`;
   }
@@ -127,7 +127,7 @@ function kartuHasil(t) {
     ${kepala(t)}
     ${isi}
     <footer class="tr-k-aksi">
-      <button class="chip chip-utama" type="button" data-rinci="${t.nomor}">Rincian</button>
+      <button class="chip chip-utama" type="button" data-rinci="${t.nomor}">${T('Rincian')}</button>
       ${unduhBobot(t)}
       ${t.punya_bobot ? `<button class="chip" type="button" data-eval="${t.nomor}">Uji produksi</button>` : ''}
       <span class="spacer"></span>
@@ -189,7 +189,7 @@ async function muatEval(nomor) {
 async function jalankanEval(nomor) {
   const panel = el('ak-eval-' + nomor);
   const btn = document.querySelector(`[data-eval="${nomor}"]`);
-  if (panel) { panel.hidden = false; panel.innerHTML = '<p class="halus">Memulai evaluasi…</p>'; }
+  if (panel) { panel.hidden = false; panel.innerHTML = '<p class="halus">' + T('Memulai evaluasi…') + '</p>'; }
   if (btn) btn.disabled = true;
   const r = await send(`/api/aksi/eval/mulai?ds=${EDS}&nomor=${nomor}`, { method: 'POST' });
   if (!r || !r.ok) {
@@ -233,7 +233,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tutupRinci
 
 function kurvaSvg(kurva) {
   const pts = (kurva || []).filter(p => p.nilai != null);
-  if (pts.length < 2) return '<p class="halus">Kurva muncul setelah beberapa epoch selesai.</p>';
+  if (pts.length < 2) return '<p class="halus">' + T('Kurva muncul setelah beberapa epoch selesai.') + '</p>';
   const W = 620, H = 220, pad = 36;
   const xs = pts.map(p => p.epoch), maxE = Math.max(...xs), minE = Math.min(...xs);
   const x = (e) => pad + (maxE === minE ? 0 : (e - minE) / (maxE - minE)) * (W - pad - 12);
@@ -252,7 +252,7 @@ function kurvaSvg(kurva) {
 async function bukaRincian(nomor) {
   if (!tiraiR) return;
   el('ak-tr-panel-judul').textContent = T('Rincian training A') + nomor;
-  el('ak-tr-panel-isi').innerHTML = '<p class="halus">memuat…</p>';
+  el('ak-tr-panel-isi').innerHTML = '<p class="halus">' + T('memuat…') + '</p>';
   tiraiR.hidden = false;
   const r = await send(`/api/aksi/latih/rincian?ds=${EDS}&nomor=${nomor}`);
   if (!r || !r.ok) { el('ak-tr-panel-isi').innerHTML = `<p class="halus">${esc((r && r.error) || 'gagal')}</p>`; return; }
@@ -261,16 +261,16 @@ async function bukaRincian(nomor) {
   const accBest = (t.terbaik && t.utama != null && t.terbaik[t.utama] != null) ? t.terbaik[t.utama] : acc;
   el('ak-tr-panel-isi').innerHTML =
     '<div class="tr-p-blok"><div class="tr-kv-grid">'
-    + `<div><dt>Keadaan</dt><dd>${esc(LABEL_KEADAAN[t.keadaan] || t.keadaan)}</dd></div>`
+    + `<div><dt>${T('Keadaan')}</dt><dd>${esc(LABEL_KEADAAN[t.keadaan] || t.keadaan)}</dd></div>`
     + `<div><dt>Backend</dt><dd>${esc(t.backend_nama || t.backend || '')}</dd></div>`
-    + `<div><dt>Versi</dt><dd>v${esc(t.versi)}</dd></div>`
+    + `<div><dt>${T('Versi')}</dt><dd>v${esc(t.versi)}</dd></div>`
     + `<div><dt>Epoch</dt><dd>${angka(t.epoch)} / ${angka(t.epochs)}</dd></div>`
-    + `<div><dt>Durasi</dt><dd>${durasi(t.detik)}</dd></div>`
-    + (accBest != null ? `<div><dt>Akurasi terbaik</dt><dd>${angka(accBest * 100, 1)}%</dd></div>` : '')
+    + `<div><dt>${T('Durasi')}</dt><dd>${durasi(t.detik)}</dd></div>`
+    + (accBest != null ? `<div><dt>${T('Akurasi terbaik')}</dt><dd>${angka(accBest * 100, 1)}%</dd></div>` : '')
     + '</div></div>'
-    + `<div class="tr-p-blok"><h4>Kurva akurasi (validasi)</h4>${kurvaSvg(t.kurva)}</div>`
-    + (kv ? `<div class="tr-p-blok"><h4>Setelan</h4><dl class="tr-kv-grid">${kv}</dl></div>` : '')
-    + (t.catatan ? `<div class="tr-p-blok"><h4>Catatan</h4><p class="halus">${esc(t.catatan)}</p></div>` : '')
+    + `<div class="tr-p-blok"><h4>${T('Kurva akurasi (validasi)')}</h4>${kurvaSvg(t.kurva)}</div>`
+    + (kv ? `<div class="tr-p-blok"><h4>${T('Setelan')}</h4><dl class="tr-kv-grid">${kv}</dl></div>` : '')
+    + (t.catatan ? `<div class="tr-p-blok"><h4>${T('Catatan')}</h4><p class="halus">${esc(t.catatan)}</p></div>` : '')
     + `<div class="tr-p-blok"><h4>Log (ekor)</h4><pre class="tr-log">${esc(t.log || T('(belum ada log)'))}</pre></div>`;
 }
 

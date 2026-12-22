@@ -249,7 +249,7 @@
     const j = v.jumlah || {};
     const kelas = Object.keys(v.kelas || {}).length;
     $('tr-versi-ket').innerHTML =
-      `train <b>${angka(j.train || 0)}</b> · valid <b>${angka(j.valid || 0)}</b>`
+      `train <b>${angka(j.train || 0)}</b> ${T('· valid')} <b>${angka(j.valid || 0)}</b>`
       + ` · test <b>${angka(j.test || 0)}</b>`
       + (kelas ? ` · ${kelas} kelas` : '')
       + (v.negatif ? ` · ${angka(v.negatif)} sampel negatif` : '')
@@ -468,7 +468,7 @@
         <span class="tr-antre-nama">${esc(x.nama || T('(tanpa nama)'))}</span>
         <span class="tr-antre-par">${ringkas}</span>
         <span class="spacer"></span>
-        <button class="chip" type="button" data-buang="${i}">Buang</button>
+        <button class="chip" type="button" data-buang="${i}">${T('Buang')}</button>
       </div>`;
     }).join('');
     d.querySelectorAll('[data-buang]').forEach((b) => {
@@ -577,7 +577,7 @@
           <span class="tr-akun-stat">${sisaKuota(a)}</span>
           <span class="spacer"></span>
           ${a.utama ? '' : `<button class="chip" type="button" data-utama="${esc(a.user)}">Jadikan utama</button>`}
-          <button class="chip tr-akun-hapus" type="button" data-hapus="${esc(a.user)}">Hapus</button>
+          <button class="chip tr-akun-hapus" type="button" data-hapus="${esc(a.user)}">${T('Hapus')}</button>
         </div>`).join('');
       daftar.querySelectorAll('[data-utama]').forEach((btn) => {
         btn.onclick = () => aksiAkun('/api/latih/akun/utama', { kaggle_user: btn.dataset.utama });
@@ -747,7 +747,7 @@
     const leg = k.leg ? ` · leg ${esc(String(k.leg))}` : '';
     const url = k.kernel_url
       ? `<a class="chip" href="${esc(k.kernel_url)}" target="_blank"
-            rel="noopener" title="${T("Pantau log langsung di Kaggle")}">lihat di Kaggle ↗</a>`
+            rel="noopener" title="${T("Pantau log langsung di Kaggle")}">${T('lihat di Kaggle ↗')}</a>`
       : '';
     const pesan = k.pesan ? `<span class="tr-kaggle-pesan">${esc(k.pesan)}</span>` : '';
     return `<div class="tr-kaggle">
@@ -888,7 +888,7 @@
         <span class="tr-pil tr-pil-${esc(t.keadaan)}">${LABEL_KEADAAN[t.keadaan] || t.keadaan}</span>
         ${pilArsitektur(t)}
         <span class="spacer"></span>
-        <span class="tr-k-meta">L${t.nomor}<i>${T('dari')}</i>v${t.versi}<i>oleh</i>${esc(t.oleh || '?')}</span>
+        <span class="tr-k-meta">L${t.nomor}<i>${T('dari')}</i>v${t.versi}<i>${T('oleh')}</i>${esc(t.oleh || '?')}</span>
       </header>
       ${barisKaggle(t)}
       ${barisTahap(t)}
@@ -908,7 +908,7 @@
                <i>${T('epoch %(a1)s dari %(a2)s%(a3)s', {a1: angka(epNo), a2: angka(t.epochs), a3: dalamEpoch ? T(' (epoch ini)') : ''})}</i>`}
         </div>
         <dl class="tr-k-angka">
-          <div><dt>Terpakai</dt><dd>${durasi(t.detik)}</dd></div>
+          <div><dt>${T('Terpakai')}</dt><dd>${durasi(t.detik)}</dd></div>
           <div><dt>${T('Perkiraan sisa')}</dt><dd>${t.sisa ? durasi(t.sisa) : '&mdash;'}</dd></div>
           ${mk.map((k) => `<div><dt>${esc(k)}</dt>
             <dd>${angka(m[k] * 100, 1)}%</dd></div>`).join('')}
@@ -916,7 +916,7 @@
       </div>
 
       <footer class="tr-k-aksi">
-        <button class="chip chip-utama" type="button" data-rinci="${t.nomor}">Rincian</button>
+        <button class="chip chip-utama" type="button" data-rinci="${t.nomor}">${T('Rincian')}</button>
         ${t.punya_bobot ? `<span class="tr-unduh">${T('Unduh sementara')}
           <a class="chip" href="/latih/bobot?nomor=${t.nomor}&jenis=best"
              download="L${t.nomor}-best.pt"
@@ -960,7 +960,7 @@
         <span class="tr-pil tr-pil-${esc(t.keadaan)}">${LABEL_KEADAAN[t.keadaan] || t.keadaan}</span>
         ${pilArsitektur(t)}
         <span class="spacer"></span>
-        <span class="tr-k-meta">L${t.nomor}<i>${T('dari')}</i>v${t.versi}<i>oleh</i>${esc(t.oleh || '?')}
+        <span class="tr-k-meta">L${t.nomor}<i>${T('dari')}</i>v${t.versi}<i>${T('oleh')}</i>${esc(t.oleh || '?')}
           <i>${T('pada')}</i>${esc(t.dibuat || '')}</span>
       </header>
       ${barisKaggle(t)}
@@ -982,7 +982,7 @@
       </div>`}
 
       <footer class="tr-k-aksi">
-        <button class="chip chip-utama" type="button" data-rinci="${t.nomor}">Rincian</button>
+        <button class="chip chip-utama" type="button" data-rinci="${t.nomor}">${T('Rincian')}</button>
         ${t.keadaan === 'tertunda' && t.backend === 'kaggle' && bolehKelola ? `
           <button class="chip chip-utama" type="button" data-sambung="${t.nomor}"
             title="${T("Coba lagi sekarang: lanjutkan dari epoch terakhir di Kaggle")}">
@@ -1180,14 +1180,14 @@
       .replace(/"$/, '').trim() || '-';
     const url = k.kernel_url
       ? `<a class="chip" href="${esc(k.kernel_url)}" target="_blank"
-            rel="noopener">buka kernel ↗</a>` : '';
+            rel="noopener">${T('buka kernel ↗')}</a>` : '';
     return `<div class="tr-p-blok">
-      <h4>Dijalankan di Kaggle (GPU cadangan)</h4>
+      <h4>${T('Dijalankan di Kaggle (GPU cadangan)')}</h4>
       <div class="tr-kv-grid">
-        <span class="tr-kv"><i>Akun</i><b>${esc(k.akun || '-')}</b></span>
-        <span class="tr-kv"><i>Leg (sesi)</i><b>${angka(k.leg || 0)}</b></span>
+        <span class="tr-kv"><i>${T('Akun')}</i><b>${esc(k.akun || '-')}</b></span>
+        <span class="tr-kv"><i>${T('Leg (sesi)')}</i><b>${angka(k.leg || 0)}</b></span>
         <span class="tr-kv"><i>Epoch kumulatif</i><b>${angka(k.epochs_done || 0)} / ${angka(t.epochs)}</b></span>
-        <span class="tr-kv"><i>Status remote</i><b>${esc(rem)}</b></span>
+        <span class="tr-kv"><i>${T('Status remote')}</i><b>${esc(rem)}</b></span>
       </div>
       ${k.pesan ? `<p class="tr-warna-pesan" style="margin-top:6px">${esc(k.pesan)}</p>` : ''}
       ${url ? `<p style="margin-top:6px">${url}
@@ -1207,7 +1207,7 @@
         <p class="tr-diam">${T('sedang berjalan…')}</p></div>`;
     }
     if (e.keadaan !== 'selesai') {
-      return `<div class="tr-p-blok"><h4>Uji produksi</h4>
+      return `<div class="tr-p-blok"><h4>${T('Uji produksi')}</h4>
         <p class="tr-galat">${esc(e.galat || T('gagal tanpa keterangan'))}</p></div>`;
     }
     const w = e.warna || {}, a = e.akurasi || {}, d = e.default || {},
@@ -1394,8 +1394,8 @@
   function blokKurva(kurva, t) {
     const titik = kurva.filter((k) => k.nilai !== null && k.nilai !== undefined);
     if (titik.length < 2) {
-      return `<div class="tr-p-blok"><h4>Kemajuan per epoch</h4>
-        <p class="tr-bantu">Grafik muncul setelah dua epoch selesai.</p></div>`;
+      return `<div class="tr-p-blok"><h4>${T('Kemajuan per epoch')}</h4>
+        <p class="tr-bantu">${T('Grafik muncul setelah dua epoch selesai.')}</p></div>`;
     }
     const W = 640, H = 190, PL = 44, PB = 26, PT = 10, PR = 10;
     const ex = titik.map((k) => k.epoch);
@@ -1435,7 +1435,7 @@
 
     const akhir = titik[titik.length - 1];
     return `<div class="tr-p-blok">
-      <h4>Kemajuan per epoch</h4>
+      <h4>${T('Kemajuan per epoch')}</h4>
       <svg class="tr-kurva" viewBox="0 0 ${W} ${H}" role="img"
            aria-label="${T('Kurva %(metrik)s per epoch', {metrik: esc(t.utama || T('metrik'))})}">
         ${kisiSvg}
@@ -1457,7 +1457,7 @@
 
   async function bukaRincian(nomor) {
     $('tr-tirai').hidden = false;
-    $('tr-panel-isi').innerHTML = '<span class="tr-diam">memuat…</span>';
+    $('tr-panel-isi').innerHTML = '<span class="tr-diam">' + T('memuat…') + '</span>';
     let r;
     try { r = await ambil(`/api/latih/rincian?nomor=${nomor}`); }
     catch (e) { $('tr-panel-isi').innerHTML = `<p class="tr-galat">${T('gagal memuat: %(a1)s', {a1: esc(e)})}</p>`; return; }
@@ -1484,7 +1484,7 @@
     $('tr-panel-isi').innerHTML = `
       <div class="tr-p-pita">
         <div><dt>Status</dt><dd>${LABEL_KEADAAN[t.keadaan] || t.keadaan}</dd></div>
-        <div><dt>Arsitektur</dt><dd>${t.arsitektur === 'rfdetr'
+        <div><dt>${T('Arsitektur')}</dt><dd>${t.arsitektur === 'rfdetr'
           ? 'RF-DETR' + (t.rfdetr_model ? ' ' + esc(t.rfdetr_model) : '')
           : t.arsitektur === 'maskrcnn'
           ? 'Mask R-CNN' + (t.maskrcnn_model ? ' ' + esc(t.maskrcnn_model) : '')

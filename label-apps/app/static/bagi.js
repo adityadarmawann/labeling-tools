@@ -362,7 +362,7 @@
         + (j.terkirim ? 'Email undangan terkirim. Link cadangan: '
                       : T('Bagikan link undangan ini: '))
         + '</span><span class="mono" id="bg-tautan-teks"></span>'
-        + '<button class="chip" type="button" id="bg-salin">Salin</button></div>');
+        + '<button class="chip" type="button" id="bg-salin">' + T('Salin') + '</button></div>');
       $('bg-tautan-teks').textContent = j.tautan;
       $('bg-salin').onclick = async () => {
         if (await salinTeks(j.tautan, $('bg-tautan-teks'))) toast(T('Tautan disalin'));

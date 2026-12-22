@@ -62,7 +62,7 @@ function renderRing() {
 async function bukaVersi(nomor) {
   dibuka = nomor;
   renderRing();
-  if (detailBox) detailBox.innerHTML = '<div class="vs-detail-muat">memuat…</div>';
+  if (detailBox) detailBox.innerHTML = '<div class="vs-detail-muat">' + T('memuat…') + '</div>';
   const r = await send(`/api/aksi/versi/isi?ds=${EDS}&nomor=${nomor}`);
   if (!r || !r.ok) {
     if (detailBox) detailBox.innerHTML = `<div class="vs-detail-muat">${(r && r.error) || T('gagal memuat')}</div>`;
@@ -95,10 +95,10 @@ function renderDetail(v) {
   } else {
     const uk = rs.ukuran || [];
     resepHtml = '<div class="vs-tinjau">'
-      + `<div><span>Pembagian</span><b>train ${Math.round(100 * (1 - (rs.rasio_val ?? 0.2)))}% / valid ${Math.round(100 * (rs.rasio_val ?? 0.2))}%</b></div>`
-      + `<div><span>Ukuran</span><b>${(uk[0] || '?')}×${(uk[1] || '?')} · ${rs.fps || '?'} fps (letterbox)</b></div>`
-      + `<div><span>Augmentasi</span><b>${T('%(a1)s salinan/klip di train', {a1: rs.varian ?? '?'})}</b></div>`
-      + `<div><span>Penyeimbang</span><b>cap ${rs.cap ?? '?'}× · sasaran ${esc(rs.sasaran || 'median')}</b></div>`
+      + `<div><span>${T('Pembagian')}</span><b>train ${Math.round(100 * (1 - (rs.rasio_val ?? 0.2)))}% / valid ${Math.round(100 * (rs.rasio_val ?? 0.2))}%</b></div>`
+      + `<div><span>${T('Ukuran')}</span><b>${(uk[0] || '?')}×${(uk[1] || '?')} · ${rs.fps || '?'} fps (letterbox)</b></div>`
+      + `<div><span>${T('Augmentasi')}</span><b>${T('%(a1)s salinan/klip di train', {a1: rs.varian ?? '?'})}</b></div>`
+      + `<div><span>${T('Penyeimbang')}</span><b>cap ${rs.cap ?? '?'}× · sasaran ${esc(rs.sasaran || 'median')}</b></div>`
       + '</div>';
   }
 
@@ -112,13 +112,13 @@ function renderDetail(v) {
     + T('<div class="vs-bagian"><h4>Unduh</h4>')
     + `<a class="chip ak-unduh" href="/api/aksi/versi/unduh?ds=${EDS}&nomor=${v.nomor}">${T('Unduh arsip klip v%(a1)s', {a1: v.nomor})}</a>`
     + T('<p class="halus">Folder per kelas, train/valid bersebelahan.</p></div>')
-    + '<div class="vs-bagian"><h4>Pembagian</h4><div class="vs-split">'
+    + '<div class="vs-bagian"><h4>' + T('Pembagian') + '</h4><div class="vs-split">'
     + `<div class="vs-kotak vs-k-train"><b>${j.train || 0}</b><span>train</span></div>`
     + `<div class="vs-kotak vs-k-valid"><b>${j.valid || 0}</b><span>valid</span></div>`
     + `<div class="vs-kotak"><b>${v.n || 0}</b><span>total · ${v.kelas || 0} kelas</span></div>`
     + '</div></div>'
     + (kelasBar ? `<div class="vs-bagian"><h4>${T('Per kelas')}</h4><div class="vk-bagan">${kelasBar}</div></div>` : '')
-    + `<div class="vs-bagian"><h4>Resep</h4>${resepHtml}</div>`
+    + `<div class="vs-bagian"><h4>${T('Resep')}</h4>${resepHtml}</div>`
     + (contoh ? `<div class="vs-bagian"><h4>${T('Contoh klip')}</h4><ul class="vs-contoh halus">${contoh}</ul></div>` : '');
 }
 
@@ -184,7 +184,7 @@ if (wz) {
     const bilah = el('wz-bilah');
     bilah.innerHTML = `<i class="p-ok" style="flex-grow:${nt || 0.001}"></i>`
       + `<i class="p-stop" style="flex-grow:${nv || 0.001}"></i>`;
-    el('wz-split').innerHTML = `≈ <b>${nt}</b> train · <b>${nv}</b> valid `
+    el('wz-split').innerHTML = `≈ <b>${nt}</b> ${T('train ·')} <b>${nv}</b> valid `
       + `<span class="halus">${T('(dibelah per video sumber, jadi bisa meleset sedikit)')}</span>`;
   }
   inTrain.addEventListener('input', () => sinkronSplit('train'));
@@ -221,9 +221,9 @@ if (wz) {
     const nv = Math.round(EST.n_berlabel * r.rasio_val), nt = EST.n_berlabel - nv;
     el('wz-tinjau').innerHTML =
       `<div><span>${T('Klip sumber')}</span><b>${T('%(a1)s klip · %(a2)s kelas', {a1: EST.n_berlabel, a2: Object.keys(EST.per_kelas).length})}</b></div>`
-      + `<div><span>Pembagian</span><b>≈ ${nt} train / ${nv} valid</b></div>`
-      + `<div><span>Ukuran</span><b>${r.ukuran[0]}×${r.ukuran[1]} · ${r.fps} fps (letterbox)</b></div>`
-      + `<div><span>Augmentasi</span><b>${T('%(a1)s× per klip · cap %(a2)s× (%(a3)s)', {a1: r.varian, a2: r.cap, a3: r.sasaran})}</b></div>`;
+      + `<div><span>${T('Pembagian')}</span><b>≈ ${nt} train / ${nv} valid</b></div>`
+      + `<div><span>${T('Ukuran')}</span><b>${r.ukuran[0]}×${r.ukuran[1]} · ${r.fps} fps (letterbox)</b></div>`
+      + `<div><span>${T('Augmentasi')}</span><b>${T('%(a1)s× per klip · cap %(a2)s× (%(a3)s)', {a1: r.varian, a2: r.cap, a3: r.sasaran})}</b></div>`;
   }
 
   function bacaResep() {
