@@ -51,8 +51,8 @@ function renderRing() {
     if (v.nomor === dibuka) b.setAttribute('data-on', '');
     b.innerHTML =
       `<span class="vs-ring-atas"><b class="vs-nomor">v${v.nomor}</b></span>`
-      + `<span class="vs-ring-cap"><span class="vs-pil">${v.n || 0} klip</span>`
-      + `<span class="vs-pil">${v.kelas || 0} kelas</span></span>`
+      + `<span class="vs-ring-cap"><span class="vs-pil">${T('%(a1)s klip', {a1: v.n || 0})}</span>`
+      + `<span class="vs-pil">${T('%(a1)s kelas', {a1: v.kelas || 0})}</span></span>`
       + `<span class="vs-ring-oleh">train ${j.train || 0} / valid ${j.valid || 0}</span>`;
     b.addEventListener('click', () => bukaVersi(v.nomor));
     ringBox.appendChild(b);
@@ -84,7 +84,8 @@ function renderDetail(v) {
     kelasBar += `<div class="vk-baris"><span class="vk-nama">${esc(nm)}</span>`
       + `<span class="vk-bar"><i style="width:${Math.round(100 * tot / maks)}%;background:var(--aksi)"></i></span>`
       + `<span class="vk-n">${tot}</span>`
-      + `<span class="vk-persen">tr ${t}/va ${vv}</span></div>`;
+      + `<span class="vk-persen" title="${T('train %(a1)s, valid %(a2)s', {a1: t, a2: vv})}">`
+      + `tr ${t}/va ${vv}</span></div>`;
   });
 
   const rs = v.resep || {};
@@ -103,23 +104,32 @@ function renderDetail(v) {
   }
 
   const contoh = (v.contoh || []).map(n => `<li>${esc(n)}</li>`).join('');
+  const tot = (j.train || 0) + (j.valid || 0);
+  const persen = n => (tot ? Math.round(100 * n / tot) : 0) + '%';
 
   detailBox.innerHTML =
     '<div class="vs-detail-atas"><b class="vs-nomor">v' + v.nomor + '</b>'
     + `<span class="vs-detail-judul">${esc(v.dibuat || '')}</span>`
-    + `<span class="halus">oleh ${esc(v.oleh || '')}</span></div>`
+    + `<span class="halus">${T('oleh')} ${esc(v.oleh || '')}</span></div>`
     + (v.catatan ? `<p class="halus vs-contoh-nota">“${esc(v.catatan)}”</p>` : '')
     + T('<div class="vs-bagian"><h4>Unduh</h4>')
-    + `<a class="chip ak-unduh" href="/api/aksi/versi/unduh?ds=${EDS}&nomor=${v.nomor}">${T('Unduh arsip klip v%(a1)s', {a1: v.nomor})}</a>`
+    + `<div class="vs-unduh"><a class="chip" href="/api/aksi/versi/unduh?ds=${EDS}&nomor=${v.nomor}">${T('Unduh arsip klip v%(a1)s', {a1: v.nomor})}</a></div>`
     + T('<p class="halus">Folder per kelas, train/valid bersebelahan.</p></div>')
     + '<div class="vs-bagian"><h4>' + T('Pembagian') + '</h4><div class="vs-split">'
-    + `<div class="vs-kotak vs-k-train"><b>${j.train || 0}</b><span>train</span></div>`
-    + `<div class="vs-kotak vs-k-valid"><b>${j.valid || 0}</b><span>valid</span></div>`
-    + `<div class="vs-kotak"><b>${v.n || 0}</b><span>total · ${v.kelas || 0} kelas</span></div>`
+    + `<div class="vs-kotak vs-k-train"><span>TRAIN</span><b>${j.train || 0}</b>`
+    + `<em>${persen(j.train || 0)}</em></div>`
+    + `<div class="vs-kotak vs-k-valid"><span>VALID</span><b>${j.valid || 0}</b>`
+    + `<em>${persen(j.valid || 0)}</em></div>`
+    + `<div class="vs-kotak"><span>TOTAL</span><b>${v.n || 0}</b>`
+    + `<em>${T('%(a1)s kelas', {a1: v.kelas || 0})}</em></div>`
     + '</div></div>'
     + (kelasBar ? `<div class="vs-bagian"><h4>${T('Per kelas')}</h4><div class="vk-bagan">${kelasBar}</div></div>` : '')
     + `<div class="vs-bagian"><h4>${T('Resep')}</h4>${resepHtml}</div>`
-    + (contoh ? `<div class="vs-bagian"><h4>${T('Contoh klip')}</h4><ul class="vs-contoh halus">${contoh}</ul></div>` : '');
+    + (contoh
+      ? `<div class="vs-bagian"><h4>${T('%(a1)s contoh dari %(a2)s klip',
+          {a1: (v.contoh || []).length, a2: v.n || 0})}</h4>`
+        + `<ul class="vs-contoh halus">${contoh}</ul></div>`
+      : '');
 }
 
 renderRing();
@@ -210,7 +220,7 @@ if (wz) {
 
   // ---- Ringkasan tiap langkah (saat terkuncup) + tinjauan langkah 5 ----
   function ringkas() {
-    el('wz-r1').textContent = `${EST.n_berlabel} klip`;
+    el('wz-r1').textContent = T('%(a1)s klip', {a1: EST.n_berlabel});
     el('wz-r2').textContent = `${inTrain.value} / ${inValid.value}`;
     el('wz-r3').textContent = `${el('wz-lebar').value}×${el('wz-tinggi').value} · ${el('wz-fps').value} fps`;
     el('wz-r4').textContent = `${el('wz-varian').value}× aug · cap ${el('wz-cap').value}`;

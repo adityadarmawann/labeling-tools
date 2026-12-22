@@ -208,7 +208,7 @@
       <div class="vs-detail-atas">
         <b class="vs-nomor">v${v.nomor}</b>
         <span class="vs-detail-judul">${v.dibuat}</span>
-        <span class="halus">oleh ${v.oleh}</span>
+        <span class="halus">${T('oleh')} ${v.oleh}</span>
         <span class="spacer"></span>
         ${BOLEH ? `<button class="chip vs-hapus" type="button" data-nomor="${v.nomor}">${T('Hapus')}</button>` : ''}
       </div>

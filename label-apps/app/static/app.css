@@ -3142,7 +3142,9 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
 /* detail versi: catatan + contoh klip */
 .vs-contoh-nota{margin:10px 0 0;font-style:italic}
 .vs-contoh{margin:9px 0 0;padding-left:18px;line-height:1.7;
-  font-family:ui-monospace,"JetBrains Mono","SF Mono",Menlo,monospace;font-size:11.5px}
+  font-family:ui-monospace,"JetBrains Mono","SF Mono",Menlo,monospace;font-size:11.5px;
+  columns:260px;column-gap:24px}
+.vs-contoh li{break-inside:avoid}
 
 /* Tab Training VIDEO (aksi_latih): baris tombol Jalankan di bawah form. Sisanya
    (tr-mesin, tr-form, tr-grid, tr-kartu, tr-pil, ak-eval*) dipinjam dari jalur
@@ -4323,7 +4325,6 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
 .ak-versi-list{list-style:none;margin:4px 0 0;padding:0;display:flex;
   flex-direction:column;gap:6px}
 .ak-versi-list li{display:flex;flex-direction:column;gap:2px}
-.ak-unduh{width:100%;justify-content:center}
 .ak-versi-ket{font-size:11.5px;color:var(--ink-dim)}
 
 /* Panel evaluasi (Langkah 10): confusion matrix + vonis + pasangan tertukar.

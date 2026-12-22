@@ -23,7 +23,9 @@
 <div class="sisi-isi" id="akv-isi" data-ds="{{ pr.ds }}">
 
   <h2 class="hal-judul">{{ _("Versi dataset klip") }}</h2>
-  <p class="halus hal-ket">{{ _("Bekukan klip berlabel jadi versi dataset yang siap dilatih di tab") }} <b>{{ _("Training") }}</b>{{ _(". Sekali dibuat, isinya tetap dan bisa diunduh ulang kapan saja, walau klip barunya bertambah.") }}</p>
+  <p class="halus hal-ket">{{ _("Bekukan klip berlabel jadi versi dataset. Sekali dibuat, isinya tetap dan bisa diunduh ulang kapan saja, walau klip barunya bertambah.") }}
+    {{ _("Versi yang sudah jadi dipakai di") }}
+    <a href="/aksi/latih?ds={{ pr.ds | urlquote }}">{{ _("Training") }}</a>.</p>
 
   {% if boleh_kelola %}
   <div class="vs-kepala">
@@ -69,7 +71,13 @@
           <span class="wz-ringkas" id="wz-r1"></span>
           <button class="chip wz-ubah" type="button">{{ _("Ubah") }}</button></div>
         <div class="wz-isi">
-          <p class="halus">{{ _("Yang ikut hanya") }} <b>{{ _("klip berlabel") }}</b>{{ _(". Klip yang belum dilabeli tidak masuk versi — labeli dulu di") }} <b>{{ _("Label Aksi") }}</b>.</p>
+          {#- Potongan sesudah </b> dimulai dengan KATA, bukan tanda baca, dan
+              dipisah spasi. Potongan yang dimulai titik memaksa templat menempel
+              rapat ke </b>, dan dalam bahasa Inggris kata pertamanya ikut
+              menempel ("labelled clipsgo in"). -#}
+          <p class="halus">{{ _("Yang ikut hanya") }} <b>{{ _("klip berlabel") }}</b>
+            {{ _("saja. Klip yang belum dilabeli tidak masuk versi, labeli dulu di") }}
+            <b>{{ _("Label Aksi") }}</b>.</p>
           <div class="wz-angka" id="wz-sumber">{{ _("memuat…") }}</div>
           <div class="wz-aksi"><button class="wz-tbl wz-tbl-pri" type="button" data-lanjut>{{ _("Lanjut") }}</button></div>
         </div>
@@ -121,7 +129,8 @@
           <span class="wz-ringkas" id="wz-r4"></span>
           <button class="chip wz-ubah" type="button">{{ _("Ubah") }}</button></div>
         <div class="wz-isi">
-          <p class="halus">{{ _("Hanya pada data") }} <b>{{ _("train") }}</b>{{ _(", dan hanya menambah — klip aslinya tidak pernah diganti. Valid tidak pernah diaugmentasi.") }}</p>
+          <p class="halus">{{ _("Hanya pada data") }} <b>{{ _("train") }}</b>
+            {{ _("saja, dan hanya menambah: klip aslinya tidak pernah diganti. Valid tidak pernah diaugmentasi.") }}</p>
 
           <label class="wz-salin">{{ _("Salinan augmentasi per klip") }}
             <input type="number" id="wz-varian" min="0" max="8" value="2"></label>

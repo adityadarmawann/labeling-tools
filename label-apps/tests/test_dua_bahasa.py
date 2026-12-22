@@ -479,3 +479,34 @@ def test_halaman_dalam_versi_inggris_tidak_campur(klien, lingkungan):
             gagal[jalur] = sisa
         klien.cookies.delete("labelapp_bahasa")
     assert not gagal, f"halaman dalam masih campur bahasa Indonesia: {gagal}"
+
+
+# ------------------------------------------------- potongan kalimat menempel
+#
+# Kalimat panjang kerap dipotong di sekeliling <b>/<em>/<a> supaya satu kata
+# bisa ditebalkan. Potongan sesudah tag itu ditulis menempel rapat di templat
+# (`</b>{{ _(". lanjutannya") }}`), karena dalam bahasa Indonesia potongannya
+# memang dimulai tanda baca dan spasi sebelum titik itu salah.
+#
+# Yang tak terlihat dari templat: terjemahannya boleh saja TIDAK dimulai tanda
+# baca, karena urutan katanya berbeda. ". Klip yang belum dilabeli..." jadi
+# "go in. Unlabelled clips...", dan karena templatnya menempel rapat, hasilnya
+# "labelled clipsgo in" di layar. Ditemukan di lima tempat sekaligus, salah
+# satunya halaman admin.
+#
+# Pemeriksaannya murah: kalau msgid dimulai tanda baca, terjemahannya harus
+# dimulai tanda baca juga. Kalau urutan katanya memaksa sebaliknya, templatnya
+# yang harus diubah supaya potongannya dimulai KATA di kedua bahasa, dengan
+# spasi pemisah yang benar di keduanya.
+_TANDA_SAMBUNG = ".,:;)?!"
+
+
+def test_potongan_lanjutan_tak_berubah_bentuk():
+    kat = json.loads(KATALOG.read_text(encoding="utf-8"))
+    bocor = {k: v for k, v in kat.items()
+             if k[:1] in _TANDA_SAMBUNG and v[:1] not in _TANDA_SAMBUNG}
+    assert not bocor, (
+        "potongan lanjutan dimulai tanda baca di bahasa Indonesia tetapi "
+        f"dimulai kata di bahasa Inggris, jadi ia menempel pada kata "
+        f"sebelumnya: {bocor}"
+    )
