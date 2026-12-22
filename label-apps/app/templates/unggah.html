@@ -50,20 +50,49 @@
       Logikanya di ingest_klip.js, terpisah dari wizard unggah gambar. -#}
   <section class="ik-panel" id="ik-panel" data-ds="{{ pr.ds }}">
     <h2 class="hal-judul">{{ _("Tambah klip") }}</h2>
-    <p class="halus hal-ket">{{ _("Masukkan video sumber, potong jadi klip, lalu klipnya muncul di") }} <a href="/aksi?ds={{ pr.ds | urlquote }}">{{ _("Label Aksi") }}</a>{{ _(". Sudah punya dataset klip jadi? Impor di tab") }}
-      <a href="/aksi/versi?ds={{ pr.ds | urlquote }}">{{ _("Versi") }}</a> {{ _("(.zip).") }}</p>
+    <p class="halus hal-ket">{{ _("Potong video sumber jadi klip pendek. Klipnya langsung muncul di tab Anotasi, siap diberi kelas aksi.") }}</p>
+
+    {#- Rel tahap, sama persis dengan wizard unggah gambar. Dulu urutannya cuma
+        ditandai angka di judul tiap kartu, padahal kartu 2 dan 3 tersembunyi
+        sampai ada video sumber: yang terlihat cuma lingkaran "1" sendirian,
+        dan itu tidak memberi tahu apa pun tentang apa yang akan terjadi
+        sesudahnya. Rel ini menyatakan seluruh alurnya sejak halaman dibuka. -#}
+    <nav class="ug-langkah ik-langkah" id="ik-langkah"
+         aria-label="{{ _("Tahap tambah klip") }}">
+      <span class="ug-langkah-item" id="ik-langkah-1" data-on>
+        <span class="ug-langkah-no">1</span>{{ _("Video sumber") }}</span>
+      <span class="ug-langkah-panah" aria-hidden="true">&rarr;</span>
+      <span class="ug-langkah-item" id="ik-langkah-2">
+        <span class="ug-langkah-no">2</span>{{ _("Potong jadi klip") }}</span>
+      <span class="ug-langkah-panah" aria-hidden="true">&rarr;</span>
+      <span class="ug-langkah-item" id="ik-langkah-3">
+        <span class="ug-langkah-no">3</span>{{ _("Saring") }}</span>
+    </nav>
 
     <div class="ik-kartu">
-      <div class="ik-kartu-judul"><span class="ik-no">1</span>{{ _("Video sumber") }}</div>
+      <div class="ik-kartu-judul">{{ _("Video sumber") }}</div>
       <div class="seg ik-sumber-tab" role="group" aria-label="{{ _("Sumber video") }}">
         <button class="seg-opt" type="button" data-tab="unggah" data-on>{{ _("Unggah berkas") }}</button>
         <button class="seg-opt" type="button" data-tab="url">{{ _("Dari URL") }}</button>
         <button class="seg-opt" type="button" data-tab="scrape" id="ik-tab-scrape" hidden>{{ _("Cari (scrape)") }}</button>
       </div>
       <div class="ik-tabisi" data-isi="unggah">
-        <label class="chip aksi ik-unggah-lbl">{{ _("+ Pilih video") }}
-          <input type="file" id="ik-unggah-file"
-                 accept=".mp4,.mov,.webm,.mkv,.avi,.m4v" hidden></label>
+        {#- Sasaran jatuhan, bukan cuma tombol: menyeret berkas video ke
+            halaman adalah gerakan yang paling dulu dicoba orang, dan halaman
+            ini dulu tidak menerimanya sama sekali. -#}
+        <div class="drop ug-drop ik-drop" id="ik-drop">
+          <span class="ug-drop-ikon" aria-hidden="true">&uarr;</span>
+          <b class="ug-drop-judul">{{ _("Tarik berkas video ke sini") }}</b>
+          <span class="ug-drop-atau">{{ _("atau pilih sendiri") }}</span>
+          <span class="ug-drop-tombol">
+            <button class="cta" type="button" id="ik-pilih-video">{{ _("Pilih video") }}</button>
+          </span>
+          <span class="ug-drop-batas">
+            <span class="mono">.mp4 .mov .webm .mkv .avi .m4v</span> &middot;
+            {{ _("maks %(a1)s MB per berkas", a1=max_video_mb) }}</span>
+        </div>
+        <input type="file" id="ik-unggah-file"
+               accept=".mp4,.mov,.webm,.mkv,.avi,.m4v" hidden>
         <span class="halus ik-maju" id="ik-unggah-maju"></span>
       </div>
       <div class="ik-tabisi" data-isi="url" hidden>
@@ -86,9 +115,15 @@
       <div class="ik-sumber-daftar" id="ik-sumber-daftar"></div>
     </div>
 
-    <div class="ik-kartu" id="ik-potong-kartu" hidden>
-      <div class="ik-kartu-judul"><span class="ik-no">2</span>{{ _("Potong jadi klip") }}
+    {#- TAMPAK, TAPI MENUNGGU. Dulu kartu ini `hidden` sampai ada video sumber,
+        dan akibatnya halaman Unggah projek video tampak kosong tiga perempat
+        layar: orang tidak bisa tahu bahwa sesudah memilih video masih ada dua
+        langkah lagi, apalagi setelan apa saja yang menunggu di sana. Keadaan
+        menunggu menyebutkan syaratnya, bukan menyembunyikan seluruh kartunya. -#}
+    <div class="ik-kartu" id="ik-potong-kartu" data-tunggu>
+      <div class="ik-kartu-judul">{{ _("Potong jadi klip") }}
         <span class="halus ik-potong-nama" id="ik-potong-nama"></span></div>
+      <p class="ik-tunggu">{{ _("Pilih video sumber dulu di langkah 1.") }}</p>
       <div class="ik-grid">
         <label class="ik-f">{{ _("Nama unggahan") }}
           <input type="text" id="ik-batch" placeholder="{{ _("otomatis dari nama video") }}"></label>
@@ -106,9 +141,10 @@
       </div>
     </div>
 
-    <div class="ik-kartu" id="ik-filter-kartu" hidden>
-      <div class="ik-kartu-judul"><span class="ik-no">3</span>{{ _("Saring klip per objek") }}
+    <div class="ik-kartu" id="ik-filter-kartu" data-tunggu>
+      <div class="ik-kartu-judul">{{ _("Saring klip per objek") }}
         <span class="halus">{{ _("(opsional)") }}</span></div>
+      <p class="ik-tunggu">{{ _("Terbuka sesudah ada klip hasil potongan.") }}</p>
       <p class="halus">{{ _("Buang klip yang tidak memuat objek sasaran. Pratinjau dulu (tak memindahkan apa pun), lalu terapkan (klip ditolak dipindah ke keranjang, bisa dipulihkan).") }}</p>
       <div class="ik-grid">
         <label class="ik-f">{{ _("Unggahan") }}

@@ -1157,7 +1157,13 @@ fieldset.vh-fgrup>legend{padding:0;float:none}
 .seg-opt{flex:1;position:relative;display:flex;align-items:center;
   justify-content:center;padding:6px 10px;border-radius:6px;font-size:12.5px;
   color:var(--ink-dim);cursor:pointer;transition:background .12s,color .12s;
-  white-space:nowrap;margin:0}
+  white-space:nowrap;margin:0;
+  /* DIRESET, karena .seg-opt dipakai pada <button> maupun <a>. Tanpa ini
+     yang <button> memakai border dan latar bawaan peramban: pilihan yang
+     sedang aktif tampil berbingkai kotak gelap di atas jalur abu-abunya,
+     dan kelompoknya berhenti terbaca sebagai satu kontrol. Terlihat di
+     seluruh aplikasi, bukan cuma di panel ingest klip. */
+  border:0;background:transparent;font-family:inherit}
 /* .seg-opt kini juga dipakai sebagai <a> (tab job menautkan URL, bukan
    radio). text-decoration dibuang supaya tidak bergaris bawah. */
 .seg-opt{text-decoration:none}
@@ -3147,10 +3153,41 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
 
 /* ============================ Ingest klip (panel "Tambah klip" di Unggah video) */
 .ik-panel{margin-bottom:26px}
+/* Rel tahap memakai gaya .ug-langkah apa adanya; yang perlu cuma jaraknya,
+   supaya ia duduk sebagai kepala panel dan bukan sebagai baris nyasar. */
+.ik-langkah{margin-top:14px;margin-bottom:4px}
 .ik-kartu{border:1px solid var(--line);border-radius:11px;background:var(--panel);
   padding:14px 16px;margin-bottom:12px}
 .ik-kartu-judul{font-weight:600;font-size:14px;margin-bottom:10px;
   display:flex;align-items:center;gap:8px}
+
+/* KARTU YANG MENUNGGU GILIRANNYA
+   Redup dan tak bisa disentuh, tetapi TETAP TERBACA. Sebelumnya kartu-kartu
+   ini `hidden`, dan halaman Unggah projek video jadi kosong tiga perempat
+   layar: tidak ada cara mengetahui bahwa sesudah memilih video masih ada dua
+   langkah lagi. Yang disembunyikan hanya kemampuannya, bukan keberadaannya. */
+.ik-kartu[data-tunggu]{background:var(--sunk);border-style:dashed}
+.ik-kartu[data-tunggu] .ik-kartu-judul{color:var(--ink-faint)}
+.ik-kartu[data-tunggu] .ik-grid,
+.ik-kartu[data-tunggu] .ik-aksi,
+.ik-kartu[data-tunggu] > .halus{opacity:.4;pointer-events:none;
+  user-select:none}
+.ik-kartu[data-tunggu] .ik-grid input,
+.ik-kartu[data-tunggu] .ik-grid select,
+.ik-kartu[data-tunggu] .ik-aksi button{cursor:not-allowed}
+/* Kalimat syaratnya muncul HANYA selagi menunggu: begitu kartunya terbuka ia
+   tidak lagi menerangkan apa pun dan cuma memakan tempat. */
+.ik-tunggu{margin:0 0 10px;font-size:12px;color:var(--ink-faint)}
+.ik-kartu:not([data-tunggu]) .ik-tunggu{display:none}
+
+/* Pemilih sumber tidak boleh melar selebar kartunya: dua atau tiga pilihan
+   yang direntangkan 1.300 px berhenti terbaca sebagai satu kelompok dan
+   mulai terbaca sebagai tombol-tombol yang berdiri sendiri. */
+.ik-sumber-tab{margin:0 0 4px;max-width:440px}
+/* Sasaran jatuhan video. Lebih pendek daripada drop zone unggah gambar --
+   isinya satu tombol, bukan dua, dan ia duduk DI DALAM kartu. */
+.drop.ug-drop.ik-drop{min-height:clamp(150px,22vh,200px);margin-top:12px;
+  background:var(--raised)}
 .ik-no{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;
   background:var(--ink);color:var(--on-ink);font-size:11px;font-weight:700;flex:0 0 auto}
 .ik-tabisi{margin:10px 0}

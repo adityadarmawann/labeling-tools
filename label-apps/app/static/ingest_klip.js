@@ -20,6 +20,28 @@
 
   let terpilih = '';   // nama video sumber yang dipilih untuk dipotong
 
+  /* Rel tahap di atas kartu. Nomor yang sudah lewat ditandai `data-selesai`,
+     yang sedang dikerjakan `data-on`, sisanya redup -- sama persis dengan
+     wizard unggah gambar, supaya satu kebiasaan membaca berlaku di keduanya. */
+  function langkah(n) {
+    for (let i = 1; i <= 3; i++) {
+      const s = el('ik-langkah-' + i);
+      if (!s) continue;
+      s.removeAttribute('data-on');
+      s.removeAttribute('data-selesai');
+      if (i < n) s.setAttribute('data-selesai', '');
+      else if (i === n) s.setAttribute('data-on', '');
+    }
+  }
+
+  /* Kartu yang menunggu gilirannya tetap TERLIHAT, cuma redup dan tak bisa
+     disentuh. Membukanya berarti membuang keadaan menunggu itu. */
+  function buka(id, nomor) {
+    const k = el(id);
+    if (k) k.removeAttribute('data-tunggu');
+    if (nomor) langkah(nomor);
+  }
+
   // ---- kesiapan: tampilkan tab scrape, matikan YOLO kalau tak siap ----
   (async () => {
     const r = await send(`/api/video/siap?ds=${EDS}`);
@@ -68,7 +90,7 @@
   function pilihSumber(nama) {
     terpilih = nama;
     el('ik-potong-nama').textContent = '· ' + nama;
-    el('ik-potong-kartu').hidden = false;
+    buka('ik-potong-kartu', 2);
     el('ik-batch').placeholder = nama.replace(/\.[^.]+$/, '');
     muatSumber();
     el('ik-potong-kartu').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -94,8 +116,34 @@
 
   // ---- unggah berkas video (PUT /upload -> _sumber/) ----
   const fin = el('ik-unggah-file');
-  if (fin) fin.addEventListener('change', async () => {
-    const f = fin.files && fin.files[0];
+
+  /* Seluruh kotaknya adalah sasaran, bukan cuma tombolnya: menyeret berkas
+     video ke halaman adalah gerakan yang paling dulu dicoba orang, dan dulu
+     halaman ini sama sekali tidak menerimanya -- berkasnya dibuka peramban
+     sebagai video biasa dan unggahannya tak pernah terjadi. */
+  const drop = el('ik-drop');
+  const pilih = el('ik-pilih-video');
+  if (pilih && fin) pilih.addEventListener('click', () => fin.click());
+  if (drop && fin) {
+    // Klik di mana pun di kotaknya membuka pemilih berkas, KECUALI di
+    // tombolnya sendiri: tanpa pengecualian ini satu klik membukanya dua kali.
+    drop.addEventListener('click', (e) => {
+      if (e.target.closest('#ik-pilih-video')) return;
+      fin.click();
+    });
+    ['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, (e) => {
+      e.preventDefault(); drop.setAttribute('data-over', '');
+    }));
+    ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, (e) => {
+      e.preventDefault(); drop.removeAttribute('data-over');
+    }));
+    drop.addEventListener('drop', (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) unggahVideo(f);
+    });
+  }
+
+  async function unggahVideo(f) {
     if (!f) return;
     const maju = el('ik-unggah-maju');
     maju.textContent = `Mengunggah ${(f.size / 1048576).toFixed(0)} MB…`;
@@ -107,6 +155,10 @@
       await muatSumber();
       pilihSumber(f.name);
     } catch (e) { maju.textContent = T('gagal menghubungi server'); }
+  }
+
+  if (fin) fin.addEventListener('change', () => {
+    unggahVideo(fin.files && fin.files[0]);
   });
 
   // ---- URL ----
@@ -178,7 +230,7 @@
     maju.innerHTML = T('%(a1)s klip dibuat%(a2)s di unggahan "%(a3)s". ', {a1: r.ditulis, a2: r.dikarantina ? ` (${r.dikarantina} dikarantina)` : '', a3: r.batch})
       + `<a href="/aksi?ds=${EDS}">${T('Lihat di Label Aksi &rarr;')}</a>`;
     toast(T('%(a1)s klip dibuat', {a1: r.ditulis}));
-    el('ik-filter-kartu').hidden = false;
+    buka('ik-filter-kartu', 3);
     isiFilterBatch(r.batch);
   });
 
