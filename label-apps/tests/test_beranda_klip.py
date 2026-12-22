@@ -23,7 +23,7 @@ from pathlib import Path
 
 AKAR = Path(__file__).resolve().parents[1]
 VIDEO = AKAR / "app" / "static" / "video"
-KLIP = ("sirsak", "pet", "logo", "frisian", "lapangan", "pemain")
+KLIP = ("sirsak", "pet", "logo", "frisian", "pose", "pemain")
 # Keenamnya TIDAK diunduh bersamaan: panggungnya cuma satu dan hanya klip
 # yang sedang dipilih yang diambil, jadi yang ditanggung muatan pertama
 # satu berkas saja. Dua batas, dua sebabnya: BATAS_SATU menjaga yang
@@ -94,7 +94,7 @@ def test_tiap_klip_punya_keterangan_terbaca(klien):
     for tugas in ("Segmentasi", "Deteksi", "Skeleton"):
         assert tugas in h, f"tugas {tugas} tak tertulis di pita"
     for contoh in ("Sampah daur ulang", "Logo kemasan",
-                   "Lapangan basket", "Pemain basket"):
+                   "Pose pemain", "Pemain basket"):
         assert contoh in h, f"contoh {contoh} tak tertulis di pita"
 
 

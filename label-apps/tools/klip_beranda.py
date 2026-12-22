@@ -423,6 +423,8 @@ def montase(nama: str, bobot: str, calon: list[Path], ukur: int, n: int,
     print(f"  {nama}: {len(frames)} frame, {kb} KB")
 
 
+POSE_ORANG = Path("/home/paul/computer-vision/smartbin/rvm/labeling-tools-dev"
+                  "/models/yolov8s-pose.pt")
 CL = Path("/home/paul/computer-vision/campus-league/basketball/smart-vision-cl"
           "/basketball-detection")
 
@@ -624,6 +626,88 @@ def gerak(nama: str, detik_mulai: float, n: int, crf: int,
     print(f"  {nama}: {len(frames)} frame, {kb} KB")
 
 
+# Rangka tubuh COCO-17: pasangan titik yang dihubungkan garis. Urutannya
+# baku dan dipakai semua model pose COCO, jadi tabel ini berlaku untuk
+# bobot pose mana pun yang dilatih atasnya.
+RANGKA = [(15, 13), (13, 11), (16, 14), (14, 12), (11, 12),
+          (5, 11), (6, 12), (5, 6), (5, 7), (6, 8), (7, 9), (8, 10),
+          (1, 2), (0, 1), (0, 2), (1, 3), (2, 4), (3, 5), (4, 6)]
+
+
+def pose(nama: str, detik_mulai: float, n: int, crf: int) -> None:
+    """Rangka tubuh orang di atas rekaman pertandingan.
+
+    Dipakai menggantikan rangka LAPANGAN. Model titik kunci lapangan masih
+    meleset beberapa piksel dan belum diperbaiki, dan contoh yang hendak
+    menunjukkan presisi tidak boleh dibuka dengan sesuatu yang kelihatan
+    meleset. Pose orang memakai bobot COCO baku: titiknya banyak,
+    rangkanya terbaca sekali lihat, dan ia memang benda yang paling sering
+    dimaksud orang saat menyebut "skeleton".
+
+    Sumbernya 60 fps dan ditulis 30 fps tanpa frame yang dilewati, jadi
+    jalannya setengah kecepatan asli.
+    """
+    model = YOLO(str(POSE_ORANG))
+    cap = cv2.VideoCapture(str(SUMBER_BASKET))
+    cap.set(cv2.CAP_PROP_POS_MSEC, detik_mulai * 1000)
+    BAWAH = 595
+    lebar, tinggi = PANGGUNG
+    jx0, jy0, jx1, jy1 = jendela((0, 0, 1280, BAWAH), (640, BAWAH / 2))
+    skala = lebar / (jx1 - jx0)
+    frames = []
+    while len(frames) < n:
+        ok, bgr = cap.read()
+        if not ok:
+            break
+        asli = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+        r = model.predict(asli, imgsz=1280, conf=0.45, verbose=False, device=0)[0]
+        dasar = cv2.resize(asli[jy0:jy1, jx0:jx1], (lebar, tinggi),
+                           interpolation=cv2.INTER_AREA)
+        lapis = np.zeros((tinggi, lebar, 4), np.uint8)
+        orang = 0
+        if r.keypoints is not None and len(r.keypoints.xy):
+            for xy, cf in zip(r.keypoints.xy.cpu().numpy(),
+                              (r.keypoints.conf.cpu().numpy()
+                               if r.keypoints.conf is not None
+                               else np.ones(r.keypoints.xy.shape[:2]))):
+                titik = {}
+                for i, (pt, c) in enumerate(zip(xy, cf)):
+                    if c < 0.5 or (pt[0] <= 0 and pt[1] <= 0):
+                        continue
+                    tx = int((pt[0] - jx0) * skala)
+                    ty = int((pt[1] - jy0) * skala)
+                    if 0 <= tx < lebar and 0 <= ty < tinggi:
+                        titik[i] = (tx, ty)
+                if len(titik) < 5:
+                    continue
+                orang += 1
+                # Garis dulu, titik belakangan: titik yang tertimpa garis
+                # kehilangan bentuk bulatnya, dan yang membuat rangka
+                # terbaca sebagai rangka justru simpul-simpulnya.
+                for a, b in RANGKA:
+                    if a in titik and b in titik:
+                        cv2.line(lapis, titik[a], titik[b],
+                                 (18, 165, 148, 240), 2, cv2.LINE_AA)
+                # Titiknya kecil saja. Sebelas pemain seukuran ibu jari di
+                # layar: simpul sebesar lima piksel membuat tiap orang jadi
+                # gumpalan titik, dan rangka yang hendak diperlihatkan
+                # justru hilang di dalamnya.
+                for t in titik.values():
+                    cv2.circle(lapis, t, 4, (6, 24, 22, 220), -1, cv2.LINE_AA)
+                    cv2.circle(lapis, t, 2, (150, 250, 232, 255), -1, cv2.LINE_AA)
+        gbr = tempel(dasar, lapis)
+        if orang:
+            _panel(gbr, [("pose", str(orang), (120, 245, 226))])
+        frames.append(gbr)
+    cap.release()
+    if len(frames) < 30:
+        raise RuntimeError(f"{nama}: cuma {len(frames)} frame")
+    tulis(frames, KERJA / f"{nama}.mp4", 30, crf)
+    poster(frames[len(frames) // 3], nama)
+    kb = (KERJA / f"{nama}.mp4").stat().st_size // 1024
+    print(f"  {nama}: {len(frames)} frame, {kb} KB")
+
+
 def calon_sirsak() -> list[Path]:
     """Sengaja DICAMPUR, bukan tangkapan RVM saja.
 
@@ -678,7 +762,7 @@ def calon_frisian() -> list[Path]:
 
 
 if __name__ == "__main__":
-    mau = sys.argv[1:] or ["sirsak", "pet", "logo", "frisian", "lapangan",
+    mau = sys.argv[1:] or ["sirsak", "pet", "logo", "frisian", "pose",
                            "pemain", "f-poligon", "f-kotak", "f-skeleton"]
     UKUR, N, CRF = 640, 5, 30
     if "sirsak" in mau:
@@ -693,8 +777,8 @@ if __name__ == "__main__":
     if "frisian" in mau:
         montase("frisian", str(BASE / "frisian-flag/.latih/L7/weights/best.pt"),
                 calon_frisian(), UKUR, N, 0.5, "segment", CRF, beda=0.0)
-    if "lapangan" in mau:
-        gerak("lapangan", 6.5, 190, 31, rangka=True, kotak=False)
+    if "pose" in mau:
+        pose("pose", 6.5, 190, 31)
     if "pemain" in mau:
         gerak("pemain", 6.5, 190, 31, rangka=False, kotak=True)
 
@@ -714,4 +798,4 @@ if __name__ == "__main__":
         # mereknya terbaca sebesar judul.
         gerak("f-kotak", 6.5, 130, 31, rangka=False, kotak=True)
     if "f-skeleton" in mau:
-        gerak("f-skeleton", 6.5, 130, 31, rangka=True, kotak=False)
+        pose("f-skeleton", 6.5, 130, 31)
