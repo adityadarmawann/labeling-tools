@@ -64,6 +64,19 @@ PALET = [
 ]
 
 
+# Kepala nama kelas yang menyatakan JENIS bendanya. Yang di belakang garis
+# bawah adalah merek klien, dan itu tidak boleh ikut terpanggang ke klip
+# beranda: beranda halaman publik, dan daftar klien bukan milik kami untuk
+# dipamerkan. Yang ditunjukkan kemampuan modelnya, bukan siapa pemiliknya.
+JENIS = ("pet", "logo", "mlp", "tetra", "tincan", "botol", "kaleng")
+
+
+def nama_umum(n: str) -> str:
+    """Nama kelas tanpa penanda kliennya: `pet_coca-cola` jadi `pet`."""
+    kepala = n.partition("_")[0]
+    return kepala if kepala in JENIS else n
+
+
 def warna(i: int) -> tuple[int, int, int]:
     return PALET[i % len(PALET)]
 
@@ -110,7 +123,7 @@ def lapis_segmentasi(dasar, r, skala: float, geser=(0, 0)) -> np.ndarray:
         lapis[isi > 0, 3] = 104                      # isi mask, tembus pandang
         cv2.polylines(lapis, [p], True, (*rgb, 255), 2, cv2.LINE_AA)
         x, y = p[:, 0].min(), p[:, 1].min()
-        chip(lapis, int(x), int(y) - 22, f"{r.names[k]} {c:.2f}", rgb)
+        chip(lapis, int(x), int(y) - 22, f"{nama_umum(r.names[k])} {c:.2f}", rgb)
     return lapis
 
 
@@ -128,7 +141,7 @@ def lapis_kotak(dasar, r, skala: float, geser=(0, 0), tebal=2, ukuran=15,
         x1, y1, x2, y2 = ((np.asarray(b) - [gx, gy, gx, gy]) * skala).astype(int)
         cv2.rectangle(lapis, (x1, y1), (x2, y2), (*rgb, 255), tebal, cv2.LINE_AA)
         if nama:
-            chip(lapis, x1, y1 - 20, f"{r.names[k]} {c:.2f}", rgb, ukuran)
+            chip(lapis, x1, y1 - 20, f"{nama_umum(r.names[k])} {c:.2f}", rgb, ukuran)
     return lapis
 
 
@@ -214,41 +227,45 @@ def jendela(isi: tuple[int, int, int, int],
     return jx, jy, jx + jw, jy + jh
 
 
-def _panel(gbr: np.ndarray, projek: str,
-           baris: list[tuple[str, str, tuple]]) -> None:
+def _panel(gbr: np.ndarray, baris: list[tuple[str, str, tuple]]) -> None:
     """Kartu bacaan yang mengambang di sudut kiri bawah panggung.
 
-    Isinya yang tak bisa dibaca dari gambarnya sendiri: projek mana, dan
-    kelas apa yang barusan ditemukan beserta keyakinannya. Tanpa kartu ini
-    klipnya cuma gambar bergerak; dengan kartu ini ia menyatakan apa yang
-    sedang terjadi.
+    Isinya yang tak bisa dibaca dari gambarnya sendiri: kelas apa yang
+    barusan ditemukan, dan seberapa yakin modelnya. Tanpa kartu ini klipnya
+    cuma gambar bergerak; dengan kartu ini ia menyatakan apa yang sedang
+    terjadi.
 
-    Sengaja tanpa kalimat: nama projek dan nama kelas datang dari datanya
-    sendiri dan sama di bahasa mana pun. Keterangan yang perlu
-    diterjemahkan tinggal di HTML halamannya, bukan dipanggang ke dalam
-    mp4 yang tak bisa diganti bahasanya.
+    Tanpa kalimat dan tanpa nama projek, dua sebabnya. Nama projek adalah
+    nama klien, dan itu tidak dipamerkan di halaman publik. Kalimat perlu
+    diterjemahkan, dan apa pun yang dipanggang ke dalam mp4 tidak bisa
+    ikut berganti bahasa; keterangannya tinggal di HTML halamannya.
+
+    Kartunya tidak digambar saat belum ada temuan. Kartu kosong yang
+    menunggu terbaca sebagai bagian yang gagal memuat; kartu yang baru
+    muncul begitu sapuan menemukan sesuatu terbaca sebagai hasil.
     """
+    if not baris:
+        return
     pil = Image.fromarray(gbr)
     d = ImageDraw.Draw(pil, "RGBA")
-    f_nama = ImageFont.truetype(FONT_MONO, 22)
     f_kelas = ImageFont.truetype(FONT_BIASA, 18)
     f_nilai = ImageFont.truetype(FONT_MONO, 17)
 
-    pad = 20
-    lebar_kartu = 318
-    tinggi_kartu = 46 + len(baris) * 30 + (8 if baris else 0)
+    pad = 18
+    lebar_kartu = 268
+    tinggi_kartu = 16 + len(baris) * 30
     x0 = 36
     y0 = PANGGUNG[1] - 36 - tinggi_kartu
     d.rounded_rectangle([x0, y0, x0 + lebar_kartu, y0 + tinggi_kartu],
-                        radius=14, fill=(8, 18, 17, 214),
+                        radius=13, fill=(8, 18, 17, 214),
                         outline=(255, 255, 255, 38), width=1)
-    d.text((x0 + pad, y0 + 14), projek, font=f_nama, fill=(255, 255, 255, 255))
-    y = y0 + 52
+    y = y0 + 8
     for nama, nilai, rgb in baris:
-        d.ellipse([x0 + pad, y + 6, x0 + pad + 10, y + 16], fill=(*rgb, 255))
-        d.text((x0 + pad + 20, y), nama, font=f_kelas, fill=(236, 243, 240, 255))
+        d.ellipse([x0 + pad, y + 7, x0 + pad + 10, y + 17], fill=(*rgb, 255))
+        d.text((x0 + pad + 20, y + 1), nama, font=f_kelas,
+               fill=(236, 243, 240, 255))
         lebar_nilai = d.textbbox((0, 0), nilai, font=f_nilai)[2]
-        d.text((x0 + lebar_kartu - pad - lebar_nilai, y + 1), nilai,
+        d.text((x0 + lebar_kartu - pad - lebar_nilai, y + 2), nilai,
                font=f_nilai, fill=(150, 168, 163, 255))
         y += 30
     gbr[:] = np.asarray(pil)
@@ -339,7 +356,7 @@ def poster(frame: np.ndarray, nama: str) -> None:
 
 
 def montase(nama: str, bobot: str, calon: list[Path], ukur: int, n: int,
-            conf: float, tugas: str, crf: int, projek: str,
+            conf: float, tugas: str, crf: int,
             beda: float = 12.0) -> None:
     """Gambar diam dipotong cepat, masing-masing memenuhi panggung yang sama.
 
@@ -390,25 +407,23 @@ def montase(nama: str, bobot: str, calon: list[Path], ukur: int, n: int,
                 if not (jx0 <= bx <= jx1 and jy0 <= by <= jy1):
                     continue
                 temuan.append(((float(b[1]) - jy0) * skala,
-                               r.names[k], f"{c:.2f}", warna(k)))
+                               nama_umum(r.names[k]), f"{c:.2f}", warna(k)))
         temuan.sort()
         temuan = temuan[:3]
 
         def baris(sampai_y: float) -> list:
             return [(t[1], t[2], t[3]) for t in temuan if t[0] <= sampai_y]
 
-        polos = dasar.copy()
-        _panel(polos, projek, [])
         for _ in range(POLOS):
-            frames.append(polos.copy())
+            frames.append(dasar.copy())
         for i in range(SAPU):
             y = int(tinggi * (i + 1) / SAPU)
             g = tempel(dasar, lapis, sampai_y=y)
             garis_sapu(g, y)
-            _panel(g, projek, baris(y))
+            _panel(g, baris(y))
             frames.append(g)
         isi_penuh = tempel(dasar, lapis)
-        _panel(isi_penuh, projek, baris(tinggi))
+        _panel(isi_penuh, baris(tinggi))
         for _ in range(TAHAN):
             frames.append(isi_penuh.copy())
     tulis(frames, KERJA / f"{nama}.mp4", FPS, crf)
@@ -466,8 +481,14 @@ def _lapangan():
 
 
 def gerak(nama: str, detik_mulai: float, n: int, crf: int,
-          projek: str) -> None:
-    """Basket: rangka lapangan + kotak pemain, di atas rekaman pertandingan.
+          rangka: bool = True, kotak: bool = True) -> None:
+    """Basket di atas rekaman pertandingan: rangka lapangan, kotak pemain,
+    atau keduanya.
+
+    Dipisah jadi dua klip karena yang ditunjukkan dua kemampuan yang
+    berbeda. Satu klip berisi keduanya memaksa pemakai menebak mana yang
+    mana, dan rangka lapangan yang melintasi kaki pemain justru menutupi
+    kotak yang hendak diperlihatkan.
 
     Sumbernya klip contoh UNESA UBAYA milik projek Campus League, bukan
     frame latih: klip beranda harus menunjukkan model bekerja pada rekaman
@@ -547,18 +568,39 @@ def gerak(nama: str, detik_mulai: float, n: int, crf: int,
             H_lama = H
         else:
             H_lama = H
-        if H is not None:
+        if rangka and H is not None:
             for g in garis_lapangan:
                 p = cv2.perspectiveTransform(g.reshape(-1, 1, 2), H).reshape(-1, 2)
                 p = ke_panggung(p).astype(np.int32)
                 cv2.polylines(lapis, [p], False, (18, 165, 148, 235), 2, cv2.LINE_AA)
 
+        # Titik kuncinya sendiri, bukan cuma garis yang diturunkan darinya.
+        # Garis saja menyembunyikan apa yang sebenarnya dikeluarkan model:
+        # yang ditemukannya TITIK, dan rangka lapangan cuma akibat dari
+        # titik-titik itu. Yang menonton contoh skeleton datang untuk
+        # melihat titiknya.
+        titik = 0
+        if rangka and rp.keypoints is not None and len(rp.keypoints.xy):
+            xy = rp.keypoints.xy[0].cpu().numpy()
+            cf = (rp.keypoints.conf[0].cpu().numpy()
+                  if rp.keypoints.conf is not None else np.ones(len(xy)))
+            for pt, c in zip(xy, cf):
+                if c < 0.55 or (pt[0] <= 0 and pt[1] <= 0):
+                    continue
+                tx, ty = ke_panggung(np.asarray(pt, np.float32)).astype(int)
+                if not (0 <= tx < lebar and 0 <= ty < tinggi):
+                    continue
+                cv2.circle(lapis, (tx, ty), 6, (6, 24, 22, 220), -1, cv2.LINE_AA)
+                cv2.circle(lapis, (tx, ty), 5, (90, 240, 220, 255), -1, cv2.LINE_AA)
+                titik += 1
+
         # --- kotak pemain DI ATAS rangka
         hitung: dict[str, tuple[int, tuple]] = {}
-        for b, kk, c in zip(rd.boxes.xyxy.cpu().numpy(),
+        for b, kk, c in zip(rd.boxes.xyxy.cpu().numpy() if kotak
+                            else np.zeros((0, 4), np.float32),
                             rd.boxes.cls.cpu().numpy().astype(int),
                             rd.boxes.conf.cpu().numpy()):
-            n_kelas = rd.names[kk]
+            n_kelas = nama_umum(rd.names[kk])
             if n_kelas == "number":
                 continue                 # nomor punggung: terlalu kecil untuk dibaca
             rgb = warna(kk)
@@ -575,7 +617,12 @@ def gerak(nama: str, detik_mulai: float, n: int, crf: int,
         gbr = tempel(dasar, lapis)
         baris = [(k, str(v[0]), v[1]) for k, v in
                  sorted(hitung.items(), key=lambda kv: -kv[1][0])[:3]]
-        _panel(gbr, projek, baris)
+        if titik:
+            # Nama kelasnya di model memang "court", tapi yang dihitung di
+            # sini titik kuncinya. Yang dibaca orang harus menyebut yang
+            # dihitung, bukan nama kelas yang kebetulan ada di bobotnya.
+            baris.insert(0, ("keypoint", str(titik), (90, 240, 220)))
+        _panel(gbr, baris)
         frames.append(gbr)
     cap.release()
     if len(frames) < 30:
@@ -640,19 +687,40 @@ def calon_frisian() -> list[Path]:
 
 
 if __name__ == "__main__":
-    mau = sys.argv[1:] or ["sirsak", "pet", "logo", "frisian", "basket"]
+    mau = sys.argv[1:] or ["sirsak", "pet", "logo", "frisian", "lapangan",
+                           "pemain", "f-poligon", "f-kotak", "f-skeleton"]
     UKUR, N, CRF = 640, 5, 30
     if "sirsak" in mau:
         montase("sirsak", str(BASE / "sirsak-general/.latih/L3/weights/best.pt"),
-                calon_sirsak(), UKUR, N, 0.45, "segment", CRF, "sirsak-general")
+                calon_sirsak(), UKUR, N, 0.45, "segment", CRF)
     if "pet" in mau:
         montase("pet", str(BASE / "coca-cola/.latih/L10/weights/best.pt"),
-                calon_coca(), UKUR, N, 0.5, "segment", CRF, "coca-cola", beda=0.0)
+                calon_coca(), UKUR, N, 0.5, "segment", CRF, beda=0.0)
     if "logo" in mau:
         montase("logo", str(BASE / "coca-cola/.latih/L8/weights/best.pt"),
-                calon_coca(), UKUR, N, 0.45, "detect", CRF, "coca-cola", beda=0.0)
+                calon_coca(), UKUR, N, 0.45, "detect", CRF, beda=0.0)
     if "frisian" in mau:
         montase("frisian", str(BASE / "frisian-flag/.latih/L7/weights/best.pt"),
-                calon_frisian(), UKUR, N, 0.5, "segment", CRF, "frisian-flag", beda=0.0)
-    if "basket" in mau:
-        gerak("basket", 6.5, 190, 31, "basket-object-detection")
+                calon_frisian(), UKUR, N, 0.5, "segment", CRF, beda=0.0)
+    if "lapangan" in mau:
+        gerak("lapangan", 6.5, 190, 31, rangka=True, kotak=False)
+    if "pemain" in mau:
+        gerak("pemain", 6.5, 190, 31, rangka=False, kotak=True)
+
+    # Klip halaman fitur: panggung yang JAUH lebih memanjang. Di beranda
+    # klipnya duduk di samping daftar dan 16:9 pas; di halaman fitur ia
+    # membentang selebar wadah tanpa apa pun di sebelahnya, dan 16:9
+    # selebar itu jadi sebuah balok yang mendorong teks berikutnya jauh
+    # ke bawah layar.
+    PANGGUNG = (1280, 548)
+    if "f-poligon" in mau:
+        montase("f-poligon", str(BASE / "sirsak-general/.latih/L3/weights/best.pt"),
+                calon_sirsak(), UKUR, 3, 0.45, "segment", CRF)
+    if "f-kotak" in mau:
+        # Pemain basket, bukan foto botol. Contoh kotak harus memperlihatkan
+        # BANYAK kotak atas benda yang bentuknya tak perlu dicatat; satu
+        # botol yang memenuhi layar tak menerangkan apa-apa soal kotak, dan
+        # mereknya terbaca sebesar judul.
+        gerak("f-kotak", 6.5, 130, 31, rangka=False, kotak=True)
+    if "f-skeleton" in mau:
+        gerak("f-skeleton", 6.5, 130, 31, rangka=True, kotak=False)

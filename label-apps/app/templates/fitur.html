@@ -24,6 +24,28 @@
 .feature.am .blist .tick{background:var(--amber-soft);color:var(--amber-ink)}
 .mono-i{font-family:"JetBrains Mono",monospace;font-size:.86em;color:var(--ink-soft);background:var(--surface-2);border:1px solid var(--line);padding:1px 6px;border-radius:5px}
 
+/* ============ CONTOH BENTUK ANOTASI ============
+   Klip memanjang, satu di bawah yang lain, selebar wadah. Bentuk yang
+   dihasilkan tiap alat beda-beda dan itu justru yang sulit diterangkan
+   dengan kalimat: poligon mengikuti tepi benda, kotak tidak, titik kunci
+   bukan keduanya. Satu klip pendek menjelaskannya lebih cepat daripada
+   satu paragraf.
+
+   Memanjang, bukan 16:9. Selebar wadah ini 16:9 jadi balok setinggi 600
+   piksel yang mendorong isi berikutnya keluar layar, dan tiga balok
+   begitu berturut-turut membuat halaman terasa macet. */
+.fklip{margin-top:48px;display:flex;flex-direction:column;gap:28px}
+.fklip figure{margin:0}
+.fklip-bingkai{position:relative;aspect-ratio:1280/548;overflow:hidden;
+  border-radius:var(--r-card);border:1px solid var(--line);
+  background:var(--surface-2);box-shadow:var(--shadow-md)}
+.fklip-video{position:absolute;top:0;left:0;right:0;bottom:0;display:block;
+  width:100%;height:100%;object-fit:cover}
+.fklip figcaption{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+  margin-top:12px}
+.fklip figcaption b{font-size:1.02rem;font-weight:650;letter-spacing:-.005em}
+.fklip figcaption span{color:var(--muted);font-size:.93rem}
+
 /* training: teks di atas (satu blok), lalu dua grafik BERDAMPINGAN di bawah */
 .train-block{max-width:1240px;margin-inline:auto}
 .train-intro{max-width:720px;margin:0 0 36px}
@@ -96,6 +118,34 @@
           <div class="media-cap"><span>{{ _("kanvas anotasi gambar") }}</span><span>{{ _("bbox &middot; poligon &middot; pose") }}</span></div>
         </div>
       </div>
+    </div>
+
+    {#- Keluaran model sungguhan, dilatih di ANNOTATE. Tanpa nama projek:
+        projeknya milik klien dan halaman ini publik. -#}
+    <div class="fklip">
+      {%- set bentuk = [
+        {'id': 'f-poligon', 'nama': _("Poligon"),
+         'ket': _("tepinya mengikuti bentuk benda, sekali klik lewat SAM 2")},
+        {'id': 'f-kotak', 'nama': _("Kotak"),
+         'ket': _("bounding box untuk objek yang tak perlu bentuk")},
+        {'id': 'f-skeleton', 'nama': _("Skeleton"),
+         'ket': _("titik kunci, dan rangka yang ditarik dari titik-titik itu")},
+      ] -%}
+      {%- for b in bentuk %}
+      <figure>
+        <div class="fklip-bingkai">
+          {#- muted + playsinline wajib supaya ponsel mau memutar sendiri;
+              preload="none" supaya klip ini tidak ikut mengantre di muatan
+              pertama halaman. Pemutarnya menyala saat tergulir ke layar
+              (lihat _publik.html). -#}
+          <video class="fklip-video" src="{{ statik('video/' ~ b.id ~ '.mp4') }}"
+                 poster="{{ statik('video/' ~ b.id ~ '.jpg') }}"
+                 muted loop playsinline preload="none" disablepictureinpicture
+                 aria-label="{{ b.nama }}: {{ b.ket }}"></video>
+        </div>
+        <figcaption><b>{{ b.nama }}</b> <span>{{ b.ket }}</span></figcaption>
+      </figure>
+      {%- endfor %}
     </div>
   </div>
 </section>

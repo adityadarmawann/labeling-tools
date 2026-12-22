@@ -141,24 +141,75 @@
     });
   }
 
-  // Pita "model bekerja" di beranda: satu panggung, lima klip bergantian.
-  // Empat hal yang diurus di sini:
+  // Ikon tombol putar/jeda, dirakit simpul demi simpul. Bukan ditempel
+  // sebagai potongan HTML mentah: berkas ini dijaga uji agar tak memakai
+  // penempelan semacam itu di mana pun, karena strip bab harus DIPINDAHKAN,
+  // bukan disalin, dan satu pemakaian yang tak berbahaya di sini akan
+  // melemahkan penjaganya untuk seluruh berkas (lihat
+  // tests/test_strip_bab_menempel.py).
+  var NS = 'http://www.w3.org/2000/svg';
+  function ikon(d, ukuran) {
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', ukuran);
+    svg.setAttribute('height', ukuran);
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'currentColor');
+    svg.setAttribute('aria-hidden', 'true');
+    var jalur = document.createElementNS(NS, 'path');
+    jalur.setAttribute('d', d);
+    svg.appendChild(jalur);
+    return svg;
+  }
+  var D_JEDA = 'M7 5h3.4v14H7zM13.6 5H17v14h-3.4z';
+  var D_PUTAR = 'M8 5.2v13.6L19 12z';
+
+  // WCAG 2.2.2: apa pun yang bergerak sendiri lebih dari lima detik harus
+  // bisa dihentikan pemakai. Tombolnya dipasang di sini, bukan di HTML,
+  // karena tanpa JS tak ada yang berjalan sendiri dan tombol jeda yang tak
+  // menjedakan apa pun cuma membingungkan.
+  function pasangJeda(wadah, kelas, sedang, mulai, henti, labelJeda, labelPutar) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = kelas;
+    function gambar() {
+      var jalan = sedang();
+      b.textContent = '';
+      b.appendChild(ikon(jalan ? D_JEDA : D_PUTAR, '17'));
+      b.setAttribute('aria-label', jalan ? labelJeda : labelPutar);
+      b.setAttribute('title', jalan ? labelJeda : labelPutar);
+    }
+    b.addEventListener('click', function () {
+      if (sedang()) henti(); else mulai();
+      gambar();
+    });
+    gambar();
+    wadah.appendChild(b);
+    return gambar;
+  }
+
+  // Pita "model bekerja" di beranda: satu panggung, enam klip bergantian.
+  // Lima hal yang diurus di sini:
   //
   //  1. Memuat sendiri, dan hanya yang dipakai. preload="none" di HTML-nya
-  //     berarti kelima berkas ini tidak ikut mengantre di muatan pertama
+  //     berarti keenam berkas ini tidak ikut mengantre di muatan pertama
   //     halaman; yang diambil cuma klip yang sedang dipilih.
   //  2. Berhenti saat tak terlihat. Klip yang terus berputar di latar
   //     memakan baterai dan tenaga tanpa ada yang menontonnya.
-  //  3. Berpindah sendiri. Selesai satu klip, giliran projek berikutnya,
-  //     supaya pemakai yang diam saja tetap melihat kelimanya.
-  //  4. Menghormati "kurangi gerak". Yang minta gerak dikurangi tidak
-  //     dipaksa menonton; yang tampil poster diamnya, dengan satu tombol
-  //     putar kalau ia memang ingin melihatnya.
+  //  3. Berpindah sendiri. Selesai satu klip, giliran contoh berikutnya,
+  //     supaya pemakai yang diam saja tetap melihat keenamnya. Klip yang
+  //     GAGAL dimuat juga menggeser giliran: kalau tidak, satu berkas yang
+  //     hilang menghentikan pitanya selamanya di panggung yang kosong.
+  //  4. Bisa dihentikan, dan mengumumkan perpindahannya kepada pembaca
+  //     layar. Yang tak melihat videonya tetap tahu contohnya berganti.
+  //  5. Menghormati "kurangi gerak". Yang minta gerak dikurangi tidak
+  //     dipaksa menonton; yang tampil poster diamnya, dengan kemudi
+  //     pemutar kalau ia memang ingin melihatnya.
   var klip = Array.prototype.slice.call(document.querySelectorAll('.demo-video'));
   var pilih = Array.prototype.slice.call(document.querySelectorAll('.demo-pilih'));
   if (klip.length) {
     var redam = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var kini = 0, terlihat = false;
+    var siar = document.querySelector('.demo-siar');
+    var kini = 0, terlihat = false, dijeda = redam, gambarJeda = null;
 
     function maju(i, lebar) {
       var bar = pilih[i] && pilih[i].querySelector('.demo-maju');
@@ -166,31 +217,33 @@
     }
 
     function putar(v) {
+      if (dijeda) return;
       var p = v.play();
       if (p && p.catch) p.catch(function () {});
     }
 
-    function ke(i, sendiri) {
-      if (i === kini && !sendiri) return;
-      var lama = klip[kini];
-      lama.pause();
+    function ke(i) {
+      if (i === kini) return;
+      klip[kini].pause();
       maju(kini, '0%');
-      lama.hidden = true;
+      klip[kini].hidden = true;
       kini = i;
       pilih.forEach(function (b, j) {
-        b.setAttribute('aria-selected', j === i ? 'true' : 'false');
+        b.setAttribute('aria-pressed', j === i ? 'true' : 'false');
       });
       var v = klip[i];
       v.hidden = false;
       try { v.currentTime = 0; } catch (e) {}
-      if (terlihat && !redam) putar(v);
+      if (siar && pilih[i]) siar.textContent = pilih[i].textContent.trim();
+      if (terlihat) putar(v);
     }
 
     klip.forEach(function (v, i) {
-      // Berpindah sendiri saat klipnya habis. Klip ini sengaja TIDAK
-      // diputar berulang: yang berulang terus menahan panggung di satu
-      // projek, dan empat projek lainnya tak pernah terlihat.
+      // Klip ini sengaja TIDAK diputar berulang: yang berulang terus
+      // menahan panggung di satu contoh, dan lima contoh lainnya tak
+      // pernah terlihat.
       v.addEventListener('ended', function () { ke((i + 1) % klip.length); });
+      v.addEventListener('error', function () { ke((i + 1) % klip.length); });
       v.addEventListener('timeupdate', function () {
         if (i !== kini || !v.duration) return;
         maju(i, Math.min(100, (v.currentTime / v.duration) * 100) + '%');
@@ -200,36 +253,14 @@
       b.addEventListener('click', function () { ke(i); });
     });
 
-    if (redam) {
-      klip[0].setAttribute('preload', 'metadata');
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'demo-putar';
-      b.setAttribute('aria-label', klip[0].getAttribute('aria-label') || '');
-      // Ikonnya dirakit simpul demi simpul, bukan ditempel sebagai
-      // potongan HTML mentah. Berkas ini dijaga uji agar tak memakai
-      // penempelan semacam itu di mana pun, karena strip bab harus
-      // DIPINDAHKAN, bukan disalin -- dan satu pemakaian yang tak
-      // berbahaya di sini akan melemahkan penjaganya untuk seluruh
-      // berkas (lihat tests/test_strip_bab_menempel.py).
-      var NS = 'http://www.w3.org/2000/svg';
-      var svg = document.createElementNS(NS, 'svg');
-      svg.setAttribute('width', '42');
-      svg.setAttribute('height', '42');
-      svg.setAttribute('viewBox', '0 0 24 24');
-      svg.setAttribute('fill', 'currentColor');
-      svg.setAttribute('aria-hidden', 'true');
-      var jalur = document.createElementNS(NS, 'path');
-      jalur.setAttribute('d', 'M8 5.2v13.6L19 12z');
-      svg.appendChild(jalur);
-      b.appendChild(svg);
-      b.addEventListener('click', function () {
-        b.remove();
-        klip[kini].controls = true;
-        putar(klip[kini]);
-      });
-      klip[0].parentNode.appendChild(b);
-    } else if ('IntersectionObserver' in window) {
+    gambarJeda = pasangJeda(
+      klip[0].parentNode, 'demo-jeda',
+      function () { return !dijeda; },
+      function () { dijeda = false; putar(klip[kini]); },
+      function () { dijeda = true; klip[kini].pause(); },
+      '{{ _("Jeda") }}', '{{ _("Putar") }}');
+
+    if ('IntersectionObserver' in window) {
       var mata = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
           terlihat = e.isIntersecting;
@@ -240,8 +271,45 @@
       mata.observe(klip[0].parentNode);
     } else {
       terlihat = true;
-      klip[0].setAttribute('autoplay', '');
+      putar(klip[0]);
     }
+  }
+
+  // Klip contoh bentuk anotasi di halaman Fitur. Lebih sederhana daripada
+  // pita beranda: tak ada daftar dan tak ada giliran, tiap klip berdiri
+  // sendiri dan berputar selama terlihat. Yang disamakan tiga aturan yang
+  // memang tak boleh beda: baru dimuat saat mendekati layar, bisa
+  // dihentikan, dan diam kalau pemakai minta gerak dikurangi.
+  var fklip = Array.prototype.slice.call(document.querySelectorAll('.fklip-video'));
+  if (fklip.length) {
+    var fRedam = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    fklip.forEach(function (v) {
+      var fJeda = fRedam;
+      if (fRedam) v.setAttribute('preload', 'metadata');
+      var lihat = false;
+      function jalan() {
+        if (fJeda || !lihat) return;
+        var p = v.play();
+        if (p && p.catch) p.catch(function () {});
+      }
+      pasangJeda(v.parentNode, 'demo-jeda',
+        function () { return !fJeda; },
+        function () { fJeda = false; jalan(); },
+        function () { fJeda = true; v.pause(); },
+        '{{ _("Jeda") }}', '{{ _("Putar") }}');
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            lihat = e.isIntersecting;
+            if (lihat) jalan();
+            else if (!v.paused) v.pause();
+          });
+        }, { rootMargin: '220px 0px', threshold: 0.1 }).observe(v);
+      } else {
+        lihat = true;
+        jalan();
+      }
+    });
   }
 
   // Strip bab: sorot bab yang sedang dibaca. Halaman tanpa strip bab

@@ -70,6 +70,12 @@
 .demo-video{position:absolute;top:0;left:0;right:0;bottom:0;display:block;
   width:100%;height:100%;object-fit:cover}
 .demo-video[hidden]{display:none}
+/* Daerah siar untuk pembaca layar: panggung yang berganti sendiri tak
+   mengumumkan apa-apa, dan yang tak melihat videonya tak akan tahu
+   contohnya sudah berpindah. Tak kasatmata, bukan display:none, karena
+   yang disembunyikan begitu tidak ikut dibacakan. */
+.demo-siar{position:absolute;width:1px;height:1px;margin:-1px;padding:0;
+  overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .demo-judul{font-size:1.45rem;line-height:1.25;margin:0 0 4px;letter-spacing:-.01em}
 .demo-daftar{list-style:none;margin:14px 0 0;padding:0;display:flex;
   flex-direction:column;gap:7px}
@@ -78,23 +84,17 @@
   background:transparent;color:inherit;cursor:pointer;overflow:hidden;
   transition:background .15s,border-color .15s}
 .demo-pilih:hover{background:var(--surface-2)}
-.demo-pilih b{display:block;font-family:"JetBrains Mono",ui-monospace,monospace;
-  font-size:.8rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;
-  white-space:nowrap}
+.demo-pilih b{display:block;font-size:.95rem;font-weight:650;letter-spacing:-.005em}
 .demo-pilih span{display:block;font-size:.8rem;line-height:1.35;color:var(--muted);
   margin-top:1px}
-.demo-pilih[aria-selected="true"]{background:var(--surface-2);
+.demo-pilih[aria-pressed="true"]{background:var(--surface-2);
   border-color:color-mix(in srgb,var(--accent) 42%,var(--line))}
-.demo-pilih[aria-selected="true"] b{color:var(--accent-ink)}
+.demo-pilih[aria-pressed="true"] b{color:var(--accent-ink)}
 /* Garis setipis rambut di dasar baris yang sedang jalan, selebar bagian
    klip yang sudah lewat. Bukan hiasan: ia yang menerangkan kenapa sebentar
    lagi daftarnya berpindah sendiri ke baris berikutnya. */
 .demo-maju{position:absolute;left:0;bottom:0;height:2px;width:0;
   background:var(--accent);transition:width .25s linear}
-/* Tombol putar hanya dipasang JS saat pemakai meminta gerak dikurangi. */
-.demo-putar{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;
-  place-items:center;border:0;background:rgba(6,16,15,.34);color:#FFF;cursor:pointer}
-.demo-putar:hover{background:rgba(6,16,15,.2)}
 @media (max-width:900px){
   /* Panggung di atas, daftar di bawahnya. Dua lajur di layar sempit
      menyisakan panggung selebar telapak tangan, dan seluruh gunanya
@@ -218,22 +218,30 @@
      dijalankan atas data tim sendiri.
 
      Satu panggung, satu klip pada satu waktu. Daftar di sebelahnya bukan
-     sekadar keterangan: ia menyatakan projek mana yang sedang jalan dan
-     projek apa lagi yang ada, dan bisa diklik untuk melompat.
+     sekadar keterangan: ia menyatakan contoh mana yang sedang jalan dan
+     contoh apa lagi yang ada, dan bisa diklik untuk melompat.
+
+     TANPA NAMA PROJEK. Projeknya milik klien, dan beranda halaman publik:
+     yang pantas ditunjukkan kemampuan modelnya, bukan daftar siapa saja
+     yang memakai kami. Nama klien juga sudah dibuang dari klipnya sendiri
+     (lihat tools/klip_beranda.py), karena yang terpanggang ke dalam mp4
+     tak bisa dicabut lagi dari halaman.
 -->
 <section class="demo" aria-label="{{ _("Model hasil training, sedang bekerja") }}">
   <div class="wrap demo-tata">
     {%- set klip = [
-      {'id': 'sirsak',  'projek': 'sirsak-general', 'tugas': _("Segmentasi"),
-       'ket': _("5 kelas sampah")},
-      {'id': 'pet',     'projek': 'coca-cola', 'tugas': _("Segmentasi"),
-       'ket': _("8 merek botol PET")},
-      {'id': 'logo',    'projek': 'coca-cola', 'tugas': _("Deteksi"),
-       'ket': _("logo kemasan")},
-      {'id': 'frisian', 'projek': 'frisian-flag', 'tugas': _("Segmentasi"),
-       'ket': _("3 jenis kemasan")},
-      {'id': 'basket',  'projek': 'basket-object-detection', 'tugas': _("Deteksi dan keypoint"),
-       'ket': _("pemain dan rangka lapangan")},
+      {'id': 'sirsak',  'judul': _("Sampah daur ulang"),
+       'tugas': _("Segmentasi"), 'ket': _("5 kelas")},
+      {'id': 'pet',     'judul': _("Botol PET"),
+       'tugas': _("Segmentasi"), 'ket': _("8 jenis")},
+      {'id': 'logo',    'judul': _("Logo kemasan"),
+       'tugas': _("Deteksi"), 'ket': _("objek kecil")},
+      {'id': 'frisian', 'judul': _("Kemasan minuman"),
+       'tugas': _("Segmentasi"), 'ket': _("3 jenis")},
+      {'id': 'lapangan', 'judul': _("Lapangan basket"),
+       'tugas': _("Skeleton"), 'ket': _("titik kunci dan rangkanya")},
+      {'id': 'pemain',  'judul': _("Pemain basket"),
+       'tugas': _("Deteksi"), 'ket': _("sepuluh kotak sekaligus")},
     ] -%}
     <figure class="demo-panggung" id="demo-panggung">
       {%- for k in klip %}
@@ -246,19 +254,28 @@
              poster="{{ statik('video/' ~ k.id ~ '.jpg') }}"
              muted playsinline preload="none" disablepictureinpicture
              {% if not loop.first %}hidden{% endif %}
-             aria-label="{{ k.projek }}: {{ k.tugas }}, {{ k.ket }}"></video>
+             aria-label="{{ k.judul }}: {{ k.tugas }}, {{ k.ket }}"></video>
       {%- endfor %}
+      {#- WCAG 2.2.2: apa pun yang bergerak sendiri lebih dari lima detik
+          harus bisa dihentikan. Tombolnya dipasang JS karena tanpa JS tak
+          ada yang berjalan sendiri, dan tombol jeda yang tak menjedakan
+          apa pun justru membingungkan. -#}
     </figure>
     <div class="demo-sisi">
       <h2 class="demo-judul">{{ _("Model hasil training, sedang bekerja") }}</h2>
-      <ul class="demo-daftar" role="tablist"
-          aria-label="{{ _("Pilih model") }}">
+      <p class="demo-siar" role="status" aria-live="polite"></p>
+      {#- Tombol biasa, BUKAN role="tab". Peran tab menjanjikan kemudi
+          panah kiri-kanan dan satu tab saja di urutan Tab; tanpa itu
+          perannya berbohong kepada pembaca layar. Tombol biasa dengan
+          aria-pressed menyatakan hal yang sama tanpa janji yang tak
+          ditepati. -#}
+      <ul class="demo-daftar" aria-label="{{ _("Pilih contoh") }}">
         {%- for k in klip %}
-        <li role="presentation">
-          <button type="button" class="demo-pilih" role="tab"
-                  aria-selected="{{ 'true' if loop.first else 'false' }}"
-                  aria-controls="demo-panggung" data-klip="{{ loop.index0 }}">
-            <b>{{ k.projek }}</b>
+        <li>
+          <button type="button" class="demo-pilih"
+                  aria-pressed="{{ 'true' if loop.first else 'false' }}"
+                  data-klip="{{ loop.index0 }}">
+            <b>{{ k.judul }}</b>
             <span>{{ k.tugas }} &middot; {{ k.ket }}</span>
             <i class="demo-maju" aria-hidden="true"></i>
           </button>

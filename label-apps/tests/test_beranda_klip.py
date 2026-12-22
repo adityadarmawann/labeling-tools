@@ -23,17 +23,23 @@ from pathlib import Path
 
 AKAR = Path(__file__).resolve().parents[1]
 VIDEO = AKAR / "app" / "static" / "video"
-KLIP = ("sirsak", "pet", "logo", "frisian", "basket")
-# Sudah termasuk mahal untuk halaman pertama. Angka ini bukan selera: di
-# atasnya, pita yang seharusnya meyakinkan orang justru jadi alasan ia
-# menutup halaman sebelum sempat melihatnya.
-# Kelimanya TIDAK diunduh bersamaan: panggungnya cuma satu dan hanya klip
+KLIP = ("sirsak", "pet", "logo", "frisian", "lapangan", "pemain")
+# Keenamnya TIDAK diunduh bersamaan: panggungnya cuma satu dan hanya klip
 # yang sedang dipilih yang diambil, jadi yang ditanggung muatan pertama
-# satu klip saja. Dua batas, dua sebabnya: BATAS_SATU menjaga yang pertama
-# kali diunduh tetap ringan, BATAS_TOTAL menjaga seluruh pita tetap wajar
-# untuk pemakai yang menonton sampai habis.
+# satu berkas saja. Dua batas, dua sebabnya: BATAS_SATU menjaga yang
+# pertama kali diunduh tetap ringan, dan itu yang menentukan apakah calon
+# pemakai bertahan di beranda; BATAS_TOTAL menjaga seluruh pita tetap
+# wajar bagi yang menonton sampai habis.
 BATAS_SATU_KB = 900
-BATAS_TOTAL_KB = 2200
+BATAS_TOTAL_KB = 3000
+
+# Nama projek di akun prod adalah nama KLIEN. Beranda halaman publik, dan
+# daftar klien bukan milik kami untuk dipamerkan di sana. Nama-nama ini
+# pernah tertulis di pita dan terpanggang ke dalam klipnya, jadi yang
+# dijaga di sini bukan kemungkinan melainkan kejadian yang sudah pernah
+# ada.
+RAHASIA = ("coca-cola", "frisian-flag", "sirsak-general",
+           "basket-object-detection", "pet_", "logo_", "_ff")
 
 
 def test_berkas_klip_dan_posternya_ada():
@@ -80,16 +86,28 @@ def test_berkas_klip_benar_benar_disajikan(klien):
 def test_tiap_klip_punya_keterangan_terbaca(klien):
     """Gambar bergerak tanpa nama cuma hiasan.
 
-    Yang membuat pita ini berarti adalah tiap tile menyebut projek dan
+    Yang membuat pita ini berarti adalah tiap baris menyebut contoh apa dan
     tugasnya: pembaca jadi tahu ia sedang melihat segmentasi, deteksi, atau
-    titik kunci, dari projek mana.
+    titik kunci.
     """
     h = klien.get("/landing").text
-    for projek in ("sirsak-general", "coca-cola", "frisian-flag",
-                   "basket-object-detection"):
-        assert projek in h, f"nama projek {projek} tak tertulis di pita"
-    for tugas in ("Segmentasi", "Deteksi"):
+    for tugas in ("Segmentasi", "Deteksi", "Skeleton"):
         assert tugas in h, f"tugas {tugas} tak tertulis di pita"
+    for contoh in ("Sampah daur ulang", "Logo kemasan",
+                   "Lapangan basket", "Pemain basket"):
+        assert contoh in h, f"contoh {contoh} tak tertulis di pita"
+
+
+def test_nama_klien_tidak_bocor_ke_halaman_publik(klien):
+    """Beranda tidak menyebut klien mana pun, dan tak boleh mulai.
+
+    Mudah sekali terulang: nama projek adalah pegangan paling jelas saat
+    menambah contoh baru, dan ia masuk ke markup tanpa terasa salah.
+    """
+    for alamat in ("/landing", "/fitur"):
+        h = klien.get(alamat).text.lower()
+        bocor = [n for n in RAHASIA if n in h]
+        assert not bocor, f"{alamat} menyebut {bocor}"
 
 
 def test_atribut_pemutar_utuh(klien):
@@ -131,9 +149,9 @@ def test_daftar_model_sejalan_dengan_klipnya(klien):
     h = klien.get("/landing").text
     tombol = [b.split(">", 1)[0] for b in h.split('class="demo-pilih"')[1:]]
     assert len(tombol) == len(KLIP), f"tombol pilih ada {len(tombol)}"
-    terpilih = [t for t in tombol if 'aria-selected="true"' in t]
+    terpilih = [t for t in tombol if 'aria-pressed="true"' in t]
     assert len(terpilih) == 1, f"yang terpilih ada {len(terpilih)}, harus satu"
-    assert 'aria-selected="true"' in tombol[0], "yang terpilih bukan yang pertama"
+    assert 'aria-pressed="true"' in tombol[0], "yang terpilih bukan yang pertama"
     for i in range(len(KLIP)):
         assert f'data-klip="{i}"' in h, f"tombol ke-{i} tak menunjuk klip mana pun"
 
@@ -148,4 +166,50 @@ def test_pemutarnya_menghormati_permintaan_kurangi_gerak():
     """
     isi = (AKAR / "app" / "templates" / "_publik.html").read_text(encoding="utf-8")
     assert "prefers-reduced-motion" in isi, "pemutar klip tak memeriksa kurangi-gerak"
-    assert "demo-putar" in isi, "tak ada tombol putar untuk keadaan kurangi-gerak"
+    assert "demo-jeda" in isi, "tak ada kemudi putar/jeda untuk klip"
+
+
+def test_klip_bisa_dihentikan_pemakai():
+    """WCAG 2.2.2, dan bukan cuma demi lulus pedoman.
+
+    Pita beranda bergerak sendiri sembilan detik lalu berpindah ke contoh
+    berikutnya, dan klip di halaman Fitur berputar terus. Keduanya jauh di
+    atas lima detik, dan keduanya mulai tanpa diminta. Tanpa tombol
+    hentinya, pemakai yang ingin mengamati satu frame, atau yang terganggu
+    oleh gerakan, tak punya jalan keluar selain menutup halaman.
+    """
+    isi = (AKAR / "app" / "templates" / "_publik.html").read_text(encoding="utf-8")
+    assert "pasangJeda" in isi, "tak ada pemasang tombol jeda"
+    # Dua pemakaian: satu untuk panggung beranda, satu untuk tiap klip
+    # halaman Fitur. Satu saja berarti salah satu pita tak bisa dihentikan.
+    assert isi.count("pasangJeda(") >= 3, "ada pita yang tak bisa dihentikan"
+    css = (AKAR / "app" / "static" / "publik.css").read_text(encoding="utf-8")
+    assert ".demo-jeda{" in css, "tombol jeda tak punya rupa"
+
+
+def test_perpindahan_contoh_diumumkan_ke_pembaca_layar(klien):
+    """Panggung yang berganti sendiri tak mengumumkan apa-apa.
+
+    Yang tidak melihat videonya hanya mendengar sunyi sementara contohnya
+    sudah berpindah dua kali. Daerah siar sopan (`aria-live="polite"`)
+    menyebut contoh yang sedang jalan tanpa memotong apa pun yang sedang
+    dibacakan.
+    """
+    h = klien.get("/landing").text
+    assert 'class="demo-siar"' in h, "tak ada daerah siar di pita beranda"
+    potong = h.split('class="demo-siar"')[1].split(">", 1)[0]
+    assert 'aria-live="polite"' in potong, "daerah siarnya tidak sopan"
+    assert 'role="status"' in potong, "daerah siar tanpa peran status"
+
+
+def test_tombol_contoh_bukan_tab_palsu(klien):
+    """Peran `tab` menjanjikan kemudi panah kiri-kanan dan satu persinggahan
+    Tab saja. Daftar ini tidak memberikannya, jadi perannya akan berbohong
+    kepada pembaca layar; tombol biasa dengan `aria-pressed` menyatakan hal
+    yang sama tanpa janji yang tak ditepati.
+    """
+    h = klien.get("/landing").text
+    pita = h.split('class="demo-daftar"')[1].split("</ul>")[0]
+    assert 'role="tab"' not in pita, "tombol contoh menyamar jadi tab"
+    assert pita.count('aria-pressed=') == len(KLIP), "aria-pressed tak lengkap"
+    assert pita.count('aria-pressed="true"') == 1, "yang ditekan harus satu"

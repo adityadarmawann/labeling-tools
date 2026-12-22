@@ -360,3 +360,14 @@ svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
   .cta-band{padding:44px 24px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* Tombol jeda klip, dipakai pita beranda dan klip contoh di halaman Fitur.
+   WCAG 2.2.2: apa pun yang bergerak sendiri lebih dari lima detik harus
+   bisa dihentikan pemakai. Kecil dan di sudut supaya tak menutupi yang
+   hendak dilihat, tapi latarnya sendiri gelap supaya ia tetap terbaca di
+   atas frame seterang apa pun. Dipasang JS (lihat _publik.html). */
+.demo-jeda{position:absolute;right:12px;bottom:12px;width:38px;height:38px;
+  display:grid;place-items:center;border:1px solid rgba(255,255,255,.26);
+  border-radius:var(--r-pill);background:rgba(6,16,15,.62);color:#FFF;
+  cursor:pointer;transition:background .15s}
+.demo-jeda:hover{background:rgba(6,16,15,.86)}
