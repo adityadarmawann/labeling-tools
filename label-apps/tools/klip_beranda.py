@@ -64,6 +64,20 @@ PALET = [
 ]
 
 
+# Gambar yang modelnya SALAH, dan salahnya terbaca jelas oleh orang awam.
+# Klip beranda itu etalase, bukan laporan galat: satu tebakan yang jelas
+# keliru di sana merusak kepercayaan pada empat tebakan lain yang benar.
+# Yang dibuang bukan gambar yang sulit, melainkan gambar yang temuannya
+# menunjuk LATAR -- lantai talang, bayangan, pantulan -- seolah benda.
+# Dicatat per nama berkas supaya alasannya ikut tersimpan, dan supaya
+# pemilih gambar tetap jujur: sisanya dipilih model, bukan tangan.
+TOLAK = {
+    # Talang kosong berlapis plastik basah; model menyebutnya "mlp 0.47",
+    # padahal yang dipoligonkan adalah alas talangnya sendiri.
+    "detection_NOT_DETECTED_2026-10-05-05-03-44_original.jpg",
+}
+
+
 def warna(i: int) -> tuple[int, int, int]:
     return PALET[i % len(PALET)]
 
@@ -287,6 +301,8 @@ def pilih_gambar(model: YOLO, calon: list[Path], mau: int, sisi: int,
     for f in calon:
         if len(terkumpul) >= mau:
             break
+        if f.name in TOLAK:
+            continue
         try:
             r = model.predict(str(f), imgsz=sisi, conf=conf, verbose=False,
                               device=0)[0]
