@@ -64,19 +64,6 @@ PALET = [
 ]
 
 
-# Kepala nama kelas yang menyatakan JENIS bendanya. Yang di belakang garis
-# bawah adalah merek klien, dan itu tidak boleh ikut terpanggang ke klip
-# beranda: beranda halaman publik, dan daftar klien bukan milik kami untuk
-# dipamerkan. Yang ditunjukkan kemampuan modelnya, bukan siapa pemiliknya.
-JENIS = ("pet", "logo", "mlp", "tetra", "tincan", "botol", "kaleng")
-
-
-def nama_umum(n: str) -> str:
-    """Nama kelas tanpa penanda kliennya: `pet_coca-cola` jadi `pet`."""
-    kepala = n.partition("_")[0]
-    return kepala if kepala in JENIS else n
-
-
 def warna(i: int) -> tuple[int, int, int]:
     return PALET[i % len(PALET)]
 
@@ -123,7 +110,7 @@ def lapis_segmentasi(dasar, r, skala: float, geser=(0, 0)) -> np.ndarray:
         lapis[isi > 0, 3] = 104                      # isi mask, tembus pandang
         cv2.polylines(lapis, [p], True, (*rgb, 255), 2, cv2.LINE_AA)
         x, y = p[:, 0].min(), p[:, 1].min()
-        chip(lapis, int(x), int(y) - 22, f"{nama_umum(r.names[k])} {c:.2f}", rgb)
+        chip(lapis, int(x), int(y) - 22, f"{r.names[k]} {c:.2f}", rgb)
     return lapis
 
 
@@ -141,7 +128,7 @@ def lapis_kotak(dasar, r, skala: float, geser=(0, 0), tebal=2, ukuran=15,
         x1, y1, x2, y2 = ((np.asarray(b) - [gx, gy, gx, gy]) * skala).astype(int)
         cv2.rectangle(lapis, (x1, y1), (x2, y2), (*rgb, 255), tebal, cv2.LINE_AA)
         if nama:
-            chip(lapis, x1, y1 - 20, f"{nama_umum(r.names[k])} {c:.2f}", rgb, ukuran)
+            chip(lapis, x1, y1 - 20, f"{r.names[k]} {c:.2f}", rgb, ukuran)
     return lapis
 
 
@@ -236,9 +223,13 @@ def _panel(gbr: np.ndarray, baris: list[tuple[str, str, tuple]]) -> None:
     terjadi.
 
     Tanpa kalimat dan tanpa nama projek, dua sebabnya. Nama projek adalah
-    nama klien, dan itu tidak dipamerkan di halaman publik. Kalimat perlu
-    diterjemahkan, dan apa pun yang dipanggang ke dalam mp4 tidak bisa
-    ikut berganti bahasa; keterangannya tinggal di HTML halamannya.
+    nama klien, dan halaman ini tidak menyatakan siapa kliennya. Nama
+    KELAS ditulis apa adanya, merek dan semuanya: itu keluaran model yang
+    sebenarnya, dan memalsukannya berarti memamerkan sesuatu yang tidak
+    pernah dikeluarkan modelnya. Yang dijaga rahasia hubungan kerjanya,
+    bukan isi gambarnya. Kalimat perlu diterjemahkan, dan apa pun yang
+    dipanggang ke dalam mp4 tidak bisa ikut berganti bahasa;
+    keterangannya tinggal di HTML halamannya.
 
     Kartunya tidak digambar saat belum ada temuan. Kartu kosong yang
     menunggu terbaca sebagai bagian yang gagal memuat; kartu yang baru
@@ -252,7 +243,7 @@ def _panel(gbr: np.ndarray, baris: list[tuple[str, str, tuple]]) -> None:
     f_nilai = ImageFont.truetype(FONT_MONO, 17)
 
     pad = 18
-    lebar_kartu = 268
+    lebar_kartu = 318
     tinggi_kartu = 16 + len(baris) * 30
     x0 = 36
     y0 = PANGGUNG[1] - 36 - tinggi_kartu
@@ -407,7 +398,7 @@ def montase(nama: str, bobot: str, calon: list[Path], ukur: int, n: int,
                 if not (jx0 <= bx <= jx1 and jy0 <= by <= jy1):
                     continue
                 temuan.append(((float(b[1]) - jy0) * skala,
-                               nama_umum(r.names[k]), f"{c:.2f}", warna(k)))
+                               r.names[k], f"{c:.2f}", warna(k)))
         temuan.sort()
         temuan = temuan[:3]
 
@@ -600,7 +591,7 @@ def gerak(nama: str, detik_mulai: float, n: int, crf: int,
                             else np.zeros((0, 4), np.float32),
                             rd.boxes.cls.cpu().numpy().astype(int),
                             rd.boxes.conf.cpu().numpy()):
-            n_kelas = nama_umum(rd.names[kk])
+            n_kelas = rd.names[kk]
             if n_kelas == "number":
                 continue                 # nomor punggung: terlalu kecil untuk dibaca
             rgb = warna(kk)
