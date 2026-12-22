@@ -109,7 +109,14 @@ def main() -> int:
 
     # GPU kini dipegang training ini. Tandai supaya SAM di proses app memilih CPU
     # selama training, tak merebut VRAM. Penanda dilepas di blok finally.
-    gpu_sinyal.tandai_latih()
+    #
+    # PID-NYA WAJIB DISEBUT. Pemanggilan tanpa argumen ditolak oleh penjaga di
+    # gpu_sinyal (lihat alasannya di sana), jadi penegasan ulang sesudah flock
+    # ini dulu tidak pernah benar-benar terjadi: yang tercatat di log tiap
+    # training hanyalah "tandai_latih dipanggil tanpa pid; penanda TIDAK
+    # ditulis". Di sini os.getpid() memang proses training, bukan proses
+    # aplikasi, jadi inilah satu-satunya tempat yang boleh memakainya.
+    gpu_sinyal.tandai_latih(os.getpid())
     t0 = time.time()
     # Babak sebelum epoch pertama: memuat model lalu menelusuri dan memeriksa
     # seluruh label dataset. Pada versi puluhan ribu gambar itu beberapa menit
@@ -260,7 +267,7 @@ def main() -> int:
         # `from . import gpu_sinyal` di dalam main() membuat Python
         # memperlakukan nama itu sebagai variabel LOKAL untuk seluruh fungsi,
         # termasuk pemakaian di baris-baris jauh di atasnya. Akibatnya
-        # `gpu_sinyal.tandai_latih()` di awal main() mati dengan
+        # `gpu_sinyal.tandai_latih(...)` di awal main() mati dengan
         # UnboundLocalError, dan training lokal gagal SEBELUM mulai. Modul ini
         # sudah mengimpornya di tingkat modul (baris 45); pakai yang itu.
         try:
@@ -301,7 +308,10 @@ def main() -> int:
         traceback.print_exc()
         return 1
     finally:
-        gpu_sinyal.lepas_latih()      # GPU dilepas -> SAM boleh naik GPU lagi
+        # Hanya penanda MILIK SENDIRI yang dilepas: kalau training berikutnya
+        # sudah menulis penandanya sambil menunggu flock, penanda itu bukan
+        # milik kita dan tidak boleh ikut terhapus.
+        gpu_sinyal.lepas_latih(os.getpid())   # GPU dilepas -> SAM boleh GPU lagi
         try:
             fcntl.flock(f, fcntl.LOCK_UN)
             f.close()

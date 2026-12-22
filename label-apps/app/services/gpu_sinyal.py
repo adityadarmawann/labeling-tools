@@ -50,8 +50,32 @@ def tandai_latih(pid: int | None = None) -> None:
         pass
 
 
-def lepas_latih() -> None:
-    """Dipanggil subproses training saat selesai (di blok finally)."""
+def lepas_latih(pid: int | None = None) -> None:
+    """Dipanggil subproses training saat selesai (di blok finally).
+
+    `pid` = proses yang merasa memegang penanda. Kalau penanda ternyata milik
+    proses LAIN, ia dibiarkan.
+
+    Sebabnya antrean. Training B di-spawn selagi A masih melatih: aplikasi
+    sudah menulis penanda ber-pid B, sedangkan yang benar-benar memegang GPU
+    masih A, dan B menunggu di flock. Begitu A selesai, `lepas_latih()` tanpa
+    syarat MENGHAPUS penanda milik B -- lalu B mulai melatih tanpa penanda
+    sama sekali, SAM mengira GPU kosong, dan training B bisa kehabisan VRAM.
+    Itulah OOM yang muncul tiba-tiba di tengah training.
+
+    Tanpa argumen ia tetap menghapus apa adanya, karena pemanggil seperti
+    pembersih penanda basi memang harus bisa membuang penanda milik proses
+    yang sudah tak ada.
+    """
+    if pid:
+        try:
+            d = json.loads(_MARKER.read_text())
+        except (OSError, ValueError):
+            return                   # tak ada penanda -> tak ada yang dilepas
+        if int(d.get("pid") or 0) != int(pid):
+            log.info("penanda GPU milik pid %s, bukan %s; dibiarkan",
+                     d.get("pid"), pid)
+            return
     try:
         _MARKER.unlink()
     except OSError:

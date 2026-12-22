@@ -595,3 +595,58 @@ def test_dua_model_residen_tak_saling_menjatuhkan(monkeypatch):
         assert autolabel._boleh_gpu_osam(m) is True, m
     assert ditutup == [], \
         "model yang sudah di GPU tak boleh memicu pembongkaran apa pun"
+
+
+def test_penanda_tak_dihapus_oleh_training_lain_yang_selesai():
+    """Training yang selesai TIDAK boleh menghapus penanda milik training
+    berikutnya yang sudah mengantre.
+
+    Urutannya begini di mesin nyata: training B di-spawn selagi A masih
+    melatih, jadi aplikasi sudah menulis penanda ber-pid B, sedangkan GPU
+    masih dipegang A dan B menunggu di flock. Dulu `lepas_latih()` milik A
+    menghapus penanda itu tanpa memeriksa siapa pemiliknya, sehingga B melatih
+    TANPA penanda sama sekali: SAM mengira GPU kosong, mengambil VRAM, dan
+    training B tiba-tiba kehabisan memori di tengah jalan.
+    """
+    _bersihkan()
+    pid_b = os.getpid()                      # "training berikutnya" (hidup)
+    gpu_sinyal.tandai_latih(pid_b)
+    pid_a = 2 ** 30                          # "training yang baru selesai"
+    gpu_sinyal.lepas_latih(pid_a)
+    assert gpu_sinyal._MARKER.exists(), "penanda milik B ikut terhapus"
+    assert gpu_sinyal.latih_aktif() is True
+    # Pemiliknya sendiri tetap boleh melepas.
+    gpu_sinyal.lepas_latih(pid_b)
+    assert not gpu_sinyal._MARKER.exists()
+    _bersihkan()
+
+
+def test_lepas_latih_tanpa_pid_tetap_menyapu_penanda_basi():
+    """Pembersih penanda basi harus tetap bisa membuang penanda milik proses
+    yang sudah mati, jadi bentuk tanpa argumen tidak boleh ikut dijaga."""
+    _bersihkan()
+    gpu_sinyal.tandai_latih(2 ** 30)
+    assert gpu_sinyal._MARKER.exists()
+    gpu_sinyal.lepas_latih()
+    assert not gpu_sinyal._MARKER.exists()
+    _bersihkan()
+
+
+def test_subproses_training_menandai_penanda_dengan_pid_sendiri():
+    """latih_jalan HARUS menyebut pid saat menegaskan ulang penanda.
+
+    Pemanggilan tanpa argumen ditolak penjaga di gpu_sinyal, jadi bentuk lama
+    `gpu_sinyal.tandai_latih()` membuat penegasan ulang sesudah flock tidak
+    pernah terjadi -- yang tersisa di log cuma peringatan, tiap training.
+    """
+    import re
+    sumber = pathlib.Path(gpu_sinyal.__file__).with_name("latih_jalan.py").read_text()
+    # Komentar dibuang dulu: di berkas itu ada catatan sejarah yang MENGUTIP
+    # bentuk lama `gpu_sinyal.tandai_latih()`, dan kutipan bukan panggilan.
+    sumber = "\n".join(b.split("#", 1)[0] for b in sumber.splitlines())
+    for nama in ("tandai_latih", "lepas_latih"):
+        assert f"gpu_sinyal.{nama}(" in sumber, \
+            f"latih_jalan tak lagi memanggil {nama}"
+        kosong = re.search(rf"gpu_sinyal\.{nama}\(\s*\)", sumber)
+        assert not kosong, \
+            f"gpu_sinyal.{nama}() dipanggil tanpa pid di latih_jalan.py"
