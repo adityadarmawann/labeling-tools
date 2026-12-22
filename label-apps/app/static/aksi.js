@@ -154,7 +154,7 @@ function aktifkanBersih() {
 
 function kartu(it) {
   const li = document.createElement('li');
-  li.className = 'akg-kartu';
+  li.className = 'akg-kartu akg-klik';
   const img = document.createElement('img');
   img.className = 'akg-thumb'; img.loading = 'lazy'; img.alt = it.label || '';
   img.src = `/aksi/thumb?ds=${EDS}&rel=${enc(it.rel)}&s=240`;
@@ -181,7 +181,6 @@ function kartu(it) {
   const lihat = document.createElement('button');
   lihat.type = 'button'; lihat.className = 'chip akg-lihat';
   lihat.textContent = T('Lihat / label');
-  lihat.addEventListener('click', () => bukaLabel(it));
   bar.appendChild(lihat);
   if (cbSemua) {
     const cb = document.createElement('input');
@@ -194,7 +193,130 @@ function kartu(it) {
     bar.appendChild(cb);
   }
   li.appendChild(bar);
+
+  // Klik KIRI di mana pun pada kartu membuka pemutar + pelabelnya. Dulu hanya
+  // tombol "Lihat / label" selebar 80px yang hidup, dan sisanya -- termasuk
+  // thumbnail yang jadi sasaran mata -- diam saja saat diklik.
+  li.addEventListener('click', (e) => {
+    if (e.target.closest('input, label')) return;   // kotak centang punya tugas sendiri
+    bukaLabel(it);
+  });
+  // Klik KANAN: beri label, masukkan/keluarkan dataset, pilih -- tanpa membuka
+  // pemutarnya. Melabeli 200 klip lewat overlay berarti 200 kali buka-tutup.
+  li.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    menuKartu(e.clientX, e.clientY, it);
+  });
   return li;
+}
+
+// ============================================================
+// MENU KLIK KANAN kartu klip. Memakai ulang tampilan .ctx milik kanvas
+// pelabel (app.css), supaya klik kanan terasa sama di seluruh aplikasi.
+// ============================================================
+const BOLEH_KELOLA = !!cbSemua;   // bilah borongan hanya dirender untuk pengelola
+const ctxEl = document.createElement('div');
+ctxEl.className = 'ctx';
+document.body.appendChild(ctxEl);
+
+function tutupMenu() { ctxEl.removeAttribute('data-on'); ctxEl.innerHTML = ''; }
+
+/** `isi` = baris ['judul', teks] | ['pisah'] | ['aksi', teks, aktif, fn, bahaya]. */
+function pasangMenu(x, y, isi) {
+  ctxEl.innerHTML = '';
+  for (const baris of isi) {
+    if (baris[0] === 'pisah') { ctxEl.appendChild(document.createElement('hr')); continue; }
+    if (baris[0] === 'judul') {
+      const d = document.createElement('div');
+      // baris[2] = kelas tambahan; 'judul-nama' mematikan huruf besar semua,
+      // yang di label kelas membantu tetapi pada NAMA BERKAS justru merusak:
+      // "clip_vid_t0001.mp4" jadi "CLIP_VID_T0001.MP4" dan tak lagi cocok
+      // dengan apa yang tertulis di disk.
+      d.className = baris[2] ? `judul ${baris[2]}` : 'judul';
+      d.textContent = baris[1];
+      ctxEl.appendChild(d);
+      continue;
+    }
+    const [, teks, aktif, fn, bahaya] = baris;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.disabled = !aktif;
+    if (bahaya) b.setAttribute('data-bahaya', '');
+    const sp = document.createElement('span');
+    sp.textContent = teks;
+    b.appendChild(sp);
+    b.addEventListener('click', () => { tutupMenu(); fn(); });
+    ctxEl.appendChild(b);
+  }
+  // Jangan sampai menunya terpotong tepi layar.
+  ctxEl.setAttribute('data-on', '');
+  const r = ctxEl.getBoundingClientRect();
+  ctxEl.style.left = Math.max(8, Math.min(x, window.innerWidth - r.width - 8)) + 'px';
+  ctxEl.style.top = Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) + 'px';
+}
+
+function menuKartu(x, y, it) {
+  const isi = [['judul', it.rel.split('/').pop(), 'judul-nama'],
+               ['aksi', T('Lihat / label'), true, () => bukaLabel(it), false]];
+  const kelas = D.kelas || [];
+  if (kelas.length) {
+    isi.push(['pisah'], ['judul', T('Beri label')]);
+    kelas.forEach(nama => isi.push(
+      ['aksi', nama + (nama === it.label ? ' \u2713' : ''), nama !== it.label,
+       () => setLabelKartu(it, nama), false]));
+    isi.push(['aksi', T('Hapus label'), !!it.label,
+              () => setLabelKartu(it, ''), true]);
+  }
+  if (BOLEH_KELOLA) {
+    isi.push(['pisah']);
+    if (it.di_dataset) {
+      isi.push(['aksi', T('Keluarkan dari dataset'), true,
+                () => keluarkanDataset([it.rel]), true]);
+    } else {
+      isi.push(['aksi', T('Tambah ke dataset'), !!it.label,
+                () => kirimDataset([it.rel]), false]);
+    }
+    const sudah = terpilih.has(it.rel);
+    isi.push(['aksi', sudah ? T('Batal pilih klip ini') : T('Pilih klip ini'), true,
+              () => {
+                if (sudah) terpilih.delete(it.rel); else terpilih.add(it.rel);
+                render();
+              }, false]);
+  }
+  pasangMenu(x, y, isi);
+}
+
+// Menunya tertutup oleh klik di mana pun, Escape, gulir, dan ubah ukuran.
+// Gulir ditangkap pada fase CAPTURE: yang bergerak adalah .sisi-isi, bukan
+// window, jadi pendengar biasa di window tak pernah terpanggil.
+document.addEventListener('mousedown', (e) => {
+  if (!ctxEl.contains(e.target)) tutupMenu();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && ctxEl.hasAttribute('data-on')) { tutupMenu(); e.stopPropagation(); }
+}, true);
+document.addEventListener('scroll', tutupMenu, true);
+window.addEventListener('resize', tutupMenu);
+
+/** Beri/hapus label satu klip dari grid, tanpa membuka overlay. */
+async function setLabelKartu(it, cls) {
+  const r = await send(
+    `/api/aksi/label?ds=${EDS}&klip=${enc(it.rel)}&label=${enc(cls)}`,
+    { method: 'POST' });
+  if (!r || !r.ok) { toast((r && r.error) || T('gagal menyimpan label')); return; }
+  toast(r.label ? T('Label: %(a1)s', {a1: r.label}) : T('Label dihapus'));
+  muat(meta.hal);        // angka ringkas & saringan tetap otoritatif dari server
+}
+
+async function keluarkanDataset(rels) {
+  const r = await send(`/api/aksi/dataset/keluarkan?ds=${EDS}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ klip: rels }),
+  });
+  if (!r || !r.ok) { toast((r && r.error) || T('gagal mengeluarkan')); return; }
+  toast(T('%(a1)s klip dikeluarkan', {a1: r.dikeluarkan || rels.length}));
+  terpilih.clear();
+  muat(meta.hal);
 }
 
 // Nomor halaman berjendela: 1, sekitar halaman kini (±2), dan terakhir, dengan

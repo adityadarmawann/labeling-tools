@@ -22,16 +22,33 @@
 
   <h2 class="hal-judul">{{ _("Label Aksi") }}</h2>
   {% include "_aksi_subnav.html" %}
-  <p class="halus hal-ket">{{ _("Telusuri klip di grid (thumbnail diam), lalu klik") }}
-    <b>{{ _("Lihat / label") }}</b> {{ _("untuk memutar & melabeli. Saring belum/sudah dilabeli & status dataset. Buat versi di tab") }}
-    <a href="/aksi/versi?ds={{ pr.ds | urlquote }}">{{ _("Versi") }}</a>{{ _(", latih di tab") }}
+  <p class="halus hal-ket">{{ _("Klik klip mana pun untuk memutarnya dan memberi label. Klik kanan pada klip untuk pilihan cepat tanpa membuka pemutarnya.") }}
+    {{ _("Kalau klipnya sudah dilabeli, lanjutkan ke") }}
+    <a href="/aksi/versi?ds={{ pr.ds | urlquote }}">{{ _("Versi") }}</a>
+    {{ _("lalu") }}
     <a href="/aksi/latih?ds={{ pr.ds | urlquote }}">{{ _("Training") }}</a>.</p>
 
+  {#- Baris ringkasan + setelan PROJEK. "⚙ Kelas" bukan saringan: dulu ia ikut
+      di bilah saringan dan terdorong sendirian ke baris kedua. -#}
   <div class="akg-bar">
     <span class="akg-info"><b id="ak-n-total">0</b> {{ _("klip ·") }}
       <b id="ak-n-label">0</b> {{ _("dilabeli ·") }}
       <b id="ak-n-ds">0</b> {{ _("di dataset") }}</span>
+    <span class="spacer"></span>
+    {% if boleh_kelola %}
+    <button class="chip" type="button" id="ak-set-kelas"
+            title="{{ _("Setel/ubah daftar kelas aksi projek ini") }}">{{ _("⚙ Kelas") }}</button>
+    {% endif %}
   </div>
+
+  {#- Dipindah KE ATAS grid: dulu kalimat ini duduk di bawah grid kosong dan
+      pagination, jadi yang pertama terbaca justru halaman hampa tanpa sebab. -#}
+  {% if not awal.kelas %}
+  <p class="halus ak-nokelas">{{ _("Projek ini belum punya daftar kelas aksi.") }}
+    {% if boleh_kelola %}{{ _("Klik") }} <b>{{ _("⚙ Kelas") }}</b>
+    {{ _("di atas untuk menyetelnya dulu sebelum melabeli klip.") }}{% else %}
+    {{ _("Minta pemilik projek menyetel kelasnya dulu.") }}{% endif %}</p>
+  {% endif %}
 
   <div class="akg-bar">
     <div class="seg ak-saring" role="group" aria-label="{{ _("Saring status label") }}">
@@ -49,22 +66,27 @@
              autocomplete="off" aria-label="{{ _("Cari nama berkas klip") }}">
       <button class="chip" type="submit">{{ _("Cari") }}</button>
     </form>
-    <label class="halus">{{ _("Kelas") }}
-      <select id="ak-f-kelas" class="akg-kelas"><option value="">{{ _("Semua") }}</option></select></label>
-    <label class="halus" id="ak-fbatch-wrap" hidden>{{ _("Unggahan") }}
-      <select id="ak-f-batch" class="akg-kelas"><option value="">{{ _("Semua") }}</option></select></label>
-    <label class="halus">{{ _("Urut") }}
-      <select id="ak-urut" class="akg-kelas">
+    {#- Pil .saring-urut, idiom yang sama dengan grid gambar dan papan Anotasi.
+        Dulu tiga <select> telanjang berdiri di antara dua kelompok pil dan satu
+        kotak cari, dan bilahnya terbaca seperti tiga rancangan yang ditumpuk. -#}
+    <span class="saring-urut">
+      <label class="halus" for="ak-f-kelas">{{ _("Kelas") }}</label>
+      <select id="ak-f-kelas"><option value="">{{ _("Semua") }}</option></select>
+    </span>
+    <span class="saring-urut" id="ak-fbatch-wrap" hidden>
+      <label class="halus" for="ak-f-batch">{{ _("Unggahan") }}</label>
+      <select id="ak-f-batch"><option value="">{{ _("Semua") }}</option></select>
+    </span>
+    <span class="saring-urut">
+      <label class="halus" for="ak-urut">{{ _("Urut") }}</label>
+      <select id="ak-urut">
         <option value="nama">{{ _("Nama (A–Z)") }}</option>
         <option value="nama-balik">{{ _("Nama (Z–A)") }}</option>
         <option value="batch">{{ _("Per unggahan") }}</option>
-      </select></label>
+      </select>
+    </span>
     <button class="chip ak-bersih" type="button" id="ak-bersih" hidden
             title="{{ _("Batalkan semua saringan") }}">{{ _("× Bersihkan saringan") }}</button>
-    {% if boleh_kelola %}
-    <button class="chip" type="button" id="ak-set-kelas"
-            title="{{ _("Setel/ubah daftar kelas aksi projek ini") }}">{{ _("⚙ Kelas") }}</button>
-    {% endif %}
   </div>
 
   {% if boleh_kelola %}
@@ -81,13 +103,6 @@
   <ul class="akg-grid" id="ak-grid"></ul>
   <p class="halus akg-kosong" id="ak-kosong" hidden>{{ _("Tidak ada klip pada saringan ini.") }}</p>
   <div class="akg-hal" id="ak-hal"></div>
-
-  {% if not awal.kelas %}
-  <p class="halus ak-nokelas">{{ _("Projek ini belum punya daftar kelas aksi.") }}
-    {% if boleh_kelola %}{{ _("Klik") }} <b>{{ _("⚙ Kelas") }}</b>
-    {{ _("di atas untuk menyetelnya dulu sebelum melabeli klip.") }}{% else %}
-    {{ _("Minta pemilik projek menyetel kelasnya dulu.") }}{% endif %}</p>
-  {% endif %}
 </div>
 
 {#- Overlay LABEL: pemutar + tombol kelas + prev/next. Auto-play + loop HANYA di
@@ -105,8 +120,9 @@
     <div class="ak-lbl-kelas" id="ak-lbl-kelas" role="group" aria-label="{{ _("Kelas aksi") }}"></div>
     <div class="ak-lbl-baris">
       <button class="chip" type="button" id="ak-lbl-prev" title="{{ _("Klip sebelumnya (←)") }}">{{ _("‹ Sebelum") }}</button>
-      <button class="chip" type="button" id="ak-lbl-hapus" title="{{ _("Hapus label (Backspace)") }}">{{ _("Hapus label") }}</button>
       <button class="chip" type="button" id="ak-lbl-next" title="{{ _("Klip berikutnya (→)") }}">{{ _("Berikut ›") }}</button>
+      <span class="ak-lbl-pisah" aria-hidden="true"></span>
+      <button class="chip" type="button" id="ak-lbl-hapus" title="{{ _("Hapus label (Backspace)") }}">{{ _("Hapus label") }}</button>
     </div>
     <p class="halus ak-lbl-ket" id="ak-lbl-ket"></p>
   </div>
@@ -134,6 +150,8 @@
   </div>
 </div>
 {% endif %}
+
+</main>
 
 <script id="ak-awal" type="application/json">{{ awal | tojson }}</script>
 {% endblock %}

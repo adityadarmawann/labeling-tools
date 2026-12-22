@@ -1,5 +1,9 @@
 {% extends "base.html" %}
-{% block bodyclass %}berprojek{% endblock %}
+{#- an-tetap: papannya dikunci setinggi layar dan tiap kolom menggulir
+    sendiri, sama seperti papan Anotasi gambar. Tanpa ini ketiga kolom berhenti
+    setinggi isinya masing-masing, jadi tingginya berbeda-beda dan papannya
+    terbaca seperti tiga kotak yang tak sejajar. -#}
+{% block bodyclass %}berprojek an-tetap{% endblock %}
 
 {#- Papan ANOTASI klip (paritas /anotasi gambar, unit = KLIP): tiga kolom —
     Belum ditugaskan / Dikerjakan / Dataset — siapa mengerjakan klip apa dan

@@ -924,6 +924,7 @@ input:focus{outline:0;border-color:var(--ok)}
 .saring-urut{display:inline-flex;align-items:center;gap:6px;height:31px;
   padding:0 9px 0 11px;border:1px solid var(--line2);border-radius:999px;
   transition:.12s}
+.saring-urut[hidden]{display:none}
 .saring-urut:hover{border-color:var(--ink-faint)}
 .saring-urut:focus-within{border-color:var(--ok)}
 .saring-urut .halus{margin:0;font-size:11.5px}
@@ -2540,6 +2541,8 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
   body.an-tetap .sisi-isi{overflow:hidden;display:flex;flex-direction:column;
     padding-bottom:0}
   /* Bagian atas dan ringkasan kaki diam; hanya papan di tengah yang menggulir. */
+  body.an-tetap .hal-judul,
+  body.an-tetap .aksi-subnav,
   body.an-tetap .an-orang,
   body.an-tetap .an-tanpa-tugas,
   body.an-tetap .an-kendali,
@@ -4411,12 +4414,27 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
 .ak-cari input:focus { outline: 0; border-color: var(--ok); }
 
 .akg-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-.akg-kartu { position: relative; border: 1px solid var(--garis, #2a2f3a);
-  border-radius: 8px; overflow: hidden; background: var(--panel, #171b22); }
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+/* --garis TIDAK pernah didefinisikan di sini, jadi bingkainya selalu memakai
+   cadangan #2a2f3a: garis gelap yang mencolok di tema terang dan tak pernah
+   ikut berganti tema. Token temanya sendiri yang dipakai sekarang, senada
+   cincin .kartu-gbr di kisi gambar. */
+.akg-kartu { position: relative; border: 1px solid var(--line);
+  border-radius: 12px; overflow: hidden; background: var(--panel);
+  transition: border-color .14s; }
+.akg-kartu:hover { border-color: var(--line2); }
+/* Klik di mana pun pada kartu membuka pemutarnya -- hanya di kisi Anotasi,
+   yang memasang .akg-klik; di kisi Dataset kartunya memang tak dibuka. */
+.akg-klik { cursor: pointer; }
+/* contain, BUKAN cover -- aturan yang sama dengan .card img di kisi gambar.
+   Poster klip dibuat utuh (scale=W:-2) dengan rasio apa adanya: klip lanskap
+   16:9 dipotong cover sampai kehilangan hampir separuh lebar frame, justru
+   bagian yang menentukan aksinya terbaca atau tidak, dan klip potret kehilangan
+   atas-bawahnya. Petaknya tetap 1:1 supaya tinggi kartu sama rata di satu baris
+   berapa pun rasio klipnya; --sunk mengisi sisa letterbox. */
 .akg-thumb { display: block; width: 100%; aspect-ratio: 1 / 1;
-  object-fit: cover; background: #0c0f14; }
-.akg-thumb-x { min-height: 110px; }
+  object-fit: contain; background: var(--sunk); }
+.akg-thumb-x { min-height: 96px; }
 .akg-label { position: absolute; top: 6px; left: 6px; color: #fff;
   font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 6px;
   max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis;
@@ -4440,18 +4458,61 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
 .akg-vnama { color: #cbd3df; }
 
 /* Overlay pelabelan klip (Label Aksi grid): pemutar + tombol kelas + nav. */
-.ak-lbl-main { width: min(720px, 94vw); }
+.ak-lbl-main { width: min(820px, 94vw); }
+/* Pemutarnya MENGISI lebar panel. Tanpa ini <video> memakai ukuran aslinya:
+   klip 240px lebar tergambar 240px di tengah panel 720px, sementara kepala,
+   tombol kelas dan navigasinya tetap selebar panel -- jadi yang harus dilihat
+   justru benda terkecil di layar. object-fit:contain menjaga rasio klip
+   potret maupun lanskap, dan latar hitam mengisi sisa kotaknya. */
+.ak-lbl-main .akg-video { width: 100%; max-width: 100%; max-height: 66vh;
+  object-fit: contain; }
 .ak-lbl-kepala { display: flex; align-items: center; gap: 10px; width: 100%;
   color: #cbd3df; font-size: 13px; }
 .ak-lbl-nama { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ak-lbl-kelas { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
   margin: 10px 0 4px; }
 .ak-lbl-baris { display: flex; gap: 8px; align-items: center; }
+/* "Hapus label" duduk di seberang pemisah ini, bukan di antara Sebelum dan
+   Berikut: tombol yang membatalkan pekerjaan tak boleh berbagi tempat dengan
+   dua tombol yang ditekan berulang-ulang. */
+.ak-lbl-pisah { width: 1px; height: 20px; margin: 0 6px;
+  background: rgba(255,255,255,.18); flex: none; }
 .ak-lbl-ket { color: #cbd3df; min-height: 1em; margin: 2px 0 0; }
 /* badge "belum" (abu) + badge dataset (hijau pojok kanan) di kartu grid */
 .akg-label-x { background: #3a3f4b; color: #c7ccd6; }
 .akg-ds { position: absolute; top: 6px; right: 6px; font-size: 10px;
   background: #1f6f43; color: #fff; padding: 1px 6px; border-radius: 6px; }
+
+/* ---------------------------------------------------------------- menu klik kanan
+   Dipakai BERSAMA oleh kanvas pelabel (label.js) dan kisi klip Anotasi
+   (aksi.js). Dulu hidup di label.css, yang hanya dimuat halaman pelabel. */
+
+.ctx {
+  display: none; position: fixed; z-index: 60; min-width: 200px;
+  background: var(--panel); border: 1px solid var(--line2); border-radius: 10px;
+  padding: 5px 0; box-shadow: 0 10px 28px rgba(var(--bayang),.20);
+  max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain;
+}
+.ctx[data-on] { display: block; }
+.ctx button {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  width: 100%; border: 0; background: transparent; cursor: pointer;
+  padding: 6px 13px; font-size: 12.5px; font-family: inherit; color: var(--ink);
+  text-align: left;
+}
+.ctx button:hover:not(:disabled) { background: var(--hover); }
+.ctx button:disabled { color: var(--ink-faint); cursor: default; }
+.ctx button i { color: var(--ink-faint); font-style: normal; font-size: 11px;
+                font-family: ui-monospace, monospace; }
+.ctx button[data-bahaya]:hover:not(:disabled) { background: var(--bahaya-lembut); color: var(--stop); }
+.ctx hr { border: 0; border-top: 1px solid var(--line); margin: 5px 0; }
+.ctx .judul { padding: 4px 13px 2px; font-size: 10px; text-transform: uppercase;
+              letter-spacing: .09em; color: var(--ink-faint); font-weight: 600; }
+/* Judul yang isinya nama berkas: huruf besar semua membuatnya tak lagi sama
+   dengan nama di disk, dan nama klip memang dibaca huruf demi huruf. */
+.ctx .judul-nama { text-transform: none; letter-spacing: 0; font-size: 11.5px;
+                   font-weight: 500; color: var(--ink-dim); max-width: 280px;
+                   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Strip sub-tab area ANOTASI klip (Grid · Papan · Bagi) — tiga permukaan
    sejajar, dirender _aksi_subnav.html. Dipakai bersama ketiga halaman klip. */

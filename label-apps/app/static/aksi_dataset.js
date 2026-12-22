@@ -127,7 +127,7 @@ function render() {
 
 function kartu(it) {
   const li = document.createElement('li');
-  li.className = 'akg-kartu';
+  li.className = 'akg-kartu akg-klik';
   const img = document.createElement('img');
   img.className = 'akg-thumb'; img.loading = 'lazy'; img.alt = it.label || '';
   img.src = `/aksi/thumb?ds=${EDS}&rel=${enc(it.rel)}&s=240`;
@@ -147,7 +147,6 @@ function kartu(it) {
   const lihat = document.createElement('button');
   lihat.type = 'button'; lihat.className = 'chip akg-lihat';
   lihat.textContent = T('Lihat');
-  lihat.addEventListener('click', () => putar(it));
   bar.appendChild(lihat);
 
   if (cbSemua || btnKeluar) {       // kontrol pilih hanya kalau boleh_kelola
@@ -161,6 +160,10 @@ function kartu(it) {
     bar.appendChild(cb);
   }
   li.appendChild(bar);
+  li.addEventListener('click', (e) => {
+    if (e.target.closest('input, label')) return;
+    putar(it);
+  });
   return li;
 }
 
