@@ -2408,7 +2408,7 @@ const Progres = (() => {
           <div class="akun-nama">${esc(a.nama)}
             ${a.menunggu ? T('<span class="lencana tunggu">menunggu persetujuan</span>') : ''}
             ${a.admin ? '<span class="lencana adm">admin</span>' : ''}
-            ${a.diri_sendiri ? '<span class="lencana aku">sendiri</span>' : ''}</div>
+            ${a.diri_sendiri ? T('<span class="lencana aku">sendiri</span>') : ''}</div>
           <div class="akun-email${a.email ? '' : ' kosong'}">${
             a.email ? esc(a.email) : T('belum ada email')}</div>
           ${a.dibuat ? `<div class="akun-meta">dibuat ${esc(a.dibuat)}${
@@ -2416,9 +2416,9 @@ const Progres = (() => {
         </div>
         <div class="akun-aksi">
           ${a.menunggu
-            ? '<button class="chip aksi" data-aksi="setujui">Setujui</button>' : ''}
+            ? T('<button class="chip aksi" data-aksi="setujui">Setujui</button>') : ''}
           <button class="chip" data-aksi="email">Email</button>
-          <button class="chip" data-aksi="sandi">Sandi</button>
+          <button class="chip" data-aksi="sandi">${T('Sandi')}</button>
           <button class="chip" data-aksi="admin">${
             a.admin ? 'Cabut admin' : 'Jadikan admin'}</button>
           ${a.diri_sendiri ? ''

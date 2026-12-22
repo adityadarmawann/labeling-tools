@@ -135,7 +135,7 @@
       </h4>
       <div class="vk-bagan">${baris}${kaki}</div>
       ${kelas.length > 1 ? `<p class="vk-rasio${timpang ? ' vk-timpang' : ''}">
-        Terbanyak <b>${kelas[0][0]}</b> berbanding tersedikit
+        ${T('Terbanyak')} <b>${kelas[0][0]}</b> ${T('berbanding tersedikit')}
         <b>${kelas[kelas.length - 1][0]}</b> =
         <b>${desimal(rasio)}&times;</b>${timpang
           ? T(', cukup timpang. "Seimbangkan jumlah kelas" di langkah 5 memperkecil selisih ini.')
@@ -210,7 +210,7 @@
         <span class="vs-detail-judul">${v.dibuat}</span>
         <span class="halus">oleh ${v.oleh}</span>
         <span class="spacer"></span>
-        ${BOLEH ? `<button class="chip vs-hapus" type="button" data-nomor="${v.nomor}">Hapus</button>` : ''}
+        ${BOLEH ? `<button class="chip vs-hapus" type="button" data-nomor="${v.nomor}">${T('Hapus')}</button>` : ''}
       </div>
       ${v.catatan ? `<p class="an-catatan">${v.catatan}</p>` : ''}
 
@@ -260,7 +260,7 @@
               campuran: T('Campuran (mask + kotak)'), kerangka: 'Kerangka (pose)'}
              [hasil.jenis]) || T('Poligon (segmentasi)')
           }</b></div>` : ''}
-          ${isi.byte ? `<div><span>Ukuran di disk</span><b>${mb(isi.byte)}</b></div>` : ''}
+          ${isi.byte ? `<div><span>${T('Ukuran di disk')}</span><b>${mb(isi.byte)}</b></div>` : ''}
         </div>
         ${hasil.dipulangkan ? `<p class="vs-pulang"><b>${T('%(a1)s gambar', {a1: hasil.dipulangkan})}</b> ${T('tidak ikut ke versi ini: bentuknya tidak bisa jadi mask di dataset poligon. Semuanya sudah dikembalikan ke kolom')} <b>${T('Belum ditugaskan')}</b> ${T('di halaman Anotasi supaya ada yang membetulkannya. Anotasinya tidak dihapus; yang berubah hanya keanggotaan dataset.')}</p>` : ''}
       </div>`;
@@ -1081,7 +1081,7 @@
         `<input class="kl-nama" type="text" maxlength="60" placeholder="${T("nama baru")}" ` +
         `value="${nama[k.i] !== undefined ? String(nama[k.i]).replace(/"/g, '&quot;') : ''}"` +
         `${kini === 'nama' ? '' : ' hidden'}>` +
-        `<span class="kl-latar-tanda"${dibuang ? '' : ' hidden'}>&rarr; jadi latar</span>`;
+        `<span class="kl-latar-tanda"${dibuang ? '' : ' hidden'}>${T('&rarr; jadi latar')}</span>`;
       const cb = baris.querySelector('.kl-pakai');
       const sel = baris.querySelector('.kl-sel');
       const inp = baris.querySelector('.kl-nama');
@@ -1603,27 +1603,27 @@
       if (renameK.length) det.push(T('%(a1)s diganti nama', {a1: renameK.length}));
       const teks = det.length ? T('%(a1)s dari %(a2)s kelas · %(a3)s', {a1: sisa, a2: daftarK.length, a3: det.join(' · ')})
                               : T('%(a1)s kelas, semua dipakai', {a1: daftarK.length});
-      kelasTinjau = `<div><span>Kelas</span><b>${teks}</b></div>`;
+      kelasTinjau = `<div><span>${T('Kelas')}</span><b>${teks}</b></div>`;
     }
     // Baris Latar: tinjauan langkah 6 harus menyebutnya, karena ia mengubah
     // isi gambar keluaran dan tidak kelihatan dari daftar fase mana pun.
     const pakaiLatar = el('wz-f-latar') ? el('wz-f-latar').checked : true;
-    const latarTinjau = `<div><span>Foto latar</span><b>${pakaiLatar
-      ? 'ruang detektor'
+    const latarTinjau = `<div><span>${T('Foto latar')}</span><b>${pakaiLatar
+      ? T('ruang detektor')
       : T('tidak dipakai · crop/zoom dan seimbangkan ukuran ikut mati')}</b></div>`;
     t.innerHTML =
       kelasTinjau +
       latarTinjau +
-      `<div><span>Preprocessing</span><b>${daftar('pra').join(', ') || '-'}</b></div>` +
-      `<div><span>Augmentasi</span><b>${daftar('aug').join(', ') || 'dimatikan'}</b></div>` +
+      `<div><span>${T('Preprocessing')}</span><b>${daftar('pra').join(', ') || '-'}</b></div>` +
+      `<div><span>${T('Augmentasi')}</span><b>${daftar('aug').join(', ') || T('dimatikan')}</b></div>` +
       `<div><span>${T('Salinan per gambar')}</span><b>${el('wz-salin').value}</b></div>` +
-      `<div><span>Fase lanjutan</span><b class="wz-fase-tinjau">${fase}</b></div>` +
-      `<div><span>Pembagian</span><b>${rasioTeks().replace(/,/g, ' / ')}</b></div>`;
+      `<div><span>${T('Fase lanjutan')}</span><b class="wz-fase-tinjau">${fase}</b></div>` +
+      `<div><span>${T('Pembagian')}</span><b>${rasioTeks().replace(/,/g, ' / ')}</b></div>`;
     const kf = el('wz-kelas-final');
     if (kf) {
       kf.hidden = false;
       kf.innerHTML = T('<div class="wz-kf-judul">Kelas final (hasil)</div>')
-        + '<div class="wz-kf-chips"><span class="halus">menyiapkan…</span></div>';
+        + '<div class="wz-kf-chips"><span class="halus">' + T('menyiapkan…') + '</span></div>';
     }
     el('wz-perkira').textContent = T('menghitung perkiraan…');
     const r = await kirimResep('/api/versi/estimasi');

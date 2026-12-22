@@ -94,14 +94,14 @@ function kartuJalan(t) {
       <dl class="tr-k-angka">
         <div><dt>${T('Terpakai')}</dt><dd>${durasi(t.detik)}</dd></div>
         <div><dt>${T('Perkiraan sisa')}</dt><dd>${t.sisa ? durasi(t.sisa) : '—'}</dd></div>
-        ${acc != null ? `<div><dt>akurasi</dt><dd>${angka(acc * 100, 1)}%</dd></div>` : ''}
+        ${acc != null ? `<div><dt>${T('akurasi')}</dt><dd>${angka(acc * 100, 1)}%</dd></div>` : ''}
       </dl>
     </div>
     <footer class="tr-k-aksi">
       <button class="chip chip-utama" type="button" data-rinci="${t.nomor}">${T('Rincian')}</button>
       ${t.punya_bobot ? `<span class="tr-unduh">${T('Unduh sementara %(a1)s', {a1: unduhBobot(t)})}</span>` : ''}
       <span class="spacer"></span>
-      ${BOLEH ? `<button class="chip chip-bahaya" type="button" data-batal="${t.nomor}">Hentikan</button>` : ''}
+      ${BOLEH ? `<button class="chip chip-bahaya" type="button" data-batal="${t.nomor}">${T('Hentikan')}</button>` : ''}
     </footer>`;
 }
 
@@ -129,7 +129,7 @@ function kartuHasil(t) {
     <footer class="tr-k-aksi">
       <button class="chip chip-utama" type="button" data-rinci="${t.nomor}">${T('Rincian')}</button>
       ${unduhBobot(t)}
-      ${t.punya_bobot ? `<button class="chip" type="button" data-eval="${t.nomor}">Uji produksi</button>` : ''}
+      ${t.punya_bobot ? `<button class="chip" type="button" data-eval="${t.nomor}">${T('Uji produksi')}</button>` : ''}
       <span class="spacer"></span>
     </footer>
     ${t.punya_bobot ? `<div class="ak-eval" id="ak-eval-${t.nomor}" hidden></div>` : ''}`;
@@ -271,7 +271,7 @@ async function bukaRincian(nomor) {
     + `<div class="tr-p-blok"><h4>${T('Kurva akurasi (validasi)')}</h4>${kurvaSvg(t.kurva)}</div>`
     + (kv ? `<div class="tr-p-blok"><h4>${T('Setelan')}</h4><dl class="tr-kv-grid">${kv}</dl></div>` : '')
     + (t.catatan ? `<div class="tr-p-blok"><h4>${T('Catatan')}</h4><p class="halus">${esc(t.catatan)}</p></div>` : '')
-    + `<div class="tr-p-blok"><h4>Log (ekor)</h4><pre class="tr-log">${esc(t.log || T('(belum ada log)'))}</pre></div>`;
+    + `<div class="tr-p-blok"><h4>${T('Log (ekor)')}</h4><pre class="tr-log">${esc(t.log || T('(belum ada log)'))}</pre></div>`;
 }
 
 // Delegasi klik: Rincian (data-rinci) + Hentikan (data-batal) + Uji produksi (data-eval).

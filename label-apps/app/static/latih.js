@@ -573,10 +573,10 @@
       // prefix ter-mask pun bocoran).
       daftar.innerHTML = akun.map((a) => `
         <div class="tr-akun-baris">
-          <span class="tr-akun-nama">${esc(a.user)}${a.utama ? ' <b>(utama)</b>' : ''}</span>
+          <span class="tr-akun-nama">${esc(a.user)}${a.utama ? ' <b>' + T('(utama)') + '</b>' : ''}</span>
           <span class="tr-akun-stat">${sisaKuota(a)}</span>
           <span class="spacer"></span>
-          ${a.utama ? '' : `<button class="chip" type="button" data-utama="${esc(a.user)}">Jadikan utama</button>`}
+          ${a.utama ? '' : `<button class="chip" type="button" data-utama="${esc(a.user)}">${T('Jadikan utama')}</button>`}
           <button class="chip tr-akun-hapus" type="button" data-hapus="${esc(a.user)}">${T('Hapus')}</button>
         </div>`).join('');
       daftar.querySelectorAll('[data-utama]').forEach((btn) => {
@@ -928,7 +928,7 @@
         </span>` : ''}
         <span class="spacer"></span>
         ${bolehKelola ? `<button class="chip chip-bahaya" type="button"
-            data-batal="${t.nomor}">Hentikan</button>` : ''}
+            data-batal="${t.nomor}">${T('Hentikan')}</button>` : ''}
       </footer>
     </article>`;
   }
@@ -976,8 +976,8 @@
         <dl class="tr-k-angka">
           ${lain.map((k) => `<div><dt>${esc(k)}</dt>
             <dd>${angka(terbaik[k] * 100, 1)}%</dd></div>`).join('')}
-          <div><dt>Epoch</dt><dd>${angka(t.epoch)} / ${angka(t.epochs)}</dd></div>
-          <div><dt>Lama</dt><dd>${durasi(t.detik)}</dd></div>
+          <div><dt>${T('Epoch')}</dt><dd>${angka(t.epoch)} / ${angka(t.epochs)}</dd></div>
+          <div><dt>${T('Lama')}</dt><dd>${durasi(t.detik)}</dd></div>
         </dl>
       </div>`}
 
@@ -986,17 +986,17 @@
         ${t.keadaan === 'tertunda' && t.backend === 'kaggle' && bolehKelola ? `
           <button class="chip chip-utama" type="button" data-sambung="${t.nomor}"
             title="${T("Coba lagi sekarang: lanjutkan dari epoch terakhir di Kaggle")}">
-            Lanjutkan di Kaggle</button>` : ''}
+            ${T('Lanjutkan di Kaggle')}</button>` : ''}
         ${bisaSambungServer(t) ? `
           <button class="chip chip-utama" type="button" data-sambungserver="${t.nomor}"
             title="${T('Training ini mungkin MASIH berjalan di %(mesin)s. Mulai mendengarkan lagi tanpa melatih ulang.', {mesin: esc((t.remote_run || {}).host || 'server')})}">
             ${T('Sambungkan lagi')}</button>` : ''}
         ${t.punya_bobot && bolehKelola ? `<button class="chip" type="button"
-            data-uji="${t.nomor}">Uji produksi</button>` : ''}
+            data-uji="${t.nomor}">${T('Uji produksi')}</button>` : ''}
         ${(bolehKelola && ((rf || mr) ? ckpt : t.punya_bobot)) ? `<button class="chip" type="button"
             data-lanjut="${t.nomor}" data-nama="${esc(t.nama)}"
             data-epochs="${t.epochs || 400}" data-ars="${rf ? 'rfdetr' : (mr ? 'maskrcnn' : 'yolo')}"
-            title="${(rf || mr) ? T('Lanjutkan training ini sampai total epoch lebih banyak (resume dari checkpoint, bukan dari nol)') : T('Latih lagi mulai dari bobot training ini')}">Lanjutkan</button>` : ''}
+            title="${(rf || mr) ? T('Lanjutkan training ini sampai total epoch lebih banyak (resume dari checkpoint, bukan dari nol)') : T('Latih lagi mulai dari bobot training ini')}">${T('Lanjutkan')}</button>` : ''}
         ${t.punya_bobot ? `<span class="tr-unduh">${T('Unduh')}
           <a class="chip" href="/latih/bobot?nomor=${t.nomor}&jenis=best" download
              title="${rf ? 'Checkpoint RF-DETR terbaik (.pth dikemas sebagai .pt)'
@@ -1007,7 +1007,7 @@
         </span>` : ''}
         <span class="spacer"></span>
         ${bolehKelola ? `<button class="chip chip-bahaya" type="button"
-            data-hapus="${t.nomor}">Hapus</button>` : ''}
+            data-hapus="${t.nomor}">${T('Hapus')}</button>` : ''}
       </footer>
     </article>`;
   }
@@ -1186,7 +1186,7 @@
       <div class="tr-kv-grid">
         <span class="tr-kv"><i>${T('Akun')}</i><b>${esc(k.akun || '-')}</b></span>
         <span class="tr-kv"><i>${T('Leg (sesi)')}</i><b>${angka(k.leg || 0)}</b></span>
-        <span class="tr-kv"><i>Epoch kumulatif</i><b>${angka(k.epochs_done || 0)} / ${angka(t.epochs)}</b></span>
+        <span class="tr-kv"><i>${T('Epoch kumulatif')}</i><b>${angka(k.epochs_done || 0)} / ${angka(t.epochs)}</b></span>
         <span class="tr-kv"><i>${T('Status remote')}</i><b>${esc(rem)}</b></span>
       </div>
       ${k.pesan ? `<p class="tr-warna-pesan" style="margin-top:6px">${esc(k.pesan)}</p>` : ''}
@@ -1235,7 +1235,7 @@
             <b>${w.tingkat === 'tak-terukur' ? '-' : angka(w.skor_terang, 0) + '%'}</b>
             <u>${T('buruk di mode mana pun%(a1)s', {a1: w.kosong
                  ? ' · ' + angka(w.kosong) + T(' tidak terdeteksi') : ''})}</u></span>
-          ${a.n ? `<span><i>Akurasi di test</i><b>${angka(a.persen, 0)}%</b>
+          ${a.n ? `<span><i>${T('Akurasi di test')}</i><b>${angka(a.persen, 0)}%</b>
             <u>${angka(a.benar)} dari ${angka(a.n)}</u></span>` : ''}
           <span data-tingkat="${esc(d.tingkat)}">
             <i>${T('Kelas default')}</i>
@@ -1249,7 +1249,7 @@
         ${baris.length ? `<details class="tr-lanjut">
           <summary>${T('%(a1)s gambar yang jawabannya goyah', {a1: baris.length})}</summary>
           <table class="tr-tabel">
-            <thead><tr><th>berkas</th><th>sebenarnya</th>
+            <thead><tr><th>${T('berkas')}</th><th>${T('sebenarnya')}</th>
               ${(e.perlakuan || []).map((n) => `<th class="${
                 (e.terang || []).includes(n) ? 'tr-kol-terang' : ''}">${esc(n)}</th>`
               ).join('')}</tr></thead>
@@ -1448,7 +1448,7 @@
       <div class="tr-legenda">
         <span class="tr-lg tr-lg-map">${esc(t.utama || 'metrik')}
           <b>${angka(akhir.nilai * 100, 1)}%</b></span>
-        ${bMaks ? `<span class="tr-lg tr-lg-loss">loss kotak
+        ${bMaks ? `<span class="tr-lg tr-lg-loss">${T('loss kotak')}
           <b>${angka(akhir.box, 3)}</b></span>` : ''}
         <span class="tr-bantu">nilai terakhir, epoch ${eMin} sampai ${eMax}</span>
       </div>
@@ -1500,7 +1500,7 @@
           vm ? (vm.catatan ? ' · ' + esc(vm.catatan.slice(0, 50)) : '')
              : T(' <small>(versi dihapus)</small>')}</dd></div>
         ${t.lanjut_dari ? `<div><dt>${T('Lanjutan dari')}</dt><dd>L${t.lanjut_dari}</dd></div>` : ''}
-        <div><dt>Oleh</dt><dd>${esc(t.oleh || '?')}</dd></div>
+        <div><dt>${T('Oleh')}</dt><dd>${esc(t.oleh || '?')}</dd></div>
       </div>
       ${blokKaggle(t)}
       ${vm ? `<div class="tr-p-blok">
@@ -1511,7 +1511,7 @@
           <span class="tr-kv"><i>${T('Gambar')}</i><b>${angka(vm.n)}</b></span>
           ${splitStr ? `<span class="tr-kv"><i>Split</i><b>${splitStr}</b></span>` : ''}
           <span class="tr-kv"><i>${T('Kelas')}</i><b>${angka(vm.kelas)}</b></span>
-          <span class="tr-kv"><i>Pembagian</i><b>${
+          <span class="tr-kv"><i>${T('Pembagian')}</i><b>${
             vm.berencana ? 'anti-bocor' : T('acak nama')}${
             vm.rasio ? ' · ' + esc(vm.rasio) : ''}</b></span>
         </div>

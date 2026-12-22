@@ -137,7 +137,7 @@
          <span class="km-grup">${g.emoji} ${esc(g.nama)}</span></div>
        <p class="km-arti">${esc(e.arti)}</p>
        <div class="km-cip">
-         <span class="km-c"><i>Rentang</i>${esc(rentang)}</span>
+         <span class="km-c"><i>${T('Rentang')}</i>${esc(rentang)}</span>
          <span class="km-c"><i>Default</i>${esc(bawaan)}</span></div>
        ${e.tip ? `<p class="km-tip">💡 ${esc(e.tip)}</p>` : ''}`;
     document.body.appendChild(pop);
@@ -164,7 +164,7 @@
         <div class="km-kartu-nama">${esc(e.nama)} <code>${esc(key)}</code></div>
         <div class="km-kartu-arti">${esc(e.arti)}</div>
         <div class="km-cip">
-          <span class="km-c"><i>Rentang</i>${esc(e.rentang)}</span>
+          <span class="km-c"><i>${T('Rentang')}</i>${esc(e.rentang)}</span>
           <span class="km-c"><i>Default</i>${esc(e.bawaan)}</span></div>
         ${e.tip ? `<div class="km-tip">💡 ${esc(e.tip)}</div>` : ''}
       </div>`;
@@ -190,7 +190,7 @@
          <div class="km-isi">${seksi}
            <p class="km-catatan">💡 <b>${T('Mode Warna')}</b> ${T('menentukan hsv otomatis:')}
              <b>${T('BENTUK')}</b> ${T('(warna diacak → belajar bentuk) untuk kemasan bebas warna;')}
-             <b>WARNA</b> ${T('(warna dikunci) bila warna adalah identitas kelas.')}</p>
+             <b>${T('WARNA')}</b> ${T('(warna dikunci) bila warna adalah identitas kelas.')}</p>
          </div>
        </div>`;
     document.body.appendChild(modal);

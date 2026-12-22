@@ -1027,7 +1027,7 @@ async function mintaSam(muatan) {
           <div class="lb-gpu-teknis"></div>
         </div>
         <div class="lb-gpu-bawah">
-          <button type="button" class="lb-gpu-ok">Mengerti</button>
+          <button type="button" class="lb-gpu-ok">${T('Mengerti')}</button>
         </div>
       </div>`;
     // Alasan teknis disisipkan sebagai TEKS, bukan HTML: isinya datang dari
