@@ -34,30 +34,31 @@
    Memanjang, bukan 16:9. Selebar wadah ini 16:9 jadi balok setinggi 600
    piksel yang mendorong isi berikutnya keluar layar, dan tiga balok
    begitu berturut-turut membuat halaman terasa macet. */
-/* Klip contoh bentuk anotasi. LEBARNYA DIBATASI, tidak selebar wadah:
-   klip 21:9 yang dibiarkan memenuhi wadah selebar 1240px menjadi balok
-   setinggi 530px, satu klip saja sudah melebihi satu layar laptop dan
-   keterangannya terdorong ke bawah lipatan. Dibatasi 520px, ketiganya
-   plus keterangannya muat sekaligus dan bisa dibandingkan. */
-.fklip{margin-top:44px;display:flex;flex-direction:column;gap:20px;
-  max-width:1040px}
-.fklip figure{margin:0;display:grid;
-  grid-template-columns:minmax(0,520px) minmax(0,1fr);
-  gap:24px;align-items:center}
+/* Klip contoh bentuk anotasi. DUA KOLOM, yang ketiga di tengah bawah.
+   Dua bentuk sebelumnya sama-sama gagal: selebar wadah, satu klip 21:9
+   saja setinggi 530px dan melebihi satu layar laptop; klip di kiri
+   dengan keterangan di kanan menyisakan separuh baris kosong, sebab
+   keterangannya cuma satu kalimat. Berdampingan dua-dua, keterangannya
+   duduk di bawah klipnya sendiri dan tak ada lajur yang menganggur. */
+.fklip{margin-top:44px;display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:30px 26px;max-width:1080px}
+.fklip figure{margin:0}
+.fklip figure:last-child:nth-child(odd){grid-column:1 / -1;
+  justify-self:center;width:100%;max-width:calc((1080px - 26px) / 2)}
 .fklip-bingkai{position:relative;aspect-ratio:1280/548;overflow:hidden;
   border-radius:var(--r-card);border:1px solid var(--line);
   background:var(--surface-2);box-shadow:var(--shadow-md)}
 .fklip-video{position:absolute;top:0;left:0;right:0;bottom:0;display:block;
   width:100%;height:100%;object-fit:cover}
-.fklip figcaption{margin:0}
+.fklip figcaption{margin-top:12px}
 .fklip figcaption b{display:block;font-size:1.02rem;font-weight:650;
   letter-spacing:-.005em}
 .fklip figcaption span{display:block;color:var(--muted);font-size:.93rem;
-  line-height:1.45;margin-top:4px;max-width:40ch}
-@media (max-width:800px){
-  .fklip{gap:24px}
-  .fklip figure{grid-template-columns:minmax(0,1fr);gap:12px}
-  .fklip figcaption span{max-width:none}
+  line-height:1.45;margin-top:3px}
+@media (max-width:760px){
+  .fklip{grid-template-columns:minmax(0,1fr);gap:26px}
+  .fklip figure:last-child:nth-child(odd){max-width:none}
 }
 
 /* training: teks di atas (satu blok), lalu dua grafik BERDAMPINGAN di bawah */
