@@ -48,11 +48,21 @@ done < <(grep -E '^ANNOTATE_' "$BERKAS")
 # env/prod.env ikut ter-commit; menaruh client secret di situ berarti
 # mengunggahnya ke repositori.
 if [[ -f env/rahasia.env ]]; then
-  while IFS='=' read -r k v; do
-    [[ "$k" =~ ^ANNOTATE_ ]] || continue
-    [[ -n "${!k-}" ]] || printf -v "$k" '%s' "$v"
-    export "$k"
-  done < <(grep -E '^ANNOTATE_' env/rahasia.env)
+  # DUA awalan, karena berkas ini tidak ikut git: yang di server masih memakai
+  # nama lama LABELAPP_ sejak sebelum penggantian nama. app/env.py memang punya
+  # cadangan nama lama, tapi cadangan itu membaca ENVIRONMENT, dan dulu tak ada
+  # yang memasukkan nama lama ke environment. Akibatnya di prod: backend
+  # Server (SSH) hilang dari pilihan training, SMTP dan kumpulan akun Kaggle
+  # ikut senyap. Nama BARU dibaca lebih dulu supaya ia yang menang bila
+  # keduanya tertulis; yang sudah ada di environment tidak pernah ditimpa.
+  for awalan in ANNOTATE_ LABELAPP_; do
+    while IFS='=' read -r k v; do
+      [[ "$k" == "$awalan"* ]] || continue
+      k="ANNOTATE_${k#"$awalan"}"
+      [[ -n "${!k-}" ]] || printf -v "$k" '%s' "$v"
+      export "$k"
+    done < <(grep -E "^${awalan}" env/rahasia.env)
+  done
 fi
 set +a
 
