@@ -390,7 +390,9 @@ def _panel(gbr: np.ndarray, baris: list[tuple[str, str, tuple]]) -> None:
 
 
 def pilih_gambar(model: YOLO, calon: list[Path], mau: int, sisi: int,
-                 conf: float, beda: float) -> list[tuple[Path, object]]:
+                 conf: float, beda: float,
+                 mutu: tuple[float, float, float] | None = None
+                 ) -> list[tuple[Path, object]]:
     """Ambil gambar yang modelnya memang menemukan sesuatu, dan yang berbeda.
 
     Dua saringan, dua sebab yang berbeda:
@@ -410,7 +412,10 @@ def pilih_gambar(model: YOLO, calon: list[Path], mau: int, sisi: int,
     terpakai: dict[int, int] = {}
     rerata: list[np.ndarray] = []
     kelas_lalu: list[int] = []
-    batas_kelas = max(2, -(-mau // max(1, len(model.names))))
+    # SATU gambar per kelas selama kelasnya masih cukup. Dua gambar mlp di
+    # antara lima membuat pita terbaca sebagai model satu-kelas, padahal
+    # yang hendak ditunjukkan justru kemasannya bermacam-macam.
+    batas_kelas = max(1, -(-mau // max(1, len(model.names))))
     for f in calon:
         if len(terkumpul) >= mau:
             break
@@ -428,6 +433,18 @@ def pilih_gambar(model: YOLO, calon: list[Path], mau: int, sisi: int,
         gt = label_manusia(f)
         if gt is None or not sesuai_label(r, model.names, gt):
             continue
+        # Syarat MUTU, bukan syarat benar. Beranda itu wajah: benda yang
+        # tepat tapi sebesar perangko, atau yang modelnya ragu-ragu, betul
+        # belaka namun tak ada yang bisa dilihat orang dari sana. Bandnya
+        # berbatas DUA sisi, sebab yang terlalu besar memenuhi bingkai
+        # sampai tepi poligonnya sendiri keluar layar.
+        if mutu:
+            c_min, l_min, l_max = mutu
+            kf = r.boxes.conf.cpu().numpy()
+            kn = r.boxes.xyxyn.cpu().numpy()
+            luas = (kn[:, 2] - kn[:, 0]) * (kn[:, 3] - kn[:, 1])
+            if float(kf.min()) < c_min or not (l_min <= float(luas.max()) <= l_max):
+                continue
         kls = sorted(set(int(c) for c in r.boxes.cls.cpu().numpy()))
         if all(terpakai.get(k, 0) >= batas_kelas for k in kls):
             continue
@@ -482,7 +499,8 @@ def poster(frame: np.ndarray, nama: str) -> None:
 
 def montase(nama: str, bobot: str, calon: list[Path], ukur: int, n: int,
             conf: float, tugas: str, crf: int,
-            beda: float = 12.0) -> None:
+            beda: float = 12.0,
+            mutu: tuple[float, float, float] | None = None) -> None:
     """Gambar diam dipotong cepat, masing-masing memenuhi panggung yang sama.
 
     Ketukannya: foto polos sebentar, hasil model tersapu masuk dari atas ke
@@ -490,7 +508,7 @@ def montase(nama: str, bobot: str, calon: list[Path], ukur: int, n: int,
     sapuannya, jadi yang dibaca orang tumbuh bersama yang dilihatnya.
     """
     model = YOLO(bobot)
-    pilih = pilih_gambar(model, calon, n, ukur, conf, beda)
+    pilih = pilih_gambar(model, calon, n, ukur, conf, beda, mutu)
     if len(pilih) < 3:
         raise RuntimeError(f"{nama}: cuma {len(pilih)} gambar berisi")
     print(f"  {nama}: {len(pilih)} gambar")
@@ -869,8 +887,18 @@ def calon_sirsak() -> list[Path]:
     # Dulu barisnya menunjuk satu nama berkas; sebelum itu ia bersandar pada
     # awalan "detection_mlp_". Keduanya salah sandaran: awalan itu tebakan
     # mesin RVM sewaktu memungut, bukan keputusan orang.
-    campur[1:1] = berlabel(d, "mlp", 12)
-    return campur[:140]
+    # Dipotong DULU, baru sachetnya disisipkan. Urutan sebaliknya pernah
+    # membuat potongan 140 itu habis dimakan sachet, sehingga tak tersisa
+    # satu pun calon berkelas lain dan klipnya gagal dibuat.
+    campur = campur[:140]
+    # Sachet DAN kaleng dijamin ikut, keduanya dari label orang. Keterangan
+    # di beranda menjanjikan "botol, kaleng, tetra, dan dua lagi", dan
+    # kaleng nyaris tak pernah muncul di potongan talang yang diambil
+    # berjarak: tanpa baris ini pita itu menjanjikan kaleng lalu tak
+    # memperlihatkannya.
+    campur[1:1] = berlabel(d, "kaleng", 80)
+    campur[1:1] = berlabel(d, "mlp", 150)
+    return campur
 
 
 def berlabel(d: Path, kelas: str, mau: int) -> list[Path]:
@@ -935,9 +963,14 @@ if __name__ == "__main__":
     mau = sys.argv[1:] or ["sirsak", "pet", "logo", "frisian", "pose",
                            "pemain", "f-poligon", "f-kotak", "f-skeleton"]
     UKUR, N, CRF = 640, 5, 30
+    # (keyakinan terendah, luas terkecil, luas terbesar), luas relatif gambar
+    # Batas bawahnya 0.025, bukan 0.06: kaleng di dasar talang memang kecil
+    # di foto aslinya, dan panggung memotong mendekat sebelum menampilkan,
+    # jadi 0.06 diam-diam membuang seluruh kelas kaleng.
+    MUTU = (0.80, 0.025, 0.45)
     if "sirsak" in mau:
         montase("sirsak", str(BASE / "sirsak-general/.latih/L3/weights/best.pt"),
-                calon_sirsak(), UKUR, N, 0.45, "segment", CRF)
+                calon_sirsak(), UKUR, N, 0.45, "segment", CRF, mutu=MUTU)
     if "pet" in mau:
         montase("pet", str(BASE / "coca-cola/.latih/L10/weights/best.pt"),
                 calon_coca(), UKUR, N, 0.5, "segment", CRF, beda=0.0)
@@ -960,7 +993,7 @@ if __name__ == "__main__":
     PANGGUNG = (1280, 548)
     if "f-poligon" in mau:
         montase("f-poligon", str(BASE / "sirsak-general/.latih/L3/weights/best.pt"),
-                calon_sirsak(), UKUR, 3, 0.45, "segment", CRF)
+                calon_sirsak(), UKUR, 3, 0.45, "segment", CRF, mutu=MUTU)
     if "f-kotak" in mau:
         # Pemain basket, bukan foto botol. Contoh kotak harus memperlihatkan
         # BANYAK kotak atas benda yang bentuknya tak perlu dicatat; satu
