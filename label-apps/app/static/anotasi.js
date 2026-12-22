@@ -189,7 +189,7 @@
         const el = kartu.querySelector('.an-kartu-judul');
         const v = prompt(T('Judul tugas ini:'), el ? el.textContent.trim() : '');
         if (v === null) return;
-        return kirim(q('&judul=' + encodeURIComponent(v)), 'Judul diganti');
+        return kirim(q('&judul=' + encodeURIComponent(v)), T('Judul diganti'));
       }
 
       if (b.dataset.aksi === 'bubar') {
@@ -413,7 +413,7 @@
       return;
     }
     sel.innerHTML = j.model.map((m) => '<option value="' + m.nomor + '">'
-      + 'Latihan L' + m.nomor + (m.versi != null ? T(' (versi v') + m.versi + ')' : '')
+      + T('Latihan L') + m.nomor + (m.versi != null ? T(' (versi v') + m.versi + ')' : '')
       + ' — ' + ((m.kelas || []).length) + T(' kelas</option>')).join('');
     mulai.textContent = T('Mulai'); mulai.disabled = false;
   }
@@ -430,7 +430,7 @@
     if (!n) return '';
     const bagian = [];
     if (m.kosong) bagian.push(m.kosong + T(' tanpa objek ditemukan'));
-    if (m.ditolak) bagian.push(m.ditolak + ' tanpa izin tulis');
+    if (m.ditolak) bagian.push(m.ditolak + T(' tanpa izin tulis'));
     return ', ' + n + ' dilewati'
       + (bagian.length ? ' (' + bagian.join(', ') + ')' : '');
   }
@@ -552,7 +552,7 @@
       // Catatan menang atas keterangan unduhan: model yang tak mengunduh apa
       // pun bisa tetap berbiaya, dan biaya itu yang perlu dibaca di sini.
       const unduh = m.catatan ? ' — ' + m.catatan
-        : (m.terunduh ? '' : T(' — unduh ~') + (m.unduh_mb || '?') + ' MB sekali');
+        : (m.terunduh ? '' : T(' — unduh ~') + (m.unduh_mb || '?') + T(' MB sekali'));
       const bentuk = m.bentuk === 'polygon' ? 'poligon' : 'kotak';
       return '<option value="' + azEsc(m.model) + '"'
         + (m.model === j.model_bawaan ? ' selected' : '') + '>'

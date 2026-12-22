@@ -98,7 +98,7 @@ function renderDetail(v) {
       + `<div><span>${T('Pembagian')}</span><b>train ${Math.round(100 * (1 - (rs.rasio_val ?? 0.2)))}% / valid ${Math.round(100 * (rs.rasio_val ?? 0.2))}%</b></div>`
       + `<div><span>${T('Ukuran')}</span><b>${(uk[0] || '?')}×${(uk[1] || '?')} · ${rs.fps || '?'} fps (letterbox)</b></div>`
       + `<div><span>${T('Augmentasi')}</span><b>${T('%(a1)s salinan/klip di train', {a1: rs.varian ?? '?'})}</b></div>`
-      + `<div><span>${T('Penyeimbang')}</span><b>cap ${rs.cap ?? '?'}× · sasaran ${esc(rs.sasaran || 'median')}</b></div>`
+      + `<div><span>${T('Penyeimbang')}</span><b>cap ${rs.cap ?? '?'}${T('× · sasaran ')}${esc(rs.sasaran || 'median')}</b></div>`
       + '</div>';
   }
 
@@ -269,7 +269,7 @@ if (wz) {
     const fase = el('wz-fase'), persen = el('wz-persen'), fill = el('wz-fill');
     if (k.galat) { fase.textContent = T('Gagal: ') + k.galat; return; }
     if (k.batal) { fase.textContent = T('Dibatalkan.'); return; }
-    if (k.selesai) { fase.textContent = `Versi v${k.nomor || ''} selesai.`; persen.textContent = '100%'; fill.style.width = '100%'; return; }
+    if (k.selesai) { fase.textContent = `${T('Versi v')}${k.nomor || ''} selesai.`; persen.textContent = '100%'; fill.style.width = '100%'; return; }
     fase.textContent = k.fase_nama || 'Menyiapkan…';
     const p = (k.persen != null) ? k.persen : 0;
     persen.textContent = p + '%'; fill.style.width = p + '%';
@@ -282,7 +282,7 @@ if (wz) {
     if (k.selesai || k.batal || k.galat) {
       berhenti();
       if (k.selesai && k.nomor) {
-        toast(`Versi v${k.nomor} dibuat`);
+        toast(`${T('Versi v')}${k.nomor} dibuat`);
         if (!versiData.some(v => v.nomor === k.nomor)) {
           const rk = k.ringkas || {};
           versiData.unshift({ nomor: k.nomor, n: rk.n || 0, kelas: rk.kelas || 0, jumlah: rk.jumlah || {} });
@@ -330,7 +330,7 @@ if (wz) {
     function impTampil(k) {
       impMaju.hidden = false;
       if (k.galat) { impMaju.textContent = T('Gagal: ') + k.galat; return; }
-      if (k.selesai) { impMaju.textContent = `Versi v${k.nomor || ''} selesai.`; return; }
+      if (k.selesai) { impMaju.textContent = `${T('Versi v')}${k.nomor || ''} selesai.`; return; }
       const p = (k.persen != null) ? ` ${k.persen}%` : '';
       impMaju.textContent = (k.fase_nama || 'Memproses') + p;
     }
@@ -344,7 +344,7 @@ if (wz) {
           const rk = k.ringkas || {};
           versiData.unshift({ nomor: k.nomor, n: rk.n || 0, kelas: rk.kelas || 0, jumlah: rk.jumlah || {} });
           renderRing(); bukaVersi(k.nomor);
-          toast(`Versi v${k.nomor} diimpor`);
+          toast(`${T('Versi v')}${k.nomor} diimpor`);
         }
       }
     }

@@ -63,7 +63,7 @@
      sering dibaca orang justru cuma angkanya. Yang benar-benar perlu
      peringatan tetap punya satu baris pendek. */
   const PAR_UTAMA = [
-    ['epochs', 'Epoch', '', 'Berapa kali seluruh data dilewati saat melatih'],
+    ['epochs', 'Epoch', '', T('Berapa kali seluruh data dilewati saat melatih')],
     ['batch', T('Batch'), T('terlalu besar = VRAM habis'),
      T('Berapa gambar diproses sekaligus tiap langkah')],
     ['imgsz', 'Image size', 'piksel',
@@ -90,7 +90,7 @@
      T('Sekian epoch terakhir dilatih tanpa penggabungan')],
     ['copy_paste', 'Copy-paste', 'peluang',
      T('Objek dari gambar lain ditempelkan. Merusak konteks ruangan')],
-    ['mask_ratio', 'Mask ratio', '', 'Khusus segmentasi'],
+    ['mask_ratio', 'Mask ratio', '', T('Khusus segmentasi')],
   ];
   /* hsv_h / hsv_s / hsv_v / bgr SENGAJA TIDAK ADA DI SINI.
      Keempatnya ditentukan sepenuhnya oleh mode warna versinya, di server
@@ -108,12 +108,12 @@
      Nilai bawaan & batasnya datang dari server (BAHAN.preset_rfdetr /
      BAHAN.batas_rfdetr), persis pola preset YOLO. */
   const PAR_RFDETR = [
-    ['epochs', 'Epoch', '', 'Berapa kali seluruh data dilewati saat melatih'],
+    ['epochs', 'Epoch', '', T('Berapa kali seluruh data dilewati saat melatih')],
     ['batch_size', T('Batch'), T('terlalu besar = VRAM habis'),
      T('Berapa gambar diproses sekaligus tiap langkah')],
     ['grad_accum_steps', 'Gradient accumulation', '× batch = batch efektif',
      T('batch × ini = batch efektif. Cara menaikkan batch efektif tanpa menambah VRAM (target 16)')],
-    ['resolution', 'Resolution', 'piksel · kelipatan 56',
+    ['resolution', 'Resolution', T('piksel · kelipatan 56'),
      T('Gambar diproses pada ukuran ini. Lebih tinggi = objek kecil (bola) lebih terbaca, tapi lebih berat. Dibulatkan ke kelipatan 56')],
     ['lr', 'Learning rate', '', T('Seberapa besar langkah perbaikan pada kepala deteksi')],
     ['lr_encoder', 'Learning rate (encoder)', '',
@@ -125,11 +125,11 @@
   /* Mask R-CNN (torchvision): satu model = mask produk + kotak logo. Lima angka
      saja; bawaan & batas dari server (BAHAN.preset_maskrcnn / batas_maskrcnn). */
   const PAR_MASKRCNN = [
-    ['epochs', 'Epoch', '', 'Berapa kali seluruh data dilewati saat melatih'],
+    ['epochs', 'Epoch', '', T('Berapa kali seluruh data dilewati saat melatih')],
     ['batch_size', T('Batch'), T('terlalu besar = VRAM habis'),
      T('Berapa gambar diproses sekaligus tiap langkah')],
     ['lr', 'Learning rate', 'SGD', T('Seberapa besar langkah perbaikan tiap step')],
-    ['resolution', 'Resolution', 'piksel (min_size)',
+    ['resolution', 'Resolution', T('piksel (min_size)'),
      T('Sisi terpendek gambar saat diproses. Lebih tinggi = objek kecil lebih terbaca, tapi lebih berat')],
     ['warmup_epochs', 'Warmup', 'epoch',
      T('Epoch awal dengan laju belajar dinaikkan pelan')],
@@ -252,7 +252,7 @@
       `train <b>${angka(j.train || 0)}</b> ${T('· valid')} <b>${angka(j.valid || 0)}</b>`
       + ` · test <b>${angka(j.test || 0)}</b>`
       + (kelas ? ` · ${kelas} kelas` : '')
-      + (v.negatif ? ` · ${angka(v.negatif)} sampel negatif` : '')
+      + (v.negatif ? ` · ${angka(v.negatif)}${T(' sampel negatif')}` : '')
       + (v.jenis ? ` · ${esc(v.jenis)}` : '');
 
     // Bentuk anotasi versinya menentukan tugas yang masuk akal.
@@ -384,7 +384,7 @@
     } else if (m === 'warna') {
       pesan = T('Versi ini dibuat dengan warna dipertahankan, jadi warna kemasan ')
         + T('boleh jadi penanda kelas. Cocok untuk membedakan produk yang ')
-        + 'bentuknya mirip tapi kemasannya beda warna.';
+        + T('bentuknya mirip tapi kemasannya beda warna.');
     } else {
       pesan = T('Versi ini dibuat dengan warnanya sengaja diacak, jadi model ')
         + T('tidak bisa menebak hanya dari warna dan terpaksa belajar bentuknya. ')
@@ -404,11 +404,11 @@
     $('tr-warna-nilai').textContent = m === 'warna'
       ? T('Warna asli dipertahankan, ronanya praktis tidak digeser. Yang ')
         + T('divariasikan gelap-terangnya (0,5x sampai 1,2x) dan sedikit ')
-        + 'kepekatan warnanya, supaya model tetap tahan saat lampu berubah.'
+        + T('kepekatan warnanya, supaya model tetap tahan saat lampu berubah.')
       : T('Objek yang sama akan dilihat model dalam banyak warna berbeda. ')
         + T('Ronanya digeser rata-rata sekitar 50 derajat dari 360, dan pada 1 ')
         + T('dari 10 gambar merah dan biru ditukar. Warna jadi tidak bisa ')
-        + 'diandalkan, sehingga model terpaksa belajar bentuknya.';
+        + T('diandalkan, sehingga model terpaksa belajar bentuknya.');
   }
 
   function bacaPar() {
@@ -530,9 +530,9 @@
    * diberi keterangan, supaya keduanya tidak tertukar saat orang memutuskan
    * akun mana yang dipakai. */
   function sisaKuota(a) {
-    if (a.habis) return 'kuota habis';
+    if (a.habis) return T('kuota habis');
     const n = String(Math.round((a.sisa_jam || 0) * 10) / 10).replace('.', ',');
-    return a.sumber === 'kaggle' ? `sisa ${n}j` : `sisa ~${n}j (perkiraan)`;
+    return a.sumber === 'kaggle' ? `sisa ${n}j` : `sisa ~${n}${T('j (perkiraan)')}`;
   }
 
     const ket = $('tr-backend-ket');
@@ -544,7 +544,7 @@
       ).join(' · ') || '-';
       ket.textContent = b === 'kaggle'
         ? T('akun: %(a1)s · di luar PC ini, boleh berbarengan dengan training ', {a1: akun})
-          + 'lokal; run panjang disambung otomatis'
+          + T('lokal; run panjang disambung otomatis')
         : b === 'server'
           ? T('%(a1)s · dataset dikirim lewat SSH, ', {a1: BAHAN.server_nama || 'server GPU lain'})
             + T('training di GPU-nya, bobot ditarik balik; boleh berbarengan dgn lokal')
@@ -684,7 +684,7 @@
     const ket = $('tr-arsitektur-ket');
     if (ket) ket.textContent = rf
       ? T('Bagus untuk objek kecil yang berdesakan, misalnya bola dan pemain ')
-        + 'basket. RF-DETR membuat variasi gambarnya sendiri saat berlatih '
+        + T('basket. RF-DETR membuat variasi gambarnya sendiri saat berlatih ')
         + T('(warna, ukuran, dan posisi diubah-ubah otomatis), jadi pakai versi ')
         + T('dataset yang biasa saja, tak perlu menyalakan efek tambahan ')
         + T('(variasi warna, blur, dan sejenisnya) waktu membuat versinya.')
@@ -819,7 +819,7 @@
     if (!t.tahap && !diam) return '';
     const teks = t.tahap || T('menunggu kabar dari backend');
     return `<p class="tr-tahap${diam ? ' tr-tahap-diam' : ''}">
-      ${esc(teks)}${diam ? ` · terakhir terdengar ${durasi(umur)} lalu` : ''}</p>`;
+      ${esc(teks)}${diam ? `${T(' · terakhir terdengar ')}${durasi(umur)} lalu` : ''}</p>`;
   }
 
   /* Kapan "Sambungkan lagi" pantas ditawarkan.
@@ -967,7 +967,7 @@
       ${t.keadaan === 'tertunda' && t.galat
         ? `<p class="tr-k-tunda">${esc(t.galat)}</p>` : ''}
 
-      ${rusak ? `<p class="tr-k-galat">${esc(t.galat || 'berhenti tanpa keterangan')}</p>`
+      ${rusak ? `<p class="tr-k-galat">${esc(t.galat || T('berhenti tanpa keterangan'))}</p>`
         : `<div class="tr-k-isi">
         ${utama ? `<div class="tr-skor">
           <b>${angka(terbaik[utama] * 100, 1)}<span>%</span></b>
@@ -999,10 +999,10 @@
             title="${(rf || mr) ? T('Lanjutkan training ini sampai total epoch lebih banyak (resume dari checkpoint, bukan dari nol)') : T('Latih lagi mulai dari bobot training ini')}">${T('Lanjutkan')}</button>` : ''}
         ${t.punya_bobot ? `<span class="tr-unduh">${T('Unduh')}
           <a class="chip" href="/latih/bobot?nomor=${t.nomor}&jenis=best" download
-             title="${rf ? 'Checkpoint RF-DETR terbaik (.pth dikemas sebagai .pt)'
+             title="${rf ? T('Checkpoint RF-DETR terbaik (.pth dikemas sebagai .pt)')
                          : T('Bobot dengan metrik terbaik selama training')}">best.pt</a>
           <a class="chip" href="/latih/bobot?nomor=${t.nomor}&jenis=last" download
-             title="${rf ? 'Bobot EMA epoch terakhir RF-DETR'
+             title="${rf ? T('Bobot EMA epoch terakhir RF-DETR')
                          : T('Bobot epoch terakhir, untuk melanjutkan training')}">last.pt</a>
         </span>` : ''}
         <span class="spacer"></span>
@@ -1058,10 +1058,10 @@
       const sisa = Math.round((a.sisa_jam || 0) * 10) / 10;
       const cukup = !a.habis && sisa >= 11;        // muat satu leg 11 jam
       baris.push(opt(a.user, `${a.user} — ${sisaKuota(a)}`
-        + (cukup ? '' : ' (tak cukup)'), cukup,
+        + (cukup ? '' : T(' (tak cukup)')), cukup,
         cukup ? '' : T('kuota tak cukup untuk satu leg 11 jam')));
     });
-    baris.push(opt('', 'Otomatis (akun pertama berkuota)', true, ''));
+    baris.push(opt('', T('Otomatis (akun pertama berkuota)'), true, ''));
     baris.push('<button type="button" class="chip tr-akun-batal" '
       + T('style="color:#9fb0c3">Batal</button>'));
     pop.innerHTML = baris.join('');
@@ -1303,7 +1303,7 @@
           <span class="tr-kelas-nilai">${angka(pj, 0)}%
             <u>${benar}/${total}</u></span>
           <span class="tr-kelas-salah">${salah.length
-            ? 'sering jadi ' + salah.slice(0, 2).map(([k, n]) =>
+            ? T('sering jadi ') + salah.slice(0, 2).map(([k, n]) =>
                 `${esc(k)} (${n})`).join(', ')
             : ''}</span>
         </div>`;
@@ -1332,7 +1332,7 @@
     if (!kelompok.length) return '';
     const src = (n) => `/latih/grafik?nomor=${nomor}&nama=${encodeURIComponent(n)}`;
     const label = (n) => n.includes('_labels') ? T('poligon sebenarnya')
-      : (n.includes('_pred') ? 'tebakan model' : n.replace(/\.(png|jpg)$/, ''));
+      : (n.includes('_pred') ? T('tebakan model') : n.replace(/\.(png|jpg)$/, ''));
     const ubin = (n) => `<figure class="tr-gbr">
       <img loading="lazy" src="${src(n)}" alt="${esc(label(n))}"
            data-lup="${esc(src(n))}" data-cap="${esc(label(n))}">
@@ -1549,7 +1549,7 @@
     // RF-DETR & Mask R-CNN = resume sejati dari checkpoint state-penuh; YOLO =
     // warm-start bobot (best/last). `rf` di sini = "resume sejati".
     const rf = arsitektur === 'rfdetr' || arsitektur === 'maskrcnn';
-    $('tr-lanjut-judul').textContent = `Lanjutkan L${nomor}`;
+    $('tr-lanjut-judul').textContent = `${T('Lanjutkan L')}${nomor}`;
     // "Titik awal bobot" (best/last) hanya bermakna untuk YOLO (warm-start bobot).
     if ($('tr-lanjut-jenis-baris')) $('tr-lanjut-jenis-baris').hidden = rf;
     if (rf) {

@@ -69,7 +69,7 @@
     const email = $('profil-email').value.trim();
     const note = $('profil-note');
     const j = await kirim('/api/profil' + qs({nama, email}),
-                          {method: 'POST'}, 'Menyimpan profil', note);
+                          {method: 'POST'}, T('Menyimpan profil'), note);
     if (j && j.ok) {
       toast(T('Profil tersimpan'));
       // Server merapikan nama (kosong -> slug); pakai yang IA kembalikan.
@@ -92,7 +92,7 @@
     if (punya && !lama) { toast(T('Isi kata sandi sekarang dulu')); return; }
     if (!baru) { toast(T('Isi kata sandi baru')); return; }
     const j = await kirim('/api/profil/sandi' + qs({sandi_lama: lama, sandi_baru: baru}),
-                          {method: 'POST'}, 'Mengganti sandi', note);
+                          {method: 'POST'}, T('Mengganti sandi'), note);
     if (j && j.ok) {
       toast(T('Kata sandi diganti'));
       if (lamaEl) lamaEl.value = '';
@@ -115,7 +115,7 @@
       // Bodi mentah + nama berkas di query (server menyaring ekstensinya untuk
       // pesan ramah, lalu cv2 yang memutuskan ini sungguh gambar).
       const j = await kirim('/api/profil/foto' + qs({name: f.name}),
-                            {method: 'POST', body: f}, 'Mengunggah foto', fnote);
+                            {method: 'POST', body: f}, T('Mengunggah foto'), fnote);
       berkas.value = '';           // supaya memilih berkas sama lagi tetap memicu change
       if (j && j.ok) {
         toast(T('Foto diperbarui'));
@@ -128,7 +128,7 @@
 
   if (hapus) hapus.onclick = async () => {
     const j = await kirim('/api/profil/foto/hapus', {method: 'POST'},
-                          'Menghapus foto', fnote);
+                          T('Menghapus foto'), fnote);
     if (j && j.ok) {
       toast(T('Foto dihapus'));
       setAvatarKepala('');

@@ -139,7 +139,7 @@
         <b>${kelas[kelas.length - 1][0]}</b> =
         <b>${desimal(rasio)}&times;</b>${timpang
           ? T(', cukup timpang. "Seimbangkan jumlah kelas" di langkah 5 memperkecil selisih ini.')
-          : ', cukup seimbang.'}</p>` : ''}
+          : T(', cukup seimbang.')}</p>` : ''}
     </div>`;
   }
 
@@ -257,7 +257,7 @@
           <div><span>${T('Rasio diminta')}</span><b>${v.rasio || '-'}</b></div>
           ${hasil.jenis ? `<div><span>${T('Format anotasi')}</span><b>${
             ({kotak: T('Kotak (deteksi)'), poligon: T('Poligon (segmentasi)'),
-              campuran: T('Campuran (mask + kotak)'), kerangka: 'Kerangka (pose)'}
+              campuran: T('Campuran (mask + kotak)'), kerangka: T('Kerangka (pose)')}
              [hasil.jenis]) || T('Poligon (segmentasi)')
           }</b></div>` : ''}
           ${isi.byte ? `<div><span>${T('Ukuran di disk')}</span><b>${mb(isi.byte)}</b></div>` : ''}
@@ -358,7 +358,7 @@
     const ket = document.getElementById('wz-mode-ket');
     if (ket) {
       if (m === 'color-gated') {
-        ket.textContent = OP_RONA.length + ' langkah pengubah warna dimatikan '
+        ket.textContent = OP_RONA.length + T(' langkah pengubah warna dimatikan ')
           + T('untuk produk asli, dan flip (cermin) ikut dimatikan (rotasi tetap). ')
           + T('Sistem juga akan membuat salinan berwarna salah ')
           + T('sebagai contoh yang ditolak. Warnanya diukur otomatis dari kotak ')
@@ -366,7 +366,7 @@
       } else if (m === 'warna') {
         ket.textContent = OP_RONA.length + T(' langkah pengubah warna dimatikan di ')
           + T('daftar bawah, dan flip (cermin) juga dimatikan supaya teks kemasan ')
-          + 'tak tercermin. Rotasi tetap boleh. Saat melatih nanti, warna asli '
+          + T('tak tercermin. Rotasi tetap boleh. Saat melatih nanti, warna asli ')
           + T('dan flip-off juga dipertahankan.');
       } else {
         ket.textContent = OP_RONA.length + T(' langkah pengubah warna dinyalakan di ')
@@ -463,7 +463,7 @@
      Hanya menggerakkan mekanisme resep yang sudah ada -> server tak perlu tahu;
      SmartBin = bawaan lama, jalur RVM tak berubah. */
   const PRESET_DETEKSI = [
-    { id: 'smartbin', nama: 'SmartBin', sub: 'botol · kaleng · tetra',
+    { id: 'smartbin', nama: 'SmartBin', sub: T('botol · kaleng · tetra'),
       jelas: T('Warna diacak kuat supaya model belajar BENTUK, bukan warna. ')
            + T('Cocok untuk benda yang bentuknya sama walau warnanya beda. ')
            + T('Ukuran 640×640, memakai latar ruang detektor RVM.'),
@@ -475,11 +475,11 @@
       resize: { mode: 'fit', lebar: 640, tinggi: 640 },
       // RVM: pakai pelat latar bawaan + fase crop/zoom & balans ukuran (perilaku lama).
       latarRvm: true, fase: { crop_zoom: true, balans_skala: true } },
-    { id: 'basket', nama: 'Basket / olahraga', sub: 'pemain · bola · lapangan',
+    { id: 'basket', nama: T('Basket / olahraga'), sub: T('pemain · bola · lapangan'),
       jelas: T('Warna tiap tim DIJAGA supaya bisa dibedakan, tanpa bayangan yang ')
            + T('menutupi pemain, tak dibalik atas-bawah, dan TANPA latar ruang RVM. ')
            + 'Frame video 16:9 (1280×720); blur/pecah dibiarkan karena crop 1 '
-           + 'frame kadang jelek.',
+           + T('frame kadang jelek.'),
       warna: 'warna', off: ['flip_h', 'flip_v', 'bayangan'],
       resize: { mode: 'regang', lebar: 1280, tinggi: 720 },
       // NON-RVM: jangan pakai pelat RVM bawaan; matikan fase yang menempel objek
@@ -610,7 +610,7 @@
       : banjir
         ? T('⚠ Filter membuang %(a1)s gambar (%(a2)s%), ', {a1: buang, a2: Math.round(frac * 100)})
           + T('dari %(a1)s jadi %(a2)s. Pastikan ini disengaja: versi yang ', {a1: asli, a2: r.n_sumber})
-          + `terlalu kecil bikin model lemah.`
+          + `${T('terlalu kecil bikin model lemah.')}`
         : T('%(a1)s gambar dibuang dari versi ini oleh filter ', {a1: buang})
           + T('(dataset sumber tetap utuh).');
     gambarSplit();
@@ -701,7 +701,7 @@
 
   el('wz-jalan-bocor').onclick = async () => {
     const jalur = el('wz-bocor-jalur');
-    const pr = Progres.mulai('Splitting anti-bocor', { di: jalur }).taktentu();
+    const pr = Progres.mulai(T('Splitting anti-bocor'), { di: jalur }).taktentu();
     el('wz-batal-bocor').hidden = false;
     const pantau = setInterval(async () => {
       const k = await fetch('/api/split/kemajuan').then((r) => r.json()).catch(() => null);
@@ -713,9 +713,9 @@
       clearInterval(pantau);
       el('wz-batal-bocor').hidden = true;
       if (r && r.peringatan) {
-        pr.selesai(`${r.n_sesi} sesi pemotretan`);
+        pr.selesai(`${r.n_sesi}${T(' sesi pemotretan')}`);
         el('wz-bocor-hasil').textContent =
-          `${r.n_sesi} sesi · terbesar ${(r.grup_terbesar_pct * 100 || 0).toFixed(1)}%` +
+          `${r.n_sesi}${T(' sesi · terbesar ')}${(r.grup_terbesar_pct * 100 || 0).toFixed(1)}%` +
           (r.peringatan.length ? ` · ${r.peringatan.join(' · ')}` : '');
         document.querySelector('input[name="wz-belah"][value="bocor"]').checked = true;
         adaRencana = true;
@@ -850,7 +850,7 @@
       if (mati.length) {
         const q = document.createElement('div');
         q.className = 'op-balik';
-        q.innerHTML = `${mati.length} langkah default dimatikan · `;
+        q.innerHTML = `${mati.length}${T(' langkah default dimatikan · ')}`;
         const a = document.createElement('button');
         a.type = 'button';
         a.textContent = T('Nyalakan lagi');
@@ -1147,7 +1147,7 @@
     const rename = daftar.filter((k) => nama[k.i] !== undefined).length;
     const pakai = daftar.length - latar;
     const bagian = [];
-    if (latar) bagian.push(`${latar} jadi latar`);
+    if (latar) bagian.push(`${latar}${T(' jadi latar')}`);
     if (gabung) bagian.push(`${gabung} digabung`);
     if (rename) bagian.push(T('%(a1)s diganti nama', {a1: rename}));
     const r = el('wz-r-kelas');
@@ -1173,9 +1173,9 @@
   // DI BARIS kelas (layarKelas) supaya tak ganda dengan daftar terpisah.
   function bentukRingkas(k) {
     const p = [];
-    if (k.poligon) p.push(`poligon ×${k.poligon}`);
-    if (k.kotak) p.push(`kotak ×${k.kotak}`);
-    if (k.lain) p.push(`lain ×${k.lain}`);
+    if (k.poligon) p.push(`${T('poligon ×')}${k.poligon}`);
+    if (k.kotak) p.push(`${T('kotak ×')}${k.kotak}`);
+    if (k.lain) p.push(`${T('lain ×')}${k.lain}`);
     return p.join(' · ');
   }
   function gambarBentuk() {
@@ -1353,15 +1353,15 @@
       const MODE = [
         { v: 'bentuk', nama: T('Bentuk yang menentukan kelas'),
           sub: T('Warna sengaja dirusak supaya model belajar bentuk, botol/kaleng/')
-             + 'tetra. Rona digeser lebar.' },
+             + T('tetra. Rona digeser lebar.') },
         { v: 'warna', nama: T('Warna bagian dari kelas'),
           sub: T('Rona dipertahankan; hanya terang yang divariasikan, pengenalan ')
              + T('produk/SKU atau warna jersey tim. Penggeser rona dimatikan.') },
-        { v: 'color-gated', nama: 'Warna menentukan, tolak warna lain',
+        { v: 'color-gated', nama: T('Warna menentukan, tolak warna lain'),
           sub: T('Seperti "warna bagian dari kelas", tapi sistem juga membuat ')
              + T('salinan produk berwarna salah (biru→coklat/merah/hijau) sebagai ')
              + T('contoh yang ditolak. Untuk menolak barang sebentuk tapi warnanya ')
-             + 'beda tanpa perlu foto produk pesaing.' },
+             + T('beda tanpa perlu foto produk pesaing.') },
       ];
       for (const mo of MODE) {
         const pil = document.createElement('div');
@@ -1398,7 +1398,7 @@
             sub: T('Seimbang untuk kebanyakan kasus.') },
           { v: 'ketat', nama: 'Ketat',
             sub: T('Selisih warna kecil pun ditolak; contoh warna-salah dibuat ')
-               + 'lebih banyak.' },
+               + T('lebih banyak.') },
         ];
         for (const kt of KETAT) {
           const pil = document.createElement('div');
@@ -1425,7 +1425,7 @@
     // Augmentasi -> tetap dipisah Bawaan/Opsional menurut bawaan_aktif.
     const grup = tahap === 'pra'
       ? [[null, 'Formula Preprocessing']]
-      : [[true, 'Default (menyala sejak awal)'], [false, 'Opsional (mati sejak awal)']];
+      : [[true, T('Default (menyala sejak awal)')], [false, T('Opsional (mati sejak awal)')]];
     for (const [kunci, judul] of grup) {
       const ids = semua.filter((i) =>
         (kunci === null || !!katalog[tahap][i].bawaan_aktif === kunci)
@@ -1472,7 +1472,7 @@
           a.className = 'op-angka';
           const n = jumlahUbah(tahap, oid);
           a.innerHTML = `Angka${n ? `<span class="op-angka-n">${n}</span>` : ''} \u203a`;
-          a.title = `Atur angka ${meta.nama}`;
+          a.title = `${T('Atur angka ')}${meta.nama}`;
           a.onclick = () => { oidAtur = oid; gambarPopup(); };
           pil.appendChild(a);
         }
@@ -1577,10 +1577,10 @@
     const FASE = [['wz-f-crop', 'Crop & zoom'],
                   ['wz-f-skala', T('Seimbangkan ukuran objek')],
                   ['wz-f-kelas', T('Seimbangkan jumlah kelas')],
-                  ['wz-f-neg', 'Pulihkan porsi sampel negatif']];
+                  ['wz-f-neg', T('Pulihkan porsi sampel negatif')]];
     const nyala = FASE.filter(([id]) => el(id).checked).map(([, n]) => n);
     const mati = FASE.filter(([id]) => !el(id).checked).map(([, n]) => n);
-    const fase = (nyala.join(', ') || 'semuanya dimatikan')
+    const fase = (nyala.join(', ') || T('semuanya dimatikan'))
       + (mati.length
         ? `<span class="wz-fase-mati">mati: ${mati.join(', ')}</span>` : '');
     // Baris Kelas: fakta persis dari pilihan di langkah 2, supaya pratinjau
@@ -1598,7 +1598,7 @@
     if (daftarK.length) {
       const sisa = daftarK.length - latarK.length - gabungK.length;
       const det = [];
-      if (latarK.length) det.push(`${latarK.map((k) => k.nama).join(', ')} &rarr; latar`);
+      if (latarK.length) det.push(`${latarK.map((k) => k.nama).join(', ')}${T(' &rarr; latar')}`);
       if (gabungK.length) det.push(`${gabungK.length} digabung`);
       if (renameK.length) det.push(T('%(a1)s diganti nama', {a1: renameK.length}));
       const teks = det.length ? T('%(a1)s dari %(a2)s kelas · %(a3)s', {a1: sisa, a2: daftarK.length, a3: det.join(' · ')})
@@ -1715,7 +1715,7 @@
       .then((x) => x.json()).catch(() => null);
     if (!r || !r.ok) { siap(); alert((r && r.error) || T('gagal memulai')); return; }
     el('wz-nama').value = 'v' + r.nomor;
-    el('wz-kerja-judul').textContent = `Membuat v${r.nomor}…`;
+    el('wz-kerja-judul').textContent = `${T('Membuat v')}${r.nomor}…`;
     pantauKerja();
   };
 
@@ -1729,7 +1729,7 @@
       el('wz-fase').textContent =
         (k.fase_nama || '') + (k.fase_ke ? ` (${k.fase_ke}/${k.fase_dari})` : '')
         + (k.dipulangkan
-           ? ` \u00b7 ${k.dipulangkan} dikembalikan ke Anotasi` : '');
+           ? ` \u00b7 ${k.dipulangkan}${T(' dikembalikan ke Anotasi')}` : '');
       if (k.selesai) { clearInterval(jam); location.reload(); }
       if (k.batal) { clearInterval(jam); location.reload(); }
       if (k.galat) {
@@ -1805,7 +1805,7 @@
         + T('dengan menempel objek ke foto ruang detektor; tanpa foto itu, ')
         + T('keluarannya objek kecil di tengah bidang satu warna. Latar polos ')
         + T('sebanyak itu gampang dihafal model dan tidak mengajarkan apa pun ')
-        + 'tentang ruangan sungguhan.';
+        + T('tentang ruangan sungguhan.');
     }
   }
 
@@ -1833,7 +1833,7 @@
         <img src="/api/latar/pratinjau?nama=${encodeURIComponent(f.nama)}&t=${Date.now()}"
              alt="${T('Pelat latar dari %(berkas)s', {berkas: f.nama})}">
         <figcaption><span class="lt-mode-cap">${
-          f.mode === 'asli' ? 'warna asli' : 'dinetralkan'}</span>
+          f.mode === 'asli' ? T('warna asli') : T('dinetralkan')}</span>
           <button class="lt-buang" type="button" data-nama="${f.nama}"
             title="${T("Hapus foto latar ini")}">&times;</button></figcaption>
       </figure>`).join('');
@@ -1842,10 +1842,10 @@
     document.querySelector('.lt-pilih').classList.toggle('lt-penuh', sisa <= 0);
     info.textContent = r.foto.length
       ? T('%(a1)s pelat dari %(a2)s foto, dipakai bersama ', {a1: r.n_pelat, a2: r.foto.length})
-        + `${r.n_bawaan} pelat default`
+        + `${r.n_bawaan}${T(' pelat default')}`
         + (sisa > 0 ? T(' · bisa tambah %(a1)s lagi', {a1: sisa}) : T(' · sudah penuh'))
       : T('Belum ada. Selama sakelarnya nyala, augmentasi memakai ')
-        + `${r.n_bawaan} pelat default aplikasi.`;
+        + `${r.n_bawaan}${T(' pelat default aplikasi.')}`;
     if (!latarDisetel) {
       latarDisetel = true;
       setLatar(r.foto.length > 0);
@@ -1853,7 +1853,7 @@
     wadah.querySelectorAll('.lt-buang').forEach((b) => {
       b.onclick = async () => {
         if (!confirm(T('Hapus foto latar %(a1)s? Pelat yang dibuat ', {a1: b.dataset.nama})
-                     + 'darinya ikut hilang.')) return;
+                     + T('darinya ikut hilang.'))) return;
         await fetch(`/api/latar/buang?nama=${encodeURIComponent(b.dataset.nama)}`,
                     { method: 'POST' });
         gambarLatar();
@@ -1932,7 +1932,7 @@
       el('wz-kerja').hidden = false;
       if (k.nomor) {
         el('wz-nama').value = 'v' + k.nomor;
-        el('wz-kerja-judul').textContent = `Membuat v${k.nomor}…`;
+        el('wz-kerja-judul').textContent = `${T('Membuat v')}${k.nomor}…`;
       } else {
         // Nomornya baru dicatat sesudah persiapan beres, jadi halaman yang
         // dibuka di tengah persiapan belum punya nomor untuk disebut.

@@ -164,7 +164,7 @@
 
   const berbatas = (janji) => Promise.race([
     janji,
-    new Promise((_, tolak) => setTimeout(() => tolak(new Error('lewat waktu')),
+    new Promise((_, tolak) => setTimeout(() => tolak(new Error(T('lewat waktu'))),
                                          BATAS_LUKIS_MS)),
   ]);
 
@@ -273,7 +273,7 @@
       const nVideo = [...berkas.values()].filter(b => b.video).length;
       if (semua.length === 0 && (nArsip || nVideo)) {
         const apa = [];
-        if (nArsip) apa.push(`${nArsip} arsip .zip`);
+        if (nArsip) apa.push(`${nArsip}${T(' arsip .zip')}`);
         if (nVideo) apa.push(`${nVideo} video`);
         kosong.innerHTML =
           `<b>${T('%(a1)s siap diunggah', {a1: apa.join(' dan ')})}</b>`
@@ -401,7 +401,7 @@
       xhr.onload = () => {
         if (xhr.status === 401) {
           location.href = '/login';
-          resolve({ ok: false, putus: false, error: 'sesi habis' });
+          resolve({ ok: false, putus: false, error: T('sesi habis') });
           return;
         }
         let j = {};
@@ -414,8 +414,8 @@
       // dari penolakan server (HTTP 4xx): yang pertama harus MENGHENTIKAN
       // unggahan dan menawarkan sambung ulang, yang kedua cuma satu berkas
       // yang dilewati.
-      xhr.onerror = () => resolve({ ok: false, putus: true, error: 'jaringan terputus' });
-      xhr.ontimeout = () => resolve({ ok: false, putus: true, error: 'waktu habis' });
+      xhr.onerror = () => resolve({ ok: false, putus: true, error: T('jaringan terputus') });
+      xhr.ontimeout = () => resolve({ ok: false, putus: true, error: T('waktu habis') });
       xhr.send(file);
     });
   }
@@ -731,7 +731,7 @@
     let adaEkstrak = false;
     for (let i = 0; i < video.length; i++) {
       const nama = video[i];
-      pr.taktentu(`Memulai ekstraksi ${nama}… (${i + 1}/${video.length})`);
+      pr.taktentu(`${T('Memulai ekstraksi ')}${nama}… (${i + 1}/${video.length})`);
       try {
         const j = await post('/ekstrak?ds=' + encodeURIComponent(PROJEK)
           + '&name=' + encodeURIComponent(nama)
@@ -939,7 +939,7 @@
     if (JENIS === 'video') { return imporServerAksi(path); }
 
     if (!survei || survei.path !== path) {
-      const pr = Progres.mulai('Memeriksa isi folder', { di: jalur });
+      const pr = Progres.mulai(T('Memeriksa isi folder'), { di: jalur });
       pr.taktentu(T('Menghitung berkas di ') + path);
       let s;
       try {
@@ -986,7 +986,7 @@
       let k;
       try { k = await (await fetch('/api/impor/kemajuan')).json(); } catch (e) { return; }
       if (!k || !k.tahap) return;
-      if (k.tahap === 'pindai') { pr.taktentu('Tersalin, memindai isinya…'); return; }
+      if (k.tahap === 'pindai') { pr.taktentu(T('Tersalin, memindai isinya…')); return; }
       if (k.tahap !== 'salin' || !k.total) return;
       pr.set(k.berkas / k.total,
              T('%(a1)s dari %(a2)s berkas', {a1: k.berkas.toLocaleString(LOCALE), a2: k.total.toLocaleString(LOCALE)}));

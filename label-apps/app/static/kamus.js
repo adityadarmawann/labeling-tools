@@ -12,31 +12,31 @@
 
   // grup -> {nama, warna} untuk pengelompokan visual
   const GRUP = {
-    warna: { nama: 'Warna & Cahaya', warna: '#2e7d32', emoji: '🎨' },
+    warna: { nama: T('Warna & Cahaya'), warna: '#2e7d32', emoji: '🎨' },
     inti: { nama: T('Inti Training'), warna: '#1565c0', emoji: '⚙️' },
-    loss: { nama: 'Bobot Loss', warna: '#6a1b9a', emoji: '⚖️' },
+    loss: { nama: T('Bobot Loss'), warna: '#6a1b9a', emoji: '⚖️' },
     geo: { nama: 'Geometri', warna: '#e65100', emoji: '📐' },
     lanjut: { nama: T('Augmentasi Lanjut'), warna: '#00838f', emoji: '🧩' },
-    teknis: { nama: 'Segmentasi & Teknis', warna: '#546e7a', emoji: '🎭' },
+    teknis: { nama: T('Segmentasi & Teknis'), warna: '#546e7a', emoji: '🎭' },
   };
 
   // key -> {nama, grup, arti, rentang, bawaan, tip}
   const KAMUS = {
     // ---- warna ----
-    hsv_h: { nama: 'Rona (Hue)', grup: 'warna',
-      arti: 'Menggeser corak warna, memutar roda warna (merah↔hijau↔biru).',
+    hsv_h: { nama: T('Rona (Hue)'), grup: 'warna',
+      arti: T('Menggeser corak warna, memutar roda warna (merah↔hijau↔biru).'),
       rentang: '0-0.5', bawaan: '0.03 · WARNA: 0',
       tip: T('Kunci ke 0 bila warna adalah identitas kelas.') },
-    hsv_s: { nama: 'Kepekatan (Saturation)', grup: 'warna',
+    hsv_s: { nama: T('Kepekatan (Saturation)'), grup: 'warna',
       arti: 'Mengubah pekat/pucatnya warna (kalem ↔ ngejreng).',
       rentang: '0-1', bawaan: '0.7 · WARNA: 0.20',
       tip: T('Tekan bila dua kelas beda hanya di kepekatan warna (mis. navy vs hitam).') },
-    hsv_v: { nama: 'Kecerahan (Value)', grup: 'warna',
-      arti: 'Mengubah gelap↔terang, meniru variasi pencahayaan.',
+    hsv_v: { nama: T('Kecerahan (Value)'), grup: 'warna',
+      arti: T('Mengubah gelap↔terang, meniru variasi pencahayaan.'),
       rentang: '0-1', bawaan: '0.5',
       tip: T('Boleh lebar; tidak merusak rona, malah bikin tahan cahaya.') },
-    bgr: { nama: 'Tukar Merah↔Biru', grup: 'warna',
-      arti: 'Peluang menukar kanal warna (membalik warna total).',
+    bgr: { nama: T('Tukar Merah↔Biru'), grup: 'warna',
+      arti: T('Peluang menukar kanal warna (membalik warna total).'),
       rentang: '0-1', bawaan: '0.1 · WARNA: 0',
       tip: T('Selalu 0 untuk tugas yang bergantung warna.') },
     // ---- inti ----
@@ -51,7 +51,7 @@
     batch: { nama: T('Batch'), grup: 'inti',
       arti: T('Berapa gambar diproses sekaligus tiap langkah.'),
       rentang: '1-64', bawaan: '16',
-      tip: 'Turunkan bila kehabisan VRAM (OOM).' },
+      tip: T('Turunkan bila kehabisan VRAM (OOM).') },
     patience: { nama: 'Early stopping', grup: 'inti',
       arti: T('Berhenti bila hasil tak membaik selama sekian epoch.'),
       rentang: '0-500', bawaan: '50',
@@ -78,11 +78,11 @@
       rentang: '0-20', bawaan: '2.0', tip: T('Naikkan bila sering salah kelas.') },
     dfl: { nama: 'DFL loss', grup: 'loss',
       arti: T('Seberapa penting ketepatan tepi kotak.'),
-      rentang: '0-20', bawaan: '1.5', tip: 'Ubah hati-hati.' },
+      rentang: '0-20', bawaan: '1.5', tip: T('Ubah hati-hati.') },
     // ---- geo ----
     scale: { nama: 'Scale', grup: 'geo',
       arti: T('Objek diperbesar-perkecil acak sebanyak ini.'),
-      rentang: '0-1', bawaan: '0.3', tip: 'Membantu model tahan perubahan skala.' },
+      rentang: '0-1', bawaan: '0.3', tip: T('Membantu model tahan perubahan skala.') },
     degrees: { nama: 'Rotation', grup: 'geo',
       arti: T('Gambar diputar acak sampai sekian derajat.'),
       rentang: '0-180', bawaan: '25', tip: '' },

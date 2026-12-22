@@ -109,7 +109,7 @@ function aktifkanBersih() {
   if (!chip) return;
   const n = (fkelas ? 1 : 0) + (fbatch ? 1 : 0) + (cari ? 1 : 0);
   chip.hidden = n === 0;
-  chip.innerHTML = `&times; Bersihkan saringan${n ? ' ' + n : ''}`;
+  chip.innerHTML = `${T('&times; Bersihkan saringan')}${n ? ' ' + n : ''}`;
 }
 
 function render() {

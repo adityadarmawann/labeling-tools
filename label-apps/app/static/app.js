@@ -17,7 +17,7 @@ async function send(url, opts) {
   if (r.status === 401) {
     toast(j.detail || T('Sesi habis, masuk lagi'));
     setTimeout(() => location.href = '/login', 900);
-    return { ok: false, error: j.detail || 'sesi habis' };
+    return { ok: false, error: j.detail || T('sesi habis') };
   }
   if (typeof j.ok === 'boolean') return j;
   if (j.detail) return { ok: false, error: j.detail };
@@ -364,7 +364,7 @@ document.addEventListener('keydown', e => {
 async function setsrc(p) {
   if (!p) { toast(T('Path masih kosong')); return; }
   const pr = Progres.mulai(T('Membuka dataset'));
-  pr.taktentu('memindai isinya…');
+  pr.taktentu(T('memindai isinya…'));
   try {
     const j = await post('/setsrc?path=' + encodeURIComponent(p));
     /* Pindah halaman SAMBIL menyebut projeknya.
@@ -1046,7 +1046,7 @@ const Progres = (() => {
       nilai = 1;
       judul.textContent = semua[0].judul;
       label = 'Selesai';
-      sebut = 'Pekerjaan selesai.';
+      sebut = T('Pekerjaan selesai.');
     }
     wadah.setAttribute('data-keadaan', keadaan);
     cincin.toggleAttribute('data-tak-tentu', nilai == null);
@@ -1277,7 +1277,7 @@ const Progres = (() => {
     if (!unduhAsli) unduhAsli = unduhInfo.innerHTML;
     // Server membentuk seluruh ZIP lebih dulu, jadi persentasenya tidak bisa
     // diketahui — yang bisa cuma menandai bahwa ia masih bekerja.
-    const pr = Progres.mulai('Menyiapkan ZIP', {di: unduhInfo});
+    const pr = Progres.mulai(T('Menyiapkan ZIP'), {di: unduhInfo});
     pr.taktentu(T('jangan tutup tab ini'));
     const mulai = Date.now();
     const pantau = setInterval(() => {
@@ -1286,7 +1286,7 @@ const Progres = (() => {
       if (siap) {
         clearInterval(pantau);
         document.cookie = 'unduh_siap=; Max-Age=0; path=/';
-        pr.selesai('ZIP siap, unduhan dimulai');
+        pr.selesai(T('ZIP siap, unduhan dimulai'));
         setTimeout(() => { unduhInfo.innerHTML = unduhAsli; }, 8000);
       } else if (lewat > 1800) {
         clearInterval(pantau);
@@ -1361,7 +1361,7 @@ const Progres = (() => {
             + T('dipertahankan dan angka rasio di atas tidak dipakai.')
           : '')
         + catatanDataset
-        + (j.latar ? `<br>${j.latar} ditandai latar (contoh negatif)` : '')
+        + (j.latar ? `<br>${j.latar}${T(' ditandai latar (contoh negatif)')}` : '')
         // Disebut terpisah, dan dengan peringatan. Gambar yang belum disentuh
         // siapa pun terekspor persis seperti latar yang disengaja, dan sesudah
         // ZIP-nya jadi keduanya tidak bisa dibedakan lagi.
@@ -1483,7 +1483,7 @@ const Progres = (() => {
          + T('%(a1)s foto dataset ini', {a1: kal.contoh})
          + (kal.beda_p1 != null
             ? T(' (olah ulang %(a1)s · ', {a1: Math.round(kal.kembaran_p99)})
-              + `beda sesi ${Math.round(kal.beda_p1)})`
+              + `${T('beda sesi ')}${Math.round(kal.beda_p1)})`
             : '')
          + '<br>';
     }
@@ -1496,7 +1496,7 @@ const Progres = (() => {
         if (!b || !b.n || b.kemandirian == null) continue;
         const nilai = b.kemandirian;
         const kata = nilai >= 0.95 ? T('semandiri yang data ini bisa')
-                   : nilai >= 0.8 ? 'cukup mandiri'
+                   : nilai >= 0.8 ? T('cukup mandiri')
                    : T('masih mirip train');
         h += `${s} <b>${nilai.toFixed(2)}x</b> mandiri (${kata}) · `
            + `${angka(b.n_sesi)} sesi<br>`;
@@ -1883,7 +1883,7 @@ const Progres = (() => {
       }
       return;
     }
-    judulSampah.textContent = `Tempat sampah (${isi.length})`;
+    judulSampah.textContent = `${T('Tempat sampah (')}${isi.length})`;
     // Bilah borongan (lengket di atas): pilih semua + hapus-permanen terpilih.
     // Per-baris "Kembalikan"/"Hapus permanen" tetap ada untuk tindakan satuan.
     isiSampah.innerHTML =
@@ -2070,8 +2070,8 @@ const Progres = (() => {
                             '/api/impor/kemajuan');
       if (j && j.ok) {
         const ikut = pil.label ? T('beserta label') : T('gambar saja');
-        toast(`${n(j.ditambah)} berkas masuk ke ${j.tujuan} (${ikut})`);
-        note.textContent = `${n(j.ditambah)} berkas ditambahkan ke `
+        toast(`${n(j.ditambah)}${T(' berkas masuk ke ')}${j.tujuan} (${ikut})`);
+        note.textContent = `${n(j.ditambah)}${T(' berkas ditambahkan ke ')}`
           + T('%(a1)s (%(a2)s), %(a3)s sudah ada di sana.', {a1: j.tujuan, a2: ikut, a3: n(j.sudah_ada)});
         muat();
       }
@@ -2090,7 +2090,7 @@ const Progres = (() => {
       }
       const j = await kirim('/api/projek/sampah', {nama},
                             T('Memindahkan ke tempat sampah'));
-      if (j && j.ok) { toast(`"${j.nama}" masuk tempat sampah`); muat(); }
+      if (j && j.ok) { toast(`"${j.nama}${T('" masuk tempat sampah')}`); muat(); }
     }
   };
   grid.addEventListener('click', onKartuClick);
@@ -2262,7 +2262,7 @@ const Progres = (() => {
       tombolBuat.disabled = true;
       const pr = Progres.mulai(T('Membuat projek ') + nama,
                                { di: document.getElementById('projek-baru-jalur') });
-      pr.taktentu('Menyiapkan foldernya');
+      pr.taktentu(T('Menyiapkan foldernya'));
       try {
         const j = await post('/api/projek/baru?nama=' + encodeURIComponent(nama)
                              + '&jenis=' + encodeURIComponent(jenis));
@@ -2367,7 +2367,7 @@ const Progres = (() => {
     box.innerHTML = semua.map(u =>
       `<div class="akun-kaggle-baris"><b>${esc(u.pemilik)}</b>: `
       + (u.akun || []).map(a =>
-        `${esc(a.user)}${a.utama ? ' (utama)' : ''} (${a.habis ? 'kuota habis'
+        `${esc(a.user)}${a.utama ? ' (utama)' : ''} (${a.habis ? T('kuota habis')
           : (a.sumber === 'kaggle' ? 'sisa ' : 'sisa ~')
             + String(Math.round((a.sisa_jam || 0) * 10) / 10).replace('.', ',') + 'j'
             + (a.sumber === 'kaggle' ? '' : ' (perkiraan)')})`
@@ -2420,7 +2420,7 @@ const Progres = (() => {
           <button class="chip" data-aksi="email">Email</button>
           <button class="chip" data-aksi="sandi">${T('Sandi')}</button>
           <button class="chip" data-aksi="admin">${
-            a.admin ? 'Cabut admin' : 'Jadikan admin'}</button>
+            a.admin ? T('Cabut admin') : T('Jadikan admin')}</button>
           ${a.diri_sendiri ? ''
             : T('<button class="chip bahaya" data-aksi="hapus">Hapus</button>')}
         </div>
@@ -2460,7 +2460,7 @@ const Progres = (() => {
         + T('Dipakai untuk login Google. Kosongkan untuk menghapusnya.'),
         rec.email || '');
       if (email === null) return;
-      const j = await kirim('/api/akun/ubah', {akun, email}, 'Menyimpan email');
+      const j = await kirim('/api/akun/ubah', {akun, email}, T('Menyimpan email'));
       if (j && j.ok) muat();
       return;
     }
@@ -2469,7 +2469,7 @@ const Progres = (() => {
         + T('Minimal 8 karakter. Beri tahu orangnya lewat jalur lain,\n')
         + T('jangan lewat pesan yang bisa dibaca orang banyak.'));
       if (!sandi) return;
-      const j = await kirim('/api/akun/ubah', {akun, sandi}, 'Mengganti sandi');
+      const j = await kirim('/api/akun/ubah', {akun, sandi}, T('Mengganti sandi'));
       if (j && j.ok) { toast(`Sandi "${akun}" diganti`); muat(); }
       return;
     }
@@ -2480,7 +2480,7 @@ const Progres = (() => {
         return;
       }
       const j = await kirim('/api/akun/ubah', {akun, admin: jadi},
-                            jadi ? 'Mengangkat admin' : 'Mencabut admin');
+                            jadi ? T('Mengangkat admin') : T('Mencabut admin'));
       if (j && j.ok) muat();
       return;
     }
@@ -2767,7 +2767,7 @@ window.pilihRentang = function (wadah, sel, saatUbah) {
       return;
     }
     pr.selesai(T('%(a1)s gambar keluar dari dataset, kembali siap ke dataset', {a1: j.dikeluarkan})
-               + (j.ditolak ? ` · ${j.ditolak} bukan jatah sendiri` : ''));
+               + (j.ditolak ? ` · ${j.ditolak}${T(' bukan jatah sendiri')}` : ''));
     setTimeout(() => location.reload(), 900);
   };
 

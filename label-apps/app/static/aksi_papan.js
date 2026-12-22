@@ -66,7 +66,7 @@
       if (!confirm(T('Hapus unggahan "%(a1)s"%(a2)s?\n\n', {a1: nama, a2: n ? T(' (%(a1)s klip)', {a1: n}) : ''})
         + T('Klip dipindah ke keranjang sampah klip (bisa dipulihkan). Klip yang ')
         + T('ditugaskan ke orang LAIN atau sudah masuk dataset dilindungi (tidak ')
-        + 'ikut terhapus).')) return;
+        + T('ikut terhapus).'))) return;
       const r = await send(`/api/aksi/hapus-batch?ds=${EDS}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ batch }),
@@ -90,7 +90,7 @@
         const v = prompt(T('Tugaskan ulang ke siapa?\n\n')
                          + T('Isi nama akunnya. Klip dan label yang sudah ada ')
                          + T('tidak berubah; yang berpindah hanya siapa yang ')
-                         + 'boleh menyuntingnya.', kini);
+                         + T('boleh menyuntingnya.'), kini);
         if (!v || v.trim() === kini) return;
         return kirim(q('&pelabel=' + encodeURIComponent(v.trim())),
                      T('Tugas dipindahkan ke ') + v.trim());
@@ -107,7 +107,7 @@
         const el = kartu.querySelector('.an-kartu-judul');
         const v = prompt(T('Judul tugas ini:'), el ? el.textContent.trim() : '');
         if (v === null) return;
-        return kirim(q('&judul=' + encodeURIComponent(v)), 'Judul diganti');
+        return kirim(q('&judul=' + encodeURIComponent(v)), T('Judul diganti'));
       }
 
       if (b.dataset.aksi === 'bubar') {

@@ -195,7 +195,7 @@
     if (!j.ok) { pr.gagal(j.error); $('jb-hapus').disabled = false; return; }
 
     pr.selesai(T('%(a1)s gambar dipindah ke sampah', {a1: j.dibuang})
-               + (j.ditolak ? ` · ${j.ditolak} ditolak (bukan jatah sendiri)` : ''));
+               + (j.ditolak ? ` · ${j.ditolak}${T(' ditolak (bukan jatah sendiri)')}` : ''));
     setTimeout(() => location.reload(), 800);
   }
 
@@ -219,7 +219,7 @@
     if (berisi.length && !confirm(
         T('%(a1)s dari %(a2)s gambar yang dipilih sudah ', {a1: berisi.length, a2: dipilih.length})
         + T('berisi objek, dan itu akan dilewati. Objeknya tidak dihapus.\n\n')
-        + `Tandai ${dipilih.length - berisi.length} sisanya sebagai latar?`)) return;
+        + `Tandai ${dipilih.length - berisi.length}${T(' sisanya sebagai latar?')}`)) return;
 
     const tombol = lepas ? $('jb-batal-latar') : $('jb-latar');
     tombol.disabled = true;
@@ -242,7 +242,7 @@
     // milik pelabel lain, dan diam soal itu membuat orang mengira semuanya
     // berhasil.
     pr.selesai(T('%(a1)s gambar %(a2)s latar', {a1: j.n, a2: lepas ? T('lepas dari') : T('ditandai')})
-               + (j.ditolak ? ` · ${j.ditolak} ditolak (bukan jatah sendiri)` : ''));
+               + (j.ditolak ? ` · ${j.ditolak}${T(' ditolak (bukan jatah sendiri)')}` : ''));
     setTimeout(() => location.reload(), 800);
   }
 

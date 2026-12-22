@@ -1063,7 +1063,7 @@ async function mintaSam(muatan) {
     if (!j.ok && j.gpu_penuh) { popupGpuPenuh(j.error); return null; }
     if (!j.ok) { pesan('SAM: ' + (j.error || j.detail || 'gagal')); return null; }
     pesan(`Selesai · ${j.points.length} titik · ${Math.round(performance.now() - t0)} ms`
-          + (j.dari_cache ? '' : ' (encoder jalan)') + '. Periksa hasilnya, lalu Finish Object (F)');
+          + (j.dari_cache ? '' : T(' (encoder jalan)')) + T('. Periksa hasilnya, lalu Finish Object (F)'));
     return j;
   } catch (e) {
     pesan(T('Gagal menghubungi server'));
@@ -1596,7 +1596,7 @@ function bukaMenu(x, y) {
      lepasGrupTerpilih, false],
     ['pisah'],
     ['aksi', T('Sisip titik di sisi'), T('klik di sisi'), !!S.sisi, tambahTitikDiSisi, false],
-    ['aksi', T('Hapus titik terpilih'), 'Shift+klik', S.sel >= 0 && S.selv >= 0,
+    ['aksi', T('Hapus titik terpilih'), T('Shift+klik'), S.sel >= 0 && S.selv >= 0,
      hapusTitikTerpilih, false],
     ['pisah'],
     ['aksi', n > 1 ? T('Hapus %(a1)s objek', {a1: n}) : T('Hapus objek'), 'Del', n >= 1,
@@ -3359,7 +3359,7 @@ function lompatKe(teks) {
   // titik ribuan, atau "/ 690" sekalian.
   const v = parseInt(String(teks).replace(/[^0-9]/g, ''), 10);
   if (!Number.isFinite(v) || v < 1 || v > total) {
-    toast(`Isi nomor 1 sampai ${total.toLocaleString(LOCALE)}`);
+    toast(`${T('Isi nomor 1 sampai ')}${total.toLocaleString(LOCALE)}`);
     return false;
   }
   const f = D.berkas[v - 1];
@@ -3435,7 +3435,7 @@ async function buangGambarIni() {
   if (!confirm(T('Buang "%(a1)s" dari projek?\n\n', {a1: D.nama})
       + T('Gambar dan anotasinya pindah ke tempat sampah projek, lalu hilang ')
       + T('dari grid, batch anotasi, dan dataset. Masih bisa dipulihkan dari ')
-      + 'tempat sampah.')) return;
+      + T('tempat sampah.'))) return;
   const lanjut = D.next || D.prev || '';
   status(T('Membuang gambar…'));
   let j = null;
@@ -4460,7 +4460,7 @@ function petunjukPose() {
   if (!info) return;
   const t = skelTpl().titik || [];
   info.textContent = (S.pose && S.pose.idx < t.length)
-    ? `Keypoint. Taruh: ${t[S.pose.idx]} (${S.pose.idx + 1}/${t.length}) · `
+    ? `${T('Keypoint. Taruh: ')}${t[S.pose.idx]} (${S.pose.idx + 1}/${t.length}) · `
       + `Shift = occluded · tombol "Lewati" = absen`
     : T('Keypoint. Klik objek untuk mulai instance baru (%(a1)s titik)', {a1: t.length});
 }
@@ -4845,7 +4845,7 @@ function flipInstance(gid, arah) {
   }
   perbaruiBbox(gid);
   tandaiKotor(); render();
-  toast(arah === 'v' ? 'Instance dibalik vertikal' : 'Instance dibalik horizontal');
+  toast(arah === 'v' ? T('Instance dibalik vertikal') : T('Instance dibalik horizontal'));
 }
 
 /* Jadikan Box: buang semua titik instance, sisakan rectangle sebagai deteksi
@@ -4924,7 +4924,7 @@ function jadikanNegatif(gid) {
     if (S.shapes[k].group_id === gid) S.shapes.splice(k, 1);
   S.sel = -1; S.selv = -1; S.terpilih = [];
   tandaiKotor(); render();
-  toast(S.shapes.length ? 'Instance dibuang'
+  toast(S.shapes.length ? T('Instance dibuang')
         : T('Gambar kosong, jadi contoh negatif (disengaja)'));
 }
 
@@ -5033,7 +5033,7 @@ function _simpanDlgKpVis() {
   tandaiKotor();
   el('dlg-kp-vis').hidden = true;
   render();
-  toast(n ? `${n} keypoint diperbarui` : T('Tak ada perubahan'));
+  toast(n ? `${n}${T(' keypoint diperbarui')}` : T('Tak ada perubahan'));
 }
 
 function bukaDlgKpVis(gid) {

@@ -87,7 +87,7 @@
         resolve({ ok: xhr.status >= 200 && xhr.status < 300, j });
       };
       xhr.onerror = () => reject(new Error('jaringan'));
-      xhr.ontimeout = () => reject(new Error('timeout (unggahan menggantung)'));
+      xhr.ontimeout = () => reject(new Error(T('timeout (unggahan menggantung)')));
       xhr.send(file);
     });
   }
@@ -141,7 +141,7 @@
         scrBtn.disabled = false;
         maju.textContent = k.tahap === 'gagal'
           ? T('Gagal: ') + (k.error || '')
-          : `Selesai: ${k.diunduh || 0} video terunduh.`;
+          : `Selesai: ${k.diunduh || 0}${T(' video terunduh.')}`;
         muatSumber();
       }
     }

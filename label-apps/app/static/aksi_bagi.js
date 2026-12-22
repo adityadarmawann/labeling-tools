@@ -56,7 +56,7 @@
       tombol.disabled = true;
       const pr = Progres.mulai(T('Menugaskan %(a1)s klip ke %(a2)s', {a1: k, a2: pelabel}),
                                { di: $('bg-jalur') });
-      pr.taktentu('menyimpan pembagiannya');
+      pr.taktentu(T('menyimpan pembagiannya'));
       let j;
       try {
         j = await send('/api/aksi/bagi?ds=' + encodeURIComponent(DS), {
@@ -101,7 +101,7 @@
         return n ? `Labeler · ${n} batch` : T('Labeler · scope kosong');
       }
       if (a.akses === 'semua') return T('Labeler · seluruh projek');
-      return 'Labeler · jatah papan';
+      return T('Labeler · jatah papan');
     }
     return T('Anggota');
   }
@@ -303,7 +303,7 @@
     const jalur = $('bg-undang-jalur');
 
     if (edit) {
-      const pr = Progres.mulai('Menyimpan peran ' + edit.nama, { di: jalur });
+      const pr = Progres.mulai(T('Menyimpan peran ') + edit.nama, { di: jalur });
       pr.taktentu('menyimpan');
       let j;
       try {
@@ -319,7 +319,7 @@
     const v = ($('bg-email').value || '').trim();
     if (!v) { toast(T('Isi akun atau emailnya dulu')); return; }
     const pr = Progres.mulai('Mengundang ' + v, { di: jalur });
-    pr.taktentu('menyiapkan undangan');
+    pr.taktentu(T('menyiapkan undangan'));
     const url = (v.includes('@')
       ? '/api/tugas/undang-email?email=' + encodeURIComponent(v)
       : '/api/tugas/undang?akun=' + encodeURIComponent(v)) + qp;
@@ -331,7 +331,7 @@
       pr.selesai(j.terkirim ? (T('Undangan dikirim ke ') + v) : T('Undangan dibuat'));
       jalur.insertAdjacentHTML('beforeend',
         '<div class="bg-tautan"><span class="halus">'
-        + (j.terkirim ? 'Email undangan terkirim. Link cadangan: '
+        + (j.terkirim ? T('Email undangan terkirim. Link cadangan: ')
                       : T('Bagikan link undangan ini: '))
         + '</span><span class="mono" id="bg-tautan-teks"></span>'
         + '<button class="chip" type="button" id="bg-salin">' + T('Salin') + '</button></div>');

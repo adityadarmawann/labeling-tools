@@ -111,7 +111,7 @@ function kartuHasil(t) {
   const lain = Object.keys(t.terbaik || {}).filter(k => k !== t.utama).slice(0, 3);
   let isi;
   if (rusak) {
-    isi = `<p class="tr-k-galat">${esc(t.galat || 'berhenti tanpa checkpoint')}</p>`;
+    isi = `<p class="tr-k-galat">${esc(t.galat || T('berhenti tanpa checkpoint'))}</p>`;
   } else {
     isi = `<div class="tr-k-isi">
       <div class="tr-skor">${acc != null
