@@ -7,6 +7,21 @@
 #   ./deploy.sh --lewati-uji    lewati pytest (hanya kalau baru saja dijalankan)
 #   ./deploy.sh --status        lihat apa yang sedang jalan, tanpa mengubah apa pun
 #   ./deploy.sh --dari-dev      gabungkan cabang dev ke main lebih dulu, lalu naikkan
+#   ./deploy.sh --uji-cpu       uji tanpa GPU (lihat "GPU ITU MILIK BERSAMA")
+#   ./deploy.sh --paksa-gpu     uji di GPU walau ada training berjalan
+#   ./deploy.sh --paksa-restart restart walau perubahannya cuma tampilan
+#
+# GPU ITU MILIK BERSAMA
+# ---------------------
+# Suite dalam mode gpu memuat SAM dan YOLO ke VRAM. Mesin ini punya 8 GB dan
+# itu VRAM yang sama yang sedang dipakai training milik orang lain, jadi uji
+# deploy bisa membuat training yang sudah berjalan berjam-jam mati "CUDA out
+# of memory". Karena itu modenya dipilih menurut keadaan, bukan dipaku:
+#   - perubahannya cuma templat/CSS/uji  -> cpu (jalur GPU memang tak tersentuh)
+#   - ada training memegang GPU          -> cpu, dan dikatakan apa yang dilewat
+#   - selain itu                          -> seperti prod.env (gpu)
+# Restart sendiri TIDAK membunuh training: unitnya KillMode=process dan
+# training dijalankan di sesi sendiri. Yang terputus adalah sesi pemakai.
 #
 # KENAPA PERLU SKRIP, BUKAN SEKADAR RESTART
 # -----------------------------------------
@@ -31,13 +46,17 @@ cd "$(dirname "$0")"
 export GIT_PAGER=cat
 
 UJI=1; TANYA=1; STATUS=0; DARIDEV=0
+UJI_CPU=0; PAKSA_GPU=0; PAKSA_RESTART=0; DEPAN_SAJA=0
 for a in "$@"; do
   case "$a" in
     --lewati-uji) UJI=0 ;;
+    --uji-cpu|--tanpa-gpu) UJI_CPU=1 ;;
+    --paksa-gpu)  PAKSA_GPU=1 ;;
+    --paksa-restart) PAKSA_RESTART=1 ;;
     --dari-dev)   DARIDEV=1 ;;
     -y|--ya)      TANYA=0 ;;
     --status)     STATUS=1 ;;
-    -h|--help)    sed -n '3,10p' "$0" | sed 's/^# \?//'; exit 0 ;;
+    -h|--help)    sed -n '3,13p' "$0" | sed 's/^# \?//'; exit 0 ;;
     *) echo "  Argumen tidak dikenal: $a"; exit 2 ;;
   esac
 done
@@ -73,6 +92,20 @@ CAP=run/prod.commit
 mkdir -p logs run
 
 pid_prod() { pgrep -f "run\.py .*--port $PORT" || true; }
+
+# PID training yang SEDANG memegang GPU, kalau ada. Penandanya ditulis oleh
+# subproses training sendiri lewat app/services/gpu_sinyal.py, berisi pid-nya,
+# justru supaya penanda basi (training dibunuh OOM-killer tanpa sempat
+# membersihkan) bisa dikenali dari prosesnya yang sudah tak ada. Deploy ikut
+# membacanya, bukan menebak dari nvidia-smi: yang ingin diketahui bukan
+# "VRAM terpakai" melainkan "ada pekerjaan orang yang akan rusak".
+latih_aktif() {
+  local f=/tmp/labelapp-latih-gpu-aktif.json p
+  [[ -r "$f" ]] || return 1
+  p=$(grep -oP '"pid"[[:space:]]*:[[:space:]]*\K[0-9]+' "$f" 2>/dev/null || true)
+  [[ -n "$p" ]] && kill -0 "$p" 2>/dev/null || return 1
+  echo "$p"
+}
 
 # Nama unit systemd yang MEMEGANG prod. Kosong berarti prod bukan milik
 # systemd (dinyalakan dengan tangan, atau oleh skrip ini sendiri).
@@ -132,8 +165,9 @@ if [[ "$DARIDEV" == 1 ]]; then
   fi
 elif git rev-parse --verify --quiet dev >/dev/null; then
   N=$(git rev-list --count main..dev 2>/dev/null || echo 0)
-  [[ "$N" != 0 ]] && kuning "     Ada $N commit di cabang dev yang belum digabung " \
-                            "(pakai --dari-dev)."
+  if [[ "$N" != 0 ]]; then
+    kuning "     Ada $N commit di cabang dev yang belum digabung (pakai --dari-dev)."
+  fi
 fi
 
 # Dibaca SESUDAH langkah 0: env/prod.env yang menentukan adalah yang sudah
@@ -174,7 +208,7 @@ CABANG=$(git rev-parse --abbrev-ref HEAD)
 KINI=$(git rev-parse --short HEAD)
 
 LAMA=""
-[[ -f "$CAP" ]] && LAMA=$(cat "$CAP")
+[[ -f "$CAP" ]] && LAMA=$(cat "$CAP") || true   # set -e: tanpa ini, deploy pertama berhenti di sini
 if [[ -n "$LAMA" ]] && git rev-parse --verify --quiet "$LAMA" >/dev/null; then
   N=$(git rev-list --count "$LAMA..HEAD")
   if [[ "$N" == 0 ]]; then
@@ -184,7 +218,8 @@ if [[ -n "$LAMA" ]] && git rev-parse --verify --quiet "$LAMA" >/dev/null; then
     git log --pretty='       %h %s' "$LAMA..HEAD"
     # Kalau yang berubah cuma templat/CSS/uji, restart tidak mengubah apa pun.
     if ! git diff --name-only "$LAMA..HEAD" -- . \
-         | grep -qvE '^label-apps/(app/(templates|static)/|tests/|[A-Z]+\.md$)'; then
+         | grep -qvE '^label-apps/(app/(templates|static)/|tests/|tools/|deploy\.sh$|[A-Z]+\.md$)'; then
+      DEPAN_SAJA=1
       kuning "     Semuanya templat/CSS/uji — itu sudah tayang tanpa restart."
     fi
   fi
@@ -193,8 +228,30 @@ else
 fi
 
 # ---------------------------------------------------------------- 2. uji
+# Mode uji dipilih menurut keadaan, bukan dipaku ke prod.env. Interpreternya
+# TETAP venv yang dipakai prod -- yang diubah cuma ANNOTATE_OLAH dan GPU yang
+# disembunyikan lewat CUDA_VISIBLE_DEVICES kosong. Menguji dari '.venv' akan
+# salah sasaran: di folder prod venv itu tinggal sisa yang basi, dan suite
+# hijau di interpreter yang bukan milik prod tidak membuktikan apa pun.
+MODE_UJI="${OLAH:-cpu}"; SEBAB=""
+LATIH=$(latih_aktif || true)
+if [[ "$UJI_CPU" == 1 ]]; then
+  MODE_UJI=cpu; SEBAB="diminta lewat --uji-cpu"
+elif [[ "$DEPAN_SAJA" == 1 ]]; then
+  MODE_UJI=cpu; SEBAB="yang naik cuma templat/CSS/uji, jalur GPU tak tersentuh"
+elif [[ "$MODE_UJI" == gpu && -n "$LATIH" && "$PAKSA_GPU" == 0 ]]; then
+  MODE_UJI=cpu; SEBAB="ada training memegang GPU (pid $LATIH)"
+fi
+
 if [[ "$UJI" == 1 ]]; then
-  echo "2/5  Menjalankan pytest ($VENV, ANNOTATE_OLAH=${OLAH:-cpu})"
+  echo "2/5  Menjalankan pytest ($VENV, ANNOTATE_OLAH=$MODE_UJI)"
+  if [[ -n "$SEBAB" ]]; then
+    kuning "     Mode cpu: $SEBAB."
+    if [[ "${OLAH:-cpu}" == gpu ]]; then
+      redup "     Jalur GPU TIDAK diuji di sini. Sesudah training selesai:"
+      redup "       ANNOTATE_OLAH=gpu $VENV/bin/python -m pytest"
+    fi
+  fi
   # TANPA -q tambahan: pytest.ini sudah memasang -q di addopts, dan yang kedua
   # menjadikannya -qq -- yang justru MENELAN baris "N passed", sehingga deploy
   # selesai tanpa pernah menyebut berapa tes yang lolos.
@@ -207,7 +264,14 @@ if [[ "$UJI" == 1 ]]; then
   # paling butuh jejak.
   UJILOG="logs/pytest-deploy.txt"
   mkdir -p logs
-  ANNOTATE_OLAH="${OLAH:-cpu}" "$VENV/bin/python" -m pytest > "$UJILOG" 2>&1
+  if [[ "$MODE_UJI" == cpu ]]; then
+    # GPU disembunyikan, bukan sekadar tidak diminta: satu tes yang memanggil
+    # torch langsung akan tetap mengambil VRAM walau ANNOTATE_OLAH=cpu.
+    ANNOTATE_OLAH=cpu CUDA_VISIBLE_DEVICES="" \
+      "$VENV/bin/python" -m pytest > "$UJILOG" 2>&1
+  else
+    ANNOTATE_OLAH=gpu "$VENV/bin/python" -m pytest > "$UJILOG" 2>&1
+  fi
   KODE_UJI=$?
   tail -5 "$UJILOG" | sed 's/^/       /'
   if [[ $KODE_UJI -ne 0 ]]; then
@@ -222,8 +286,20 @@ else
 fi
 
 # ---------------------------------------------------------------- 3. konfirmasi
+LEWATI_RESTART=0
+if [[ "$DEPAN_SAJA" == 1 && "$PAKSA_RESTART" == 0 ]]; then LEWATI_RESTART=1; fi
+
+if [[ "$LEWATI_RESTART" == 1 ]]; then
+  echo "3/5  Tidak ada proses yang perlu diganti"
+  hijau "     Templat dan CSS dibaca dari disk tiap permintaan, jadi yang naik"
+  hijau "     sudah tayang. Sesi pelabel tidak diputus."
+else
 echo "3/5  Bersiap mengganti proses prod"
 ringkas | sed 's/^/     /'
+if [[ -n "$LATIH" ]]; then
+  kuning "     Ada training jalan (pid $LATIH). Ia TIDAK ikut mati:"
+  redup "     unitnya KillMode=process dan training punya sesi sendiri."
+fi
 if [[ "$TANYA" == 1 ]]; then
   kuning "     Restart memutus semua sesi yang sedang berjalan."
   # Buang ketikan yang terlanjur mengantre. Pertanyaan yang menentukan nasib
@@ -239,11 +315,15 @@ if [[ "$TANYA" == 1 ]]; then
   read -rp "     Ketik 'ya' untuk lanjut: " j
   [[ "$j" == "ya" ]] || { echo "     Dibatalkan."; exit 1; }
 fi
+fi
 
 # ---------------------------------------------------------------- 4. ganti
 echo "     --- $(date '+%F %T') deploy $KINI ---" >> "$LOG"
 UNIT=$(unit_prod)
-if [[ -n "$UNIT" ]]; then
+if [[ "$LEWATI_RESTART" == 1 ]]; then
+  echo "4/5  Restart dilewati (tidak ada kode Python yang berubah)"
+  redup "     Paksa dengan --paksa-restart kalau memang perlu."
+elif [[ -n "$UNIT" ]]; then
   echo "4/5  Menyalakan ulang lewat systemd ($UNIT)"
   kuning "     Unitnya menyalakan prod DAN dev, jadi keduanya ikut restart."
   if ! sudo systemctl restart "$UNIT"; then

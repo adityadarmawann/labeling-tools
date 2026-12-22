@@ -26,6 +26,7 @@ klipnya terlihat bagian dari halaman, bukan tangkapan layar alat lain.
 """
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -72,22 +73,122 @@ PALET = [
 ]
 
 
-# Gambar yang modelnya SALAH, dan salahnya terbaca jelas oleh orang awam.
-# Klip beranda itu etalase, bukan laporan galat: satu tebakan yang jelas
-# keliru di sana merusak kepercayaan pada empat tebakan lain yang benar.
-# Yang dibuang bukan gambar yang sulit, melainkan gambar yang temuannya
-# menunjuk LATAR -- lantai talang, bayangan, pantulan -- seolah benda.
-# Dicatat per nama berkas supaya alasannya ikut tersimpan, dan supaya
-# pemilih gambar tetap jujur: sisanya dipilih model, bukan tangan.
-TOLAK = {
-    # Talang kosong berlapis plastik basah; model menyebutnya "mlp 0.47",
-    # padahal yang dipoligonkan adalah alas talangnya sendiri.
-    "detection_NOT_DETECTED_2026-10-05-05-03-44_original.jpg",
-    # Dua sachet bertumpuk, satu oranye satu hijau, dipoligonkan jadi SATU
-    # "mlp 0.80" yang melingkupi keduanya. Angka di kartu jadi bohong: yang
-    # terlihat dua, yang dihitung satu.
-    "detection_NOT_DETECTED_2026-11-18-10-45-14_original.jpg",
-}
+def label_manusia(f: Path) -> list[tuple[str, tuple[float, float, float, float]]] | None:
+    """Label yang DIBUAT ORANG untuk gambar ini, bukan tebakan model.
+
+    Dipakai sebagai HAKIM, bukan sebagai gambar. Yang tampil di klip tetap
+    keluaran model, tetapi gambar yang dipakai cuma yang keluaran modelnya
+    cocok dengan label orang. Tanpa ini klip memamerkan kesalahan: talang
+    kosong berlapis plastik basah pernah masuk sebagai "mlp 0.47", dan
+    karton Full Cream sebagai "mlp 0.95" -- keduanya justru SAMPEL NEGATIF
+    yang labelnya sengaja dikosongkan.
+
+    Dua bentuk label hidup berdampingan di folder ini:
+      images/<nama>.json   labelme, titik dalam piksel
+      labels/<nama>.txt    YOLO-seg, titik ternormalisasi, kelas berupa
+                           nomor urut di data.yaml
+
+    Kembaliannya kotak ternormalisasi supaya kedua bentuk bisa dibandingkan
+    dengan keluaran model tanpa perlu tahu ukuran gambarnya.
+
+    None  = tak ada label sama sekali, jadi tak ada yang bisa diperiksa.
+    []    = labelnya ADA dan sengaja kosong (sampel negatif).
+    """
+    j = f.with_suffix(".json")
+    if j.exists():
+        d = json.loads(j.read_text())
+        w, h = d.get("imageWidth"), d.get("imageHeight")
+        if not w or not h:
+            return None
+        keluar = []
+        for bentuk in d.get("shapes", []):
+            t = np.asarray(bentuk["points"], dtype=np.float32)
+            keluar.append((bentuk["label"], (float(t[:, 0].min() / w),
+                                             float(t[:, 1].min() / h),
+                                             float(t[:, 0].max() / w),
+                                             float(t[:, 1].max() / h))))
+        return keluar
+    t = f.parents[1] / "labels" / (f.stem + ".txt")
+    if not t.exists():
+        return None
+    nama = _kelas_dataset(f.parents[1])
+    keluar = []
+    for baris in t.read_text().split("\n"):
+        a = baris.split()
+        if len(a) < 5:
+            continue
+        k = int(a[0])
+        n = np.asarray([float(v) for v in a[1:]], dtype=np.float32)
+        if len(n) == 4:                       # kotak: x,y,l,t di tengah
+            x, y, lb, tg = n
+            kot = (x - lb / 2, y - tg / 2, x + lb / 2, y + tg / 2)
+        else:                                 # poligon
+            xy = n[: len(n) // 2 * 2].reshape(-1, 2)
+            kot = (float(xy[:, 0].min()), float(xy[:, 1].min()),
+                   float(xy[:, 0].max()), float(xy[:, 1].max()))
+        keluar.append((nama[k] if k < len(nama) else str(k), kot))
+    return keluar
+
+
+_KELAS: dict[Path, list[str]] = {}
+
+
+def _kelas_dataset(akar: Path) -> list[str]:
+    """Urutan kelas data.yaml. Dibaca sendiri, tanpa pustaka YAML: berkasnya
+    cuma daftar '- nama' di bawah 'names:', dan menambah dependensi demi itu
+    tak sepadan."""
+    if akar in _KELAS:
+        return _KELAS[akar]
+    nama: list[str] = []
+    y = akar / "data.yaml"
+    if y.exists():
+        ambil = False
+        for baris in y.read_text().split("\n"):
+            if baris.startswith("names:"):
+                ambil = True
+                continue
+            if ambil:
+                if baris.startswith("- "):
+                    nama.append(baris[2:].strip())
+                elif baris.strip() and not baris.startswith(" "):
+                    break
+    _KELAS[akar] = nama
+    return nama
+
+
+def _iou(a, b) -> float:
+    x0, y0 = max(a[0], b[0]), max(a[1], b[1])
+    x1, y1 = min(a[2], b[2]), min(a[3], b[3])
+    if x1 <= x0 or y1 <= y0:
+        return 0.0
+    p = (x1 - x0) * (y1 - y0)
+    la = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - p
+    return p / la if la > 0 else 0.0
+
+
+def sesuai_label(r, nama_model: dict, gt: list) -> bool:
+    """Keluaran model cocok dengan label orang: jumlahnya sama, dan tiap
+    temuan berpasangan dengan label SEKELAS yang tumpang tindih.
+
+    Ambangnya longgar (IoU 0.4): yang diperiksa bukan serapi apa poligonnya,
+    melainkan apakah model menunjuk benda yang sama dengan nama yang sama.
+    """
+    pred = [(nama_model[int(c)], tuple(float(v) for v in k))
+            for c, k in zip(r.boxes.cls.cpu().numpy(),
+                            r.boxes.xyxyn.cpu().numpy())]
+    if len(pred) != len(gt):
+        return False
+    sisa = list(gt)
+    for nm, kot in pred:
+        cocok = None
+        for i, (gn, gk) in enumerate(sisa):
+            if gn == nm and _iou(kot, gk) >= 0.4:
+                cocok = i
+                break
+        if cocok is None:
+            return False
+        sisa.pop(cocok)
+    return True
 
 
 def warna(i: int) -> tuple[int, int, int]:
@@ -313,14 +414,19 @@ def pilih_gambar(model: YOLO, calon: list[Path], mau: int, sisi: int,
     for f in calon:
         if len(terkumpul) >= mau:
             break
-        if f.name in TOLAK:
-            continue
         try:
             r = model.predict(str(f), imgsz=sisi, conf=conf, verbose=False,
                               device=PERANGKAT)[0]
         except Exception:
             continue
         if r.boxes is None or not len(r.boxes):
+            continue
+        # HAKIMNYA label orang, bukan keyakinan model. Model ini belum
+        # dilatih ulang, jadi angka 0.95 di sampel negatif pun tetap 0.95:
+        # yang bisa membedakan benar dari salah cuma label yang sudah
+        # dibuat orang untuk gambar itu.
+        gt = label_manusia(f)
+        if gt is None or not sesuai_label(r, model.names, gt):
             continue
         kls = sorted(set(int(c) for c in r.boxes.cls.cpu().numpy()))
         if all(terpakai.get(k, 0) >= batas_kelas for k in kls):
@@ -759,13 +865,37 @@ def calon_sirsak() -> list[Path]:
     # rapi" -- ia hanya tahu ada temuan atau tidak -- jadi yang ini
     # disisipkan di depan antrean, bukan dipaksakan masuk: ia tetap lewat
     # saringan yang sama seperti calon lain.
-    # Sengaja tangkapan talang, bukan foto ponsel: sachet di atas lantai
-    # polos membuat pemotong bantalan memangkas latarnya sampai habis,
-    # sehingga di panggung yang tersisa cuma merek sebesar judul dan
-    # poligonnya keluar bingkai. Di talang, latarnya tidak polos.
-    campur.insert(1, d / "detection_NOT_DETECTED_2026-11-29-15-54-07"
-                     "_original.jpg")
+    # Satu contoh sachet dijamin ikut, diambil dari PELABELAN TERBARU.
+    # Dulu barisnya menunjuk satu nama berkas; sebelum itu ia bersandar pada
+    # awalan "detection_mlp_". Keduanya salah sandaran: awalan itu tebakan
+    # mesin RVM sewaktu memungut, bukan keputusan orang.
+    campur[1:1] = berlabel(d, "mlp", 12)
     return campur[:140]
+
+
+def berlabel(d: Path, kelas: str, mau: int) -> list[Path]:
+    """Gambar yang LABEL ORANGnya satu benda berkelas `kelas`, dari yang
+    paling baru dilabeli.
+
+    Urutannya waktu ubah berkas labelnya, bukan nama berkas gambarnya, dan
+    bukan pula tebakan model: yang diminta adalah hasil pelabelan terbaru.
+    Dibatasi pada yang isinya SATU bentuk supaya contohnya terbaca -- satu
+    benda, satu poligon, satu baris di kartu.
+    """
+    js = sorted(d.glob("*.json"), key=lambda f: f.stat().st_mtime, reverse=True)
+    keluar: list[Path] = []
+    for j in js:
+        if len(keluar) >= mau:
+            break
+        try:
+            bentuk = json.loads(j.read_text()).get("shapes", [])
+        except Exception:
+            continue
+        if len(bentuk) == 1 and bentuk[0].get("label") == kelas:
+            g = j.with_suffix(".jpg")
+            if g.exists():
+                keluar.append(g)
+    return keluar
 
 
 def _selang_seling(berkas: list[Path]) -> list[Path]:
