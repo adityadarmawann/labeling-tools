@@ -26,6 +26,7 @@ klipnya terlihat bagian dari halaman, bukan tangkapan layar alat lain.
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -34,6 +35,13 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from ultralytics import YOLO
+
+# CPU, bukan GPU, kecuali diminta: KLIP_PERANGKAT=0 tools/klip_beranda.py
+# GPU di mesin ini cuma 8 GB dan dipakai BERSAMA training serta server SAM
+# prod. Alat ini cuma dijalankan sesekali untuk memanggang ulang beberapa
+# klip, dan beberapa menit lebih lama di CPU jauh lebih murah daripada
+# membuat training yang sudah berjalan berjam-jam mati kehabisan memori.
+PERANGKAT = os.environ.get("KLIP_PERANGKAT", "cpu")
 
 BASE = Path("/home/paul/computer-vision/datasets/_unggahan/darma")
 KERJA = Path(__file__).resolve().parents[1] / "app" / "static" / "video"
@@ -75,6 +83,10 @@ TOLAK = {
     # Talang kosong berlapis plastik basah; model menyebutnya "mlp 0.47",
     # padahal yang dipoligonkan adalah alas talangnya sendiri.
     "detection_NOT_DETECTED_2026-10-05-05-03-44_original.jpg",
+    # Dua sachet bertumpuk, satu oranye satu hijau, dipoligonkan jadi SATU
+    # "mlp 0.80" yang melingkupi keduanya. Angka di kartu jadi bohong: yang
+    # terlihat dua, yang dihitung satu.
+    "detection_NOT_DETECTED_2026-11-18-10-45-14_original.jpg",
 }
 
 
@@ -305,7 +317,7 @@ def pilih_gambar(model: YOLO, calon: list[Path], mau: int, sisi: int,
             continue
         try:
             r = model.predict(str(f), imgsz=sisi, conf=conf, verbose=False,
-                              device=0)[0]
+                              device=PERANGKAT)[0]
         except Exception:
             continue
         if r.boxes is None or not len(r.boxes):
@@ -528,8 +540,8 @@ def gerak(nama: str, detik_mulai: float, n: int, crf: int,
         if not ok:
             break
         asli = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-        rd = det.predict(asli, imgsz=1280, conf=0.4, verbose=False, device=0)[0]
-        rp = pose.predict(asli, imgsz=1280, conf=0.25, verbose=False, device=0)[0]
+        rd = det.predict(asli, imgsz=1280, conf=0.4, verbose=False, device=PERANGKAT)[0]
+        rp = pose.predict(asli, imgsz=1280, conf=0.25, verbose=False, device=PERANGKAT)[0]
         dasar = cv2.resize(asli[jy0:jy1, jx0:jx1], (lebar, tinggi),
                            interpolation=cv2.INTER_AREA)
         lapis = np.zeros((tinggi, lebar, 4), np.uint8)
@@ -676,7 +688,7 @@ def pose(nama: str, detik_mulai: float, n: int, crf: int) -> None:
         if not ok:
             break
         asli = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-        r = model.predict(asli, imgsz=1280, conf=0.45, verbose=False, device=0)[0]
+        r = model.predict(asli, imgsz=1280, conf=0.45, verbose=False, device=PERANGKAT)[0]
         dasar = cv2.resize(asli[jy0:jy1, jx0:jx1], (lebar, tinggi),
                            interpolation=cv2.INTER_AREA)
         lapis = np.zeros((tinggi, lebar, 4), np.uint8)
@@ -741,6 +753,18 @@ def calon_sirsak() -> list[Path]:
     campur: list[Path] = []
     for a, b in zip(rvm, hp + hp):
         campur += [a, b]
+    # Satu gambar DITUNJUK, sisanya tetap dipilih model. Klipnya perlu satu
+    # contoh mlp yang bersih: satu benda, satu poligon yang mengikuti tepi
+    # bergerigi sachetnya. Pemilih gambar tak bisa diminta "yang poligonnya
+    # rapi" -- ia hanya tahu ada temuan atau tidak -- jadi yang ini
+    # disisipkan di depan antrean, bukan dipaksakan masuk: ia tetap lewat
+    # saringan yang sama seperti calon lain.
+    # Sengaja tangkapan talang, bukan foto ponsel: sachet di atas lantai
+    # polos membuat pemotong bantalan memangkas latarnya sampai habis,
+    # sehingga di panggung yang tersisa cuma merek sebesar judul dan
+    # poligonnya keluar bingkai. Di talang, latarnya tidak polos.
+    campur.insert(1, d / "detection_NOT_DETECTED_2026-11-29-15-54-07"
+                     "_original.jpg")
     return campur[:140]
 
 
