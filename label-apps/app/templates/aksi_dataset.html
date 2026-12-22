@@ -30,6 +30,13 @@
              autocomplete="off" aria-label="{{ _("Cari nama berkas klip") }}">
       <button class="chip" type="submit">{{ _("Cari") }}</button>
     </form>
+    {#- Tombol "Filter" HANYA muncul di HP (CSS), pola yang sama dengan kisi
+        gambar: di layar sempit seluruh kontrol sekunder dilipat di baliknya
+        supaya pencarian dan kisinya naik lebih cepat. Tanpa ini toolbar klip
+        memakan hampir satu layar penuh sebelum klip pertama terlihat. -#}
+    <button class="chip saring-lipat" type="button"
+            aria-expanded="false" title="{{ _("Tampilkan saringan") }}">
+      {{ _("Filter") }} <i class="kd-caret" aria-hidden="true">&#9662;</i></button>
     {#- Pil .saring-urut, sama dengan kisi Anotasi di sebelahnya. -#}
     <span class="saring-urut">
       <label class="halus" for="akd-kelas">{{ _("Kelas") }}</label>
@@ -47,8 +54,17 @@
         <option value="batch">{{ _("Per unggahan") }}</option>
       </select>
     </span>
-    <button class="chip ak-bersih" type="button" id="akd-bersih" hidden
-            title="{{ _("Batalkan semua saringan") }}">{{ _("× Bersihkan saringan") }}</button>
+    {#- "Per baris" + pil saringan: idiom yang sama dengan kisi Anotasi di
+        sebelahnya dan kisi gambar. -#}
+    <span class="saring-urut">
+      <label class="halus" for="akd-kartu-kolom">{{ _("Per baris") }}</label>
+      <select id="akd-kartu-kolom" aria-label="{{ _("Kartu per baris") }}">
+        {%- for n in [5, 6, 7, 8, 10, 12] %}
+        <option value="{{ n }}"{% if n == 7 %} selected{% endif %}>{{ n }}</option>
+        {%- endfor %}
+      </select>
+    </span>
+    <span class="ak-saring-pil" id="akd-saring-pil"></span>
     {% if boleh_kelola %}
     <label class="halus"><input type="checkbox" id="akd-semua"> {{ _("Pilih semua di halaman ini") }}</label>
     <button class="chip" type="button" id="akd-keluarkan" disabled

@@ -2665,30 +2665,42 @@ window.pilihRentang = function (wadah, sel, saatUbah) {
  * pada resize/zoom. Justru itu yang membuat Ctrl +/- mengubah jumlah per baris
  * sendiri — lebar minimum kartu tetap, tampilan diperbesar berarti makin
  * sedikit yang muat satu baris (mis. 7 -> 5-6), dikecilkan makin banyak. */
+/* Satu pelaksana untuk SEMUA kisi berkartu, bukan satu per halaman: kisi
+   gambar (#grid), kisi klip Anotasi (#ak-grid) dan kisi klip Dataset
+   (#akd-grid). Dulu hanya kisi gambar yang punya "Per baris"; kisi klip tidak,
+   padahal keduanya kisi kartu persegi yang sama. Tiap kisi mengingat
+   pilihannya sendiri (kunci localStorage terpisah) karena kerapatan yang enak
+   untuk foto belum tentu enak untuk poster klip. */
 (() => {
-  const sel = document.getElementById('kartu-kolom');
-  const grid = document.getElementById('grid');
-  if (!sel || !grid) return;
+  const KISI = [
+    { sel: 'kartu-kolom', grid: 'grid', gap: 18, kunci: 'labelapp_kartu_kolom' },
+    { sel: 'ak-kartu-kolom', grid: 'ak-grid', gap: 10, kunci: 'labelapp_klip_kolom' },
+    { sel: 'akd-kartu-kolom', grid: 'akd-grid', gap: 10, kunci: 'labelapp_klip_kolom' },
+  ];
   const BAWAAN = '7';
-  const GAP = 18;                       // = gap .grid di app.css
-  const terapkan = (n) => {
-    const w = grid.clientWidth || 0;
-    // Lebar yang membuat PERSIS n kartu muat di lebar sekarang; floor supaya
-    // n (bukan n-1) yang muat. Dipatok [72,260] agar tak jadi terlalu kecil di
-    // layar sempit maupun terlalu besar.
-    let min = w > 0 ? Math.floor((w - (n - 1) * GAP) / n) : 128;
-    min = Math.max(72, Math.min(260, min));
-    grid.style.setProperty('--kartu-min', min + 'px');
-  };
-  let v = BAWAAN;
-  try { v = localStorage.getItem('labelapp_kartu_kolom') || BAWAAN; } catch (e) { /* mode privat */ }
-  if (![...sel.options].some((o) => o.value === v)) v = BAWAAN;
-  sel.value = v;
-  terapkan(parseInt(v, 10));
-  sel.addEventListener('change', () => {
-    terapkan(parseInt(sel.value, 10));
-    try { localStorage.setItem('labelapp_kartu_kolom', sel.value); } catch (e) { /* abai */ }
-  });
+  for (const k of KISI) {
+    const sel = document.getElementById(k.sel);
+    const grid = document.getElementById(k.grid);
+    if (!sel || !grid) continue;
+    const terapkan = (n) => {
+      const w = grid.clientWidth || 0;
+      // Lebar yang membuat PERSIS n kartu muat di lebar sekarang; floor supaya
+      // n (bukan n-1) yang muat. Dipatok [72,260] agar tak jadi terlalu kecil
+      // di layar sempit maupun terlalu besar.
+      let min = w > 0 ? Math.floor((w - (n - 1) * k.gap) / n) : 128;
+      min = Math.max(72, Math.min(260, min));
+      grid.style.setProperty('--kartu-min', min + 'px');
+    };
+    let v = BAWAAN;
+    try { v = localStorage.getItem(k.kunci) || BAWAAN; } catch (e) { /* mode privat */ }
+    if (![...sel.options].some((o) => o.value === v)) v = BAWAAN;
+    sel.value = v;
+    terapkan(parseInt(v, 10));
+    sel.addEventListener('change', () => {
+      terapkan(parseInt(sel.value, 10));
+      try { localStorage.setItem(k.kunci, sel.value); } catch (e) { /* abai */ }
+    });
+  }
 })();
 
 
@@ -2788,12 +2800,15 @@ window.pilihRentang = function (wadah, sel, saatUbah) {
    tak pernah memakai kelas .terbuka di sana. Pola mobile baku: cari selalu
    tampil, saringan lain di balik satu tombol. */
 (() => {
-  const bar = document.querySelector('.bar-saring');
-  const tombol = document.getElementById('saring-lipat');
-  if (!bar || !tombol) return;
-  tombol.addEventListener('click', () => {
-    const buka = !bar.classList.contains('terbuka');
-    bar.classList.toggle('terbuka', buka);
-    tombol.setAttribute('aria-expanded', String(buka));
-  });
+  // Semua toolbar yang punya tombolnya, bukan cuma .bar-saring kisi gambar:
+  // toolbar kisi klip (.akg-bar) memakai pola yang sama persis.
+  for (const tombol of document.querySelectorAll('.saring-lipat')) {
+    const bar = tombol.closest('.bar-saring, .akg-bar');
+    if (!bar) continue;
+    tombol.addEventListener('click', () => {
+      const buka = !bar.classList.contains('terbuka');
+      bar.classList.toggle('terbuka', buka);
+      tombol.setAttribute('aria-expanded', String(buka));
+    });
+  }
 })();

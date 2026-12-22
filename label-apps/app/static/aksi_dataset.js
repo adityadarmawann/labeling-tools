@@ -81,7 +81,7 @@ async function muat(hal) {
   perPage = r.per;
   isiKelas();
   isiFilterBatch();
-  aktifkanBersih();
+  gambarSaringPil();
   render();
 }
 
@@ -104,12 +104,65 @@ function isiFilterBatch() {
   sel.value = ada.includes(lama) ? lama : (fbatch || '');
 }
 
-function aktifkanBersih() {
-  const chip = el('akd-bersih');
-  if (!chip) return;
-  const n = (fkelas ? 1 : 0) + (fbatch ? 1 : 0) + (cari ? 1 : 0);
-  chip.hidden = n === 0;
-  chip.innerHTML = `${T('&times; Bersihkan saringan')}${n ? ' ' + n : ''}`;
+/* Satu pil per saringan aktif, bisa dibuang satu-satu. Alasan lengkapnya di
+   aksi.js: tombol gabungan "× Bersihkan saringan 3" menyimpan rinciannya cuma
+   di `title`, dan di layar sentuh `title` tak terjangkau sama sekali. Urut dan
+   Per baris bukan saringan, jadi tak pernah muncul di sini. */
+function bersihkanSemua() {
+  fkelas = ''; fbatch = ''; cari = '';
+  selKelas.value = '';
+  if (selFBatch) selFBatch.value = '';
+  const ci = el('akd-cari'); if (ci) ci.value = '';
+  muat(1);
+}
+
+function pilSaring() {
+  const out = [];
+  if (fkelas) {
+    out.push([T('kelas %(a1)s', {a1: fkelas}),
+              () => { fkelas = ''; selKelas.value = ''; }]);
+  }
+  if (fbatch) {
+    out.push([T('unggahan %(a1)s', {a1: fbatch}),
+              () => { fbatch = ''; if (selFBatch) selFBatch.value = ''; }]);
+  }
+  if (cari) {
+    out.push([T('cari "%(a1)s"', {a1: cari}),
+              () => { cari = ''; const ci = el('akd-cari'); if (ci) ci.value = ''; }]);
+  }
+  return out;
+}
+
+function gambarSaringPil() {
+  const wadah = el('akd-saring-pil');
+  if (!wadah) return;
+  const pil = pilSaring();
+  wadah.innerHTML = '';
+  for (const [teks, buang] of pil) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip saring-pil';
+    b.title = T('Buang saringan ini: %(a1)s', {a1: teks});
+    b.appendChild(document.createTextNode(teks));
+    const x = document.createElement('span');
+    x.setAttribute('aria-hidden', 'true'); x.textContent = '\u00d7';
+    b.appendChild(x);
+    const sr = document.createElement('span');
+    sr.className = 'sr-only'; sr.textContent = T('buang saringan');
+    b.appendChild(sr);
+    b.addEventListener('click', () => { buang(); muat(1); });
+    wadah.appendChild(b);
+  }
+  if (pil.length > 1) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip saring-bersih';
+    b.title = pil.map(p => p[0]).join(' \u00b7 ');
+    b.appendChild(document.createTextNode(T('\u00d7 Bersihkan semua') + ' '));
+    const n = document.createElement('b');
+    n.textContent = String(pil.length);
+    b.appendChild(n);
+    b.addEventListener('click', bersihkanSemua);
+    wadah.appendChild(b);
+  }
 }
 
 function render() {
@@ -125,43 +178,65 @@ function render() {
   perbaruiKeluar();
 }
 
+/* Kartu klip dataset: komponen yang SAMA dengan kisi Anotasi dan kisi gambar
+   (.akg-gbr -> .kartu-gbr, .kartu-pilih, .kartu-nama). Lihat komentar panjang
+   di aksi.js: alasannya satu dan sama. */
 function kartu(it) {
+  const nama = it.rel.split('/').pop();
   const li = document.createElement('li');
   li.className = 'akg-kartu akg-klik';
+  li.title = nama;
+  li.setAttribute('aria-label', it.label
+    ? T('%(a1)s, kelas %(a2)s', {a1: nama, a2: it.label})
+    : T('%(a1)s, belum dilabeli', {a1: nama}));
+
+  const gbr = document.createElement('div');
+  gbr.className = 'akg-gbr';
+
+  if (cbSemua || btnKeluar) {       // kontrol pilih hanya kalau boleh_kelola
+    const lb = document.createElement('label');
+    lb.className = 'kartu-pilih';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.className = 'kp-in';
+    cb.checked = terpilih.has(it.rel);
+    cb.setAttribute('aria-label', T('Pilih %(a1)s', {a1: nama}));
+    cb.addEventListener('change', () => {
+      if (cb.checked) terpilih.add(it.rel); else terpilih.delete(it.rel);
+      perbaruiKeluar();
+    });
+    lb.appendChild(cb);
+    gbr.appendChild(lb);
+  }
+
+  const a = document.createElement('a');
+  a.className = 'akg-buka';
+  a.href = `/klip?ds=${EDS}&name=${enc(it.rel)}`;
+  a.setAttribute('aria-label', T('Lihat %(a1)s', {a1: nama}));
   const img = document.createElement('img');
-  img.className = 'akg-thumb'; img.loading = 'lazy'; img.alt = it.label || '';
+  img.className = 'akg-thumb'; img.loading = 'lazy'; img.alt = nama;
   img.src = `/aksi/thumb?ds=${EDS}&rel=${enc(it.rel)}&s=240`;
   img.addEventListener('error', () => { img.classList.add('akg-thumb-x'); });
-  li.appendChild(img);
+  a.appendChild(img);
+  gbr.appendChild(a);
 
   if (it.label) {
     const b = document.createElement('span');
     b.className = 'akg-label';
     b.style.background = warnaKelas(it.label, IDX_KELAS[it.label] ?? 0);
     b.textContent = it.label;
-    li.appendChild(b);
+    gbr.appendChild(b);
   }
+  li.appendChild(gbr);
 
-  const bar = document.createElement('div');
-  bar.className = 'akg-kartu-bar';
-  const lihat = document.createElement('button');
-  lihat.type = 'button'; lihat.className = 'chip akg-lihat';
-  lihat.textContent = T('Lihat');
-  bar.appendChild(lihat);
+  const nm = document.createElement('div');
+  nm.className = 'kartu-nama'; nm.title = nama;
+  nm.textContent = nama.length <= 24 ? nama : '\u2026' + nama.slice(-23);
+  li.appendChild(nm);
 
-  if (cbSemua || btnKeluar) {       // kontrol pilih hanya kalau boleh_kelola
-    const cb = document.createElement('input');
-    cb.type = 'checkbox'; cb.className = 'akg-cb';
-    cb.checked = terpilih.has(it.rel);
-    cb.addEventListener('change', () => {
-      if (cb.checked) terpilih.add(it.rel); else terpilih.delete(it.rel);
-      perbaruiKeluar();
-    });
-    bar.appendChild(cb);
-  }
-  li.appendChild(bar);
   li.addEventListener('click', (e) => {
     if (e.target.closest('input, label')) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
     putar(it);
   });
   return li;
@@ -280,15 +355,6 @@ const cariForm = el('akd-cari-form');
 if (cariForm) cariForm.addEventListener('submit', (e) => {
   e.preventDefault();
   cari = (el('akd-cari').value || '').trim();
-  muat(1);
-});
-const btnBersih = el('akd-bersih');
-if (btnBersih) btnBersih.addEventListener('click', () => {
-  fkelas = ''; fbatch = ''; cari = ''; urut = 'nama';
-  selKelas.value = '';
-  if (selFBatch) selFBatch.value = '';
-  if (selUrut) selUrut.value = 'nama';
-  const ci = el('akd-cari'); if (ci) ci.value = '';
   muat(1);
 });
 

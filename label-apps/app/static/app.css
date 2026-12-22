@@ -1062,9 +1062,10 @@ fieldset.vh-fgrup>legend{padding:0;float:none}
      di 3 kolom. Thumbnail sudah jadi tautan ke /view (lihat index.html), jadi
      mengetuk gambar tetap membukanya; tombol Labeli ada di halaman Lihat.
      Kotak centang borongan + titik keadaan tetap (keduanya di dalam gambar). */
-  .card .kartu-nama,.card .meta,.card .acts{display:none}
+  .card .kartu-nama,.card .meta,.card .acts,
+  .akg-kartu .kartu-nama{display:none}
   /* "Per baris" -- cuma span ini, bukan pil Urut yang berbagi kelas. */
-  .saring-urut:has(#kartu-kolom){display:none}
+  .saring-urut:has(#kartu-kolom),.saring-urut:has(#ak-kartu-kolom){display:none}
   /* Baris saringan dirapatkan: jarak & padding lebih kecil, chip membungkus
      (flex-wrap sudah dari .bar). Semua kontrol tetap terjangkau. */
   .bar-saring{gap:6px;padding:8px 0 10px}
@@ -4407,6 +4408,9 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
 
 .akg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
   margin-bottom: 14px; }
+/* Wadah pil saringan aktif: ikut membungkus bersama isi .akg-bar lainnya, dan
+   kosong tanpa menyisakan celah saat tak ada saringan yang menyala. */
+.ak-saring-pil { display: contents; }
 .akg-info { font-weight: 600; }
 .akg-kelas { margin-left: 4px; }
 /* Cari nama berkas klip di toolbar grid/dataset klip (padanan "Cari nama
@@ -4418,15 +4422,26 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
 .ak-cari input:focus { outline: 0; border-color: var(--ok); }
 
 .akg-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
-/* --garis TIDAK pernah didefinisikan di sini, jadi bingkainya selalu memakai
-   cadangan #2a2f3a: garis gelap yang mencolok di tema terang dan tak pernah
-   ikut berganti tema. Token temanya sendiri yang dipakai sekarang, senada
-   cincin .kartu-gbr di kisi gambar. */
-.akg-kartu { position: relative; border: 1px solid var(--line);
-  border-radius: 12px; overflow: hidden; background: var(--panel);
-  transition: border-color .14s; }
-.akg-kartu:hover { border-color: var(--line2); }
+  grid-template-columns: repeat(auto-fill, minmax(var(--kartu-min, 170px), 1fr)); }
+/* Kartu klip = kartu gambar. Kartunya sendiri TRANSPARAN tanpa garis; yang
+   terbaca sebagai objek adalah gambarnya, dan bingkainya cincin tipis di
+   .akg-gbr -- aturan yang sama persis dengan .card + .kartu-gbr di kisi
+   gambar. Dulu bingkainya digambar di kartu dengan token --garis yang tak
+   pernah didefinisikan, jadi ia memakai cadangan #2a2f3a: garis gelap yang
+   mencolok di tema terang dan tak pernah ikut berganti tema. */
+.akg-kartu { position: relative; background: transparent; border: 0;
+  border-radius: 12px; transition: .14s; }
+/* Bingkai gambar: acuan posisi SEMUA hamparan (kotak centang, lencana kelas,
+   lencana dataset), supaya "pojok gambar" tetap di gambar walau ada nama
+   berkas di bawahnya. */
+.akg-gbr { position: relative; border-radius: 12px; overflow: hidden;
+  background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line);
+  transition: box-shadow .14s; }
+.akg-kartu:hover .akg-gbr { box-shadow: inset 0 0 0 1px var(--line2); }
+.akg-buka { display: block; }
+/* Fokus papan ketik HARUS terlihat: tautan ini satu-satunya jalan masuk
+   tanpa tetikus sejak tombol "Lihat / label" dibuang. */
+.akg-buka:focus-visible { outline: 2px solid var(--ok); outline-offset: -2px; }
 /* Klik di mana pun pada kartu membuka pemutarnya -- hanya di kisi Anotasi,
    yang memasang .akg-klik; di kisi Dataset kartunya memang tak dibuka. */
 .akg-klik { cursor: pointer; }
@@ -4439,14 +4454,14 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
 .akg-thumb { display: block; width: 100%; aspect-ratio: 1 / 1;
   object-fit: contain; background: var(--sunk); }
 .akg-thumb-x { min-height: 96px; }
-.akg-label { position: absolute; top: 6px; left: 6px; color: #fff;
+/* Lencana kelas pindah ke kiri-BAWAH gambar: kiri-atas kini milik kotak
+   centang, dan menumpuk keduanya di sudut yang sama membuat yang satu
+   menutupi yang lain di kartu rapat. Kiri-bawah juga tempat lencana keadaan
+   di kartu gambar (.card .rail), jadi matanya mencari di tempat yang sama. */
+.akg-label { position: absolute; left: 6px; bottom: 6px; color: #fff;
   font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 6px;
   max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; }
-.akg-kartu-bar { display: flex; align-items: center; gap: 6px;
-  justify-content: space-between; padding: 6px; }
-.akg-lihat { padding: 2px 10px; font-size: 12px; }
-.akg-cb { width: 16px; height: 16px; flex: none; }
 
 .akg-hal { margin: 16px 0; display: flex; align-items: center; gap: 8px;
   justify-content: center; }
@@ -4553,9 +4568,31 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
   body.an-tetap .an-kolom{max-height:72vh}
   .an-kolom{padding:10px}
   .an-kartu{padding:9px 10px 10px}
-  /* D) Grid klip (Dataset/Anotasi) & grid dataset gambar: ubin lebih besar,
-     lebih sedikit per baris — perlakuan yang sama dengan #grid. */
-  .akg-grid,.jb-kisi{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  /* D) Grid klip (Dataset/Anotasi) & grid dataset gambar: PADAT, perlakuan
+     yang sama dengan #grid di blok ini (78px -> 4 kolom di HP biasa). Dulu
+     150px: di 390px itu cuma 2 ubin per baris, dua kali lebih boros daripada
+     kisi gambar di layar yang sama, dan "Per baris" tak bisa menolong karena
+     di HP kontrolnya memang disembunyikan. Kartu klip di HP juga GAMBAR SAJA
+     (nama berkasnya disembunyikan bersama .card .kartu-nama di atas), jadi
+     ubin kecil tidak memotong teks apa pun. */
+  .akg-grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+  .jb-kisi{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  /* E) Toolbar kisi klip: pola HP yang sama dengan .bar-saring di kisi gambar
+     -- pencarian selalu tampil, saringan lain di balik satu tombol "Filter".
+     Terukur di 390px sebelum ini: dua kelompok segmen + cari + dua dropdown
+     masing-masing memakan barisnya sendiri, dan kisinya baru mulai ~690px dari
+     atas halaman, lebih dari satu layar penuh. Pil saringan aktif TIDAK ikut
+     dilipat: justru pil itu yang memberi tahu kenapa kisinya sedikit. */
+  .akg-bar{gap:8px}
+  .akg-bar .saring-lipat{display:inline-flex;align-items:center;gap:5px}
+  .akg-bar:not(.terbuka) .seg,
+  .akg-bar:not(.terbuka) .saring-urut{display:none}
+  .akg-bar.terbuka{align-items:flex-start}
+  .akg-bar.terbuka .saring-lipat .kd-caret{transform:rotate(180deg)}
+  /* Lencana kelas di ubin 85px: huruf dan padding dikecilkan supaya nama
+     kelas yang panjang tidak menutupi hampir seluruh lebar ubin. */
+  .akg-label{font-size:9.5px;padding:0 5px;left:4px;bottom:4px}
+  .akg-ds{font-size:9px;padding:0 4px;top:4px;right:4px}
 }
 
 /* Unggah dari HP: kartu QR di halaman unggah (desktop). QR-nya digambar

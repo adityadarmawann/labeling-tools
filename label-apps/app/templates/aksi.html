@@ -66,6 +66,13 @@
              autocomplete="off" aria-label="{{ _("Cari nama berkas klip") }}">
       <button class="chip" type="submit">{{ _("Cari") }}</button>
     </form>
+    {#- Tombol "Filter" HANYA muncul di HP (CSS), pola yang sama dengan kisi
+        gambar: di layar sempit seluruh kontrol sekunder dilipat di baliknya
+        supaya pencarian dan kisinya naik lebih cepat. Tanpa ini toolbar klip
+        memakan hampir satu layar penuh sebelum klip pertama terlihat. -#}
+    <button class="chip saring-lipat" type="button"
+            aria-expanded="false" title="{{ _("Tampilkan saringan") }}">
+      {{ _("Filter") }} <i class="kd-caret" aria-hidden="true">&#9662;</i></button>
     {#- Pil .saring-urut, idiom yang sama dengan grid gambar dan papan Anotasi.
         Dulu tiga <select> telanjang berdiri di antara dua kelompok pil dan satu
         kotak cari, dan bilahnya terbaca seperti tiga rancangan yang ditumpuk. -#}
@@ -85,8 +92,23 @@
         <option value="batch">{{ _("Per unggahan") }}</option>
       </select>
     </span>
-    <button class="chip ak-bersih" type="button" id="ak-bersih" hidden
-            title="{{ _("Batalkan semua saringan") }}">{{ _("× Bersihkan saringan") }}</button>
+    {#- "Per baris": kerapatan kartu, preferensi tampilan MURNI di peramban
+        (localStorage), BUKAN saringan -- ia tidak pernah jadi pil dan tidak
+        ikut dibatalkan. Pelaksananya sama persis dengan kisi gambar (app.js):
+        yang dipilih bukan jumlah kolom terkunci melainkan lebar minimum kartu,
+        lalu auto-fill mengisi sebanyak yang muat. -#}
+    <span class="saring-urut">
+      <label class="halus" for="ak-kartu-kolom">{{ _("Per baris") }}</label>
+      <select id="ak-kartu-kolom" aria-label="{{ _("Kartu per baris") }}">
+        {%- for n in [5, 6, 7, 8, 10, 12] %}
+        <option value="{{ n }}"{% if n == 7 %} selected{% endif %}>{{ n }}</option>
+        {%- endfor %}
+      </select>
+    </span>
+    {#- Saringan aktif, satu pil per saringan, diisi aksi.js. Lihat alasannya
+        di aksi.js: tombol gabungan "× Bersihkan saringan 3" menyimpan
+        rinciannya cuma di `title`, yang tak terjangkau di layar sentuh. -#}
+    <span class="ak-saring-pil" id="ak-saring-pil"></span>
   </div>
 
   {% if boleh_kelola %}

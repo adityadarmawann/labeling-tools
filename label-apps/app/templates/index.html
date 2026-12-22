@@ -563,21 +563,21 @@
           keadaan | selectattr('0', 'equalto', flt) | map(attribute='1') | first,
           tautan(val_f='all'))) %}{% endif %}
     {%- if dsf and dsf != 'di' %}{% set _buang = saring_aktif.append((
-          ('belum masuk dataset' if dsf == 'belum' else 'termasuk di luar dataset'),
+          (_("belum masuk dataset") if dsf == 'belum' else _("termasuk di luar dataset")),
           tautan(val_dsf='di'))) %}{% endif %}
     {%- if pilihan_nama %}{% set _buang = saring_aktif.append((
           pilihan_nama | join(', '),
           tautan(val_c=[], val_x=[], val_m='atau'))) %}{% endif %}
     {%- if tag_pilih %}{% set _buang = saring_aktif.append((
-          'tag ' + (tag_pilih | join(', ')), tautan(val_tg=[]))) %}{% endif %}
+          _("tag %(a1)s", a1=tag_pilih | join(', ')), tautan(val_tg=[]))) %}{% endif %}
     {%- if batch_pilih %}{% set _buang = saring_aktif.append((
-          'unggahan ' + batch_pilih, tautan(val_bt=''))) %}{% endif %}
+          _("unggahan %(a1)s", a1=batch_pilih), tautan(val_bt=''))) %}{% endif %}
     {%- if split_pilih %}{% set _buang = saring_aktif.append((
-          'bagian ' + (split_pilih | join(', ')), tautan(val_sp=[]))) %}{% endif %}
+          _("bagian %(a1)s", a1=split_pilih | join(', ')), tautan(val_sp=[]))) %}{% endif %}
     {%- if turunan_pilih %}{% set _buang = saring_aktif.append((
-          'asal ' + (turunan_pilih | join(', ')), tautan(val_tu=[]))) %}{% endif %}
+          _("asal %(a1)s", a1=turunan_pilih | join(', ')), tautan(val_tu=[]))) %}{% endif %}
     {%- if cari %}{% set _buang = saring_aktif.append((
-          'cari "' + cari + '"', tautan(val_q=''))) %}{% endif %}
+          _("cari \"%(a1)s\"", a1=cari), tautan(val_q=''))) %}{% endif %}
     {%- set saring_nama = saring_aktif | map(attribute=0) | list %}
     {%- for nama, buang in saring_aktif %}
     <a class="chip saring-pil" href="{{ buang }}"
