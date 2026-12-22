@@ -24,6 +24,12 @@ unggahan/
 labelapp-unggahan/
 *.jpg
 *.jpeg
+# KECUALI poster diam pita beranda dan halaman Fitur. Ia .jpg, tapi ia KODE:
+# tanpa berkas ini <video poster=...> kosong, dan yang tampil di halaman
+# pertama yang dilihat calon pemakai adalah kotak hitam sampai klipnya selesai
+# diunduh. Pernah terjadi: klipnya ikut git, posternya tidak, dan prod memasang
+# poster yang tak pernah ada tanpa satu pun galat.
+!app/static/video/*.jpg
 *.png
 !app/static/icons/*.png
 # Pelat latar ruang RVM yang DIBUNDEL bersama aplikasi — aset kode, bukan data

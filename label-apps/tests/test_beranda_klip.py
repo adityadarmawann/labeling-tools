@@ -213,3 +213,28 @@ def test_tombol_contoh_bukan_tab_palsu(klien):
     assert 'role="tab"' not in pita, "tombol contoh menyamar jadi tab"
     assert pita.count('aria-pressed=') == len(KLIP), "aria-pressed tak lengkap"
     assert pita.count('aria-pressed="true"') == 1, "yang ditekan harus satu"
+
+
+def test_klip_dan_poster_ikut_git():
+    """Ada di cakram SINI tidak sama dengan ikut naik ke prod.
+
+    22 Desember 2026: kelima klip ikut git, posternya tidak. `*.jpg` memang
+    diabaikan menyeluruh supaya gambar dataset tak pernah tersangkut, dan
+    poster beranda kena aturan yang sama. Di folder tempat ia dibuat semua tes
+    hijau; di prod yang tampil kotak hitam, tanpa satu pun galat. Yang dijaga
+    di sini bukan keberadaan berkasnya, melainkan keikutsertaannya.
+    """
+    import subprocess
+
+    hasil = subprocess.run(
+        ["git", "ls-files", "--", "app/static/video"],
+        cwd=AKAR, capture_output=True, text=True,
+    )
+    if hasil.returncode != 0:          # salinan tanpa git, bukan kegagalan kode
+        import pytest
+        pytest.skip("bukan salinan git")
+    ikut = set(hasil.stdout.split())
+    kurang = [f"app/static/video/{n}{e}"
+              for n in KLIP for e in (".mp4", ".jpg")
+              if f"app/static/video/{n}{e}" not in ikut]
+    assert not kurang, f"ada di cakram tapi tidak ikut git: {kurang}"
