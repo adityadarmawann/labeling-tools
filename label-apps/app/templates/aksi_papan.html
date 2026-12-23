@@ -32,8 +32,6 @@
 {% include "_sisi.html" %}
 <div class="sisi-isi" id="an-isi" data-ds="{{ pr.ds }}">
 
-  <h2 class="hal-judul">{{ _("Papan anotasi klip") }}</h2>
-  {% include "_aksi_subnav.html" %}
 
   {# ---------------------------------------------------- ringkasan orang #}
   {% if per_pelabel %}
@@ -140,6 +138,18 @@
         {% if boleh_bagi %}
         <a class="an-mulai" href="/aksi/bagi?ds={{ pr.ds | urlquote }}{% if b.batch %}&batch={{ b.batch | urlquote }}{% endif %}">
           {{ _("Bagi tugas →") }}</a>
+        {% endif %}
+        {#- Jalan LANGSUNG ke pelabel, tanpa harus membagi tugas lebih dulu.
+            Tanpa tombol ini pemilik yang cuma ingin melabeli sendiri harus
+            membuat penugasan untuk dirinya sendiri, dan pelabel berakses
+            menyeluruh tak punya pintu masuk sama sekali. Kisinya dibuka
+            TERSARING pada unggahan ini saja, sepola "Labeli sendiri" di papan
+            gambar yang memakai bt=<batch>. -#}
+        {% if boleh_lepas %}
+        <a class="an-mulai an-kerja"
+           href="/aksi?ds={{ pr.ds | urlquote }}&amp;saring=belum{% if b.batch %}&amp;batch={{ b.batch | urlquote }}{% endif %}"
+           title="{{ _("Buka klip unggahan ini yang belum dilabeli, tanpa perlu dibagi dulu") }}">
+          {{ _("Labeli sendiri →") }}</a>
         {% endif %}
       </article>
       {%- endfor %}

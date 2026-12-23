@@ -472,14 +472,17 @@ def test_aksi_keluarkan_dari_dataset(klien, lingkungan):
 # ============================================ Fase 4b: papan + bagi tugas klip
 
 def test_aksi_papan_halaman_video(klien, lingkungan):
-    """Papan anotasi klip (paritas /anotasi): tiga kolom + sub-nav."""
+    """Papan anotasi klip (paritas /anotasi): tiga kolom, TANPA sub-nav."""
     masuk(klien, "paul", PW_PAUL)
     _buat_video_aksi(klien, "vid-papan", kelas=("shoot", "pass"))
     html = klien.get("/aksi/papan?ds=vid-papan").text
     assert "an-papan" in html                          # tiga kolom
-    assert "Papan anotasi klip" in html
     assert "aksi_papan.js" in html
-    assert "aksi-subnav" in html                        # strip sub-tab Grid/Papan/Bagi
+    # Strip sub-tab Papan/Grid/Bagi DIBUANG: papan gambar tak punya padanannya,
+    # dan kisi klip kini dicapai dari kartunya (per unggahan / per penugasan).
+    assert "aksi-subnav" not in html
+    # Judul halaman cukup sekali, di tab peramban dan sidebar.
+    assert "<h2 class=\"hal-judul\">" not in html
     assert "Belum ditugaskan" in html and "Dikerjakan" in html
 
 
@@ -499,7 +502,8 @@ def test_aksi_bagi_halaman_video(klien, lingkungan):
     _klip(proj, "klip/b1/shoot_vid_t0002.mp4")
     html = klien.get("/aksi/bagi?ds=vid-bagi").text
     assert "bg-isi" in html and "aksi_bagi.js" in html
-    assert "aksi-subnav" in html
+    assert "aksi-subnav" not in html
+    assert "&larr; Papan anotasi klip" in html or "← Papan anotasi klip" in html
     assert 'id="bg-jumlah"' in html and "menunggu dibagi" in html
     # ubin memakai poster DIAM (/aksi/thumb), bukan <video>
     assert "/aksi/thumb?ds=" in html
@@ -653,3 +657,48 @@ def test_dataset_semua_berlabel_server(klien, lingkungan):
     r2 = klien.post("/api/aksi/dataset?ds=vid-sb",
                     json={"semua_berlabel": True}).json()
     assert not r2["ok"] and "belum masuk dataset" in r2["error"]
+
+
+# ======================================= Jalan ke pelabel klip (paritas papan gambar)
+
+def test_papan_klip_menawarkan_labeli_sendiri(klien, lingkungan):
+    """Papan gambar punya "Labeli sendiri →" di tiap kartu unggahan; papan klip
+    tidak, sehingga satu-satunya jalan ke pelabel adalah membagi tugas lebih
+    dulu -- walau kepada diri sendiri. Pelabel berakses menyeluruh bahkan tak
+    punya pintu masuk sama sekali.
+    """
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "vid-kerja", kelas=("shoot", "pass"))
+    proj = lingkungan["ruang"] / "vid-kerja"
+    _klip(proj, "klip/b1/shoot_vid_t0001.mp4")
+    _klip(proj, "klip/b1/shoot_vid_t0002.mp4")
+    html = klien.get("/aksi/papan?ds=vid-kerja").text
+    assert "Labeli sendiri" in html, "papan klip tak punya jalan ke pelabel"
+    # Kisinya dibuka TERSARING pada unggahan itu saja, bukan seluruh projek.
+    assert "batch=b1" in html and "saring=belum" in html
+
+
+def test_kisi_klip_menerima_saringan_unggahan_dari_url(klien, lingkungan):
+    """"Labeli sendiri" menautkan ke kisi dengan &batch=..&saring=belum. Kalau
+    kisi mengabaikannya, yang terbuka seluruh projek -- bukan unggahan yang
+    diklik, dan di projek 11 ribu klip bedanya bukan kosmetik."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "vid-url", kelas=("shoot",))
+    proj = lingkungan["ruang"] / "vid-url"
+    _klip(proj, "klip/b1/shoot_vid_t0001.mp4")
+    html = klien.get("/aksi?ds=vid-url&batch=b1&saring=belum").text
+    import json
+    awal = json.loads(html.split('id="ak-awal" type="application/json">')[1]
+                      .split("</script>")[0])
+    assert awal["batch"] == "b1"
+    assert awal["saring"] == "belum"
+
+
+def test_kisi_klip_punya_jalan_pulang_ke_papan(klien, lingkungan):
+    """Dicapai dari papan, jadi jalan pulangnya harus kelihatan -- sepola
+    halaman job gambar yang membuka dengan "← Papan anotasi"."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "vid-balik", kelas=("shoot",))
+    html = klien.get("/aksi?ds=vid-balik").text
+    assert "/aksi/papan?ds=vid-balik" in html
+    assert "sisi-balik" in html

@@ -53,10 +53,13 @@ let meta = {                                        // ringkasan dari server
   n_label: D.n_label || 0, n_dataset: D.n_dataset || 0,
   kelas_hitung: D.kelas_hitung || {}, batch_hitung: D.batch_hitung || {},
 };
-let saring = 'semua';   // semua | belum | sudah
+// Keadaan awal DARI SERVER, bukan selalu "semua": papan menautkan ke sini
+// per unggahan ("Labeli sendiri" -> &batch=..&saring=belum), dan kisi yang
+// mengabaikannya akan membuka seluruh projek -- bukan unggahan yang diklik.
+let saring = ['semua', 'belum', 'sudah'].includes(D.saring) ? D.saring : 'semua';
 let dsf = 'semua';      // semua | di | belum
 let fkelas = '';        // filter kelas (satu kelas)
-let fbatch = '';        // filter unggahan/batch
+let fbatch = D.batch || '';   // filter unggahan/batch, bisa disemai URL
 let cari = '';          // cari nama berkas
 let urut = 'nama';      // nama | nama-balik | batch
 let perPage = D.per || 60;
@@ -738,5 +741,11 @@ document.addEventListener('keydown', e => {
     location.reload();
   });
 })();
+
+// Cermin keadaan awal ke kendali yang terlihat. Tanpa ini, kisi yang dibuka
+// dari papan dengan &saring=belum menyaring dengan benar tetapi bilahnya
+// menyorot "Semua" -- orang membaca saringan yang tidak sedang berlaku.
+pilihSeg('.ak-saring', 'saring', saring);
+pilihSeg('.ak-dsf', 'dsf', dsf);
 
 render();

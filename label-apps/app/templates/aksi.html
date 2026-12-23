@@ -20,8 +20,13 @@
 {% include "_sisi.html" %}
 <div class="sisi-isi" id="ak-isi" data-ds="{{ pr.ds }}">
 
+  {#- Kisi klip kini dicapai DARI papan (per unggahan atau per penugasan),
+      bukan lewat strip sub-tab. Jalan pulangnya harus kelihatan, sepola
+      halaman job gambar yang membuka dengan "← Papan anotasi". -#}
+  <a class="sisi-balik" href="/aksi/papan?ds={{ pr.ds | urlquote }}">
+    {{ _("← Papan anotasi klip") }}</a>
+
   <h2 class="hal-judul">{{ _("Label Aksi") }}</h2>
-  {% include "_aksi_subnav.html" %}
   <p class="halus hal-ket">{{ _("Klik klip mana pun untuk memutarnya dan memberi label. Klik kanan pada klip untuk pilihan cepat tanpa membuka pemutarnya.") }}
     {{ _("Kalau klipnya sudah dilabeli, lanjutkan ke") }}
     <a href="/aksi/versi?ds={{ pr.ds | urlquote }}">{{ _("Versi") }}</a>

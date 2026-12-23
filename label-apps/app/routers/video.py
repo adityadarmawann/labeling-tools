@@ -562,7 +562,7 @@ def _keterangan_aksi(d, data: dict, user: str, pindai: dict, *, job: str = "",
 
 @router.get("/aksi", response_class=HTMLResponse)
 async def halaman_aksi(request: Request, ds: str = "", job: str = "",
-                       saring: str = "semua",
+                       saring: str = "semua", batch: str = "",
                        sess: Session = Depends(current_session),
                        settings: Settings = Depends(get_settings)):
     """
@@ -594,8 +594,24 @@ async def halaman_aksi(request: Request, ds: str = "", job: str = "",
     pr = await asyncio.to_thread(projek.konteks, d, settings.uploads_root,
                                  sess.user)
     pindai = await asyncio.to_thread(klip_scan.pindai, d)
-    awal = {"ds": pr["ds"], "job": job,
-            **_keterangan_aksi(d, tdata, sess.user, pindai, job=job, hal=1),
+    # `batch` menyemai saringan unggahan dari URL. Tanpa ini kisi hanya bisa
+    # disaring lewat dropdown-nya sendiri, sehingga papan tak punya cara
+    # membuka SATU unggahan -- padanan "Labeli sendiri" di papan gambar, yang
+    # menautkan ke kisinya dengan bt=<batch>.
+    awal = {"ds": pr["ds"], "job": job, "batch": batch,
+            # saring/fbatch IKUT ke muatan pertama, bukan cuma ke muatan
+            # berikutnya lewat JS: tanpa itu halaman terbuka memperlihatkan
+            # SELURUH projek sekejap (di 11 ribu klip bukan sekejap), lalu
+            # berganti sendiri -- dan bilah saringnya sudah menyatakan
+            # tersaring sejak awal, jadi yang terbaca berbohong.
+            **_keterangan_aksi(d, tdata, sess.user, pindai, job=job, hal=1,
+                               saring=saring if saring in ("semua", "belum", "sudah")
+                               else "semua",
+                               fbatch=batch),
+            # SESUDAH sebaran: _keterangan_aksi membawa "saring" bawaannya
+            # sendiri, dan kalau ditaruh lebih dulu nilainya ditimpa diam-diam
+            # -- kisi menyaring "semua" walau URL-nya meminta "belum".
+            "saring": saring if saring in ("semua", "belum", "sudah") else "semua",
             "versi": await asyncio.to_thread(_versi_aksi, d)}
     return templates.TemplateResponse(request, "aksi.html", {
         "sess": sess, "pr": pr, "aktif": "aksi", "aktif_sub": "grid",
@@ -883,6 +899,10 @@ async def halaman_aksi_papan(request: Request, ds: str = "",
         "sess": sess, "pr": pr, "aktif": "aksi", "aktif_sub": "papan",
         "boleh_kelola": tugas.boleh_kelola(data, sess.user),
         "boleh_bagi": tugas.boleh_bagi(data, sess.user),
+        # Boleh mengerjakan klip yang belum dibagi ke siapa pun. Tanpa ini
+        # papan menyembunyikan "Labeli sendiri", dan satu-satunya jalan ke
+        # pelabel adalah membagi tugas dulu -- walau kepada diri sendiri.
+        "boleh_lepas": tugas.boleh_labeli_lepas(data, sess.user),
         "pemilik": data["pemilik"] or sess.user,
         "aku": sess.user,
         "anggota_semua": set(data["anggota"]),
