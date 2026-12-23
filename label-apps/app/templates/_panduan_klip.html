@@ -1,0 +1,38 @@
+{# Isi panduan kisi klip. Cangkangnya di _panduan.html, sama dengan kisi
+   gambar.
+
+   Ditulis karena kalimat-kalimat ini dulu berdiri sebagai paragraf di bawah
+   judul halaman: dibaca sekali oleh orang baru, lalu memakan tempat di layar
+   setiap hari bagi semua orang lain, di halaman yang isinya justru kisi. #}
+<section>
+  <h4>{{ _("Melabeli klip") }}</h4>
+  <dl>
+    <dt>{{ _("Klik kiri") }}</dt>
+    <dd>{{ _("Membuka pemutarnya. Klip berputar sendiri dan berulang, dan tombol kelas ada di bawahnya. Panah kiri-kanan menyusuri klip berikutnya dalam saringan yang sedang berlaku.") }}</dd>
+
+    <dt>{{ _("Klik kanan") }}</dt>
+    <dd>{{ _("Memberi label tanpa membuka pemutarnya. Dipakai saat isinya sudah jelas dari poster diamnya.") }}</dd>
+
+    <dt>{{ _("Angka 1-9") }}</dt>
+    <dd>{{ _("Memilih kelas saat pemutarnya terbuka, menurut urutan tombolnya.") }}</dd>
+  </dl>
+</section>
+
+<section>
+  <h4>{{ _("Saringan") }}</h4>
+  <dl>
+    <dt>{{ _("Belum dilabeli / Sudah dilabeli") }}</dt>
+    <dd>{{ _("Menyaring menurut ada-tidaknya kelas pada klip itu, bukan menurut siapa yang mengerjakannya.") }}</dd>
+
+    <dt>{{ _("Di dataset / Belum masuk") }}</dt>
+    <dd>{{ _("Klip yang sudah masuk dataset itulah yang dibekukan jadi versi. Dilabeli saja tidak cukup: ia harus dimasukkan lebih dulu.") }}</dd>
+
+    <dt>{{ _("Unggahan") }}</dt>
+    <dd>{{ _("Muncul kalau klipnya tersebar di lebih dari satu unggahan. Papan anotasi menautkan ke sini sudah tersaring pada satu unggahan.") }}</dd>
+  </dl>
+</section>
+
+<section>
+  <h4>{{ _("Sesudah dilabeli") }}</h4>
+  <p>{{ _("Buat Versi untuk membekukan klip yang ada di dataset, lalu jalankan Training atas versi itu. Versi yang beku membuat hasil training bisa diulang: dataset boleh terus bertambah tanpa mengubah apa yang sudah dilatih.") }}</p>
+</section>

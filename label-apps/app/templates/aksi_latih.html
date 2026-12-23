@@ -8,6 +8,13 @@
     "Hasil". Setelan sengaja hanya epoch & batch — tiap backend aksi mengunci
     sisanya ke nilai teruji. Diisi aksi_latih.js dari /api/aksi/latih/bahan. -#}
 
+{#- Panduan halaman ini hidup di DIALOG, bukan paragraf di bawah judul.
+    Pola yang sama dengan kisi gambar. -#}
+{% set panduan_isi = "_panduan_klip_latih.html" %}
+{% set panduan_judul = _("Panduan tab Training klip") %}
+{% set panduan_cari = _("cari… mis. best.pt, confusion matrix, backend") %}
+{% set ada_panduan = true %}
+
 {% block body %}
 <header>
   <div class="top">
@@ -25,11 +32,6 @@
   <div class="tr-mesin" id="tr-mesin"><div class="tr-mesin-isi" id="tr-mesin-isi"></div></div>
 
   <h2 class="hal-judul">{{ _("Training model aksi") }}</h2>
-  <p class="halus hal-ket">{{ _("Latih classifier aksi dari sebuah versi klip. Tiap run punya unduhan") }}
-    <code>best.pt</code>
-    {{ _("dan uji produksi berupa confusion matrix. Backend yang ditawarkan hanya yang pustakanya terpasang di server ini.") }}
-    {{ _("Versinya dibuat dulu di") }}
-    <a href="/aksi/versi?ds={{ pr.ds | urlquote }}">{{ _("Versi") }}</a>.</p>
 
   {% if boleh_latih %}
   <div class="tr-kepala" id="ak-tr-kepala" hidden>
@@ -118,6 +120,7 @@
     </div>
   </div>
 </div>
+{% include "_panduan.html" %}
 </main>
 {% endblock %}
 

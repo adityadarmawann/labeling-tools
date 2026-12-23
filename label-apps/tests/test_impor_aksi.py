@@ -749,3 +749,65 @@ def test_kartu_kelola_anggota_ada_walau_belum_ada_pelabel(klien, lingkungan):
     html = klien.get("/aksi/papan?ds=vid-kosong").text
     assert "an-tambah-anggota" in html
     assert "/aksi/bagi?ds=vid-kosong" in html
+
+
+# ───────────────── sorotan sidebar & panduan di balik ikon ──────────────────
+
+def test_sorotan_sidebar_ikut_halaman_yang_dibuka(klien, lingkungan):
+    """Kisi klip merangkap dua peran: tab Dataset (tanpa lingkup) dan sub-halaman
+    papan (dengan job/unggahan). Sorotan sidebar harus ikut, kalau tidak halaman
+    berpindah sementara yang hijau diam di tempat -- dan itu persis yang terjadi
+    saat sidebar sudah menunjuk /aksi sementara halamannya masih mengaku "aksi".
+    """
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "vid-sorot", kelas=("shoot",))
+    proj = lingkungan["ruang"] / "vid-sorot"
+    _klip(proj, "klip/b1/shoot_vid_t0001.mp4")
+
+    def menyala(html: str) -> str:
+        """Entri sidebar mana yang membawa data-on."""
+        for pot in html.split('class="sisi-item"')[1:]:
+            kepala = pot.split(">")[0]
+            if "data-on" in kepala:
+                return pot.split(">", 1)[1].split("</a>")[0]
+        # data-on bisa juga di potongan pertama; telusuri apa adanya
+        for pot in html.split("<a class=\"sisi-item\"")[1:]:
+            if "data-on" in pot.split(">")[0]:
+                return pot.split(">", 1)[1].split("</a>")[0]
+        return ""
+
+    tanpa_lingkup = klien.get("/aksi?ds=vid-sorot").text
+    assert "Dataset" in menyala(tanpa_lingkup), "tab Dataset tidak tersorot"
+    berlingkup = klien.get("/aksi?ds=vid-sorot&batch=b1").text
+    assert "Anotasi" in menyala(berlingkup), "kisi berlingkup harusnya Anotasi"
+
+
+def test_tautan_balik_hanya_saat_kisi_berlingkup(klien, lingkungan):
+    """Tanpa lingkup, kisi itu tab Dataset -- bukan sub-halaman papan. Tautan
+    "← Papan anotasi klip" di situ menunjuk tempat yang tak pernah dilewati."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "vid-balik2", kelas=("shoot",))
+    proj = lingkungan["ruang"] / "vid-balik2"
+    _klip(proj, "klip/b1/shoot_vid_t0001.mp4")
+    # "sisi-balik" saja terlalu luas: sidebar memakai kelas yang sama untuk
+    # "← Semua projek". Yang diuji di sini tautan milik HALAMANnya.
+    balik = "Papan anotasi klip"
+    assert balik not in klien.get("/aksi?ds=vid-balik2").text
+    assert balik in klien.get("/aksi?ds=vid-balik2&batch=b1").text
+
+
+def test_panduan_klip_di_dialog_bukan_paragraf(klien, lingkungan):
+    """Kalimat panduan dibaca sekali oleh orang baru lalu memakan tempat setiap
+    hari bagi semua orang lain. Projek gambar tak punya paragraf semacam itu di
+    halaman mana pun; isinya tetap berguna, jadi pindah ke dialog, bukan hilang.
+    """
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "vid-panduan", kelas=("shoot",))
+    for alamat in ("/aksi?ds=vid-panduan", "/aksi/versi?ds=vid-panduan",
+                   "/aksi/latih?ds=vid-panduan"):
+        html = klien.get(alamat).text
+        assert 'class="halus hal-ket"' not in html, f"{alamat} masih berparagraf"
+        assert 'id="panduan"' in html, f"{alamat} tak punya dialog panduan"
+    # dan isinya benar-benar sampai, bukan cangkang kosong
+    assert "Right-click" in klien.get("/aksi?ds=vid-panduan").text \
+        or "Klik kanan" in klien.get("/aksi?ds=vid-panduan").text

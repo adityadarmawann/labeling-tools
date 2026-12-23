@@ -8,6 +8,14 @@
     prev/next dalam subset terfilter. Padanan papan job gambar, tetapi untuk
     klip. Data awal (klips + kelas) ditanam JSON, dibaca aksi.js. -#}
 
+{#- Panduan halaman ini hidup di DIALOG, bukan paragraf di bawah judul:
+    kalimatnya dibaca sekali oleh orang baru, lalu memakan tempat setiap hari
+    bagi semua orang lain. Pola yang sama dengan kisi gambar. -#}
+{% set panduan_isi = "_panduan_klip.html" %}
+{% set panduan_judul = _("Panduan kisi klip") %}
+{% set panduan_cari = _("cari… mis. klik kanan, dataset, unggahan") %}
+{% set ada_panduan = true %}
+
 {% block body %}
 <header>
   <div class="top">
@@ -20,18 +28,17 @@
 {% include "_sisi.html" %}
 <div class="sisi-isi" id="ak-isi" data-ds="{{ pr.ds }}">
 
-  {#- Kisi klip kini dicapai DARI papan (per unggahan atau per penugasan),
-      bukan lewat strip sub-tab. Jalan pulangnya harus kelihatan, sepola
-      halaman job gambar yang membuka dengan "← Papan anotasi". -#}
+  {#- Jalan pulang HANYA saat kisinya dibuka berlingkup dari papan (satu
+      penugasan atau satu unggahan), sepola halaman job gambar. Tanpa lingkup
+      halaman ini adalah tab Dataset, bukan sub-halaman papan: tautan balik di
+      situ menunjuk tempat yang tak pernah dilewati, dan membuat orang mengira
+      sorotan sidebar-nya salah. -#}
+  {% if awal.job or awal.batch %}
   <a class="sisi-balik" href="/aksi/papan?ds={{ pr.ds | urlquote }}">
     {{ _("← Papan anotasi klip") }}</a>
+  {% endif %}
 
   <h2 class="hal-judul">{{ _("Label Aksi") }}</h2>
-  <p class="halus hal-ket">{{ _("Klik klip mana pun untuk memutarnya dan memberi label. Klik kanan pada klip untuk pilihan cepat tanpa membuka pemutarnya.") }}
-    {{ _("Kalau klipnya sudah dilabeli, lanjutkan ke") }}
-    <a href="/aksi/versi?ds={{ pr.ds | urlquote }}">{{ _("Versi") }}</a>
-    {{ _("lalu") }}
-    <a href="/aksi/latih?ds={{ pr.ds | urlquote }}">{{ _("Training") }}</a>.</p>
 
   {#- Baris ringkasan + setelan PROJEK. "⚙ Kelas" bukan saringan: dulu ia ikut
       di bilah saringan dan terdorong sendirian ke baris kedua. -#}
@@ -179,6 +186,8 @@
 {% endif %}
 
 </main>
+
+{% include "_panduan.html" %}
 
 <script id="ak-awal" type="application/json">{{ awal | tojson }}</script>
 {% endblock %}

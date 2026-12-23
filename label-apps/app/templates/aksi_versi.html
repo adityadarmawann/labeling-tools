@@ -10,6 +10,13 @@
     persis dengan versi.html supaya satu projek terasa satu aplikasi. Data awal
     ditanam JSON, dibaca aksi_versi.js. -#}
 
+{#- Panduan halaman ini hidup di DIALOG, bukan paragraf di bawah judul.
+    Pola yang sama dengan kisi gambar. -#}
+{% set panduan_isi = "_panduan_klip_versi.html" %}
+{% set panduan_judul = _("Panduan tab Versi klip") %}
+{% set panduan_cari = _("cari… mis. beku, unduh, impor") %}
+{% set ada_panduan = true %}
+
 {% block body %}
 <header>
   <div class="top">
@@ -23,9 +30,6 @@
 <div class="sisi-isi" id="akv-isi" data-ds="{{ pr.ds }}">
 
   <h2 class="hal-judul">{{ _("Versi dataset klip") }}</h2>
-  <p class="halus hal-ket">{{ _("Bekukan klip berlabel jadi versi dataset. Sekali dibuat, isinya tetap dan bisa diunduh ulang kapan saja, walau klip barunya bertambah.") }}
-    {{ _("Versi yang sudah jadi dipakai di") }}
-    <a href="/aksi/latih?ds={{ pr.ds | urlquote }}">{{ _("Training") }}</a>.</p>
 
   {% if boleh_kelola %}
   <div class="vs-kepala">
@@ -204,6 +208,7 @@
     {% endif %}
   </div>
 </div>
+{% include "_panduan.html" %}
 </main>
 {% endblock %}
 

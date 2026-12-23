@@ -2559,7 +2559,8 @@ const Progres = (() => {
     let ada = 0;
     isi.querySelectorAll('section').forEach(sec => {
       let cocokDiBagian = 0;
-      const judul = sec.querySelector('h4').textContent.toLowerCase();
+      const h4 = sec.querySelector('h4');
+      const judul = (h4 ? h4.textContent : '').toLowerCase();
       sec.querySelectorAll('dt').forEach(dt => {
         const dd = dt.nextElementSibling;
         const teks = (dt.textContent + ' ' + (dd ? dd.textContent : '')
@@ -2567,6 +2568,17 @@ const Progres = (() => {
         const cocok = !q || teks.includes(q);
         dt.hidden = !cocok;
         if (dd) dd.hidden = !cocok;
+        if (cocok) cocokDiBagian++;
+      });
+      // Paragraf yang berdiri sendiri ikut dihitung sebagai satuan yang bisa
+      // dicari. Dulu hanya <dt>/<dd> yang dihitung, jadi bagian berisi prosa
+      // saja (panduan Versi, panduan Training) selalu ikut tersembunyi walau
+      // kotak carinya kosong. Paragraf di dalam <dd> tidak dihitung dua kali:
+      // teksnya sudah ada di dd, dan nasibnya ikut dd itu.
+      sec.querySelectorAll(':scope > p').forEach(par => {
+        const cocok = !q || (par.textContent + ' ' + judul)
+                              .toLowerCase().includes(q);
+        par.hidden = !cocok;
         if (cocok) cocokDiBagian++;
       });
       sec.hidden = cocokDiBagian === 0;

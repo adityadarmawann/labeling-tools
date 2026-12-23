@@ -25,7 +25,11 @@
 <div class="sisi-isi" id="an-isi" data-ds="{{ pr.ds }}" data-kelola="{{ '1' if boleh_kelola else '' }}">
 
   {# ---------------------------------------------------- ringkasan orang #}
-  {% if per_pelabel %}
+  {#- Juga tampil saat BELUM ada satu pelabel pun, asal orangnya berhak
+      mengelola. Aturan lamanya melingkar: untuk menampilkan satu-satunya kartu
+      yang bisa MEMBUAT pelabel, ia menuntut sudah ada pelabel -- jadi di projek
+      yang baru dibuat "Tambah / kelola anggota" tak pernah kelihatan. -#}
+  {% if per_pelabel or boleh_kelola %}
   <section class="an-orang">
     {%- for o in per_pelabel %}
     <div class="an-kartu-orang{% if o.pelabel == aku %} an-aku{% endif %}">
