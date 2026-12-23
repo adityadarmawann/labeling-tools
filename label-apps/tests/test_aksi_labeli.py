@@ -255,3 +255,76 @@ def test_semua_panel_mati_tak_meninggalkan_kolom_kosong():
     assert "removeAttribute('data-aktif')" in blok
     # Kotak potong tetap terlihat selama menggambar, walau penandanya dimatikan.
     assert "!view.kotak && !cropOn" in blok
+
+
+def test_tombol_kotak_potong_menyebut_yang_digerakkannya():
+    """"+" dan "−" telanjang terbaca sebagai tambah dan hapus, bukan ukuran.
+
+    Keduanya duduk di panel yang penuh daftar kelas, tempat tombol "+" memang
+    biasanya menambah sesuatu. Tombolnya sekarang harus menyebut bendanya,
+    yaitu kotak potongnya, dan bukan isi atau tampilan."""
+    html = (Path(__file__).resolve().parents[1] / "app" / "templates"
+            / "aksi_labeli.html").read_text()
+    blok = html.split('id="pan-crop"', 1)[1].split('id="pan-setelan"', 1)[0]
+    assert 'id="akl-crop-kecil"' in blok
+    assert 'id="akl-crop-besar"' in blok
+    assert '_("Perkecil kotak")' in blok
+    assert '_("Perbesar kotak")' in blok
+    # Glyph telanjang sebagai SATU-SATUNYA isi tombol: itu yang dikeluhkan.
+    assert ">+<" not in blok
+    assert ">−<" not in blok
+
+
+def test_pintasan_zoom_sama_dengan_kanvas_gambar():
+    """+ dan − telanjang harus zoom tampilan, persis seperti kanvas gambar.
+
+    Dulu keduanya mengubah kotak potong, sementara zoom tampilan duduk di
+    Ctrl dan + yang justru diambil peramban untuk zoom halamannya sendiri:
+    jadi tangan yang sudah hafal kanvas gambar menekan + lalu mendapat
+    akibat yang sama sekali lain, dan zoom halaman ini tak punya pintasan
+    yang benar-benar sampai."""
+    js = (Path(__file__).resolve().parents[1] / "app" / "static"
+          / "aksi_labeli.js").read_text()
+    blok = js.split("document.addEventListener('keydown'", 1)[1]
+    # Ctrl tidak lagi memperebutkan +, -, dan F dengan peramban.
+    ctrl = blok.split("if (e.ctrlKey || e.metaKey || e.altKey) return;", 1)[0]
+    assert "pakaiZoom" not in ctrl, ctrl
+    telanjang = blok.split("if (e.ctrlKey || e.metaKey || e.altKey) return;", 1)[1]
+    assert "if (e.key === '+' || e.key === '=') { pakaiZoom" in telanjang
+    assert "if (e.key === '-') { pakaiZoom" in telanjang
+    # Kotak potong pindah ke kurung siku, dan arahnya ikut arah kurungnya.
+    assert "if (e.key === ']') { zoomCrop(1 / 0.88)" in telanjang
+    assert "if (e.key === '[') { zoomCrop(0.88)" in telanjang
+
+
+def test_kepala_labeler_tak_menandai_keadaan_dataset():
+    """Penanda "di dataset" tak boleh ada di kepala labeler klip.
+
+    Penanda yang datang dan pergi per klip menggeser penunjuk urutan di
+    sebelahnya, jadi panah "berikutnya" pindah dari bawah kursor orang justru
+    saat ia sedang menyusuri klip satu per satu. Keadaan itu tetap ada di
+    tempat yang memang memakainya: penyaring dan lencana di kisi klip."""
+    html = (Path(__file__).resolve().parents[1] / "app" / "templates"
+            / "aksi_labeli.html").read_text()
+    js = (Path(__file__).resolve().parents[1] / "app" / "static"
+          / "aksi_labeli.js").read_text()
+    assert 'id="akl-dataset"' not in html
+    assert "akl-dataset" not in js
+    # Kisi klip tetap memilah sudah dan belum masuk dataset.
+    kisi = (Path(__file__).resolve().parents[1] / "app" / "static"
+            / "aksi.js").read_text()
+    assert "it.di_dataset" in kisi
+
+
+def test_kolom_identitas_dipaku_supaya_nomor_tak_bergeser():
+    """Penunjuk "2 / 172" harus diam di tempat saat klip berganti.
+
+    Lebar kolom identitas mengikuti panjang nama berkasnya, dan nama klip
+    panjangnya jauh berbeda satu sama lain. Tanpa lebar yang dipaku, tombol
+    panah bergeser beberapa puluh piksel setiap kali klip berganti."""
+    judul = _css().split(".akl .lab-judul {", 1)[1].split("}", 1)[0]
+    assert "flex: 0 0" in judul, judul
+    # Yang mengalah di dalam kolom itu namanya, bukan ukuran atau jejaknya.
+    berkas = _css().split(".akl .lab-berkas {", 1)[1].split("}", 1)[0]
+    assert "flex: 0 1 auto" in berkas
+    assert "max-width: none" in berkas

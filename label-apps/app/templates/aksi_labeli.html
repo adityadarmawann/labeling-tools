@@ -40,8 +40,10 @@
         labeler gambar. Diisi dari videonya sendiri, bukan dari server: angka
         yang dipakai kotak potong memang angka yang dilaporkan pemutarnya. -#}
     <span class="mono lab-ukuran" id="akl-ukuran"></span>
-    {#- Penanda dataset duduk satu baris dengan nama klipnya. -#}
-    <span class="akl-tanda" id="akl-dataset" hidden>{{ _("di dataset") }}</span>
+    {#- Sudah / belum masuk dataset TIDAK ditandai di sini. Penanda yang datang
+        dan pergi per klip menggeser penunjuk urutan di sebelahnya, padahal
+        keadaan itu memang bukan urusan halaman ini: yang memilah sudah dan
+        belum masuk dataset adalah penyaring di kisi klip. -#}
     {#- Siapa yang terakhir melabeli klip ini & kapan, sepola lab-jejak di
         labeler gambar. Disembunyikan selama klipnya belum pernah dilabeli. -#}
     <span class="lab-jejak" id="akl-jejak" hidden></span>
@@ -183,11 +185,18 @@
       <label class="akl-cek"><input type="checkbox" id="akl-crop-on">
         <span>{{ _("Gambar kotak potong") }}</span></label>
       <p class="halus akl-crop-ket" id="akl-crop-ket"></p>
+      {#- Dua tombol ini dulunya cuma "+" dan "−", dan memang terbaca sebagai
+          tambah dan hapus, bukan sebagai besar kecilnya kotak. Sekarang
+          masing-masing menyebut apa yang digerakkannya. Yang digerakkan
+          adalah KOTAKNYA, bukan tampilan: zoom tampilan punya tombolnya
+          sendiri di pojok kiri bawah kanvas. -#}
       <div class="akl-crop-tbl">
-        <button class="tbl" type="button" id="akl-crop-zin"
-                title="{{ _("Perbesar isi (+)") }}">+</button>
-        <button class="tbl" type="button" id="akl-crop-zout"
-                title="{{ _("Perkecil isi (−)") }}">−</button>
+        <button class="tbl" type="button" id="akl-crop-kecil"
+                title="{{ _("Kotaknya mengecil dari pusatnya, isi yang terpotong jadi lebih sedikit") }}">
+          {{ _("Perkecil kotak") }}</button>
+        <button class="tbl" type="button" id="akl-crop-besar"
+                title="{{ _("Kotaknya membesar dari pusatnya, isi yang terpotong jadi lebih banyak") }}">
+          {{ _("Perbesar kotak") }}</button>
       </div>
       {#- Satu jalan keluar, bukan dua: "kembali penuh" dan "hapus kotaknya"
           berakibat sama persis, dan dua tombol untuk satu akibat membuat orang
@@ -225,7 +234,10 @@
           <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>{{ _("klip sebelum / berikut") }}</dd>
           <dt><kbd>Backspace</kbd></dt><dd>{{ _("hapus label") }}</dd>
           <dt><kbd>Esc</kbd></dt><dd>{{ _("kembali ke kisi") }}</dd>
-          <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>{{ _("besar / kecilkan kotak potong") }}</dd>
+          <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>F</kbd></dt>
+          <dd>{{ _("dekatkan / jauhkan tampilan, F kembali muat layar") }}</dd>
+          <dt><kbd>[</kbd> <kbd>]</kbd></dt>
+          <dd>{{ _("kecil / besarkan kotak potong") }}</dd>
           <dt><kbd>R</kbd></dt><dd>{{ _("kotak potong kembali penuh") }}</dd>
         </dl>
       </div>

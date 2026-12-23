@@ -228,7 +228,6 @@ function render() {
   elNama.textContent = nama;
   elNama.title = c.rel;
 
-  el('akl-dataset').hidden = !c.di_dataset;
   jejak(c.oleh, c.pada);
   const st = el('akl-status');
   st.textContent = c.label || T('Belum dilabeli');
@@ -445,6 +444,11 @@ function ketCrop() {
     : T('Seluruh frame dipakai.');
   el('akl-crop-hapus').disabled = !crop;
   el('akl-crop-terap').disabled = !crop;
+  // Tanpa kotak, frame penuh itu sudah sebesar-besarnya: "Perbesar kotak"
+  // tak punya apa pun untuk dibesarkan, dan tombol yang diklik lalu diam
+  // membuat orang mengira halamannya rusak. "Perkecil kotak" tetap hidup,
+  // sebab mengecil dari frame penuh justru cara lain membuat kotak.
+  el('akl-crop-besar').disabled = !crop;
   gambarKotak();
 }
 
@@ -512,8 +516,8 @@ function pasangCropMode(on) {
 }
 
 el('akl-crop-on').addEventListener('change', e => pasangCropMode(e.target.checked));
-el('akl-crop-zin').addEventListener('click', () => zoomCrop(0.88));
-el('akl-crop-zout').addEventListener('click', () => zoomCrop(1 / 0.88));
+el('akl-crop-kecil').addEventListener('click', () => zoomCrop(0.88));
+el('akl-crop-besar').addEventListener('click', () => zoomCrop(1 / 0.88));
 el('akl-crop-hapus').addEventListener('click', () => simpanCrop(null));
 el('akl-crop-terap').addEventListener('click', async () => {
   const c = page[vpos];
@@ -939,9 +943,6 @@ document.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     if (k === 'z') { e.shiftKey ? ulangi() : urungkan(); e.preventDefault(); return; }
     if (k === 'y') { ulangi(); e.preventDefault(); return; }
-    if (k === '+' || k === '=') { pakaiZoom(zoom * 1.25); e.preventDefault(); return; }
-    if (k === '-') { pakaiZoom(zoom / 1.25); e.preventDefault(); return; }
-    if (k === 'f') { pakaiZoom(1); e.preventDefault(); return; }
     if (k === 'd') { samakanDenganSebelumnya(); e.preventDefault(); return; }
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -949,9 +950,16 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') { geser(-1); e.preventDefault(); return; }
   if (e.key === 'ArrowRight') { geser(1); e.preventDefault(); return; }
   if (e.key === 'Backspace') { setLabel(''); e.preventDefault(); return; }
-  // Crop, pintasan yang sama dengan alat lama.
-  if (e.key === '+' || e.key === '=') { zoomCrop(0.88); e.preventDefault(); return; }
-  if (e.key === '-') { zoomCrop(1 / 0.88); e.preventDefault(); return; }
+  // Zoom tampilan, huruf yang sama persis dengan kanvas gambar supaya tangan
+  // tidak perlu belajar dua peta: + mendekat, - menjauh, F memuat layar.
+  if (e.key === '+' || e.key === '=') { pakaiZoom(zoom * 1.25); e.preventDefault(); return; }
+  if (e.key === '-') { pakaiZoom(zoom / 1.25); e.preventDefault(); return; }
+  if (e.key === 'f' || e.key === 'F') { pakaiZoom(1); e.preventDefault(); return; }
+  // Kotak potong dapat pintasannya sendiri. Dulu kotak ini yang memakai + dan
+  // -, dan itu dua kali salah: di kanvas gambar kedua tombol itu zoom, dan
+  // "+" pada kotak justru mengecilkannya.
+  if (e.key === ']') { zoomCrop(1 / 0.88); e.preventDefault(); return; }
+  if (e.key === '[') { zoomCrop(0.88); e.preventDefault(); return; }
   if (e.key === 'r' || e.key === 'R') { simpanCrop(null); e.preventDefault(); return; }
   // Angka: 1-9 lalu 0 untuk kelas kesepuluh, urutan yang sama dengan tombolnya.
   if (/^[0-9]$/.test(e.key)) {
