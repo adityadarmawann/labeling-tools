@@ -127,40 +127,6 @@ def nama_app() -> str:
 templates.env.globals["nama_app"] = nama_app
 
 
-@jinja2.pass_context
-def nama_tab(ctx) -> str:
-    """Judul tab peramban: nama aplikasi, lalu projek yang sedang dibuka.
-
-    Satu akun membuka beberapa projek sekaligus, satu per tab, dan tab yang
-    semuanya berbunyi "ANNOTATE" tidak bisa dibedakan satu pun -- yang
-    membedakan justru bagian yang dulu sengaja tidak ditulis. ANNOTATE vs
-    ANNOTATE-DEV tetap terbaca lebih dulu karena keduanya memang dibuka
-    berdampingan.
-
-    Namanya ditulis APA ADANYA, sama persis dengan yang tertera di sidebar.
-    Mempercantiknya (coca-cola -> Coca-Cola) berarti tab dan halaman menyebut
-    projek yang sama dengan dua ejaan berbeda, dan nama seperti "pet-v3" ikut
-    terseret jadi "Pet-V3".
-
-    Sumbernya dua, dan urutannya penting: konteks `pr` kalau routernya
-    mengirimkannya, kalau tidak ?ds= pada URL. Halaman kanvas label tidak
-    pernah mengirim `pr`, padahal justru di sanalah orang paling lama berada.
-    """
-    app = nama_app()
-    pr = ctx.get("pr")
-    nama = pr.get("nama") if isinstance(pr, dict) else None
-    if not nama:
-        req = ctx.get("request")
-        ds = (req.query_params.get("ds") or "").strip() if req is not None else ""
-        # Awalan pemilik dibuang: "darma/coca-cola" di tab cuma memakan lebar
-        # yang justru paling langka di sana.
-        nama = ds.rsplit("/", 1)[-1]
-    return f"{app} - {nama}" if nama else app
-
-
-templates.env.globals["nama_tab"] = nama_tab
-
-
 # --------------------------------------------------------------- dua bahasa
 #
 # Fungsi di bawah ini TIDAK menerima bahasa sebagai argumen, melainkan

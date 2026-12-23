@@ -10,7 +10,7 @@
     dari tab sebelahnya, dan tanpa dia sederet tab berbunyi "ANNOTATE" semua.
     Rumusnya ada di nama_tab(), bukan di sini, supaya halaman yang menulis
     <head>-nya sendiri tidak perlu mengulanginya. -#}
-<title>{{ nama_tab() }}</title>
+<title>{% include "_judul_tab.html" %}</title>
 {# Projek yang sedang dibuka TAB INI. Satu akun boleh membuka beberapa projek
    sekaligus, satu per tab, dan yang memilih di antaranya adalah ?ds= pada URL
    tiap permintaan. Halaman tahu projeknya dari sini, bukan dari ingatan

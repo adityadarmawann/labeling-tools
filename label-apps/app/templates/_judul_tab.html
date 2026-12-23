@@ -1,0 +1,33 @@
+{#- Judul tab peramban: nama aplikasi, lalu projek yang sedang dibuka DI TAB
+    INI. Satu akun membuka beberapa projek sekaligus, satu per tab, dan tab
+    yang semuanya berbunyi "ANNOTATE" tidak bisa dibedakan satu pun.
+
+    KENAPA DI TEMPLAT, BUKAN DI templating.py. Templat dibaca ulang dari disk
+    tiap permintaan; kode Python baru hidup sesudah prosesnya diganti. Rumus
+    ini ditulis di sini supaya bisa naik ke prod tanpa restart -- restart
+    melempar keluar semua yang sedang login dan memutus pekerjaan yang sedang
+    berjalan, dan judul tab tidak sepadan dengan ongkos itu. Sebagai fungsi
+    Python ia bahkan BERBAHAYA tanpa restart: templatnya naik lebih dulu,
+    memanggil nama yang belum ada, dan Jinja menjawabnya dengan 500 di setiap
+    halaman.
+
+    Sumbernya dua, dan urutannya penting: `pr` kalau routernya mengirimkannya,
+    kalau tidak ?ds= pada URL. Halaman kanvas label tidak pernah mengirim `pr`,
+    padahal justru di sanalah orang paling lama berada.
+
+    Nama projek ditulis APA ADANYA, sama persis dengan sidebar. Mempercantiknya
+    (coca-cola -> Coca-Cola) membuat satu projek disebut dengan dua ejaan di
+    layar yang sama, dan nama seperti "pet-v3" ikut terseret jadi "Pet-V3".
+
+    Nama HALAMAN sengaja tidak ikut: tab dipotong dari ujung kanan, jadi
+    tambahan di belakang justru yang pertama hilang, dan yang menyatakan sedang
+    di halaman mana sudah dikerjakan sidebar.
+
+    Halaman PUBLIK tidak memakai potongan ini sama sekali: nama projek adalah
+    nama KLIEN, dan daftar klien bukan milik kami untuk dipajang di sana. -#}
+{%- set _pr = pr.nama if pr is defined and pr else '' -%}
+{%- set _ds = request.query_params.get('ds') if request is defined and request else '' -%}
+{%- set _nama = (_pr or _ds or '')|string -%}
+{#- Awalan pemilik dibuang: "darma/coca-cola" di tab cuma memakan lebar yang
+    justru paling langka di sana, dan pemiliknya sudah ada di sidebar. -#}
+{{- nama_app() }}{% if _nama %} - {{ _nama.split('/')[-1] }}{% endif -%}

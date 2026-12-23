@@ -57,7 +57,18 @@ def test_kanvas_label_ikut_walau_routernya_tak_mengirim_pr():
     """label.html tidak pernah menerima `pr`; kalau judulnya mengandalkan itu
     saja, halaman tempat orang paling lama berada justru yang tak kebagian."""
     isi = (TEMPLAT / "label.html").read_text(encoding="utf-8")
-    assert "{{ nama_tab() }}" in isi
+    assert "_judul_tab.html" in isi
+
+
+def test_rumusnya_di_templat_bukan_di_python():
+    """Sengaja, dan bukan kerapian: templat dibaca ulang tiap permintaan, kode
+    Python hanya sesudah prosesnya diganti. Sebagai fungsi Python, judul ini
+    bahkan tak bisa naik ke prod dengan selamat tanpa restart -- templatnya
+    naik lebih dulu, memanggil nama yang belum ada di proses lama, dan Jinja
+    menjawabnya dengan 500 di SETIAP halaman.
+    """
+    py = (AKAR / "app" / "templating.py").read_text(encoding="utf-8")
+    assert "nama_tab" not in py, "rumus judul tab balik jadi kode Python"
 
 
 def test_satu_rumus_untuk_semua_halaman():
@@ -71,7 +82,7 @@ def test_satu_rumus_untuk_semua_halaman():
         isi = p.read_text(encoding="utf-8")
         if "<title>" not in isi or p.name in publik:
             continue
-        if "nama_tab()" not in _judul(isi):
+        if "_judul_tab.html" not in _judul(isi):
             salah.append(p.name)
     assert not salah, f"judul tab dirakit sendiri: {salah}"
 
@@ -79,4 +90,4 @@ def test_satu_rumus_untuk_semua_halaman():
 def test_halaman_publik_tidak_pernah_menyebut_projek():
     """Penjaga arah sebaliknya: beranda dan Fitur dibuka siapa saja."""
     isi = (TEMPLAT / "_publik.html").read_text(encoding="utf-8")
-    assert "nama_tab()" not in isi
+    assert "_judul_tab.html" not in isi
