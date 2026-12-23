@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-{#- Judul tab = nama aplikasi saja. Nama halaman sengaja TIDAK ikut: tab
-    peramban sempit dan dipotong dari ujung kanan, jadi embel-embel di
-    belakangnya jarang terbaca utuh dan yang tersisa cuma potongan. Yang
-    menyatakan sedang di halaman mana sudah dikerjakan sidebar dan kepala
-    halaman. Yang harus tetap terbaca di tab hanyalah ANNOTATE vs ANNOTATE-DEV,
-    karena keduanya memang dibuka berdampingan. -#}
-<title>{{ nama_app() }}</title>
+{#- Judul tab = nama aplikasi, lalu projek yang sedang dibuka di TAB INI.
+    Nama HALAMAN tetap tidak ikut: tab peramban sempit dan dipotong dari ujung
+    kanan, dan yang menyatakan sedang di halaman mana sudah dikerjakan sidebar
+    dan kepala halaman. Projeknya lain soal -- dialah yang membedakan satu tab
+    dari tab sebelahnya, dan tanpa dia sederet tab berbunyi "ANNOTATE" semua.
+    Rumusnya ada di nama_tab(), bukan di sini, supaya halaman yang menulis
+    <head>-nya sendiri tidak perlu mengulanginya. -#}
+<title>{{ nama_tab() }}</title>
 {# Projek yang sedang dibuka TAB INI. Satu akun boleh membuka beberapa projek
    sekaligus, satu per tab, dan yang memilih di antaranya adalah ?ds= pada URL
    tiap permintaan. Halaman tahu projeknya dari sini, bukan dari ingatan
