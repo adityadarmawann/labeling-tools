@@ -50,7 +50,11 @@
       Logikanya di ingest_klip.js, terpisah dari wizard unggah gambar. -#}
   <section class="ik-panel" id="ik-panel" data-ds="{{ pr.ds }}">
     <h2 class="hal-judul">{{ _("Tambah klip") }}</h2>
-    <p class="halus hal-ket">{{ _("Potong video sumber jadi klip pendek. Klipnya langsung muncul di tab Anotasi, siap diberi kelas aksi.") }}</p>
+    {#- Kalimat pertamanya dulu mengulang rel tahap tepat di bawahnya
+        ("Potong jadi klip"), dan kelasnya hal-ket membuatnya jadi paragraf
+        setinggi halaman. Yang tersisa cuma fakta yang tak dinyatakan rel itu:
+        ke mana klipnya pergi sesudah dipotong. -#}
+    <p class="halus">{{ _("Klipnya langsung muncul di tab Anotasi, siap diberi kelas aksi.") }}</p>
 
     {#- Rel tahap, sama persis dengan wizard unggah gambar. Dulu urutannya cuma
         ditandai angka di judul tiap kartu, padahal kartu 2 dan 3 tersembunyi
