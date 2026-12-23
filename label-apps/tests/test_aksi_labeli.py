@@ -160,3 +160,53 @@ def test_riwayat_memakai_jalan_tulis_yang_sama():
     assert "catatLangkah" not in blok, "urungkan mencatat dirinya sendiri"
     # Melangkah baru sesudah mengurungkan membuang cabang yang di depan.
     assert "riwayat.tumpuk.length = riwayat.pos;" in js
+
+
+# ================================================= jejak siapa & kapan
+def test_jejak_pelabel_ikut_mati_bersama_labelnya(tmp_path):
+    """Siapa & kapan adalah jejak KEPUTUSAN pelabelan, bukan metadata berkas.
+
+    Klip yang labelnya dihapus harus kembali bersih seperti belum pernah
+    disentuh; kalau tidak, berkas pendampingnya menyimpan baris "oleh siapa"
+    selamanya untuk keputusan yang sudah tak ada, dan klip belum-dilabeli jadi
+    punya pemilik."""
+    klip_tag.set_label(tmp_path, REL, "shoot", batch="b1", oleh="anggi")
+    rec = klip_tag.baca(tmp_path)["klip"][REL]
+    assert rec["oleh"] == "anggi" and rec["pada"] > 0
+
+    klip_tag.set_label(tmp_path, REL, "", oleh="anggi")
+    sisa = klip_tag.baca(tmp_path)["klip"].get(REL) or {}
+    assert "oleh" not in sisa and "pada" not in sisa
+    assert sisa.get("batch") == "b1", "batch ikut hilang; ia metadata asal klip"
+
+
+def test_jejak_sampai_ke_halaman_lewat_muatan_yang_sama(klien, lingkungan):
+    """Satu permintaan cukup: labelnya DAN jejaknya datang bersama.
+
+    Kalau jejaknya butuh permintaan kedua, kepala halaman akan menyebut
+    pelabel sebelumnya sampai halaman dimuat ulang."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "akl-jejak", kelas=("shoot",))
+    _klip(lingkungan["ruang"] / "akl-jejak", REL)
+
+    r = klien.post("/api/aksi/label",
+                   params={"ds": "akl-jejak", "klip": REL, "label": "shoot"}).json()
+    assert r["ok"] and r["oleh"] == "paul" and r["pada"] > 0, r
+
+    ket = klien.get("/api/aksi/keterangan?ds=akl-jejak&per=6").json()
+    satu = [k for k in ket["klips"] if k["rel"] == REL][0]
+    assert satu["oleh"] == "paul" and satu["pada"] > 0
+
+
+def test_kepala_punya_ukuran_lompat_dan_samakan(klien, lingkungan):
+    """Tiga potong terakhir dari paritas kanvas gambar: ukuran berkas, nomor
+    urut yang bisa diketik, dan Gandakan (di sini: samakan dengan klip
+    sebelumnya)."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "akl-kepala2", kelas=("shoot",))
+    _klip(lingkungan["ruang"] / "akl-kepala2", REL)
+    html = _halaman(klien, "akl-kepala2")
+    for id_ in ("akl-ukuran", "akl-jejak", "akl-pos-ke", "akl-sama"):
+        assert f'id="{id_}"' in html, f"{id_} tak ada di kepala"
+    # Nomornya harus bisa dicapai papan ketik, bukan cuma tetikus.
+    assert 'id="akl-pos" role="button" tabindex="0"' in html

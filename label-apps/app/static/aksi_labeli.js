@@ -223,6 +223,7 @@ function render() {
   elNama.title = c.rel;
 
   el('akl-dataset').hidden = !c.di_dataset;
+  jejak(c.oleh, c.pada);
   const st = el('akl-status');
   st.textContent = c.label || T('Belum dilabeli');
   if (c.label) {
@@ -268,6 +269,7 @@ vid.addEventListener('loadedmetadata', () => {
   }
   // Kotak crop berpatokan piksel video, yang baru diketahui sekarang.
   ketCrop();
+  ukuranKlip();
 });
 vid.addEventListener('error', () => {
   elMemuat.hidden = false;
@@ -294,6 +296,10 @@ async function terapkanLabel(rel, nilai) {
     if (r.label && !adaDulu) meta.n_label++;
     else if (!r.label && adaDulu) meta.n_label--;
     c.label = r.label;
+    // Jejak siapa & kapan datang dari jawaban yang sama: tanpa ini kepala
+    // halaman masih menyebut pelabel sebelumnya sampai halaman dimuat ulang.
+    c.oleh = r.oleh || '';
+    c.pada = r.pada || 0;
   }
   return r;
 }
@@ -787,6 +793,103 @@ vid.addEventListener('pause', () => keadaan(T('Jeda')));
 vid.addEventListener('waiting', () => keadaan(T('Memuat…')));
 vid.addEventListener('error', () => keadaan(T('Gagal')));
 
+// -- jejak, ukuran, lompat nomor -------------------------------------------
+/*
+ * Keterangan tentang BERKAS ini, di tempat yang sama dengan labeler gambar:
+ * ukurannya, dan siapa yang terakhir melabelinya kapan. Pertanyaan "ini siapa
+ * yang melabeli" di projek gambar sudah terjawab di kanvas; di projek video
+ * dulu jawabannya cuma ada di papan, satu halaman jauhnya.
+ */
+const _fmtTgl = (() => {
+  // Nama bulan ikut bahasa halaman, bukan daftar yang ditulis tangan: daftar
+  // yang ditulis tangan selalu berbahasa Indonesia, juga di antarmuka Inggris.
+  try {
+    return new Intl.DateTimeFormat(document.documentElement.lang || 'id',
+                                   { day: 'numeric', month: 'short' });
+  } catch (e) { return null; }
+})();
+
+function jejak(oleh, pada) {
+  const n = el('akl-jejak');
+  if (!n) return;
+  if (!oleh && !pada) { n.hidden = true; n.textContent = ''; return; }
+  let teks = oleh ? T('oleh') + ' ' : '';
+  if (oleh) teks += oleh;
+  if (pada) {
+    const t = new Date(pada * 1000);
+    const hh = String(t.getHours()).padStart(2, '0');
+    const mm = String(t.getMinutes()).padStart(2, '0');
+    const tgl = _fmtTgl ? _fmtTgl.format(t) : `${t.getDate()}/${t.getMonth() + 1}`;
+    teks += `${oleh ? ' ' : ''}${tgl} ${hh}:${mm}`;
+  }
+  n.textContent = teks;
+  n.hidden = false;
+}
+
+/** Ukuran dan durasi klip, diambil dari pemutarnya sendiri. */
+function ukuranKlip() {
+  const v = vidUkuran();
+  const n = el('akl-ukuran');
+  if (!v.w || !v.h) { n.textContent = ''; return; }
+  const d = vid.duration;
+  // Pemisah desimalnya ikut bahasa halaman. Ditulis tangan sebagai koma, ia
+  // tetap koma di antarmuka Inggris, yang di sebelah satuan "s" terbaca salah.
+  const angka = (d && isFinite(d))
+    ? d.toLocaleString(document.documentElement.lang || 'id',
+                       { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    : '';
+  const dur = angka ? ' · ' + T('%(a1)s d', { a1: angka }) : '';
+  n.textContent = `${v.w}×${v.h}${dur}`;
+}
+
+/* Lompat ke nomor: nomornya diklik, berubah jadi kolom isian, menerima nomor
+   urut MUTLAK di dalam subset lalu pergi ke sana -- termasuk ke halaman lain,
+   yang diambil sendiri. */
+const posEl = el('akl-pos');
+const posIn = el('akl-pos-ke');
+
+function bukaLompat() {
+  posIn.value = String(meta.mulai + vpos + 1);
+  posEl.hidden = true; posIn.hidden = false;
+  posIn.focus(); posIn.select();
+}
+function tutupLompat() { posIn.hidden = true; posEl.hidden = false; }
+
+async function lompatKe(n) {
+  n = Math.round(Number(n));
+  if (!isFinite(n) || n < 1 || n > meta.n_tampil) { tutupLompat(); return; }
+  const per = meta.per || page.length || 1;
+  const hal = Math.floor((n - 1) / per) + 1;
+  if (hal !== meta.hal) { if (!await muat(hal)) { tutupLompat(); return; } }
+  vpos = Math.min(page.length - 1, Math.max(0, n - 1 - meta.mulai));
+  tutupLompat();
+  render();
+}
+
+posEl.addEventListener('click', bukaLompat);
+posEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') { bukaLompat(); e.preventDefault(); }
+});
+posIn.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { lompatKe(posIn.value); e.preventDefault(); }
+  else if (e.key === 'Escape') { tutupLompat(); e.preventDefault(); }
+});
+posIn.addEventListener('blur', tutupLompat);
+
+/* Samakan dengan klip sebelumnya: padanan Gandakan di labeler gambar.
+   Rekaman aksi datang beruntun, jadi klip ke-2 sampai ke-8 dari satu lemparan
+   biasanya sekelas dengan yang pertama. */
+async function samakanDenganSebelumnya() {
+  const sebelum = page[vpos - 1];
+  if (!sebelum) { toast(T('Tak ada klip sebelum ini di halaman ini.')); return; }
+  if (!sebelum.label) { toast(T('Klip sebelumnya belum punya kelas.')); return; }
+  const simpanAuto = setelan.auto;
+  setelan.auto = false;            // menyamakan bukan "lanjut", orang mau lihat
+  await setLabel(sebelum.label);
+  setelan.auto = simpanAuto;
+}
+el('akl-sama').addEventListener('click', samakanDenganSebelumnya);
+
 // -- papan tik --------------------------------------------------------------
 /** Fokus sedang berada di tempat yang menelan huruf?
  *
@@ -816,6 +919,7 @@ document.addEventListener('keydown', e => {
     if (k === '+' || k === '=') { pakaiZoom(zoom * 1.25); e.preventDefault(); return; }
     if (k === '-') { pakaiZoom(zoom / 1.25); e.preventDefault(); return; }
     if (k === 'f') { pakaiZoom(1); e.preventDefault(); return; }
+    if (k === 'd') { samakanDenganSebelumnya(); e.preventDefault(); return; }
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Escape') { location.href = D.kembali; e.preventDefault(); return; }

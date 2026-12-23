@@ -452,6 +452,8 @@ def _subset_pelabel(d, data: dict, user: str, pindai: dict, *,
             continue
         keluar.append({"rel": rel, "label": it["label"], "batch": batch,
                        "srcid": it["srcid"], "crop": it.get("crop"),
+                       "oleh": it.get("oleh") or "",
+                       "pada": it.get("pada") or 0,
                        "di_dataset": tugas.sudah_dimasukkan(data, rel)})
     return keluar
 
@@ -1193,11 +1195,13 @@ async def label_klip(ds: str = "", klip: str = "", label: str = "",
     srcid = (klip_tag.untuk(d, rel).get("srcid")
              or klip_scan._srcid_dari_nama(target.stem) or None)
     r = await asyncio.to_thread(klip_tag.set_label, d, rel, lab,
-                                batch=batch or None, srcid=srcid)
+                                batch=batch or None, srcid=srcid,
+                                oleh=sess.user)
     h = await asyncio.to_thread(klip_scan.hitung, d)
     # Angka proyek diberi nama tersendiri supaya tak menimpa "klip"/"berlabel"
     # milik balasan ini (hitung() mengembalikan dua kunci bernama sama).
     return {"ok": True, "klip": rel, "label": lab, "berlabel": r["berlabel"],
+            "oleh": r.get("oleh", ""), "pada": r.get("pada", 0),
             "n_klip": h["klip"], "n_berlabel": h["berlabel"]}
 
 

@@ -36,15 +36,28 @@
   <span class="lab-judul">
     <a href="/aksi?ds={{ pr.ds | urlquote }}" class="lab-projek">{{ pr.nama }}</a>
     <b class="lab-berkas" id="akl-nama"></b>
-    {#- Penanda dataset duduk satu baris dengan nama klipnya, persis tempat
-        ukuran gambar di labeler gambar: ia keterangan tentang berkas ini. -#}
+    {#- Ukuran dan durasi klip, di tempat yang sama dengan ukuran gambar di
+        labeler gambar. Diisi dari videonya sendiri, bukan dari server: angka
+        yang dipakai kotak potong memang angka yang dilaporkan pemutarnya. -#}
+    <span class="mono lab-ukuran" id="akl-ukuran"></span>
+    {#- Penanda dataset duduk satu baris dengan nama klipnya. -#}
     <span class="akl-tanda" id="akl-dataset" hidden>{{ _("di dataset") }}</span>
+    {#- Siapa yang terakhir melabeli klip ini & kapan, sepola lab-jejak di
+        labeler gambar. Disembunyikan selama klipnya belum pernah dilabeli. -#}
+    <span class="lab-jejak" id="akl-jejak" hidden></span>
   </span>
 
   <span class="lab-urut">
     <button class="lab-nav" type="button" id="akl-prev"
             title="{{ _("Klip sebelumnya (←)") }}">{{ ikon('kiri', 18) }}</button>
-    <span class="lab-urut-n akl-pos" id="akl-pos">0 / 0</span>
+    {#- Nomornya BISA DIKLIK lalu diketik, sama dengan labeler gambar. Pada
+        subset ratusan klip, berpindah dari klip ke-1 ke klip ke-300 lewat
+        panah berarti 299 kali tekan, dan tak ada jalan lain di halaman ini. -#}
+    <span class="lab-urut-n akl-pos" id="akl-pos" role="button" tabindex="0"
+          title="{{ _("Klik lalu ketik nomornya untuk lompat ke klip itu") }}">0 / 0</span>
+    <input class="lab-urut-ke mono" id="akl-pos-ke" type="text" hidden
+           inputmode="numeric" autocomplete="off"
+           aria-label="{{ _("Lompat ke klip nomor") }}">
     <button class="lab-nav" type="button" id="akl-next"
             title="{{ _("Klip berikutnya (→)") }}">{{ ikon('kanan', 18) }}</button>
   </span>
@@ -57,6 +70,13 @@
       dihapus dengan Backspace. Tanpa ini, pelabel yang menemukan klip gelap
       atau salah potong harus keluar ke kisi, mencarinya lagi di antara ratusan
       kartu, mencentangnya, lalu menekan Hapus. Hanya pemilik/Editor. -#}
+  {#- Padanan "Gandakan" di labeler gambar: di sana ia menyalin objek, di sini
+      menyalin KEPUTUSAN dari klip sebelumnya. Alasannya sama -- rekaman aksi
+      datang beruntun, dan klip ke-2 sampai ke-8 dari satu lemparan biasanya
+      sekelas dengan yang pertama. -#}
+  <button class="tbl tbl-ikon" type="button" id="akl-sama"
+          title="{{ _("Samakan dengan klip sebelumnya (Ctrl+D)") }}">
+    {{ ikon('gandakan', 18) }}</button>
   {% if boleh_buang %}
   <button class="tbl tbl-ikon tbl-bahaya" type="button" id="akl-buang"
           title="{{ _("Buang klip ini ke tempat sampah projek") }}">

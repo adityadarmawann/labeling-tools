@@ -14,7 +14,7 @@ oleh RBAC (tugas.boleh_labeli) dan kurasi dataset (tugas.dataset[]), tanpa kode
 RBAC baru.
 
 BENTUK NILAI per klip:
-    {label, batch, srcid?, mutu?, crop?}
+    {label, batch, srcid?, mutu?, crop?, oleh?, pada?}
   label  "" = BELUM dilabeli (bukan negatif — negatif adalah kelas eksplisit
          di aksi{}.negatif; lihat tugas._sah_aksi & MEMORY "sampel negatif").
   batch  nama batch ingest (= folder di bawah klip/), dipakai scope RBAC
@@ -22,6 +22,12 @@ BENTUK NILAI per klip:
   srcid  id video sumber klip ini — dipakai pembelahan anti-bocor per sumber
          (satu video sumber tak boleh tersebar ke train & val).
   mutu   (opsional) skor mutu klip 0..1, mis. fraksi frame yang ada pose-nya.
+  oleh   (opsional) akun yang terakhir memberi label ini, dan
+  pada   (opsional) kapan, dalam detik epoch. Dua-duanya ikut mati bersama
+         labelnya: ia jejak KEPUTUSAN pelabelan, bukan metadata berkas, jadi
+         klip yang labelnya dihapus kembali bersih seperti belum pernah
+         disentuh. Dipakai labeler untuk menjawab "ini siapa yang melabeli",
+         pertanyaan yang di projek gambar sudah terjawab di kanvas.
   crop   (opsional) [x, y, w, h] dalam PIKSEL VIDEO ASLI: bagian klip yang
          benar-benar dipakai. Dicatat, bukan dipotongkan: berkas klipnya tak
          disentuh, jadi kotaknya bisa diubah atau dibatalkan kapan saja, dan
@@ -33,6 +39,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from pathlib import Path
 
 from ..log import catat
@@ -107,7 +114,12 @@ def _untuk(data: dict, klip_rel: str) -> dict:
     r = data["klip"].get(klip_rel) or {}
     out = {"label": str(r.get("label") or ""),
            "batch": str(r.get("batch") or ""),
-           "srcid": str(r.get("srcid") or "")}
+           "srcid": str(r.get("srcid") or ""),
+           "oleh": str(r.get("oleh") or "")}
+    try:
+        out["pada"] = int(r.get("pada") or 0)
+    except (TypeError, ValueError):
+        out["pada"] = 0
     if r.get("mutu") is not None:
         try:
             out["mutu"] = float(r.get("mutu"))
@@ -137,7 +149,7 @@ def berlabel(data: dict, klip_rel: str) -> bool:
 
 def set_label(ds_dir: Path, klip_rel: str, label: str, *,
               batch: str | None = None, srcid: str | None = None,
-              mutu: float | None = None) -> dict:
+              mutu: float | None = None, oleh: str | None = None) -> dict:
     """
     Setel label satu klip (dan opsional batch/srcid/mutu).
 
@@ -151,6 +163,16 @@ def set_label(ds_dir: Path, klip_rel: str, label: str, *,
         data = baca(ds_dir)
         rec = dict(data["klip"].get(klip_rel) or {})
         rec["label"] = lab
+        # Jejak pelabelan ikut mati bersama labelnya: klip yang labelnya
+        # dihapus harus kembali bersih, bukan menyimpan baris "oleh siapa"
+        # selamanya untuk keputusan yang sudah tak ada.
+        if lab:
+            if oleh:
+                rec["oleh"] = _bersih(oleh)
+            rec["pada"] = int(time.time())
+        else:
+            rec.pop("oleh", None)
+            rec.pop("pada", None)
         if batch is not None:
             rec["batch"] = _bersih(batch)
         if srcid is not None:
@@ -167,7 +189,8 @@ def set_label(ds_dir: Path, klip_rel: str, label: str, *,
             data["klip"].pop(klip_rel, None)
         tulis(ds_dir, data)
     return {"ok": True, "klip": klip_rel, "label": lab,
-            "berlabel": bool(lab)}
+            "berlabel": bool(lab),
+            "oleh": rec.get("oleh", ""), "pada": rec.get("pada", 0)}
 
 
 def set_crop(ds_dir: Path, klip_rel: str,
