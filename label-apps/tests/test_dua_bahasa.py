@@ -451,7 +451,7 @@ DALAM = ("/", "/anotasi", "/versi", "/versi/hasil", "/latih", "/unggah",
          # Projek VIDEO memakai halamannya sendiri, dan isinya kembar dengan
          # halaman gambar. Kembar itulah sebabnya ia ikut diperiksa: satu
          # kalimat diperbaiki di satu sisi dan terlupa di sisi lain.
-         "/aksi/papan", "/aksi/versi", "/aksi/latih", "/aksi/dataset")
+         "/aksi/papan", "/aksi/versi", "/aksi/latih", "/aksi")
 
 
 def test_halaman_dalam_versi_inggris_tidak_campur(klien, lingkungan):

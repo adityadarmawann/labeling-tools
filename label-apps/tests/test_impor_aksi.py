@@ -394,22 +394,30 @@ def test_aksi_latih_image_dialihkan(klien, lingkungan):
     assert "/latih?ds=img-lat" in r.headers.get("location", "")
 
 
-# ──────────────────── tab DATASET klip sendiri (/aksi/dataset) ─────────────
-def test_aksi_dataset_halaman_video(klien, lingkungan):
+# ─────────── tab DATASET klip = KISI klip (halaman keduanya pensiun) ────────
+def test_tab_dataset_video_adalah_kisi_klip(klien, lingkungan):
+    """Di projek gambar, tab Dataset ADALAH kisi tempat orang melabeli. Projek
+    video dulu punya halaman kedua (/aksi/dataset) yang isinya nyaris sama --
+    kisi klip sudah punya saringan "Di dataset / Belum masuk / Semua" yang
+    sama persis. Ongkosnya: permukaan pelabelan terkubur satu tingkat, dan tab
+    Dataset menjadi tempat yang TIDAK bisa melabeli.
+    """
     masuk(klien, "paul", PW_PAUL)
     _buat_projek(klien, "vid-ds", "video")
-    html = klien.get("/aksi/dataset?ds=vid-ds").text
-    assert "Dataset klip" in html
-    assert "akd-grid" in html and "akd-awal" in html
-    assert "/aksi/dataset?ds=" in html               # sidebar Dataset -> tab video
+    html = klien.get("/aksi?ds=vid-ds").text
+    assert "ak-grid" in html and "ak-awal" in html
+    assert "/aksi?ds=" in html                       # sidebar Dataset -> kisi
 
 
-def test_aksi_dataset_image_dialihkan(klien, lingkungan):
+def test_aksi_dataset_lama_dialihkan_ke_kisi(klien, lingkungan):
+    """Pranala dan penanda buku yang sudah tersebar tetap mendarat di tempat
+    yang benar, dengan saringan yang sama seperti halaman lamanya."""
     masuk(klien, "paul", PW_PAUL)
-    _buat_projek(klien, "img-ds", "image")
-    r = klien.get("/aksi/dataset?ds=img-ds", follow_redirects=False)
+    _buat_projek(klien, "vid-ds2", "video")
+    r = klien.get("/aksi/dataset?ds=vid-ds2", follow_redirects=False)
     assert r.status_code == 303
-    assert "/?ds=img-ds" in r.headers.get("location", "")
+    lok = r.headers.get("location", "")
+    assert "/aksi?ds=vid-ds2" in lok and "dsf=di" in lok
 
 
 def test_aksi_thumb_404_aman(klien, lingkungan):
@@ -702,3 +710,42 @@ def test_kisi_klip_punya_jalan_pulang_ke_papan(klien, lingkungan):
     html = klien.get("/aksi?ds=vid-balik").text
     assert "/aksi/papan?ds=vid-balik" in html
     assert "sisi-balik" in html
+
+
+# ───────────────── saringan papan klip (paritas papan gambar) ───────────────
+
+def test_papan_klip_punya_cari_pelabel_dan_keadaan(klien, lingkungan):
+    """Tiga kolom merender SELURUH kartu tanpa paginasi. Pada projek berpuluh
+    tugas, tanpa saringan satu-satunya cara mencari pekerjaan seseorang adalah
+    membaca satu per satu -- dan papan gambar sudah punya ketiganya."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "vid-saring", kelas=("shoot",))
+    html = klien.get("/aksi/papan?ds=vid-saring").text
+    assert 'name="q"' in html and 'id="an-cari"' in html     # cari
+    assert 'id="an-kd"' in html and 'name="kd"' in html       # keadaan
+    assert "saring-lipat" in html                             # layar sempit
+
+
+def test_saringan_papan_klip_benar_benar_menyaring(klien, lingkungan):
+    """Kendali yang ada tapi tak berpengaruh lebih buruk daripada tak ada:
+    orang menyimpulkan tugasnya hilang."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "vid-saring2", kelas=("shoot",))
+    proj = lingkungan["ruang"] / "vid-saring2"
+    _klip(proj, "klip/b1/shoot_vid_t0001.mp4")
+    # Kata yang mustahil ada di judul tugas mana pun -> tak satu kartu pun lolos.
+    html = klien.get("/aksi/papan?ds=vid-saring2&q=zzzmustahil").text
+    assert "an-papan" in html                      # halamannya tetap utuh
+    assert "zzzmustahil" in html                   # kotak cari mengingat isinya
+
+
+def test_kartu_kelola_anggota_ada_walau_belum_ada_pelabel(klien, lingkungan):
+    """Justru di projek yang masih kosong "Tambah / kelola anggota" paling
+    dibutuhkan. Selama seksi ini bergantung pada adanya pelabel, kartunya baru
+    muncul SESUDAH ada pelabel -- padahal untuk punya pelabel orang harus
+    menemukan kartu itu lebih dulu."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "vid-kosong", kelas=("shoot",))
+    html = klien.get("/aksi/papan?ds=vid-kosong").text
+    assert "an-tambah-anggota" in html
+    assert "/aksi/bagi?ds=vid-kosong" in html

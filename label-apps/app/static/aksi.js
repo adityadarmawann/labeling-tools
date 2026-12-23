@@ -57,7 +57,7 @@ let meta = {                                        // ringkasan dari server
 // per unggahan ("Labeli sendiri" -> &batch=..&saring=belum), dan kisi yang
 // mengabaikannya akan membuka seluruh projek -- bukan unggahan yang diklik.
 let saring = ['semua', 'belum', 'sudah'].includes(D.saring) ? D.saring : 'semua';
-let dsf = 'semua';      // semua | di | belum
+let dsf = ['semua', 'di', 'belum'].includes(D.dsf) ? D.dsf : 'semua';
 let fkelas = '';        // filter kelas (satu kelas)
 let fbatch = D.batch || '';   // filter unggahan/batch, bisa disemai URL
 let cari = '';          // cari nama berkas

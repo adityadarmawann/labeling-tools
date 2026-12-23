@@ -35,15 +35,14 @@
 
     {#- Projek VIDEO: entri "Anotasi" mendarat di PAPAN (/aksi/papan) — halaman
         terstruktur yang sepadan dengan /anotasi gambar (tiga kolom: belum
-        ditugaskan / dikerjakan / dataset). Grid pelabelan klip jadi permukaan
-        kontekstual yang dibuka dari kartu job di papan atau dari sub-tab
-        "Grid klip", bukan pendaratan utama — dulu entri ini langsung ke grid,
-        sehingga strukturnya tersembunyi di balik tab. Papan tetap tampil untuk
-        SEMUA projek video; kelas aksi diset di Grid klip (tombol editor).
-        Projek image tak tersentuh — cabang ini additif. -#}
+        ditugaskan / dikerjakan / dataset). Kisi pelabelan klip jadi permukaan
+        kontekstual yang dibuka DARI kartu di papan — per penugasan atau per
+        unggahan — persis seperti /tugas/<id> di projek gambar. Papan tetap
+        tampil untuk SEMUA projek video; kelas aksi diset di kisinya (tombol
+        editor). Projek image tak tersentuh — cabang ini additif. -#}
     {% if pr.jenis == 'video' %}
     <a class="sisi-item" href="/aksi/papan?ds={{ pr.ds | urlquote }}"
-       {% if aktif == 'aksi' %}data-on aria-current="page"{% endif %}>
+       {% if aktif in ('aksi', 'anotasi') %}data-on aria-current="page"{% endif %}>
       <span class="sisi-ikon" aria-hidden="true">&#9998;</span>{{ _("Anotasi") }}
       {%- if pr.klip_belum %}<b class="sisi-angka"
         title="{{ _("%(a1)s klip belum dilabeli", a1=pr.klip_belum) }}">{{ pr.klip_belum }}</b>{% endif %}</a>
@@ -60,9 +59,15 @@
         title="{{ _("%(a1)s gambar belum masuk dataset. Buka sebuah tugas lalu pilih tab 'Siap ke dataset' untuk memasukkannya", a1=pr.belum) }}">{{ pr.belum }}</b>{% endif %}</a>
     {% endif %}
 
-    {#- Projek video punya tab Dataset sendiri (/aksi/dataset) untuk KLIP — grid
-        klip di-dataset + thumbnail diam + keluarkan. Image tetap ke `/`. -#}
-    <a class="sisi-item" href="{% if pr.jenis == 'video' %}/aksi/dataset{% else %}/{% endif %}?ds={{ pr.ds | urlquote }}"
+    {#- Tab Dataset = KISI, di kedua jenis projek. Projek gambar ke `/`, projek
+        video ke `/aksi`. Dulu video punya halaman keduanya sendiri
+        (/aksi/dataset) yang isinya nyaris sama: kisi klip sudah punya saringan
+        "Di dataset / Belum masuk / Semua" yang sama persis, jadi yang
+        dikerjakan halaman itu cuma satu saringan yang sudah ada. Akibatnya
+        permukaan pelabelan terkubur satu tingkat dan tab Dataset menjadi
+        tempat yang TIDAK bisa melabeli -- padahal di projek gambar justru di
+        sanalah orang melabeli. -#}
+    <a class="sisi-item" href="{% if pr.jenis == 'video' %}/aksi{% else %}/{% endif %}?ds={{ pr.ds | urlquote }}"
        {% if aktif == 'dataset' %}data-on aria-current="page"{% endif %}>
       <span class="sisi-ikon" aria-hidden="true">&#9635;</span>{{ _("Dataset") }}
       {%- if pr.n_dataset %}<b class="sisi-angka">{{ pr.n_dataset }}</b>{% endif %}</a>

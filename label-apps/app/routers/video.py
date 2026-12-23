@@ -19,8 +19,9 @@ import shutil
 import time
 import threading
 from pathlib import Path
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import (FileResponse, HTMLResponse, RedirectResponse,
                                Response)
 
@@ -563,6 +564,7 @@ def _keterangan_aksi(d, data: dict, user: str, pindai: dict, *, job: str = "",
 @router.get("/aksi", response_class=HTMLResponse)
 async def halaman_aksi(request: Request, ds: str = "", job: str = "",
                        saring: str = "semua", batch: str = "",
+                       dsf: str = "semua",
                        sess: Session = Depends(current_session),
                        settings: Settings = Depends(get_settings)):
     """
@@ -607,14 +609,17 @@ async def halaman_aksi(request: Request, ds: str = "", job: str = "",
             **_keterangan_aksi(d, tdata, sess.user, pindai, job=job, hal=1,
                                saring=saring if saring in ("semua", "belum", "sudah")
                                else "semua",
+                               dsf=dsf if dsf in ("semua", "di", "belum") else "semua",
                                fbatch=batch),
             # SESUDAH sebaran: _keterangan_aksi membawa "saring" bawaannya
             # sendiri, dan kalau ditaruh lebih dulu nilainya ditimpa diam-diam
             # -- kisi menyaring "semua" walau URL-nya meminta "belum".
             "saring": saring if saring in ("semua", "belum", "sudah") else "semua",
+            "dsf": dsf if dsf in ("semua", "di", "belum") else "semua",
             "versi": await asyncio.to_thread(_versi_aksi, d)}
     return templates.TemplateResponse(request, "aksi.html", {
-        "sess": sess, "pr": pr, "aktif": "aksi", "aktif_sub": "grid",
+        "sess": sess, "pr": pr,
+        "aktif": "anotasi" if (job or batch) else "dataset",
         "awal": awal,
         "saring": saring if saring in ("semua", "belum", "sudah") else "semua",
         "boleh_kelola": tugas.boleh_kelola(tdata, sess.user),
@@ -694,30 +699,21 @@ async def halaman_aksi_latih(request: Request, ds: str = "",
     })
 
 
-@router.get("/aksi/dataset", response_class=HTMLResponse)
-async def halaman_aksi_dataset(request: Request, ds: str = "",
-                               sess: Session = Depends(current_session),
-                               settings: Settings = Depends(get_settings)):
-    """Tab DATASET projek video (padanan `/` gambar, untuk KLIP): grid klip yang
-    SUDAH di dataset + thumbnail DIAM + filter kelas + Keluarkan + Lihat (putar).
-    Projek image dialihkan ke `/` biasa. Grid diisi klien dari
-    /api/aksi/keterangan (disaring di_dataset)."""
-    d = projek.temukan(settings.uploads_root, sess.user, ds)
-    if d is None:
-        return RedirectResponse("/pilih", status_code=303)
-    if projek.jenis_projek(d) != "video":
-        return RedirectResponse(f"/?ds={ds}", status_code=303)
-    if str(sess.src or "") != str(d):
-        await asyncio.to_thread(sess.load, d)
-    tdata = await asyncio.to_thread(tugas.baca_projek, d, settings.uploads_root)
-    pr = await asyncio.to_thread(projek.konteks, d, settings.uploads_root, sess.user)
-    ak = tdata.get("aksi") or {}
-    awal = {"ds": pr["ds"], "kelas": list(ak.get("kelas") or []),
-            "warna": list(ak.get("warna") or [])}
-    return templates.TemplateResponse(request, "aksi_dataset.html", {
-        "sess": sess, "pr": pr, "aktif": "dataset", "awal": awal,
-        "boleh_kelola": tugas.boleh_kelola(tdata, sess.user),
-    })
+@router.get("/aksi/dataset")
+async def halaman_aksi_dataset(ds: str = ""):
+    """PENSIUN: tab Dataset projek video kini kisi klip itu sendiri.
+
+    Halaman ini dulu berdiri sendiri (grid klip yang SUDAH di dataset +
+    keluarkan). Kisi klip punya saringan "Di dataset / Belum masuk / Semua"
+    yang sama persis, jadi yang dikerjakannya cuma satu saringan yang sudah
+    ada -- dengan ongkos: permukaan pelabelan terkubur satu tingkat, dan tab
+    Dataset menjadi tempat yang TIDAK bisa melabeli, padahal di projek gambar
+    justru di sanalah orang melabeli.
+
+    Dialihkan, bukan dihapus: pranala dan penanda buku yang sudah tersebar
+    tetap mendarat di tempat yang benar.
+    """
+    return RedirectResponse(f"/aksi?ds={quote(ds)}&dsf=di", status_code=303)
 
 
 @router.get("/aksi/thumb")
@@ -870,6 +866,14 @@ def _buang_klip_ke_sampah(d, rels: list[str]) -> int:
 @router.get("/aksi/papan", response_class=HTMLResponse)
 async def halaman_aksi_papan(request: Request, ds: str = "",
                              urut: str = "terbaru",
+                             # Saringan papan, sepadan dengan papan gambar.
+                             # Tiga kolom merender SELURUH kartu tanpa paginasi:
+                             # pada projek dengan puluhan tugas, satu-satunya
+                             # cara mencari pekerjaan seseorang adalah membaca
+                             # satu per satu.
+                             pelabel_q: str = Query("", alias="pl"),
+                             keadaan_q: str = Query("", alias="kd"),
+                             cari_q: str = Query("", alias="q"),
                              sess: Session = Depends(current_session),
                              settings: Settings = Depends(get_settings)):
     """Tab ANOTASI projek video (padanan /anotasi gambar, untuk KLIP): papan
@@ -895,7 +899,30 @@ async def halaman_aksi_papan(request: Request, ds: str = "",
     pindai = await asyncio.to_thread(klip_scan.pindai, d)
     papan = tugas.papan(data, pindai["berlabel"], pindai["semua"],
                         pindai["batch_dari"], urut)
+
+    # Saringan dipasang SESUDAH kartunya disusun, supaya angka per-orang dan
+    # hitungan kolom tetap menghitung keseluruhan, bukan hasil saringan. Daftar
+    # pilihan pelabel juga diambil dari kartu yang BELUM disaring: kalau tidak,
+    # memilih satu pelabel membuat pelabel lain hilang dari menunya sendiri.
+    n_kartu_semua = len(papan["kartu"])
+    pelabel_ada = sorted({k["pelabel"] for k in papan["kartu"] if k["pelabel"]})
+    pelabel_f = pelabel_q if pelabel_q in pelabel_ada else ""
+    keadaan_f = keadaan_q if keadaan_q in (tugas.BARU, tugas.JALAN,
+                                           tugas.SELESAI) else ""
+    cari_p = (cari_q or "").strip()
+    if pelabel_f or keadaan_f or cari_p:
+        pola = cari_p.lower()
+        papan = dict(papan)
+        papan["kartu"] = [
+            k for k in papan["kartu"]
+            if (not pelabel_f or k["pelabel"] == pelabel_f)
+            and (not keadaan_f or k["keadaan"] == keadaan_f)
+            and (not pola or pola in str(k["judul"]).lower()
+                 or pola in str(k["pelabel"]).lower())]
     return templates.TemplateResponse(request, "aksi_papan.html", {
+        "pelabel_ada": pelabel_ada, "pelabel_f": pelabel_f,
+        "keadaan_f": keadaan_f, "cari_papan": cari_p,
+        "n_kartu_semua": n_kartu_semua,
         "sess": sess, "pr": pr, "aktif": "aksi", "aktif_sub": "papan",
         "boleh_kelola": tugas.boleh_kelola(data, sess.user),
         "boleh_bagi": tugas.boleh_bagi(data, sess.user),

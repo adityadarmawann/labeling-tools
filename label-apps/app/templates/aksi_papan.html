@@ -34,7 +34,12 @@
 
 
   {# ---------------------------------------------------- ringkasan orang #}
-  {% if per_pelabel %}
+  {#- Juga tampil saat BELUM ada satu pelabel pun, asal orangnya berhak
+      mengelola: justru di projek yang masih kosong itulah "Tambah / kelola
+      anggota" paling dibutuhkan, dan selama seksi ini bergantung pada adanya
+      pelabel, kartunya baru muncul sesudah ada pelabel -- padahal untuk punya
+      pelabel orang harus menemukan kartu itu lebih dulu. -#}
+  {% if per_pelabel or boleh_kelola %}
   <section class="an-orang">
     {%- for o in per_pelabel %}
     <div class="an-kartu-orang{% if o.pelabel == aku %} an-aku{% endif %}">
@@ -75,17 +80,82 @@
       Dataset. Dulu di sini ada grid tiga kolom yang ditulis untuk pola
       "label | kendali | kalimat bantuan"; untuk satu kendali tanpa kalimat
       bantuan, grid itu cuma menyisakan dua kolom kosong. -#}
+  {#- Bilah saring papan, sepadan dengan papan gambar. Tiga kolom merender
+      SELURUH kartu tanpa paginasi, jadi pada projek berpuluh tugas satu-satunya
+      cara mencari pekerjaan seseorang adalah membaca satu per satu. Cari
+      sengaja punya tombolnya sendiri: mengetik tak punya saat "selesai" yang
+      bisa ditebak mesin, sedangkan tiap select mengirim formnya saat diubah. -#}
   <div class="an-kendali bar bar-saring">
   <form class="an-saring" method="get" action="/aksi/papan">
     <input type="hidden" name="ds" value="{{ pr.ds }}">
-    <span class="saring-urut">
-      <label class="halus" for="an-urut">{{ _("Urutkan") }}</label>
-      <select id="an-urut" name="urut" onchange="this.form.submit()">
-        {%- for nilai, nama in urut_pilihan.items() %}
-        <option value="{{ nilai }}"{% if urut == nilai %} selected{% endif %}>{{ nama }}</option>
-        {%- endfor %}
-      </select>
+
+    <span class="saring-cari">
+      <label class="sr-only" for="an-cari">{{ _("Cari judul tugas atau nama pelabel") }}</label>
+      <input class="cari-nama" id="an-cari" type="search" name="q"
+             value="{{ cari_papan }}" autocomplete="off" spellcheck="false"
+             placeholder="{{ _("Cari judul tugas atau pelabel") }}"
+             title="{{ _("Mencari di judul tugas dan nama pelabel") }}">
+      <button class="chip" type="submit">{{ _("Cari") }}</button>
     </span>
+
+    {#- Hanya tampil di layar sempit (app.css). Lencananya menyebut berapa
+        saringan yang berlaku, supaya saringan yang terlipat tak pernah
+        bekerja diam-diam. -#}
+    {%- set n_saring = (1 if pelabel_f else 0) + (1 if keadaan_f else 0)
+                     + (1 if cari_papan else 0) %}
+    <button class="chip saring-lipat" id="saring-lipat" type="button"
+            aria-expanded="false" aria-controls="an-saring-isi"
+            title="{{ _("Tampilkan saringan papan") }}">
+      {{ _("Saringan") }}{% if n_saring %} <b>{{ n_saring }}</b>{% endif %}</button>
+
+    <span class="saring-pisah"></span>
+
+    <span class="an-saring-isi" id="an-saring-isi">
+      {% if pelabel_ada %}
+      <span class="saring-urut saring-sel"{% if pelabel_f %} data-on{% endif %}>
+        <label class="halus" for="an-pl">{{ _("Pelabel") }}</label>
+        <select id="an-pl" name="pl" onchange="this.form.submit()">
+          <option value="">{{ _("Semua pelabel") }}</option>
+          {%- for nama in pelabel_ada %}
+          <option value="{{ nama }}"{% if pelabel_f == nama %} selected{% endif %}>{{ nama }}</option>
+          {%- endfor %}
+        </select>
+      </span>
+      {% endif %}
+
+      <span class="saring-urut saring-sel"{% if keadaan_f %} data-on{% endif %}>
+        <label class="halus" for="an-kd">{{ _("Keadaan") }}</label>
+        <select id="an-kd" name="kd" onchange="this.form.submit()">
+          <option value="">{{ _("Semua keadaan") }}</option>
+          <option value="baru"{% if keadaan_f == 'baru' %} selected{% endif %}>{{ _("Belum disentuh") }}</option>
+          <option value="jalan"{% if keadaan_f == 'jalan' %} selected{% endif %}>{{ _("Sedang dikerjakan") }}</option>
+          <option value="selesai"{% if keadaan_f == 'selesai' %} selected{% endif %}>{{ _("Selesai") }}</option>
+        </select>
+      </span>
+
+      {#- Pil urut sengaja tak pernah menyala: mengurutkan tidak menyempitkan
+          apa pun, jadi menyalakannya menyamakan dua hal yang berbeda. -#}
+      <span class="saring-urut">
+        <label class="halus" for="an-urut">{{ _("Urutkan") }}</label>
+        <select id="an-urut" name="urut" onchange="this.form.submit()">
+          {%- for nilai, nama in urut_pilihan.items() %}
+          <option value="{{ nilai }}"{% if urut == nilai %} selected{% endif %}>{{ nama }}</option>
+          {%- endfor %}
+        </select>
+      </span>
+    </span>
+
+    <span class="saring-dorong"></span>
+
+    {% if pelabel_f or keadaan_f or cari_papan %}
+    <a class="chip saring-pil" href="/aksi/papan?ds={{ pr.ds | urlquote }}{% if urut != 'terbaru' %}&amp;urut={{ urut }}{% endif %}"
+       title="{{ _("Bersihkan saringan papan") }}"
+       aria-label="{{ _("Bersihkan saringan papan. Kini tampil %(a1)s dari %(a2)s tugas.",
+                   a1=kartu | length, a2=n_kartu_semua) }}">
+      {{ _("%(a1)s dari %(a2)s tugas", a1=kartu | length, a2=n_kartu_semua) }}
+      <span aria-hidden="true">&times;</span></a>
+    {% endif %}
+
     <noscript><button class="chip" type="submit">{{ _("Terapkan") }}</button></noscript>
   </form>
   </div>
