@@ -113,7 +113,8 @@ def pindai(projek_dir: Path) -> dict:
                 if batch:
                     batch_dari[rel] = batch
                 items.append({"klip": kp, "rel": rel, "label": label,
-                              "batch": batch, "srcid": srcid})
+                              "batch": batch, "srcid": srcid,
+                              "crop": tg.get("crop")})
 
     items.sort(key=lambda it: it["rel"])
     return {"items": items, "semua": semua, "berlabel": berlabel,

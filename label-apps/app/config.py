@@ -34,14 +34,16 @@ SAMPAH_GAMBAR = "_sampah-gambar"
 # "gambar" di kartu dan lencana sidebar.
 #   _sumber/  video mentah hasil unggah (tak diekstrak, tak dihapus)
 #   klip/     keluaran potongan per batch; klip/_ditolak hasil filter objek
+#   _asli/    klip sebelum dipotong, cadangan tombol "Terapkan potong"
 SUMBER_VIDEO = "_sumber"
 KLIP = "klip"
+ASLI_KLIP = "_asli"              # klip asli sebelum "Terapkan potong" menimpanya
 KLIP_DITOLAK = "_ditolak"        # subfolder di dalam klip/ untuk klip tersaring
 KLIP_BURUK = "_bad"              # subfolder di dalam _sumber/ untuk klip cacat
 # Semua folder internal yang isinya bukan gambar dataset, untuk sekali lewat.
 # klip/_ditolak dan _sumber/_bad ikut terlewati karena induknya (klip, _sumber)
 # sudah ada di sini — penyaring menelusuri PER KOMPONEN path.
-FOLDER_INTERNAL = (SAMPAH_GAMBAR, SUMBER_VIDEO, KLIP)
+FOLDER_INTERNAL = (SAMPAH_GAMBAR, SUMBER_VIDEO, KLIP, ASLI_KLIP)
 # Arsip yang boleh diunggah lalu dibongkar di server.
 ARSIP_EXT = (".zip",)
 # Video yang boleh diunggah ke projek IMAGE (diekstrak jadi frame lewat

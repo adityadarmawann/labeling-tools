@@ -3,10 +3,11 @@
 
 {#- Label Aksi (anotasi klip): GRID klip dengan thumbnail DIAM (poster frame-1),
     filter Belum/Sudah dilabeli + Di/Belum dataset + kelas, multi-select +
-    toolbar borongan (tambah ke dataset). Melabeli dilakukan di OVERLAY "Lihat /
-    label": klip berputar (auto-play + loop) HANYA di sini + tombol kelas +
-    prev/next dalam subset terfilter. Padanan papan job gambar, tetapi untuk
-    klip. Data awal (klips + kelas) ditanam JSON, dibaca aksi.js. -#}
+    toolbar borongan (tambah ke dataset). Melabeli dilakukan di HALAMAN
+    /aksi/labeli, dicapai lewat tombol Labeli/Perbaiki di tiap kartu atau klik
+    kartunya; klik kanan tetap memberi label cepat tanpa pindah halaman.
+    Padanan papan job gambar, tetapi untuk klip. Data awal (klips + kelas)
+    ditanam JSON, dibaca aksi.js. -#}
 
 {#- Panduan halaman ini hidup di DIALOG, bukan paragraf di bawah judul:
     kalimatnya dibaca sekali oleh orang baru, lalu memakan tempat setiap hari
@@ -139,28 +140,10 @@
   <div class="akg-hal" id="ak-hal"></div>
 </div>
 
-{#- Overlay LABEL: pemutar + tombol kelas + prev/next. Auto-play + loop HANYA di
-    sini (di grid klip tetap diam). -#}
-<div class="akg-overlay ak-lbl" id="ak-lbl" hidden>
-  <div class="akg-main ak-lbl-main">
-    <div class="ak-lbl-kepala">
-      <span class="ak-lbl-pos" id="ak-lbl-pos">0 / 0</span>
-      <span class="ak-lbl-nama" id="ak-lbl-nama"></span>
-      <span class="spacer"></span>
-      <button class="chip akg-tutup" type="button" id="ak-lbl-tutup">{{ _("Tutup ×") }}</button>
-    </div>
-    <video class="akg-video" id="ak-lbl-video" autoplay loop muted playsinline
-           controls preload="auto"></video>
-    <div class="ak-lbl-kelas" id="ak-lbl-kelas" role="group" aria-label="{{ _("Kelas aksi") }}"></div>
-    <div class="ak-lbl-baris">
-      <button class="chip" type="button" id="ak-lbl-prev" title="{{ _("Klip sebelumnya (←)") }}">{{ _("‹ Sebelum") }}</button>
-      <button class="chip" type="button" id="ak-lbl-next" title="{{ _("Klip berikutnya (→)") }}">{{ _("Berikut ›") }}</button>
-      <span class="ak-lbl-pisah" aria-hidden="true"></span>
-      <button class="chip" type="button" id="ak-lbl-hapus" title="{{ _("Hapus label (Backspace)") }}">{{ _("Hapus label") }}</button>
-    </div>
-    <p class="halus ak-lbl-ket" id="ak-lbl-ket"></p>
-  </div>
-</div>
+{#- Pelabelan satu klip tidak lagi hidup di halaman ini. Dulu ia overlay di
+    sini: pemutar kecil melayang di atas kisi yang masih terlihat separuh di
+    belakangnya, tanpa alamat sendiri. Seluruh fungsinya pindah utuh ke
+    /aksi/labeli, halaman yang bentuknya sama dengan labeler gambar. -#}
 
 {#- Editor kelas aksi projek (pemilik). -#}
 {% if boleh_kelola %}

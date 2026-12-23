@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="{{ bahasa() }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{% include "_judul_tab.html" %}</title>
+<link rel="icon" href="{{ statik('favicon.ico') }}" sizes="any">
+<link rel="icon" type="image/png" href="{{ statik('logo-192.png') }}" sizes="192x192">
+<link rel="apple-touch-icon" href="{{ statik('logo-180.png') }}">
+<link rel="stylesheet" href="{{ statik('app.css') }}">
+<link rel="stylesheet" href="{{ statik('label.css') }}">
+<link rel="stylesheet" href="{{ statik('aksi_labeli.css') }}">
+<script type="application/json" id="katalog-bahasa">{{ katalog_bahasa() }}</script>
+<script src="{{ statik('i18n.js') }}"></script>
+<script>
+/* Sama seperti label.html: tema dipasang sebelum CSS sempat melukis, supaya
+   halaman tidak berkedip terang lebih dulu. Halaman ini berdiri sendiri. */
+(function () {
+  try {
+    var t = localStorage.getItem('labelapp_tema');
+    if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+  } catch (e) { /* mode privat */ }
+})();
+</script>
+</head>
+<body class="lab akl">
+{% from "_ikon.html" import ikon %}
+
+{# ---------------------------------------------------------------- kepala
+   Satu baris, bentuknya sama persis dengan labeler gambar: jalan kembali di
+   kiri, identitas yang sedang dikerjakan di tengah, penunjuk urutan di kanan.
+   Yang berbeda cuma satuannya, klip dan bukan gambar. #}
+<div class="lab-top">
+  <a class="lab-balik" href="{{ awal.kembali }}"
+     title="{{ _("Kembali ke kisi klip (Esc)") }}">{{ ikon('kembali') }}</a>
+  <span class="lab-judul">
+    <a href="/aksi?ds={{ pr.ds | urlquote }}" class="lab-projek">{{ pr.nama }}</a>
+    <b class="lab-berkas" id="akl-nama"></b>
+    {#- Penanda dataset duduk satu baris dengan nama klipnya, persis tempat
+        ukuran gambar di labeler gambar: ia keterangan tentang berkas ini. -#}
+    <span class="akl-tanda" id="akl-dataset" hidden>{{ _("di dataset") }}</span>
+  </span>
+
+  <span class="lab-urut">
+    <button class="lab-nav" type="button" id="akl-prev"
+            title="{{ _("Klip sebelumnya (←)") }}">{{ ikon('kiri', 18) }}</button>
+    <span class="lab-urut-n akl-pos" id="akl-pos">0 / 0</span>
+    <button class="lab-nav" type="button" id="akl-next"
+            title="{{ _("Klip berikutnya (→)") }}">{{ ikon('kanan', 18) }}</button>
+  </span>
+</div>
+
+<div class="lab-wrap">
+  {# ---------------------------------------------------------------- rel
+     Rel yang sama dengan labeler gambar, dengan panel yang memang punya arti
+     bagi klip. Objek, AI, dan Catatan tidak ikut: klip dilabeli seluruhnya,
+     tidak digambari, jadi panel itu akan jadi kotak kosong selamanya. #}
+  <nav class="lab-rel" aria-label="{{ _("Panel") }}">
+    <button class="rel" data-pan="pan-kelas" data-on title="{{ _("Kelas") }}">
+      {{ ikon('kelas') }}<span>{{ _("Kelas") }}</span></button>
+    <button class="rel" data-pan="pan-klip" title="{{ _("Klip") }}">
+      {{ ikon('berkas') }}<span>{{ _("Klip") }}</span></button>
+    <button class="rel" data-pan="pan-crop" title="{{ _("Potong") }}">
+      {{ ikon('kotak') }}<span>{{ _("Potong") }}</span></button>
+    <button class="rel" data-pan="pan-setelan" title="{{ _("Setelan") }}">
+      {{ ikon('setelan') }}<span>{{ _("Setelan") }}</span></button>
+  </nav>
+
+  <aside class="lab-side">
+    {# ------------------------------------------------------------- kelas #}
+    <div class="pan pan-grow" id="pan-kelas" data-aktif>
+      <h3>{{ _("Kelas aksi") }} <span class="ct" id="akl-nkelas">0</span></h3>
+      <div class="akl-kelas" id="akl-kelas" role="group"
+           aria-label="{{ _("Kelas aksi") }}"></div>
+      {#- Projek video boleh belum punya kelas sama sekali: di kisi-lah
+          pemiliknya menyetelnya. Halaman ini tak boleh diam saja kalau begitu. -#}
+      <p class="halus akl-sepi" id="akl-sepi" hidden>
+        {{ _("Projek ini belum punya daftar kelas aksi.") }}</p>
+      {% if awal.boleh_kelola %}
+      {#- Padanan "kelas baru lalu Enter" di labeler gambar. Kelas aksi baru
+          sering baru terpikir saat melihat klipnya, dan sebelum ini satu-
+          satunya jalan adalah kembali ke kisi lalu membuka dialog setelan. -#}
+      <div class="kelas-baru akl-kelas-baru">
+        <input id="akl-kelasbaru" type="text" autocomplete="off"
+               placeholder="{{ _("kelas baru lalu Enter") }}">
+      </div>
+      {% endif %}
+      <button class="tbl tbl-lebar akl-hapus" type="button" id="akl-hapus"
+              title="{{ _("Hapus label (Backspace)") }}">
+        {{ _("Hapus label") }}</button>
+    </div>
+
+    {# -------------------------------------------------------------- klip
+       Padanan panel Berkas: daftar yang sedang disusuri, bisa dicari, yang
+       sedang dibuka disorot. Di labeler gambar inilah panel yang dipakai
+       untuk melompat jauh tanpa menekan panah ratusan kali. #}
+    <div class="pan pan-grow" id="pan-klip">
+      <h3>{{ _("Klip") }} <span class="ct" id="akl-klip-ct">0/0</span></h3>
+      <input id="akl-cari" type="text" autocomplete="off"
+             placeholder="{{ _("Cari nama berkas") }}">
+      <div class="file-list akl-daftar" id="akl-daftar"></div>
+      <p class="halus" id="akl-daftar-ket"></p>
+    </div>
+
+    {# -------------------------------------------------------------- crop
+       Padanan alat kotak di labeler gambar, hanya artinya memotong: bagian
+       klip yang benar-benar dipakai. Angkanya DICATAT, berkas klipnya tak
+       disentuh, jadi kotaknya bisa diubah atau dibatalkan kapan saja. Yang
+       ingin hasilnya langsung terlihat menekan "Terapkan sekarang". #}
+    <div class="pan" id="pan-crop">
+      <h3>{{ _("Potong") }} <span class="ct" id="akl-crop-ct">{{ _("penuh") }}</span></h3>
+      <label class="akl-cek"><input type="checkbox" id="akl-crop-on">
+        <span>{{ _("Gambar kotak potong") }}</span></label>
+      <p class="halus akl-crop-ket" id="akl-crop-ket"></p>
+      <div class="akl-crop-tbl">
+        <button class="tbl" type="button" id="akl-crop-zin"
+                title="{{ _("Perbesar isi (+)") }}">+</button>
+        <button class="tbl" type="button" id="akl-crop-zout"
+                title="{{ _("Perkecil isi (−)") }}">−</button>
+      </div>
+      {#- Satu jalan keluar, bukan dua: "kembali penuh" dan "hapus kotaknya"
+          berakibat sama persis, dan dua tombol untuk satu akibat membuat orang
+          mengira yang satu lebih tuntas daripada yang lain. -#}
+      <button class="tbl tbl-lebar" type="button" id="akl-crop-hapus"
+              title="{{ _("Kembalikan ke satu frame penuh (R)") }}">
+        {{ _("Hapus kotak potong") }}</button>
+      {#- Memotong berkasnya sungguhan. Dipisahkan jauh dari tombol lain dan
+          diberi kata yang menyebutkan akibatnya, karena ia satu-satunya
+          tindakan di halaman ini yang mengubah berkas di disk. -#}
+      <div class="akl-crop-terap">
+        <button class="tbl tbl-lebar akl-bahaya" type="button" id="akl-crop-terap">
+          {{ _("Terapkan ke berkasnya sekarang") }}</button>
+        <p class="halus">{{ _("Klip aslinya disalin ke _asli/ dulu, jadi masih bisa ditarik kembali. Tanpa ini pun kotaknya tetap dipakai saat versi dibangun.") }}</p>
+      </div>
+    </div>
+
+    {# ----------------------------------------------------------- setelan #}
+    <div class="pan" id="pan-setelan">
+      <h3>{{ _("Setelan") }}</h3>
+      <label class="akl-cek"><input type="checkbox" id="akl-auto" checked>
+        <span>{{ _("Maju sendiri sesudah melabeli") }}</span></label>
+      <label class="akl-cek"><input type="checkbox" id="akl-ulang" checked>
+        <span>{{ _("Putar berulang") }}</span></label>
+      <label class="halus" for="akl-laju">{{ _("Kecepatan putar") }}
+        <span class="mono" id="akl-laju-n">1,0×</span></label>
+      <input id="akl-laju" type="range" min="25" max="200" step="25" value="100">
+      <button class="tbl tbl-lebar" type="button" id="akl-laju-reset">
+        {{ _("Kembalikan normal") }}</button>
+
+      <div class="akl-pintas">
+        <h4>{{ _("Pintasan") }}</h4>
+        <dl>
+          <dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>{{ _("memberi kelas") }}</dd>
+          <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>{{ _("klip sebelum / berikut") }}</dd>
+          <dt><kbd>Backspace</kbd></dt><dd>{{ _("hapus label") }}</dd>
+          <dt><kbd>Esc</kbd></dt><dd>{{ _("kembali ke kisi") }}</dd>
+          <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>{{ _("besar / kecilkan kotak potong") }}</dd>
+          <dt><kbd>R</kbd></dt><dd>{{ _("kotak potong kembali penuh") }}</dd>
+        </dl>
+      </div>
+    </div>
+  </aside>
+
+  {# -------------------------------------------------------------- tengah
+     Panggung, bukan halaman penuh. Videonya dibatasi lebar DAN tinggi lalu
+     diletakkan di tengah ruang gelap, sama seperti gambar di kanvas: yang
+     dinilai orang adalah isinya, dan isi yang direntang sampai tepi layar
+     justru lebih sulit dibaca, bukan lebih mudah. #}
+  <div class="lab-tengah akl-tengah">
+    <div class="akl-panggung">
+      <div class="akl-bingkai" id="akl-bingkai">
+        <video class="akl-video" id="akl-video" loop muted playsinline
+               controls preload="auto"></video>
+        <p class="akl-memuat" id="akl-memuat">{{ _("Memuat klip…") }}</p>
+        {#- Lapisan kotak crop. hidden sampai modenya dinyalakan: selama mati,
+            kontrol pemutar bawaan peramban yang berlaku di area ini. -#}
+        <!-- Selalu terpasang, tidak disembunyikan: kotak yang sudah dicatat harus
+             TERLIHAT begitu klipnya dibuka, bukan baru sesudah orang mencentang
+             sesuatu. Di luar mode gambar ia tembus tarikan (pointer-events),
+             jadi kontrol pemutar di bawahnya tetap bisa dipakai. -->
+        <div class="akl-crop-lapis" id="akl-crop-lapis">
+          <div class="akl-crop-kotak" id="akl-crop-kotak"></div>
+        </div>
+      </div>
+    </div>
+
+    {# Baris keadaan di bawah panggung: label klip ini sekarang, dan kemajuan
+       seluruh subsetnya. Dua angka yang dicari orang saat bekerja beruntun. #}
+    <div class="akl-kaki">
+      <span class="akl-status" id="akl-status" role="status" aria-live="polite"></span>
+      <span class="akl-kaki-pisah" aria-hidden="true"></span>
+      <span class="akl-maju">
+        <span class="akl-bar" id="akl-bar"><span class="akl-bar-isi" id="akl-bar-isi"></span></span>
+        <span class="halus" id="akl-angka"></span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="t"></div>
+
+<script id="akl-awal" type="application/json">{{ awal | tojson }}</script>
+{#- app.js dipakai untuk toast() dan send(), sama seperti labeler gambar yang
+    juga berdiri sendiri tetapi memuatnya. -#}
+<script src="{{ statik('app.js') }}"></script>
+<script src="{{ statik('aksi_labeli.js') }}"></script>
+</body>
+</html>

@@ -74,6 +74,25 @@ const cbSemua = el('ak-semua');
 const btnBulkDs = el('ak-bulk-ds');
 const nPilihEl = el('ak-npilih');
 
+/*
+ * Alamat HALAMAN labeler untuk satu klip, membawa saringan yang sedang
+ * berlaku. Saringan ikut supaya prev/next di sana menyusuri subset yang SAMA
+ * dengan kisi ini: membuka klip dari "Belum dilabeli" lalu menekan Berikutnya
+ * harus sampai di klip berikutnya yang belum dilabeli, bukan di klip
+ * berikutnya menurut nama.
+ */
+function urlLabeli(rel) {
+  let u = `/aksi/labeli?ds=${EDS}&klip=${enc(rel)}`;
+  if (JOB) u += '&job=' + enc(JOB);
+  if (saring !== 'semua') u += '&saring=' + saring;
+  if (dsf !== 'semua') u += '&dsf=' + dsf;
+  if (fkelas) u += '&kelas=' + enc(fkelas);
+  if (fbatch) u += '&batch=' + enc(fbatch);
+  if (cari) u += '&q=' + enc(cari);
+  if (urut !== 'nama') u += '&urut=' + enc(urut);
+  return u;
+}
+
 function urlKet(hal) {
   let u = `/api/aksi/keterangan?ds=${EDS}&hal=${hal}&per=${perPage}`
     + `&saring=${saring}&dsf=${dsf}&urut=${urut}`;
@@ -335,23 +354,28 @@ function kartu(it) {
   bLabel.title = it.label
     ? T('Perbaiki label %(a1)s', {a1: it.label})
     : T('Buka pemutar dan mulai melabeli');
-  bLabel.addEventListener('click', () => bukaLabel(it));
+  bLabel.addEventListener('click', () => { location.href = urlLabeli(it.rel); });
   acts.appendChild(bLabel);
 
   // <a> sungguhan, bukan tombol: Ctrl/Cmd-klik dan klik tengah harus tetap
   // membuka klipnya di tab baru, alasan yang sama dengan thumbnail di atas.
   const bLihat = document.createElement('a');
   bLihat.className = 'btn';
+  // Berkas klipnya apa adanya, untuk menonton atau mengunduh. Dibedakan dari
+  // tombol utama yang membawa ke halaman labeler.
   bLihat.href = `/klip?ds=${EDS}&name=${enc(it.rel)}`;
+  bLihat.target = '_blank';
+  bLihat.rel = 'noopener';
   bLihat.textContent = T('Lihat');
-  bLihat.title = T('Buka klipnya di halaman sendiri');
+  bLihat.title = T('Buka berkas klipnya di tab baru');
   acts.appendChild(bLihat);
 
   li.appendChild(acts);
 
-  // Klik KIRI di mana pun pada kartu membuka pemutar + pelabelnya. Dulu hanya
-  // tombol "Lihat / label" selebar 80px yang hidup, dan sisanya -- termasuk
-  // thumbnail yang jadi sasaran mata -- diam saja saat diklik.
+  // Klik KIRI di mana pun pada kartu masuk ke HALAMAN labelernya. Dulu ini
+  // membuka overlay: pemutar kecil melayang di atas kisi yang masih terlihat
+  // separuh di belakangnya, tanpa alamat sendiri. Projek gambar tak pernah
+  // bekerja begitu, dan kartunya pun membawa ke halaman, bukan ke popup.
   li.addEventListener('click', (e) => {
     // Kotak centang dan tombol punya tugasnya sendiri. `.acts` dijaga di sini,
     // bukan dengan stopPropagation di tiap tombol, supaya <a> "Lihat" tetap
@@ -361,7 +385,7 @@ function kartu(it) {
     // membuka klipnya di tab/jendela baru.
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    bukaLabel(it);
+    location.href = urlLabeli(it.rel);
   });
   // Klik KANAN: beri label, masukkan/keluarkan dataset, pilih -- tanpa membuka
   // pemutarnya. Melabeli 200 klip lewat overlay berarti 200 kali buka-tutup.
@@ -419,7 +443,8 @@ function pasangMenu(x, y, isi) {
 
 function menuKartu(x, y, it) {
   const isi = [['judul', it.rel.split('/').pop(), 'judul-nama'],
-               ['aksi', T('Lihat / label'), true, () => bukaLabel(it), false]];
+               ['aksi', T('Buka labelernya'), true,
+                () => { location.href = urlLabeli(it.rel); }, false]];
   const kelas = D.kelas || [];
   if (kelas.length) {
     isi.push(['pisah'], ['judul', T('Beri label')]);
@@ -628,114 +653,12 @@ async function kirimDataset(rels) {
   muat(meta.hal);
 }
 
-// ============================================================
-// OVERLAY LABEL: pemutar + tombol kelas + prev/next. Auto-play HANYA di sini.
-// Prev/next menyusuri halaman kini; di batas halaman memuat halaman tetangga.
-// ============================================================
-const overlay = el('ak-lbl');
-const lvid = el('ak-lbl-video');
-const lkelas = el('ak-lbl-kelas');
-let vpos = 0;           // indeks dalam `page` (halaman kini)
+// Pelabelan satu klip TIDAK lagi hidup di sini. Dulu ia overlay di halaman
+// ini: pemutar kecil melayang di atas kisi yang masih terlihat separuh di
+// belakangnya, tanpa alamat sendiri, jadi klip tak bisa ditautkan dan tombol
+// Kembali peramban tak berlaku. Seluruh fungsinya pindah utuh ke /aksi/labeli
+// (lihat aksi_labeli.js), halaman yang bentuknya sama dengan labeler gambar.
 
-const tombolKelas = new Map();
-(D.kelas || []).forEach((nama, i) => {
-  const b = document.createElement('button');
-  b.type = 'button'; b.className = 'ak-kls';
-  b.dataset.cls = nama;
-  b.style.setProperty('--w', warnaKelas(nama, i));
-  const hot = i < 9 ? String(i + 1) : (i === 9 ? '0' : '');
-  b.setAttribute('aria-label', hot ? `${nama} (pintasan ${hot})` : nama);
-  b.innerHTML = (hot ? `<kbd class="ak-hot">${hot}</kbd>` : '')
-    + '<span class="ak-kls-nama"></span>';
-  b.querySelector('.ak-kls-nama').textContent =
-    nama + (nama === D.negatif ? ' (negatif)' : '');
-  b.addEventListener('click', () => setLabelKini(nama));
-  lkelas.appendChild(b);
-  tombolKelas.set(nama, b);
-});
-
-function bukaLabel(it) {
-  vpos = page.findIndex(c => c.rel === it.rel);
-  if (vpos < 0) vpos = 0;
-  overlay.hidden = false;
-  renderLabel();
-}
-function tutupLabel() {
-  lvid.pause(); lvid.removeAttribute('src'); lvid.load();
-  overlay.hidden = true;
-  muat(meta.hal);          // rekonsiliasi grid + angka otoritatif dari server
-}
-function renderLabel() {
-  const c = page[vpos];
-  if (!c) { tutupLabel(); return; }
-  const url = `/klip?ds=${EDS}&name=${enc(c.rel)}`;
-  if (lvid.getAttribute('src') !== url) {
-    lvid.setAttribute('src', url); lvid.load();
-    lvid.play().catch(() => {});
-  }
-  const absolut = (meta.hal - 1) * meta.per + vpos + 1;
-  el('ak-lbl-pos').textContent = `${absolut} / ${meta.n_tampil}`;
-  el('ak-lbl-nama').textContent = c.rel.split('/').pop();
-  el('ak-lbl-ket').textContent = c.label
-    ? (c.di_dataset ? T('%(a1)s · di dataset', {a1: c.label}) : c.label)
-    : T('(belum dilabeli)');
-  tombolKelas.forEach((b, nm) => {
-    if (nm === c.label) b.setAttribute('data-on', ''); else b.removeAttribute('data-on');
-  });
-}
-async function setLabelKini(cls) {
-  const c = page[vpos];
-  if (!c) return;
-  const r = await send(
-    `/api/aksi/label?ds=${EDS}&klip=${enc(c.rel)}&label=${enc(cls)}`,
-    { method: 'POST' });
-  if (!r || !r.ok) { toast((r && r.error) || T('gagal menyimpan label')); return; }
-  // Angka ringkas disesuaikan optimistik (otoritatif saat overlay ditutup).
-  const adaDulu = !!c.label;
-  if (r.label && !adaDulu) meta.n_label++;
-  else if (!r.label && adaDulu) meta.n_label--;
-  c.label = r.label;
-  angka();
-  renderLabel();            // segarkan sorotan kelas + keterangan klip kini
-  // Setelah memberi label (bukan menghapus), maju ke klip berikut (lintas
-  // halaman bila di ujung). Di ujung mutlak, tetap di klip ini (sudah disegarkan).
-  if (cls) await geserLabel(1);
-}
-// Geser dengan kesadaran batas halaman: di ujung, muat halaman tetangga.
-async function geserLabel(d) {
-  const tujuan = vpos + d;
-  if (tujuan >= 0 && tujuan < page.length) { vpos = tujuan; renderLabel(); return; }
-  if (d > 0 && meta.hal < meta.n_hal) {
-    if (await muat(meta.hal + 1)) { vpos = 0; renderLabel(); }
-  } else if (d < 0 && meta.hal > 1) {
-    if (await muat(meta.hal - 1)) { vpos = page.length - 1; renderLabel(); }
-  }
-  // Di ujung mutlak: diam (sudah di klip pertama/terakhir subset).
-}
-
-el('ak-lbl-tutup').addEventListener('click', tutupLabel);
-el('ak-lbl-prev').addEventListener('click', () => geserLabel(-1));
-el('ak-lbl-next').addEventListener('click', () => geserLabel(1));
-el('ak-lbl-hapus').addEventListener('click', () => setLabelKini(''));
-overlay.addEventListener('click', e => { if (e.target === overlay) tutupLabel(); });
-
-// -- papan tik (hanya saat overlay label terbuka) ---------------------------
-document.addEventListener('keydown', e => {
-  if (overlay.hidden) return;
-  const t = e.target;
-  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'
-    || t.tagName === 'SELECT' || t.isContentEditable)) return;
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'Escape') { tutupLabel(); e.preventDefault(); return; }
-  if (e.key === 'ArrowLeft') { geserLabel(-1); e.preventDefault(); return; }
-  if (e.key === 'ArrowRight') { geserLabel(1); e.preventDefault(); return; }
-  if (e.key === 'Backspace') { setLabelKini(''); e.preventDefault(); return; }
-  if (/^[0-9]$/.test(e.key)) {
-    const idx = e.key === '0' ? 9 : (parseInt(e.key, 10) - 1);
-    const nama = (D.kelas || [])[idx];
-    if (nama) { setLabelKini(nama); e.preventDefault(); }
-  }
-});
 
 // -- editor kelas aksi (pemilik) ---------------------------------------------
 (function editorKelas() {

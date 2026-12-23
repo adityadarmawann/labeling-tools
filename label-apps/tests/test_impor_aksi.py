@@ -16,6 +16,7 @@ import json
 import time
 import zipfile
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 
@@ -430,12 +431,12 @@ def test_aksi_thumb_404_aman(klien, lingkungan):
 
 
 def test_aksi_grid_labeling_video(klien, lingkungan):
-    """Label Aksi kini GRID + overlay, bukan pemutar berurutan."""
+    """Label Aksi = GRID; pelabelannya di HALAMAN sendiri, bukan overlay."""
     masuk(klien, "paul", PW_PAUL)
     _buat_video_aksi(klien, "aksi-grid", kelas=("shoot", "pass"))
     html = klien.get("/aksi?ds=aksi-grid").text
     assert "ak-grid" in html                       # grid klip
-    assert 'id="ak-lbl"' in html                   # overlay label
+    assert 'id="ak-lbl"' not in html, "overlay pelabel masih tertinggal"
     assert "ak-saring" in html and "ak-dsf" in html  # filter belum/sudah + dataset
     assert "ak-awal" in html and "Label Aksi" in html
     assert "shoot" in html                          # kelas tertanam di data awal
@@ -842,3 +843,66 @@ def test_panduan_klip_mendahulukan_tombol_atas_klik_kanan():
     judul = re.findall(r"<dt>\{\{ _\(\"([^\"]+)\"", teks)
     assert judul.index("Tombol Labeli / Perbaiki") < judul.index("Klik kanan (pintasan)"), \
         f"klik kanan diajarkan sebelum tombolnya: {judul}"
+
+
+def test_halaman_labeler_klip_berdiri_sendiri(klien, lingkungan):
+    """Pelabelan klip punya ALAMAT sendiri, bukan overlay di atas kisi.
+
+    Overlay tak bisa ditautkan, tak bisa dibuka di tab baru, dan tombol
+    Kembali peramban tak berlaku padanya. Halaman ini juga memakai kerangka
+    yang sama dengan labeler gambar (rel panel + sisi), supaya orang yang
+    berpindah projek tidak belajar dua alat.
+    """
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "labeler-klip", kelas=("shoot", "pass"))
+    _klip(lingkungan["ruang"] / "labeler-klip", "klip/b1/shoot_a_0001.mp4")
+    ket = klien.get("/api/aksi/keterangan?ds=labeler-klip&per=6").json()
+    assert ket["ok"] and ket["klips"], "projek uji tak punya klip"
+    rel = ket["klips"][0]["rel"]
+
+    r = klien.get(f"/aksi/labeli?ds=labeler-klip&klip={quote(rel)}")
+    assert r.status_code == 200
+    html = r.text
+    assert "lab-rel" in html and "lab-side" in html, "kerangka labeler tak dipakai"
+    assert 'id="akl-video"' in html
+    assert "aksi_labeli.js" in html and "aksi_labeli.css" in html
+    # Tiga panel yang memang punya arti bagi klip, tak lebih.
+    for pan in ("pan-kelas", "pan-klip", "pan-setelan"):
+        assert f'id="{pan}"' in html, f"panel {pan} tak ada"
+    assert "shoot" in html, "kelas tak tertanam di data awal"
+
+
+def test_labeler_klip_membawa_saringan_kisi(klien, lingkungan):
+    """Prev/next harus menyusuri subset yang SAMA dengan kisi yang ditinggalkan.
+
+    Tanpa ini, membuka klip dari kisi "Belum dilabeli" lalu menekan Berikutnya
+    mendarat di klip berikutnya menurut nama -- yang mungkin sudah dilabeli.
+    """
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "labeler-saring", kelas=("shoot",))
+    _klip(lingkungan["ruang"] / "labeler-saring", "klip/b1/shoot_a_0001.mp4")
+    ket = klien.get("/api/aksi/keterangan?ds=labeler-saring&per=6").json()
+    assert ket["klips"], "projek uji tak punya klip"
+    rel = ket["klips"][0]["rel"]
+    html = klien.get(f"/aksi/labeli?ds=labeler-saring&klip={quote(rel)}"
+                     "&saring=belum").text
+    import json as _json
+    awal = _json.loads(html.split('id="akl-awal" type="application/json">')[1]
+                       .split("</script>")[0])
+    assert awal["saring"] == "belum"
+    assert awal["kembali"].startswith("/aksi?"), awal["kembali"]
+    assert "saring=belum" in awal["kembali"], "jalan kembali kehilangan saringan"
+
+
+def test_labeler_klip_menolak_klip_di_luar_saringan(klien, lingkungan):
+    """Klip yang tak ada di subset dikembalikan ke kisinya, bukan dirender kosong.
+
+    Terjadi wajar: klip yang baru saja dilabeli orang lain keluar dari saringan
+    "Belum dilabeli" sebelum tautannya sempat dibuka.
+    """
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "labeler-hilang", kelas=("shoot",))
+    r = klien.get("/aksi/labeli?ds=labeler-hilang&klip=klip/tak/ada.mp4",
+                  follow_redirects=False)
+    assert r.status_code == 303
+    assert r.headers["location"].startswith("/aksi?ds=")

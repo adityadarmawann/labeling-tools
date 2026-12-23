@@ -64,6 +64,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ..config import ASLI_KLIP
 from ..log import catat
 from ..security import safe_slug
 from . import klip, versi
@@ -211,6 +212,16 @@ def _genap(n: int) -> int:
     return n + (n % 2)
 
 
+def _genap_turun(n: int) -> int:
+    """Genap ke BAWAH, minimal 2.
+
+    _genap membulatkan ke atas, dan untuk skala itu benar (hasilnya kanvas
+    baru). Untuk crop salah: menambah satu piksel pada kotak yang sudah
+    menyentuh tepi frame membuat kotaknya keluar dari gambar, dan ffmpeg
+    menolaknya di tengah pembangunan versi."""
+    return max(2, n - (n % 2))
+
+
 def _vf_zoom_keluar(skala: float, W: int, H: int, extra: str | None = None) -> str:
     """Kecilkan isi `skala`x lalu pad ke tengah — isi 100% utuh, bukan crop."""
     skala = max(0.75, min(1.0, skala))
@@ -267,6 +278,70 @@ def _vf_varian(nama: str, W: int, H: int) -> str | None:
     if not filt:
         return None
     return ",".join(filt) + "," + base
+
+
+def vf_crop(kotak: tuple[int, int, int, int] | list | None) -> str:
+    """Potongan `crop=` ffmpeg untuk kotak [x, y, w, h], atau "" kalau tak ada.
+
+    Dipakai dua pemanggil, dan sengaja satu tempat: tombol "Terapkan sekarang"
+    di labeler, dan pembangun versi. Kotak yang sama harus menghasilkan
+    potongan yang sama persis di keduanya, kalau tidak hasil yang dilihat
+    orang saat melabeli bukan hasil yang masuk dataset.
+
+    Dimensinya dibulatkan ke genap KE BAWAH: yuv420p menolak dimensi ganjil,
+    dan penolakan itu baru muncul di tengah proses sebagai galat ffmpeg yang
+    tak bisa dibaca siapa pun. Ke bawah, bukan ke atas, supaya kotak yang
+    menyentuh tepi frame tidak jadi keluar dari gambar.
+    """
+    if not kotak:
+        return ""
+    try:
+        x, y, w, h = (int(v) for v in kotak)
+    except (TypeError, ValueError):
+        return ""
+    if w <= 0 or h <= 0:
+        return ""
+    return f"crop={_genap_turun(w)}:{_genap_turun(h)}:{max(0, x)}:{max(0, y)}"
+
+
+def terapkan_crop(projek: Path, klip_path: Path,
+                  kotak: tuple[int, int, int, int]) -> dict:
+    """Potong BERKAS klip menurut `kotak`, aslinya disimpan di `_asli/`.
+
+    Aslinya dipindah lebih dulu, bukan ditimpa: crop yang ternyata terlalu
+    rapat masih bisa ditarik kembali, dan proses yang mati di tengah tak
+    pernah meninggalkan klip setengah tertulis sebagai satu-satunya salinan.
+    Urutannya: asli -> _asli/, hasil -> berkas sementara, baru dipindahkan ke
+    nama aslinya. Gagal di mana pun, aslinya dikembalikan.
+    """
+    from .klip import KlipTolak, detect_ffmpeg
+
+    vf = vf_crop(kotak)
+    if not vf:
+        raise KlipTolak("kotak crop tidak sah")
+    projek, klip_path = Path(projek), Path(klip_path)
+    if not klip_path.is_file():
+        raise KlipTolak("klip tidak ada")
+
+    ffmpeg, _ffprobe, enc, opts = detect_ffmpeg()
+    rel = klip_path.relative_to(projek)
+    cadangan = projek / ASLI_KLIP / Path(*rel.parts[1:])
+    cadangan.parent.mkdir(parents=True, exist_ok=True)
+    # Sudah pernah diterapkan: aslinya yang PERTAMA yang dipertahankan, bukan
+    # hasil crop sebelumnya -- kalau tidak, crop kedua memotong hasil crop
+    # pertama dan aslinya hilang selamanya.
+    if not cadangan.exists():
+        shutil.copy2(klip_path, cadangan)
+
+    tmp = klip_path.with_name(klip_path.stem + ".crop-tmp" + klip_path.suffix)
+    cmd = [ffmpeg, "-y", "-v", "error", "-i", str(klip_path),
+           "-vf", vf, "-c:v", enc, *opts, "-an", str(tmp)]
+    if not _jalankan(cmd, timeout=180) or not tmp.is_file() or tmp.stat().st_size == 0:
+        tmp.unlink(missing_ok=True)
+        raise KlipTolak("ffmpeg gagal memotong klip ini")
+    os.replace(tmp, klip_path)
+    return {"dipotong": True, "asli": str(cadangan.relative_to(projek)),
+            "vf": vf}
 
 
 def _jalankan(cmd: list[str], timeout: int = 120) -> bool:
@@ -513,7 +588,12 @@ class Pekerjaan:
             if not lab:
                 continue
             self.records.append({"klip": Path(it["klip"]), "rel": it["rel"],
-                                  "label": lab, "srcid": it.get("srcid") or ""})
+                                  "label": lab, "srcid": it.get("srcid") or "",
+                                  # Kotak crop yang dicatat pelabel. Dipakai di
+                                  # _standar: dipotong DULU, baru distandarkan,
+                                  # supaya yang di-letterbox ke WxH adalah
+                                  # bagian yang memang dipilih orang.
+                                  "crop": it.get("crop")})
 
     # ---------------------------------------------------------- pembantu
     def _label_akhir(self, label) -> str:
@@ -551,10 +631,17 @@ class Pekerjaan:
             k += 1
         return p
 
-    def _standar(self, src: Path, dst: Path) -> bool:
-        """Standardisasi fps + ukuran (letterbox, tak crop). Durasi DIBIARKAN
-        apa adanya — memotong durasi berisiko membuang aksi di ujung klip."""
+    def _standar(self, src: Path, dst: Path, crop=None) -> bool:
+        """Standardisasi fps + ukuran (letterbox). Durasi DIBIARKAN apa adanya
+        — memotong durasi berisiko membuang aksi di ujung klip.
+
+        `crop` (kotak yang dicatat pelabel) dikenakan LEBIH DULU: yang harus
+        di-letterbox ke WxH adalah bagian yang dipilih orang, bukan seluruh
+        frame yang lalu dipotong sesudah diperkecil."""
         vf = _vf_standar(self.W, self.H)
+        potong = vf_crop(crop)
+        if potong:
+            vf = potong + "," + vf
         cmd = [self.ffmpeg, "-hide_banner", "-loglevel", "error", "-i", str(src),
                "-r", str(self.fps), "-vf", vf, "-c:v", self.enc, *self.opts,
                "-pix_fmt", "yuv420p", "-an", "-y", str(dst)]
@@ -637,7 +724,7 @@ class Pekerjaan:
             urut[(kelas, token)] += 1
             dasar = f"{safe_slug(kelas)}_{token}_{urut[(kelas, token)]:04d}"
             dst = self._nama_bebas(self._dir_kelas(split, kelas), dasar)
-            if not self._standar(r["klip"], dst):
+            if not self._standar(r["klip"], dst, r.get("crop")):
                 gagal += 1
                 continue
             self._catat(dst, split, kelas, "asli", r["rel"])

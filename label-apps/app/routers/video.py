@@ -451,7 +451,7 @@ def _subset_pelabel(d, data: dict, user: str, pindai: dict, *,
         if not tugas.boleh_labeli(data, user, rel, batch):
             continue
         keluar.append({"rel": rel, "label": it["label"], "batch": batch,
-                       "srcid": it["srcid"],
+                       "srcid": it["srcid"], "crop": it.get("crop"),
                        "di_dataset": tugas.sudah_dimasukkan(data, rel)})
     return keluar
 
@@ -480,7 +480,8 @@ def _nama_klip(rel: str) -> str:
 def _keterangan_aksi(d, data: dict, user: str, pindai: dict, *, job: str = "",
                      saring: str = "semua", dsf: str = "semua",
                      fkelas: str = "", fbatch: str = "", q: str = "",
-                     urut: str = "nama", hal: int = 1, per: int = 60) -> dict:
+                     urut: str = "nama", hal: int = 1, per: int = 60,
+                     fokus: str = "") -> dict:
     """Bahan render halaman/skrip aksi, DIPAGINASI & disaring DI SERVER.
 
     Dulu seluruh subset klip ditanam di halaman (dan dikirim utuh tiap
@@ -540,7 +541,21 @@ def _keterangan_aksi(d, data: dict, user: str, pindai: dict, *, job: str = "",
     n_tampil = len(tampil)
     per = max(6, min(int(per or 60), 200))
     n_hal = max(1, -(-n_tampil // per))
-    hal = min(max(int(hal or 1), 1), n_hal)
+    # `fokus` = kunci klip yang HARUS ikut terkirim. Halaman labeler dibuka dari
+    # satu klip tertentu, dan klip itu bisa duduk di halaman berapa pun dalam
+    # subset yang sedang disaring. Tanpa ini pemanggil harus menebak halamannya
+    # atau menarik seluruh subset, dan subset klip bisa belasan ribu
+    # ([[halaman-besar-wajib-paginasi]]).
+    fokus_i = -1
+    if fokus:
+        for i, c in enumerate(tampil):
+            if c["rel"] == fokus:
+                fokus_i = i
+                break
+    if fokus_i >= 0:
+        hal = fokus_i // per + 1
+    else:
+        hal = min(max(int(hal or 1), 1), n_hal)
     mulai = (hal - 1) * per
     return {
         "kelas": list(ak.get("kelas") or []),
@@ -557,6 +572,9 @@ def _keterangan_aksi(d, data: dict, user: str, pindai: dict, *, job: str = "",
         "batch_hitung": dict(sorted(batch_hitung.items())),
         "saring": saring, "dsf": dsf, "fkelas": fkelas, "fbatch": fbatch,
         "q": q, "urut": urut,
+        # Letak klip yang diminta: indeks MUTLAK dalam subset tersaring (bukan
+        # dalam halaman), -1 kalau ia tak ada di subset itu.
+        "fokus": fokus, "fokus_i": fokus_i,
         "boleh_kelola": tugas.boleh_kelola(data, user),
     }
 
@@ -630,6 +648,80 @@ async def halaman_aksi(request: Request, ds: str = "", job: str = "",
         # terbuka ke jaringan, jadi bukan hak yang diberikan ke sembarang Editor).
         "admin": _apakah_admin(sess, settings),
     })
+
+
+@router.get("/aksi/labeli", response_class=HTMLResponse)
+async def halaman_aksi_labeli(request: Request, ds: str = "", klip: str = "",
+                              job: str = "", saring: str = "semua",
+                              dsf: str = "semua", kelas: str = "",
+                              batch: str = "", q: str = "", urut: str = "nama",
+                              sess: Session = Depends(current_session),
+                              settings: Settings = Depends(get_settings)):
+    """
+    HALAMAN pelabelan satu klip. Padanan /label (kanvas gambar), untuk klip.
+
+    Dulu pelabelan klip hidup sebagai overlay di atas kisi: pemutarnya kecil,
+    terkurung di tengah kisi yang masih terlihat separuh di belakangnya, dan
+    tak punya alamat sendiri. Projek gambar tak pernah bekerja begitu, dan
+    orang yang berpindah dari sana membacanya sebagai "video dipaksa jadi
+    popup". Halaman ini memindahkan SELURUH fungsi overlay itu apa adanya
+    (putar berulang, tombol kelas berpintasan angka, maju otomatis sesudah
+    melabeli, prev/next yang menembus batas halaman, hapus label) ke permukaan
+    yang bentuknya sama dengan labeler gambar.
+
+    Saringan ikut lewat URL supaya prev/next menyusuri SUBSET YANG SAMA dengan
+    kisi yang ditinggalkan: membuka klip dari kisi "Belum dilabeli" lalu
+    menekan Berikutnya harus sampai di klip berikutnya yang belum dilabeli,
+    bukan di klip berikutnya menurut nama.
+    """
+    d = projek.temukan(settings.uploads_root, sess.user, ds)
+    if d is None:
+        return RedirectResponse("/pilih", status_code=303)
+    tdata = tugas.baca_projek(d, settings.uploads_root)
+    if projek.jenis_projek(d) != "video":
+        return RedirectResponse(f"/anotasi?ds={ds}", status_code=303)
+    if str(sess.src or "") != str(d):
+        await asyncio.to_thread(sess.load, d)
+
+    pr = await asyncio.to_thread(projek.konteks, d, settings.uploads_root,
+                                 sess.user)
+    pindai = await asyncio.to_thread(klip_scan.pindai, d)
+    ket = _keterangan_aksi(
+        d, tdata, sess.user, pindai, job=job,
+        saring=saring if saring in ("semua", "belum", "sudah") else "semua",
+        dsf=dsf if dsf in ("semua", "di", "belum") else "semua",
+        fkelas=kelas, fbatch=batch, q=q, urut=urut, per=60, fokus=klip)
+    # Klip yang diminta tak ada di subset ini: bisa karena baru saja dilabeli
+    # orang lain sehingga keluar dari saringan "Belum dilabeli", bisa karena
+    # ia memang bukan jatah pemakai ini. Dikembalikan ke kisinya, bukan
+    # dirender kosong: halaman labeler tanpa klip tak bisa diperbuat apa-apa.
+    if ket["fokus_i"] < 0:
+        return RedirectResponse(_kisi_url(pr["ds"], job, saring, dsf, kelas,
+                                          batch, q, urut), status_code=303)
+    return templates.TemplateResponse(request, "aksi_labeli.html", {
+        "sess": sess, "pr": pr, "awal": {"ds": pr["ds"], "klip": klip,
+                                         "job": job, "kembali": _kisi_url(
+                                             pr["ds"], job, saring, dsf,
+                                             kelas, batch, q, urut), **ket},
+    })
+
+
+def _kisi_url(ds: str, job: str, saring: str, dsf: str, kelas: str,
+              batch: str, q: str, urut: str) -> str:
+    """Alamat kisi klip dengan saringan yang sama persis.
+
+    Dipakai tombol kembali DAN pengalihan: ke mana pun orang kembali, ia harus
+    mendarat di daftar yang sama dengan yang ia tinggalkan, bukan di daftar
+    penuh yang harus disaring ulang dengan tangan.
+    """
+    bagian = [f"ds={quote(ds)}"]
+    for nama, nilai, bawaan in (("job", job, ""), ("saring", saring, "semua"),
+                                ("dsf", dsf, "semua"), ("kelas", kelas, ""),
+                                ("batch", batch, ""), ("q", q, ""),
+                                ("urut", urut, "nama")):
+        if nilai and nilai != bawaan:
+            bagian.append(f"{nama}={quote(nilai)}")
+    return "/aksi?" + "&".join(bagian)
 
 
 @router.get("/aksi/versi", response_class=HTMLResponse)
@@ -767,7 +859,7 @@ async def aksi_thumb(request: Request, ds: str = "", rel: str = "",
 async def aksi_keterangan(ds: str = "", job: str = "", saring: str = "semua",
                           dsf: str = "semua", kelas: str = "", batch: str = "",
                           q: str = "", urut: str = "nama",
-                          hal: int = 1, per: int = 60,
+                          hal: int = 1, per: int = 60, fokus: str = "",
                           sess: Session = Depends(current_session_api),
                           settings: Settings = Depends(get_settings)):
     """Satu HALAMAN subset klip pelabel (disaring+dipaginasi di server) + angka
@@ -780,7 +872,8 @@ async def aksi_keterangan(ds: str = "", job: str = "", saring: str = "semua",
     pindai = await asyncio.to_thread(klip_scan.pindai, d)
     return {"ok": True, **_keterangan_aksi(
         d, tdata, sess.user, pindai, job=job, saring=saring, dsf=dsf,
-        fkelas=kelas, fbatch=batch, q=q, urut=urut, hal=hal, per=per)}
+        fkelas=kelas, fbatch=batch, q=q, urut=urut, hal=hal, per=per,
+        fokus=fokus)}
 
 
 # ---------------------------------------------------------------- papan & bagi
@@ -1101,6 +1194,68 @@ async def label_klip(ds: str = "", klip: str = "", label: str = "",
     # milik balasan ini (hitung() mengembalikan dua kunci bernama sama).
     return {"ok": True, "klip": rel, "label": lab, "berlabel": r["berlabel"],
             "n_klip": h["klip"], "n_berlabel": h["berlabel"]}
+
+
+@router.post("/api/aksi/crop")
+async def crop_klip(ds: str = "", klip: str = "", x: int = 0, y: int = 0,
+                    w: int = 0, h: int = 0, hapus: int = 0,
+                    sess: Session = Depends(current_session_api),
+                    settings: Settings = Depends(get_settings)):
+    """
+    Catat kotak crop satu klip, dalam PIKSEL VIDEO ASLI. `hapus=1` membuangnya.
+
+    Dicatat, bukan dipotongkan: berkas klipnya tak disentuh, jadi kotaknya bisa
+    diubah atau dibatalkan kapan saja, dan satu klip bisa masuk dua versi
+    dengan kotak berbeda. Penjaganya sama persis dengan menulis label, karena
+    hak yang dipakai memang hak yang sama: siapa boleh menyunting klip ini.
+    """
+    d, tdata, err = _projek_aksi(sess, settings, ds)
+    if err:
+        return {"ok": False, "error": err}
+    target, err = _resolve_klip(d, klip)
+    if err:
+        return {"ok": False, "error": err}
+    rel = klip_tag.kunci_klip(d, target)
+    tolak = tugas.alasan_tolak(tdata, sess.user, rel, _batch_klip(d, rel))
+    if tolak:
+        return {"ok": False, "error": tolak}
+    kotak = None if hapus else (x, y, w, h)
+    r = await asyncio.to_thread(klip_tag.set_crop, d, rel, kotak)
+    return r
+
+
+@router.post("/api/aksi/crop/terapkan")
+async def crop_terapkan(ds: str = "", klip: str = "",
+                        sess: Session = Depends(current_session_api),
+                        settings: Settings = Depends(get_settings)):
+    """
+    Potong BERKAS klipnya sekarang juga menurut kotak yang tercatat.
+
+    Aslinya tidak dihapus: ia dipindah ke `_asli/<batch>/<nama>` lebih dulu,
+    jadi crop yang terlalu rapat masih bisa ditarik kembali. Sesudah berhasil,
+    catatan cropnya dibuang -- berkasnya sudah berisi hasilnya, dan kotak yang
+    tertinggal akan dipotongkan DUA KALI saat versi dibangun.
+    """
+    d, tdata, err = _projek_aksi(sess, settings, ds)
+    if err:
+        return {"ok": False, "error": err}
+    target, err = _resolve_klip(d, klip)
+    if err:
+        return {"ok": False, "error": err}
+    rel = klip_tag.kunci_klip(d, target)
+    tolak = tugas.alasan_tolak(tdata, sess.user, rel, _batch_klip(d, rel))
+    if tolak:
+        return {"ok": False, "error": tolak}
+    kotak = (klip_tag.untuk(d, rel) or {}).get("crop")
+    if not kotak:
+        return {"ok": False, "error": i18n.T("klip ini belum punya kotak potong")}
+    try:
+        hasil = await asyncio.to_thread(klip_olah.terapkan_crop, d, target,
+                                        tuple(kotak))
+    except klip.KlipTolak as e:
+        return {"ok": False, "error": str(e)}
+    await asyncio.to_thread(klip_tag.set_crop, d, rel, None)
+    return {"ok": True, "klip": rel, **hasil}
 
 
 @router.post("/api/aksi/dataset")

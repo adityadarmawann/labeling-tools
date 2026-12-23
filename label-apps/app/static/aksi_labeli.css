@@ -1,0 +1,246 @@
+/* ===========================================================================
+   Labeler KLIP. Hanya bagian yang MEMANG beda dari labeler gambar ada di sini;
+   kepala, rel, panel sisi, dan laci di layar sempit dipakai ulang apa adanya
+   dari label.css supaya kedua labeler terbaca sebagai satu alat, bukan dua.
+   =========================================================================== */
+
+/* -------------------------------------------------------------- panggung
+   Latar kertas-grafik, bukan blok abu-abu. Abu-abu polos bertabrakan dengan
+   panel dan kepala yang putih: dua permukaan berbeda warna tanpa alasan yang
+   bisa dibaca. Garis koordinat menjelaskan dirinya sendiri, "ini bidang
+   kerja", dan ia tetap terbaca sebagai latar karena garisnya memakai warna
+   garis yang sama dengan sisa aplikasi.
+
+   Ukurannya 32px, cukup rapat untuk terbaca sebagai kisi dan cukup renggang
+   untuk tidak bergetar di sebelah video yang sedang berputar. */
+.akl-tengah { display: flex; flex-direction: column; min-width: 0; }
+
+.akl-panggung {
+  flex: 1 1 auto; min-height: 0;
+  display: grid; place-items: center;
+  padding: 18px;
+  background-color: var(--ground);
+  background-image:
+    repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 32px);
+  /* Dipaku ke pojok kiri-atas panggung supaya kisinya tidak bergeser sendiri
+     saat panel sisi dilipat atau jendela diubah ukurannya. */
+  background-position: 0 0;
+}
+
+/* Video DIBATASI, tidak direntang sampai tepi: yang dinilai orang adalah
+   isinya, dan isi yang memenuhi layar justru lebih sulit dibaca. Batas tinggi
+   menjaga baris keadaan di bawahnya tetap terlihat tanpa menggulung. */
+/* Kotaknya MENGIKUTI rasio klipnya (--ar dipasang aksi_labeli.js saat metadata
+   videonya terbaca). Dengan begitu tak ada palang kosong di dalam kotak, dan
+   bayangan di bawah ini membingkai klipnya sendiri, bukan ruang hampa di
+   sebelahnya. Tingginya yang dipatok, lebarnya menyusul; kalau lebar itu
+   melebihi panggung, max-width yang menang dan tingginya menyusut sendiri. */
+.akl-bingkai {
+  position: relative;
+  height: min(62vh, 560px);
+  aspect-ratio: var(--ar, 16 / 9);
+  max-width: min(880px, 100%);
+}
+/* Dua hal yang gagal kalau diurus dengan lebar/tinggi saja:
+   klip latihan aksi sering kecil sekali (224x224) sehingga ukuran aslinya jadi
+   perangko di tengah layar, sedangkan klip potret dalam kotak lebar menghasilkan
+   dua palang hitam raksasa di kiri-kanan. Kotaknya karena itu dibuat tetap dan
+   videonya mengisi kotak dengan object-fit: isinya diperbesar sampai batas
+   kotak tanpa merusak rasio, dan sisa ruangnya memperlihatkan panggung, bukan
+   palang hitam, persis seperti gambar di kanvas labeler gambar. */
+.akl-video {
+  /* Dipaku ke kotaknya, bukan dipusatkan sebagai item grid: tinggi persen di
+     dalam grid berpusat ikut mengambang mengikuti rasio asli videonya, dan
+     klip 224x224 lalu meluber jadi 880x880 di luar kotaknya sendiri. */
+  position: absolute; inset: 0;
+  display: block;
+  width: 100%; height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+  background: transparent;
+}
+/* Pemisah tipis antara klip dan kertas-grafiknya. Di latar gelap dulu tak
+   perlu, kontrasnya sudah cukup; di latar terang klip tanpa pemisah terbaca
+   seperti tempelan yang mengambang. */
+.akl-bingkai::after {
+  content: ""; position: absolute; inset: 0;
+  border-radius: 10px; pointer-events: none;
+  box-shadow: 0 2px 14px rgba(var(--bayang), .14);
+}
+.akl-memuat {
+  position: absolute; left: 0; right: 0; top: 50%; margin: -8px 0 0;
+  text-align: center;
+  color: #cbd3df; font-size: 12.5px;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------ baris kaki
+   Dua angka yang dicari orang saat bekerja beruntun: label klip ini, dan
+   sudah sampai mana seluruh subsetnya. */
+.akl-kaki {
+  flex: 0 0 auto;
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  min-height: 42px;
+}
+.akl-status {
+  font-size: 13px; font-weight: 600; color: var(--ink-faint);
+  display: inline-flex; align-items: center; gap: 7px;
+}
+.akl-status[data-ada] { color: var(--ink); }
+.akl-status[data-ada]::before {
+  content: ""; width: 10px; height: 10px; border-radius: 3px;
+  background: var(--w, var(--ok));
+}
+.akl-kaki-pisah { flex: 1 1 auto; }
+.akl-maju { display: inline-flex; align-items: center; gap: 9px; }
+.akl-bar {
+  display: block; width: 130px; height: 6px; border-radius: 3px;
+  background: var(--sunk); overflow: hidden;
+}
+.akl-bar-isi {
+  display: block; height: 100%; width: 0;
+  background: var(--ok); border-radius: 3px;
+  transition: width .18s ease;
+}
+
+/* ----------------------------------------------------------- panel kelas
+   Baris penuh, bukan chip mengambang: nama kelas aksi panjang-panjang
+   ("jump_action"), dan deretan chip yang membungkus jadi sulit dipindai. */
+.akl-kelas { display: flex; flex-direction: column; gap: 4px; min-height: 0;
+  overflow: auto; }
+.akl-kls {
+  display: flex; align-items: center; gap: 9px;
+  width: 100%; padding: 7px 9px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--raised); color: var(--ink);
+  font: inherit; font-size: 12.5px; text-align: left; cursor: pointer;
+}
+.akl-kls:hover { background: var(--hover); border-color: var(--line2); }
+.akl-kls:focus-visible { outline: 2px solid var(--aksi); outline-offset: 2px; }
+.akl-kls[data-on] {
+  background: var(--ok-lembut); border-color: var(--aksi);
+  color: var(--ink); font-weight: 600;
+}
+.akl-kls-warna {
+  flex: 0 0 auto; width: 11px; height: 11px; border-radius: 3px;
+  background: var(--w, var(--line2));
+}
+.akl-kls-nama { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.akl-kls-hot {
+  flex: 0 0 auto; min-width: 18px; padding: 1px 4px;
+  border: 1px solid var(--line2); border-radius: 4px;
+  background: var(--panel); color: var(--ink-dim);
+  font-size: 10.5px; font-family: inherit; text-align: center;
+}
+.akl-kls[data-on] .akl-kls-hot { color: var(--aksi); border-color: var(--ok-pudar); }
+.akl-sepi { margin: 2px 0 0; }
+.akl-kelas-baru { margin-top: 8px; }
+.akl-hapus { margin-top: 8px; }
+.akl-hapus[disabled] { opacity: .45; pointer-events: none; }
+
+/* ------------------------------------------------------------ panel klip */
+.akl-daftar { display: flex; flex-direction: column; gap: 2px; }
+.akl-brs {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; padding: 5px 8px;
+  border: 1px solid transparent; border-radius: 7px;
+  background: none; color: var(--ink-dim);
+  font: inherit; font-size: 12px; text-align: left; cursor: pointer;
+}
+.akl-brs:hover { background: var(--hover); color: var(--ink); }
+.akl-brs[data-on] {
+  background: var(--pilih); border-color: var(--line2); color: var(--ink);
+  font-weight: 600;
+}
+.akl-brs-nama { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.akl-brs-lab {
+  flex: 0 0 auto; max-width: 84px; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-size: 10.5px; color: var(--ink-faint);
+}
+.akl-brs-lab[data-ada] {
+  padding-left: 13px; position: relative; color: var(--ink-dim);
+}
+.akl-brs-lab[data-ada]::before {
+  content: ""; position: absolute; left: 0; top: 50%; margin-top: -4px;
+  width: 8px; height: 8px; border-radius: 2px; background: var(--w, var(--ok));
+}
+
+/* --------------------------------------------------------- panel setelan */
+.akl-cek { display: flex; align-items: center; gap: 8px; font-size: 12.5px;
+  color: var(--ink); cursor: pointer; }
+.akl-cek input { margin: 0; }
+.akl-pintas { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.akl-pintas h4 {
+  margin: 0 0 7px; font-size: 11px; font-weight: 600;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--ok);
+}
+.akl-pintas dl {
+  margin: 0; display: grid; grid-template-columns: auto 1fr;
+  gap: 5px 10px; align-items: baseline; font-size: 12px;
+}
+.akl-pintas dt { color: var(--ink); display: flex; gap: 3px; }
+.akl-pintas dd { margin: 0; color: var(--ink-dim); }
+.akl-pintas kbd {
+  padding: 1px 5px; border: 1px solid var(--line2); border-radius: 4px;
+  background: var(--raised); font-family: inherit; font-size: 11px;
+}
+
+/* ------------------------------------------------------------- kepala */
+.akl-tanda {
+  flex: 0 0 auto; padding: 1px 7px; border-radius: 999px;
+  background: var(--ok-bg); color: var(--ok);
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.akl-pos { min-width: 72px; text-align: center; }
+
+/* ------------------------------------------------------------ layar sempit
+   Panggung dan panel bertumpuk; lacinya sendiri diurus label.css. */
+@media (max-width: 620px) {
+  .akl-panggung { padding: 10px; }
+  .akl-video { max-height: 46vh; }
+  .akl-kaki { flex-wrap: wrap; gap: 8px; }
+  .akl-bar { width: 92px; }
+}
+
+/* ================================================================== crop
+   Padanan alat kotak di labeler gambar, artinya memotong. Lapisan ini hanya
+   hidup saat modenya dinyalakan; selama mati, kontrol pemutar bawaan peramban
+   yang berlaku di area yang sama. */
+/* Di luar mode gambar lapisnya cuma penanda: tarikan jatuh ke videonya,
+   jadi bilah waktu dan tombol putar tetap bisa dipakai. */
+.akl-crop-lapis { position: absolute; inset: 0; pointer-events: none; }
+.akl-crop-lapis[data-gambar] { pointer-events: auto; cursor: crosshair; }
+/* Di luar kotak digelapkan, bukan kotaknya yang diberi warna: yang perlu
+   dinilai orang adalah apa yang TERTINGGAL sesudah dipotong. */
+.akl-crop-kotak {
+  position: absolute; box-sizing: border-box;
+  border: 1.5px solid var(--ok);
+  box-shadow: 0 0 0 9999px rgba(10, 14, 20, var(--tudung, .32));
+  border-radius: 2px;
+}
+/* Sedang digambar: yang dibuang digelapkan lebih tegas, karena saat itulah
+   orang menilai batasnya. Saat cuma dilihat, tudung setipis mungkin supaya
+   isi klipnya tetap terbaca. */
+.akl-crop-lapis[data-gambar] .akl-crop-kotak { --tudung: .55; }
+/* Empat sudut, penanda bahwa kotaknya memang bisa digambar ulang. */
+.akl-crop-kotak::before, .akl-crop-kotak::after {
+  content: ""; position: absolute; width: 11px; height: 11px;
+  border: 2px solid var(--ok);
+}
+.akl-crop-kotak::before { left: -2px; top: -2px; border-right: 0; border-bottom: 0; }
+.akl-crop-kotak::after { right: -2px; bottom: -2px; border-left: 0; border-top: 0; }
+
+.akl-crop-tbl { display: flex; gap: 6px; margin-top: 8px; }
+.akl-crop-tbl .tbl { flex: 1 1 0; }
+.akl-crop-ket { margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+.akl-crop-terap { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.akl-crop-terap .halus { margin: 6px 0 0; }
+.akl-bahaya { color: var(--stop); border-color: var(--stop); }
+.akl-bahaya:hover { background: var(--bahaya-lembut); }
+.akl-bahaya[disabled] { opacity: .45; pointer-events: none; }

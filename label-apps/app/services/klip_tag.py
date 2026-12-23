@@ -14,7 +14,7 @@ oleh RBAC (tugas.boleh_labeli) dan kurasi dataset (tugas.dataset[]), tanpa kode
 RBAC baru.
 
 BENTUK NILAI per klip:
-    {label, batch, srcid?, mutu?}
+    {label, batch, srcid?, mutu?, crop?}
   label  "" = BELUM dilabeli (bukan negatif — negatif adalah kelas eksplisit
          di aksi{}.negatif; lihat tugas._sah_aksi & MEMORY "sampel negatif").
   batch  nama batch ingest (= folder di bawah klip/), dipakai scope RBAC
@@ -22,6 +22,12 @@ BENTUK NILAI per klip:
   srcid  id video sumber klip ini — dipakai pembelahan anti-bocor per sumber
          (satu video sumber tak boleh tersebar ke train & val).
   mutu   (opsional) skor mutu klip 0..1, mis. fraksi frame yang ada pose-nya.
+  crop   (opsional) [x, y, w, h] dalam PIKSEL VIDEO ASLI: bagian klip yang
+         benar-benar dipakai. Dicatat, bukan dipotongkan: berkas klipnya tak
+         disentuh, jadi kotaknya bisa diubah atau dibatalkan kapan saja, dan
+         satu klip bisa masuk dua versi dengan kotak berbeda. Pemotongan
+         sungguhan terjadi saat versi dibangun (atau saat orang menekan
+         "Terapkan sekarang", yang menulis berkas baru dan menyimpan aslinya).
 """
 from __future__ import annotations
 
@@ -107,6 +113,14 @@ def _untuk(data: dict, klip_rel: str) -> dict:
             out["mutu"] = float(r.get("mutu"))
         except (TypeError, ValueError):
             pass
+    # Kotak crop hanya ikut kalau bentuknya memang empat angka: berkas yang
+    # pernah disunting tangan tak boleh menjatuhkan seluruh pemindaian.
+    c = r.get("crop")
+    if isinstance(c, (list, tuple)) and len(c) == 4:
+        try:
+            out["crop"] = [int(v) for v in c]
+        except (TypeError, ValueError):
+            pass
     return out
 
 
@@ -154,6 +168,40 @@ def set_label(ds_dir: Path, klip_rel: str, label: str, *,
         tulis(ds_dir, data)
     return {"ok": True, "klip": klip_rel, "label": lab,
             "berlabel": bool(lab)}
+
+
+def set_crop(ds_dir: Path, klip_rel: str,
+             kotak: tuple[int, int, int, int] | None) -> dict:
+    """Setel (atau hapus, dengan None) kotak crop satu klip.
+
+    Angkanya piksel video asli dan dijepit ke bilangan bulat tak negatif di
+    sini: nilai dari peramban tak dipercaya, dan `crop=` ffmpeg menolak angka
+    negatif dengan galat yang tak bisa dibaca orang. Lebar/tinggi nol berarti
+    tak ada kotak, jadi diperlakukan sama dengan menghapus.
+    """
+    with _kunci:
+        data = baca(ds_dir)
+        rec = dict(data["klip"].get(klip_rel) or {})
+        if kotak is None:
+            rec.pop("crop", None)
+        else:
+            try:
+                x, y, w, h = (int(v) for v in kotak)
+            except (TypeError, ValueError):
+                return {"ok": False, "error": "kotak crop tidak berbentuk angka"}
+            x, y = max(0, x), max(0, y)
+            w, h = max(0, w), max(0, h)
+            if w <= 0 or h <= 0:
+                rec.pop("crop", None)
+            else:
+                rec["crop"] = [x, y, w, h]
+        rec = {k: v for k, v in rec.items() if v not in ("", None)}
+        if rec:
+            data["klip"][klip_rel] = rec
+        else:
+            data["klip"].pop(klip_rel, None)
+        tulis(ds_dir, data)
+    return {"ok": True, "klip": klip_rel, "crop": rec.get("crop")}
 
 
 def rapikan(ds_dir: Path, kunci_yang_ada: set[str]) -> int:
