@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+
+import pytest
 from urllib.parse import quote
 
 from app.config import FOLDER_INTERNAL
@@ -220,3 +222,82 @@ def test_poster_dua_kotak_dua_berkas_cache(monkeypatch, tmp_path):
     _, b = _poster_cmd(monkeypatch, tmp_path, [0, 0, 50, 40])
     _, c = _poster_cmd(monkeypatch, tmp_path, None)
     assert a.name != b.name != c.name and a.name != c.name
+
+
+# ================================ build NYATA: kotaknya benar-benar terpakai
+_SIAP, _ALASAN = __import__("app.services.klip", fromlist=["klip"]).siap_video()
+
+
+def _klip_dua_warna(path: Path, w=64, h=64, dur=0.4, fps=10):
+    """Klip ffmpeg dengan separuh KIRI merah dan separuh KANAN biru.
+
+    Dibuat begini supaya pertanyaan "kotaknya terpakai atau tidak" dijawab
+    oleh WARNA, bukan oleh ukuran: build selalu mengembalikan WxH yang sama
+    entah dipotong atau tidak, jadi ukuran keluaran tak membuktikan apa pun.
+    """
+    import subprocess
+    from app.services import klip as _k
+    path.parent.mkdir(parents=True, exist_ok=True)
+    ffmpeg, _p, enc, opts = _k.detect_ffmpeg()
+    lav = (f"color=c=red:s={w // 2}x{h}:d={dur}:r={fps}[a];"
+           f"color=c=blue:s={w // 2}x{h}:d={dur}:r={fps}[b];"
+           f"[a][b]hstack=inputs=2[v]")
+    # Dua sumber warna digabung lewat filter_complex (hstack).
+    cmd = [ffmpeg, "-hide_banner", "-loglevel", "error",
+           "-filter_complex", lav, "-map", "[v]",
+           "-c:v", enc, *opts, "-pix_fmt", "yuv420p", "-an", "-y", str(path)]
+    r = subprocess.run(cmd, capture_output=True, timeout=120)
+    assert r.returncode == 0, r.stderr[-400:]
+
+
+def _warna_rata(mp4: Path) -> tuple[float, float]:
+    """(merah rata-rata, biru rata-rata) frame pertama satu klip."""
+    import subprocess
+    import numpy as np
+    from PIL import Image
+    from app.services import klip as _k
+    ffmpeg, _p, _e, _o = _k.detect_ffmpeg()
+    png = mp4.with_suffix(".cek.png")
+    cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-i", str(mp4),
+           "-frames:v", "1", "-f", "image2", "-y", str(png)]
+    assert subprocess.run(cmd, capture_output=True, timeout=60).returncode == 0
+    a = np.asarray(Image.open(png).convert("RGB"), dtype=float)
+    png.unlink(missing_ok=True)
+    return float(a[..., 0].mean()), float(a[..., 2].mean())
+
+
+@pytest.mark.skipif(not _SIAP, reason=f"ffmpeg tak siap: {_ALASAN}")
+def test_build_nyata_memakai_kotak_potong(tmp_path):
+    """Janji utama fitur ini: kotak yang dicatat pelabel ikut ke DATASET.
+
+    Diuji dengan ffmpeg sungguhan, bukan tiruan, karena yang gampang salah
+    bukan pemanggilannya melainkan rantai filternya -- dan rantai filter yang
+    salah tetap menghasilkan berkas yang kelihatan sehat.
+    """
+    from app.services import klip_olah, klip_scan
+
+    d = tmp_path / "proj"
+    rel = "klip/b1/shoot_vidA_t0001.mp4"
+    _klip_dua_warna(d / rel)                    # kiri merah, kanan biru
+    klip_tag.set_label(d, rel, "shoot", batch="b1", srcid="vidA")
+    # Separuh KIRI saja: hasilnya harus merah, nyaris tanpa biru.
+    klip_tag.set_crop(d, rel, (0, 0, 32, 64))
+
+    items = klip_scan.pindai(d)["items"]
+    assert items and items[0].get("crop") == [0, 0, 32, 64]
+    klip_olah.jalankan_versi(
+        d, 1, items, {"kelas": ["shoot"], "merge": {}, "warna": [],
+                      "negatif": ""},
+        {"varian": 0, "rasio_val": 0.0, "fps": 10, "ukuran": [64, 64]},
+        kunci="uji-crop-build", oleh="paul")
+    k = klip_olah.kemajuan("uji-crop-build")
+    assert k.get("selesai") and not k.get("galat"), k
+
+    jadi = sorted(klip_olah.dir_versi(d, 1).rglob("*.mp4"))
+    assert jadi, "build tak menghasilkan klip"
+    ori = [p for p in jadi if "_aug_" not in p.name and "_bal_" not in p.name]
+    merah, biru = _warna_rata(ori[0])
+    assert merah > 60, f"separuh merah hilang (merah={merah:.0f})"
+    assert biru < merah / 3, (
+        f"separuh KANAN ikut terbawa: kotaknya tak dipakai "
+        f"(merah={merah:.0f}, biru={biru:.0f})")
