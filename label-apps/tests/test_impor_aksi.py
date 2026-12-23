@@ -811,3 +811,34 @@ def test_panduan_klip_di_dialog_bukan_paragraf(klien, lingkungan):
     # dan isinya benar-benar sampai, bukan cangkang kosong
     assert "Right-click" in klien.get("/aksi?ds=vid-panduan").text \
         or "Klik kanan" in klien.get("/aksi?ds=vid-panduan").text
+
+
+def test_kartu_klip_punya_tombol_bukan_cuma_klik_kanan():
+    """Klik kanan dan klik kiri lebih cepat, tetapi keduanya TAK TERLIHAT.
+
+    Orang yang datang dari projek gambar mencari tombol di kartu; tidak
+    menemukannya, ia menyimpulkan projek video belum bisa dilabeli sama
+    sekali. Yang dijaga: kartu klip tetap punya blok tombol seperti kartu
+    gambar, dan kata tombolnya ikut memberi tahu ini pekerjaan baru atau
+    perbaikan.
+    """
+    akar = Path(__file__).resolve().parents[1]
+    js = (akar / "app" / "static" / "aksi.js").read_text()
+    assert "acts.className = 'acts'" in js, "kartu klip tak punya blok tombol"
+    assert "T('Perbaiki')" in js and "T('Labeli')" in js, \
+        "tombol utamanya tak berganti kata menurut keadaan klip"
+    # "Lihat" harus <a> sungguhan: Ctrl-klik dan klik tengah milik peramban.
+    assert "createElement('a')" in js
+
+
+def test_panduan_klip_mendahulukan_tombol_atas_klik_kanan():
+    """Panduan yang menyebut klik kanan lebih dulu membuat cara yang
+    tersembunyi tampak seperti satu-satunya cara."""
+    akar = Path(__file__).resolve().parents[1]
+    teks = (akar / "app" / "templates" / "_panduan_klip.html").read_text()
+    # Dibaca dari <dt>-nya, bukan dari teks berkas: komentarnya sendiri
+    # menyebut klik kanan lebih dulu, dan komentar tak pernah sampai ke layar.
+    import re
+    judul = re.findall(r"<dt>\{\{ _\(\"([^\"]+)\"", teks)
+    assert judul.index("Tombol Labeli / Perbaiki") < judul.index("Klik kanan (pintasan)"), \
+        f"klik kanan diajarkan sebelum tombolnya: {judul}"
