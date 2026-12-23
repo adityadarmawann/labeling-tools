@@ -319,11 +319,44 @@ function kartu(it) {
   nm.textContent = nama.length <= 24 ? nama : '\u2026' + nama.slice(-23);
   li.appendChild(nm);
 
+  // Tombol per kartu, sepola kisi gambar. Klik kiri pada kartu dan klik kanan
+  // tetap ada dan tetap lebih cepat untuk pelabelan borongan, tapi keduanya
+  // TAK TERLIHAT: orang yang datang dari projek gambar mencari tombol, dan
+  // tidak menemukannya menyimpulkan fiturnya belum dibuat. Kata tombolnya ikut
+  // memberi tahu ini pekerjaan baru atau perbaikan, tanpa harus membaca chip
+  // kelas di atasnya dulu -- persis alasan kisi gambar memakai dua kata.
+  const acts = document.createElement('div');
+  acts.className = 'acts';
+
+  const bLabel = document.createElement('button');
+  bLabel.type = 'button';
+  bLabel.className = 'btn pri';
+  bLabel.textContent = it.label ? T('Perbaiki') : T('Labeli');
+  bLabel.title = it.label
+    ? T('Perbaiki label %(a1)s', {a1: it.label})
+    : T('Buka pemutar dan mulai melabeli');
+  bLabel.addEventListener('click', () => bukaLabel(it));
+  acts.appendChild(bLabel);
+
+  // <a> sungguhan, bukan tombol: Ctrl/Cmd-klik dan klik tengah harus tetap
+  // membuka klipnya di tab baru, alasan yang sama dengan thumbnail di atas.
+  const bLihat = document.createElement('a');
+  bLihat.className = 'btn';
+  bLihat.href = `/klip?ds=${EDS}&name=${enc(it.rel)}`;
+  bLihat.textContent = T('Lihat');
+  bLihat.title = T('Buka klipnya di halaman sendiri');
+  acts.appendChild(bLihat);
+
+  li.appendChild(acts);
+
   // Klik KIRI di mana pun pada kartu membuka pemutar + pelabelnya. Dulu hanya
   // tombol "Lihat / label" selebar 80px yang hidup, dan sisanya -- termasuk
   // thumbnail yang jadi sasaran mata -- diam saja saat diklik.
   li.addEventListener('click', (e) => {
-    if (e.target.closest('input, label')) return;   // kotak centang punya tugas sendiri
+    // Kotak centang dan tombol punya tugasnya sendiri. `.acts` dijaga di sini,
+    // bukan dengan stopPropagation di tiap tombol, supaya <a> "Lihat" tetap
+    // dinavigasi peramban seperti tautan biasa.
+    if (e.target.closest('input, label, .acts')) return;
     // Klik bertombol-rangkap dibiarkan jadi milik peramban: itulah cara
     // membuka klipnya di tab/jendela baru.
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
