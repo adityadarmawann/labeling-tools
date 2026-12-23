@@ -501,15 +501,28 @@ def _keterangan_aksi(d, data: dict, user: str, pindai: dict, *, job: str = "",
 
     saring = saring if saring in ("semua", "belum", "sudah") else "semua"
     dsf = dsf if dsf in ("semua", "di", "belum") else "semua"
-    tampil = subset
+    # Lingkup dataset dikenakan LEBIH DULU, sendirian, supaya isinya bisa
+    # dihitung per keadaan label. Angka itulah yang membuat saringan keadaan
+    # jujur: di lingkup "Di dataset" jumlah "Belum dilabeli" hampir selalu nol,
+    # sebab klip tanpa label memang ditolak masuk dataset, dan saringan yang
+    # tak bisa membelah apa pun tak usah ditawarkan sama sekali. Nolnya tetap
+    # dihitung dan bukan diandaikan: label klip yang sudah masuk dataset MASIH
+    # bisa dikosongkan dari labelernya, dan justru itu keadaan rusak yang
+    # paling perlu ketemu.
+    lingkup = subset
+    if dsf == "di":
+        lingkup = [c for c in lingkup if c["di_dataset"]]
+    elif dsf == "belum":
+        lingkup = [c for c in lingkup if not c["di_dataset"]]
+    n_lingkup = len(lingkup)
+    n_lingkup_sudah = sum(1 for c in lingkup if c["label"])
+    n_lingkup_belum = n_lingkup - n_lingkup_sudah
+
+    tampil = lingkup
     if saring == "belum":
         tampil = [c for c in tampil if not c["label"]]
     elif saring == "sudah":
         tampil = [c for c in tampil if c["label"]]
-    if dsf == "di":
-        tampil = [c for c in tampil if c["di_dataset"]]
-    elif dsf == "belum":
-        tampil = [c for c in tampil if not c["di_dataset"]]
     # Cari nama berkas: substring, tak peka huruf besar/kecil. Dikenakan sebelum
     # hitung-kelas/batch supaya angka dropdown mengikuti hasil pencarian.
     q = (q or "").strip().lower()
@@ -568,6 +581,13 @@ def _keterangan_aksi(d, data: dict, user: str, pindai: dict, *, job: str = "",
         "n_label": n_label,
         "n_dataset": n_dataset,
         "n_tampil": n_tampil,
+        # Isi LINGKUP yang sedang berlaku, dipilah per keadaan label. Dipakai
+        # bilah saringan untuk menyebut angkanya di tombol, sepola dropdown
+        # keadaan di kisi gambar, dan untuk menyembunyikan saringan keadaan
+        # ketika ia tak bisa membelah apa pun.
+        "n_lingkup": n_lingkup,
+        "n_lingkup_sudah": n_lingkup_sudah,
+        "n_lingkup_belum": n_lingkup_belum,
         "mulai": mulai,
         "hal": hal, "n_hal": n_hal, "per": per,
         "kelas_hitung": dict(sorted(kelas_hitung.items())),
@@ -584,7 +604,7 @@ def _keterangan_aksi(d, data: dict, user: str, pindai: dict, *, job: str = "",
 @router.get("/aksi", response_class=HTMLResponse)
 async def halaman_aksi(request: Request, ds: str = "", job: str = "",
                        saring: str = "semua", batch: str = "",
-                       dsf: str = "semua",
+                       dsf: str = "",
                        sess: Session = Depends(current_session),
                        settings: Settings = Depends(get_settings)):
     """
@@ -620,7 +640,17 @@ async def halaman_aksi(request: Request, ds: str = "", job: str = "",
     # disaring lewat dropdown-nya sendiri, sehingga papan tak punya cara
     # membuka SATU unggahan -- padanan "Labeli sendiri" di papan gambar, yang
     # menautkan ke kisinya dengan bt=<batch>.
-    awal = {"ds": pr["ds"], "job": job, "batch": batch,
+    # Lingkup dataset BAWAAN ikut peran halamannya, persis kisi gambar yang
+    # membuka tab Dataset pada dsf="di". Tab Dataset dibuka untuk melihat ISI
+    # dataset: membukanya pada "Semua" berarti jawaban atas pertanyaan yang tak
+    # pernah diajukan, dan angka di kartunya bercampur dengan klip yang justru
+    # belum masuk. Dibuka DARI papan (job/batch) halaman ini sedang jadi
+    # permukaan pelabelan, dan di sana yang dicari justru yang belum masuk,
+    # jadi lingkupnya tetap "Semua". URL yang menyebut dsf sendiri selalu
+    # menang atas keduanya.
+    dsf0 = "semua" if (job or batch) else "di"
+    dsf = dsf if dsf in ("semua", "di", "belum") else dsf0
+    awal = {"ds": pr["ds"], "job": job, "batch": batch, "dsf0": dsf0,
             # saring/fbatch IKUT ke muatan pertama, bukan cuma ke muatan
             # berikutnya lewat JS: tanpa itu halaman terbuka memperlihatkan
             # SELURUH projek sekejap (di 11 ribu klip bukan sekejap), lalu
@@ -629,13 +659,13 @@ async def halaman_aksi(request: Request, ds: str = "", job: str = "",
             **_keterangan_aksi(d, tdata, sess.user, pindai, job=job, hal=1,
                                saring=saring if saring in ("semua", "belum", "sudah")
                                else "semua",
-                               dsf=dsf if dsf in ("semua", "di", "belum") else "semua",
+                               dsf=dsf,
                                fbatch=batch),
             # SESUDAH sebaran: _keterangan_aksi membawa "saring" bawaannya
             # sendiri, dan kalau ditaruh lebih dulu nilainya ditimpa diam-diam
             # -- kisi menyaring "semua" walau URL-nya meminta "belum".
             "saring": saring if saring in ("semua", "belum", "sudah") else "semua",
-            "dsf": dsf if dsf in ("semua", "di", "belum") else "semua",
+            "dsf": dsf,
             "versi": await asyncio.to_thread(_versi_aksi, d)}
     return templates.TemplateResponse(request, "aksi.html", {
         "sess": sess, "pr": pr,

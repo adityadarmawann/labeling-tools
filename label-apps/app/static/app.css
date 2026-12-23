@@ -4323,6 +4323,12 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
 .ak-titik.t-stop{background:var(--stop)}
 .ak-titik.t-ds{background:var(--aksi)}
 .ak-saring{margin:6px 0 0}
+/* Angka di tombol keadaan, idiom yang sama persis dengan tab berangka (.ptab):
+   tabular-nums supaya angkanya tak bergoyang saat kisi dimuat ulang. */
+.seg-n{margin-left:6px;font-size:10.5px;font-weight:600;
+  color:var(--ink-faint);font-variant-numeric:tabular-nums}
+.seg-opt[data-on] .seg-n{color:var(--aksi)}
+.seg-n:empty{display:none}
 .ak-ke-dataset{width:100%;margin-top:4px;justify-content:center}
 /* Daftar unduhan versi terlatih: satu tautan unduh per versi + keterangan
    jumlah klip. Dibangun dari token supaya selaras kedua tema. */
@@ -4466,7 +4472,9 @@ button.an-mulai.an-autolabel{background:none;border:0;cursor:pointer;
 .akg-hal { margin: 16px 0; display: flex; align-items: center; gap: 8px;
   justify-content: center; }
 .akg-hal-on { font-weight: 700; }
-.akg-kosong { margin: 20px 0; }
+/* Kisi klip memakai .empty yang sama dengan kisi gambar; yang tersisa di sini
+   cuma kolomnya, sebab kotak ini duduk di dalam grid kartu. */
+.akg-kosong { margin: 20px 0; grid-column: 1 / -1; }
 
 .akg-overlay { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.82);
   display: flex; align-items: center; justify-content: center; padding: 24px; }

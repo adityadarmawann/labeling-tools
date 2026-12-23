@@ -51,13 +51,21 @@ let meta = {                                        // ringkasan dari server
   mulai: D.mulai || 0,
   n_tampil: D.n_tampil || 0, n_total: D.n_total || 0,
   n_label: D.n_label || 0, n_dataset: D.n_dataset || 0,
+  n_lingkup: D.n_lingkup || 0, n_lingkup_sudah: D.n_lingkup_sudah || 0,
+  n_lingkup_belum: D.n_lingkup_belum || 0,
   kelas_hitung: D.kelas_hitung || {}, batch_hitung: D.batch_hitung || {},
 };
 // Keadaan awal DARI SERVER, bukan selalu "semua": papan menautkan ke sini
 // per unggahan ("Labeli sendiri" -> &batch=..&saring=belum), dan kisi yang
 // mengabaikannya akan membuka seluruh projek -- bukan unggahan yang diklik.
 let saring = ['semua', 'belum', 'sudah'].includes(D.saring) ? D.saring : 'semua';
-let dsf = ['semua', 'di', 'belum'].includes(D.dsf) ? D.dsf : 'semua';
+// Lingkup dataset BAWAAN halaman ini. Tab Dataset membukanya pada "di", kisi
+// yang dibuka dari papan pada "semua" (lihat halaman_aksi di video.py). Bawaan
+// itu dipegang supaya "Bersihkan saringan" pulang ke lingkup yang benar, dan
+// supaya lingkup bawaan tak muncul sebagai pil saringan yang bisa dibuang:
+// kisi gambar pun tak pernah memilkan dsf='di' miliknya.
+const DSF0 = ['semua', 'di', 'belum'].includes(D.dsf0) ? D.dsf0 : 'semua';
+let dsf = ['semua', 'di', 'belum'].includes(D.dsf) ? D.dsf : DSF0;
 let fkelas = '';        // filter kelas (satu kelas)
 let fbatch = D.batch || '';   // filter unggahan/batch, bisa disemai URL
 let cari = '';          // cari nama berkas
@@ -85,7 +93,11 @@ function urlLabeli(rel) {
   let u = `/aksi/labeli?ds=${EDS}&klip=${enc(rel)}`;
   if (JOB) u += '&job=' + enc(JOB);
   if (saring !== 'semua') u += '&saring=' + saring;
-  if (dsf !== 'semua') u += '&dsf=' + dsf;
+  // Lingkup SELALU dititipkan, walau ia bawaan halaman ini: bawaan labeler
+  // sendiri "semua", jadi menghilangkannya membuat panah prev/next di sana
+  // menyusuri seluruh projek sementara kisi yang baru ditinggalkan cuma
+  // memuat isi dataset.
+  u += '&dsf=' + dsf;
   if (fkelas) u += '&kelas=' + enc(fkelas);
   if (fbatch) u += '&batch=' + enc(fbatch);
   if (cari) u += '&q=' + enc(cari);
@@ -116,6 +128,8 @@ async function muat(hal) {
     hal: r.hal, n_hal: r.n_hal, per: r.per, mulai: r.mulai || 0,
     n_tampil: r.n_tampil, n_total: r.n_total, n_label: r.n_label,
     n_dataset: r.n_dataset, kelas_hitung: r.kelas_hitung || {},
+    n_lingkup: r.n_lingkup || 0, n_lingkup_sudah: r.n_lingkup_sudah || 0,
+    n_lingkup_belum: r.n_lingkup_belum || 0,
     batch_hitung: r.batch_hitung || {},
   };
   perPage = r.per;
@@ -128,6 +142,30 @@ function angka() {
   el('ak-n-total').textContent = meta.n_total.toLocaleString(LOCALE);
   el('ak-n-label').textContent = meta.n_label.toLocaleString(LOCALE);
   el('ak-n-ds').textContent = meta.n_dataset.toLocaleString(LOCALE);
+  pasangSaringKeadaan();
+}
+
+/* Saringan keadaan label menyebutkan isinya, dan menyingkir kalau isi itu tak
+ * bisa dibelah.
+ *
+ * Di lingkup "Di dataset" setiap klip memang berlabel: klip tanpa label
+ * ditolak masuk dataset di server. Jadi "Semua", "Sudah dilabeli", dan "Belum
+ * dilabeli" di sana memberi hasil yang sama persis, dan tiga tombol yang tak
+ * mengubah apa pun tetap harus dibaca satu per satu sebelum orang tahu itu.
+ * Angkanya tidak diandaikan melainkan dihitung: label klip yang sudah masuk
+ * dataset MASIH bisa dikosongkan dari labelernya, dan kalau itu terjadi
+ * saringannya muncul kembali membawa angka yang bukan nol -- justru keadaan
+ * rusak yang paling perlu ketemu. Pola yang sama dengan kisi gambar, yang
+ * menawarkan keadaan auto-label hanya pada projek yang memang memakainya. */
+function pasangSaringKeadaan() {
+  const n = (x) => (x || 0).toLocaleString(LOCALE);
+  el('ak-n-saring-semua').textContent = n(meta.n_lingkup);
+  el('ak-n-saring-sudah').textContent = n(meta.n_lingkup_sudah);
+  el('ak-n-saring-belum').textContent = n(meta.n_lingkup_belum);
+  const bisaMembelah = meta.n_lingkup_sudah > 0 && meta.n_lingkup_belum > 0;
+  // Saringan yang SEDANG berlaku tak pernah disembunyikan: tanpa tombolnya
+  // orang terkurung di hasil saringan yang tak bisa ia lepas lagi.
+  el('ak-saring-grup').hidden = !bisaMembelah && saring === 'semua';
 }
 
 function isiFilterKelas() {
@@ -145,11 +183,72 @@ function render() {
   gambarSaringPil();
   grid.innerHTML = '';
   kosongEl.hidden = page.length > 0;
+  if (!page.length) pasangKosong();
   page.forEach(it => grid.appendChild(kartu(it)));
   renderHal();
   if (cbSemua) cbSemua.checked = page.length > 0
     && page.every(it => terpilih.has(it.rel));
   perbaruiBulk();
+}
+
+/* Kisi kosong menyebut SEBABNYA, bukan satu kalimat untuk segala keadaan.
+ *
+ * Sejak tab Dataset terbuka pada lingkup "Di dataset", projek yang belum
+ * memasukkan satu klip pun mendarat di halaman hampa tanpa pernah memasang
+ * saringan apa pun -- dan "Tidak ada klip pada saringan ini" di sana
+ * menyuruh orang membetulkan sesuatu yang tidak ia lakukan. Pembedaannya
+ * sama persis dengan kisi gambar: dataset yang memang masih kosong diberi
+ * jalan ke tempat pengisiannya, sedangkan saringan yang tak menemukan apa-apa
+ * diberi daftar saringan yang berlaku dan satu tombol untuk membuangnya. */
+function pasangKosong() {
+  const judul = el('ak-kosong-judul'), ket = el('ak-kosong-ket');
+  const barisSaring = el('ak-kosong-saring'), aksi = el('ak-kosong-aksi');
+  const pil = pilSaring();
+  // Lingkup bawaan tidak terhitung saringan (pilSaring sudah melewatkannya),
+  // jadi "belum ada isinya" dan "saringanmu tak menemukan apa-apa" tak pernah
+  // tertukar.
+  const adaSaringan = pil.length > 0 || !!cari;
+  aksi.innerHTML = '';
+  barisSaring.hidden = true;
+  if (!adaSaringan && dsf === 'di' && meta.n_total > 0) {
+    judul.textContent = T('Belum ada klip yang masuk dataset');
+    ket.textContent = T('Projek ini punya %(a1)s klip yang masih dikerjakan. Klip masuk ke sini setelah dilabeli lalu dimasukkan lewat tombol Tambahkan ke dataset.',
+                        {a1: meta.n_total.toLocaleString(LOCALE)});
+    const a = document.createElement('a');
+    a.className = 'btn';
+    a.href = `/aksi/papan?ds=${EDS}`;
+    a.textContent = T('Buka Anotasi');
+    aksi.appendChild(a);
+    return;
+  }
+  if (!meta.n_total) {
+    judul.textContent = T('Projek ini belum punya klip');
+    ket.textContent = T('Unggah video dulu, lalu potong jadi klip di halaman Unggah data.');
+    const a = document.createElement('a');
+    a.className = 'btn';
+    a.href = `/unggah?ds=${EDS}`;
+    a.textContent = T('Buka Unggah data');
+    aksi.appendChild(a);
+    return;
+  }
+  judul.textContent = T('Tidak ada yang cocok');
+  ket.textContent = T('Ubah saringan di atas untuk melihat klip lain.');
+  if (adaSaringan) {
+    const nama = pil.map(([teks]) => teks);
+    if (cari) nama.push(T('cari "%(a1)s"', {a1: cari}));
+    barisSaring.hidden = false;
+    barisSaring.textContent = '';
+    barisSaring.append(T('Saringan yang berlaku:') + ' ');
+    const b = document.createElement('b');
+    b.textContent = nama.join(' · ');
+    barisSaring.appendChild(b);
+    const tb = document.createElement('button');
+    tb.type = 'button';
+    tb.className = 'chip saring-bersih';
+    tb.textContent = T('× Bersihkan saringan');
+    tb.addEventListener('click', bersihkanSemua);
+    aksi.appendChild(tb);
+  }
 }
 
 // Dropdown unggahan/batch: hanya tampil kalau klip tersebar di >1 unggahan.
@@ -181,7 +280,12 @@ function isiFilterBatch() {
 // sumber kalimat, dan terjemahannya ikut tanpa msgid kembar.
 function teksSeg(sel, kunci, nilai) {
   const b = document.querySelector(`${sel} [data-${kunci}="${nilai}"]`);
-  return b ? b.textContent.trim() : nilai;
+  if (!b) return nilai;
+  // Angka di tombolnya TIDAK ikut ke pil. Pil menyebut saringan yang sedang
+  // dipasang, dan "Belum dilabeli 0" di sana terbaca seperti nama saringannya
+  // memang begitu, padahal nolnya cuma isi sesaat yang berubah tiap muat.
+  const n = b.querySelector('.seg-n');
+  return (n ? b.textContent.replace(n.textContent, '') : b.textContent).trim();
 }
 
 function pilihSeg(sel, kunci, nilai) {
@@ -190,9 +294,9 @@ function pilihSeg(sel, kunci, nilai) {
 }
 
 function bersihkanSemua() {
-  saring = 'semua'; dsf = 'semua'; fkelas = ''; fbatch = ''; cari = '';
+  saring = 'semua'; dsf = DSF0; fkelas = ''; fbatch = ''; cari = '';
   pilihSeg('.ak-saring', 'saring', 'semua');
-  pilihSeg('.ak-dsf', 'dsf', 'semua');
+  pilihSeg('.ak-dsf', 'dsf', DSF0);
   selFKelas.value = '';
   if (selFBatch) selFBatch.value = '';
   const ci = el('ak-cari'); if (ci) ci.value = '';
@@ -205,9 +309,15 @@ function pilSaring() {
     out.push([teksSeg('.ak-saring', 'saring', saring),
               () => { saring = 'semua'; pilihSeg('.ak-saring', 'saring', 'semua'); }]);
   }
-  if (dsf !== 'semua') {
-    out.push([teksSeg('.ak-dsf', 'dsf', dsf),
-              () => { dsf = 'semua'; pilihSeg('.ak-dsf', 'dsf', 'semua'); }]);
+  if (dsf !== DSF0) {
+    // Kalimatnya, bukan teks tombolnya: dipakai apa adanya, pil untuk dsf
+    // "semua" berbunyi "All" -- dan pil yang berbunyi "semua" terbaca seperti
+    // tak ada saringan sama sekali, padahal justru itu yang sedang dipasang
+    // di tab Dataset. Kata-katanya sama persis dengan pil di kisi gambar.
+    const kata = dsf === 'belum' ? T('belum masuk dataset')
+      : dsf === 'di' ? T('di dataset') : T('termasuk di luar dataset');
+    out.push([kata,
+              () => { dsf = DSF0; pilihSeg('.ak-dsf', 'dsf', DSF0); }]);
   }
   if (fkelas) {
     out.push([T('kelas %(a1)s', {a1: fkelas}),

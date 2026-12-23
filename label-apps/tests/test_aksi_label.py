@@ -16,6 +16,7 @@ Yang dijaga:
 """
 from __future__ import annotations
 
+import json
 import subprocess
 
 import pytest
@@ -297,3 +298,83 @@ def test_anotasi_image_tak_regresi_dan_sidebar(klien, lingkungan):
     assert r.status_code == 200, r.text[:200]
     assert "/aksi?ds=" not in r.text
     assert "Anotasi" in r.text
+
+
+def test_tab_dataset_terbuka_pada_isi_dataset(klien, lingkungan):
+    """Tab Dataset harus membuka ISI dataset, bukan seluruh projek.
+
+    Pola yang sama dengan kisi gambar, yang memakai dsf="di" sebagai bawaan
+    tab yang sama. Membukanya pada "Semua" berarti angka di layar bercampur
+    dengan klip yang justru belum masuk, dan orang yang mengklik "Dataset"
+    tak pernah meminta itu. Dibuka DARI papan (job/batch) halaman ini sedang
+    jadi permukaan pelabelan, dan di sana yang dicari justru yang belum
+    masuk, jadi lingkupnya tetap "Semua"."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "aksi")
+    proj = lingkungan["ruang"] / "aksi"
+    _klip(proj, "klip/b1/a.mp4")
+    _klip(proj, "klip/b1/b.mp4")
+
+    awal = json.loads(klien.get("/aksi?ds=aksi").text
+                      .split('id="ak-awal" type="application/json">', 1)[1]
+                      .split("</script>", 1)[0])
+    assert awal["dsf"] == "di" and awal["dsf0"] == "di"
+
+    # Dari papan: permukaan pelabelan, lingkupnya seluruh unggahan.
+    awal = json.loads(klien.get("/aksi?ds=aksi&batch=b1").text
+                      .split('id="ak-awal" type="application/json">', 1)[1]
+                      .split("</script>", 1)[0])
+    assert awal["dsf"] == "semua" and awal["dsf0"] == "semua"
+
+    # URL yang menyebut lingkupnya sendiri selalu menang atas keduanya.
+    awal = json.loads(klien.get("/aksi?ds=aksi&dsf=semua").text
+                      .split('id="ak-awal" type="application/json">', 1)[1]
+                      .split("</script>", 1)[0])
+    assert awal["dsf"] == "semua" and awal["dsf0"] == "di"
+
+
+def test_hitungan_lingkup_memisahkan_berlabel_dan_belum(klien, lingkungan):
+    """Isi lingkup dipilah per keadaan label, supaya bilahnya bisa jujur.
+
+    Angka inilah yang dipakai menyembunyikan saringan keadaan ketika ia tak
+    bisa membelah apa pun: di lingkup "Di dataset" klip tanpa label memang
+    ditolak masuk, jadi tiga tombolnya memberi hasil sama persis."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "aksi")
+    proj = lingkungan["ruang"] / "aksi"
+    for n in ("a", "b", "c"):
+        _klip(proj, f"klip/b1/{n}.mp4")
+    for n in ("a", "b"):
+        assert klien.post(
+            f"/api/aksi/label?ds=aksi&klip=klip/b1/{n}.mp4&label=shoot"
+        ).json()["ok"]
+    assert klien.post("/api/aksi/dataset?ds=aksi",
+                      json={"klip": ["klip/b1/a.mp4"]}).json()["ok"]
+
+    di = klien.get("/api/aksi/keterangan?ds=aksi&dsf=di").json()
+    assert (di["n_lingkup"], di["n_lingkup_sudah"], di["n_lingkup_belum"]) == (1, 1, 0)
+
+    belum = klien.get("/api/aksi/keterangan?ds=aksi&dsf=belum").json()
+    assert (belum["n_lingkup"], belum["n_lingkup_sudah"],
+            belum["n_lingkup_belum"]) == (2, 1, 1)
+
+    semua = klien.get("/api/aksi/keterangan?ds=aksi&dsf=semua").json()
+    assert (semua["n_lingkup"], semua["n_lingkup_sudah"],
+            semua["n_lingkup_belum"]) == (3, 2, 1)
+
+
+def test_klip_tanpa_label_tak_bisa_masuk_dataset(klien, lingkungan):
+    """Dasar dari penyembunyian saringan keadaan, dijaga di sini.
+
+    Kalau suatu hari klip tanpa label BOLEH masuk dataset, saringan keadaan
+    yang menyembunyikan diri di lingkup dataset berubah jadi penyembunyi
+    klip, dan uji inilah yang gagal lebih dulu."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "aksi")
+    proj = lingkungan["ruang"] / "aksi"
+    _klip(proj, "klip/b1/a.mp4")
+
+    r = klien.post("/api/aksi/dataset?ds=aksi",
+                   json={"klip": ["klip/b1/a.mp4"]}).json()
+    assert not r["ok"]
+    assert klien.get("/api/aksi/keterangan?ds=aksi&dsf=di").json()["n_lingkup"] == 0

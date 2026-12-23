@@ -906,3 +906,81 @@ def test_labeler_klip_menolak_klip_di_luar_saringan(klien, lingkungan):
                   follow_redirects=False)
     assert r.status_code == 303
     assert r.headers["location"].startswith("/aksi?ds=")
+
+
+def _baca(nama):
+    from pathlib import Path
+    akar = Path(__file__).resolve().parents[1] / "app"
+    for sub in ("templates", "static"):
+        p = akar / sub / nama
+        if p.exists():
+            return p.read_text()
+    raise AssertionError(nama)
+
+
+def test_bilah_saring_klip_mengikuti_kisi_gambar():
+    """Urutan dan kata lingkup dataset disamakan dengan kisi gambar.
+
+    "Di dataset" paling kiri sebab itulah bawaan tab Dataset di kedua jenis
+    projek, dan tiap pilihan menyebutkan maksudnya di title-nya seperti di
+    index.html. Dulu urutannya Semua dulu, tanpa title sama sekali."""
+    html = _baca("aksi.html")
+    blok = html.split('class="seg ak-dsf"', 1)[1].split("</div>", 1)[0]
+    urut = [b.split('"', 1)[0] for b in blok.split('data-dsf="')[1:]]
+    assert urut == ["di", "belum", "semua"], urut
+    assert blok.count("title=") == 3, blok
+    # Kata yang dipakai kisi gambar, bukan karangan sendiri.
+    assert '_("Belum masuk")' in blok
+
+
+def test_saringan_keadaan_berangka_dan_bisa_menyingkir():
+    """Saringan keadaan menyebut isinya, dan menyingkir kalau tak membelah.
+
+    Di lingkup "Di dataset" semua klip memang berlabel, jadi ketiga tombolnya
+    memberi hasil sama persis. Angkanya dihitung, bukan diandaikan: label
+    klip yang sudah masuk dataset masih bisa dikosongkan, dan saat itu
+    terjadi saringannya harus muncul lagi."""
+    html = _baca("aksi.html")
+    for i in ("ak-n-saring-semua", "ak-n-saring-sudah", "ak-n-saring-belum"):
+        assert f'id="{i}"' in html
+    js = _baca("aksi.js")
+    blok = js.split("function pasangSaringKeadaan()", 1)[1].split("\n}", 1)[0]
+    assert "meta.n_lingkup_sudah > 0 && meta.n_lingkup_belum > 0" in blok
+    # Saringan yang sedang berlaku tak boleh ikut hilang: tanpa tombolnya
+    # orang terkurung di hasil yang tak bisa ia lepas.
+    assert "saring === 'semua'" in blok
+
+
+def test_lingkup_bawaan_bukan_pil_dan_jadi_tujuan_bersihkan():
+    """Lingkup bawaan halaman bukan saringan yang dipasang orang.
+
+    Kisi gambar pun hanya memilkan dsf ketika ia bukan "di". Kalau bawaan
+    ikut jadi pil, tab Dataset terbuka dengan satu pil yang tak pernah
+    dipasang siapa pun, dan membuangnya justru membawa orang keluar dari
+    isi dataset."""
+    js = _baca("aksi.js")
+    assert "const DSF0" in js
+    assert "dsf = DSF0; fkelas" in js          # Bersihkan pulang ke bawaan
+    assert "if (dsf !== DSF0) {" in js         # pil hanya saat menyimpang
+    # Lingkup tetap dititipkan ke labeler walau ia bawaan: bawaan labeler
+    # sendiri "semua", jadi menghilangkannya membuat prev/next di sana
+    # menyusuri seluruh projek.
+    assert "u += '&dsf=' + dsf;" in js
+
+
+def test_kisi_kosong_membedakan_sebabnya():
+    """Dataset yang memang kosong tak boleh disuruh membetulkan saringan.
+
+    Sejak tab Dataset terbuka pada lingkup "Di dataset", projek yang belum
+    memasukkan satu klip pun mendarat di halaman hampa tanpa pernah memasang
+    saringan apa pun. Pembedaannya sama persis dengan kisi gambar."""
+    js = _baca("aksi.js")
+    blok = js.split("function pasangKosong()", 1)[1].split("\n}\n", 1)[0]
+    assert "Belum ada klip yang masuk dataset" in blok
+    assert "/aksi/papan?ds=" in blok           # jalan ke tempat pengisinya
+    assert "Tidak ada yang cocok" in blok
+    assert "Saringan yang berlaku:" in blok
+    assert "saring-bersih" in blok
+    html = _baca("aksi.html")
+    # Kelas .empty yang sama dengan kisi gambar, bukan gaya karangan sendiri.
+    assert 'class="empty akg-kosong"' in html

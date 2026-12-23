@@ -64,15 +64,32 @@
   {% endif %}
 
   <div class="akg-bar">
-    <div class="seg ak-saring" role="group" aria-label="{{ _("Saring status label") }}">
-      <button class="seg-opt" type="button" data-saring="semua" data-on>{{ _("Semua") }}</button>
-      <button class="seg-opt" type="button" data-saring="belum">{{ _("Belum dilabeli") }}</button>
-      <button class="seg-opt" type="button" data-saring="sudah">{{ _("Sudah dilabeli") }}</button>
+    {#- Lingkup dataset DULUAN, sebab ia yang menentukan arti saringan di
+        sebelahnya. Urutan dan katanya mengikuti kisi gambar: "Di dataset"
+        paling kiri karena itulah bawaan tab Dataset, dan tiap pilihan
+        menyebutkan maksudnya di title-nya. -#}
+    <div class="seg ak-dsf" role="group" aria-label="{{ _("Lingkup dataset") }}">
+      <button class="seg-opt" type="button" data-dsf="di"
+              title="{{ _("Klip yang sudah dinyatakan masuk dataset. Inilah yang diekspor dan dilatih.") }}">{{ _("Di dataset") }}</button>
+      <button class="seg-opt" type="button" data-dsf="belum"
+              title="{{ _("Sudah ada di projek, tetapi belum dinyatakan masuk dataset.") }}">{{ _("Belum masuk") }}</button>
+      <button class="seg-opt" type="button" data-dsf="semua"
+              title="{{ _("Seluruh klip projek ini, masuk dataset atau belum.") }}">{{ _("Semua") }}</button>
     </div>
-    <div class="seg ak-dsf" role="group" aria-label="{{ _("Saring status dataset") }}">
-      <button class="seg-opt" type="button" data-dsf="semua" data-on>{{ _("Semua") }}</button>
-      <button class="seg-opt" type="button" data-dsf="di">{{ _("Di dataset") }}</button>
-      <button class="seg-opt" type="button" data-dsf="belum">{{ _("Belum di dataset") }}</button>
+    {#- Keadaan label, dengan JUMLAHNYA di tombol, sepola dropdown keadaan di
+        kisi gambar. Kelompok ini menyembunyikan diri saat ia tak bisa membelah
+        apa pun: di lingkup "Di dataset" semua klip memang berlabel, sebab klip
+        tanpa label ditolak masuk dataset, jadi tiga tombol yang memberi hasil
+        sama persis cuma menambah yang harus dibaca. Lihat pasangSaringKeadaan()
+        di aksi.js. -#}
+    <div class="seg ak-saring" id="ak-saring-grup" role="group"
+         aria-label="{{ _("Saring status label") }}">
+      <button class="seg-opt" type="button" data-saring="semua" data-on>{{ _("Semua") }}
+        <b class="seg-n" id="ak-n-saring-semua"></b></button>
+      <button class="seg-opt" type="button" data-saring="sudah">{{ _("Sudah dilabeli") }}
+        <b class="seg-n" id="ak-n-saring-sudah"></b></button>
+      <button class="seg-opt" type="button" data-saring="belum">{{ _("Belum dilabeli") }}
+        <b class="seg-n" id="ak-n-saring-belum"></b></button>
     </div>
     <form class="ak-cari" id="ak-cari-form" role="search">
       <input type="search" id="ak-cari" placeholder="{{ _("Cari nama berkas…") }}"
@@ -136,7 +153,17 @@
   {% endif %}
 
   <ul class="akg-grid" id="ak-grid"></ul>
-  <p class="halus akg-kosong" id="ak-kosong" hidden>{{ _("Tidak ada klip pada saringan ini.") }}</p>
+  {#- Kisi kosong punya DUA sebab yang berbeda jauh, dan kisi gambar sudah
+      lama membedakannya. "Tidak ada yang cocok" menyuruh orang mengubah
+      saringan; kalau datasetnya yang memang masih kosong, tak ada saringan
+      yang akan menolongnya dan yang mengisinya ada di halaman lain. Isinya
+      ditulis aksi.js, lihat pasangKosong(). -#}
+  <div class="empty akg-kosong" id="ak-kosong" hidden>
+    <strong id="ak-kosong-judul"></strong>
+    <p id="ak-kosong-ket"></p>
+    <p id="ak-kosong-saring" class="empty-saring" hidden></p>
+    <p id="ak-kosong-aksi"></p>
+  </div>
   <div class="akg-hal" id="ak-hal"></div>
 </div>
 
