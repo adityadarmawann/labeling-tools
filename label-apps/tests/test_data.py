@@ -2249,10 +2249,13 @@ def test_mengurutkan_tidak_merusak_saringan_kelas_yang_aktif(klien, lingkungan,
 
 def test_tombol_kartu_membedakan_melabeli_dari_menyunting(klien, lingkungan,
                                                           tmp_path):
-    """Kartu yang sudah ada bentuknya menawarkan "Edit label", bukan "Labeli".
+    """Kartu yang sudah ada bentuknya menawarkan "Perbaiki", bukan "Labeli".
 
-    Yang ditandai latar tetap "Labeli": tidak ada label untuk disunting di
+    Yang ditandai latar tetap "Labeli": tidak ada label untuk diperbaiki di
     sana, dan ke situlah kamu masuk justru kalau tanda latarnya salah.
+
+    Katanya sama persis dengan kartu klip di kisi /aksi. Satu pekerjaan tak
+    boleh punya dua nama tergantung projeknya berisi gambar atau klip.
     """
     masuk(klien, "paul", PW_PAUL)
     d = _ds_dua_kelas(lingkungan["roots"])
@@ -2265,10 +2268,10 @@ def test_tombol_kartu_membedakan_melabeli_dari_menyunting(klien, lingkungan,
     for bagian in html.split('<div class="card"')[1:]:
         nama = re.search(r'\btitle="([^"]+)"', bagian).group(1)
         aksi = bagian[bagian.index('class="acts"'):]
-        kartu[nama.strip()] = "Edit label" if ">Edit label</a>" in aksi else "Labeli"
+        kartu[nama.strip()] = "Perbaiki" if ">Perbaiki</a>" in aksi else "Labeli"
 
-    assert kartu["a-botol.jpg"] == "Edit label"
-    assert kartu["c-dua.jpg"] == "Edit label"
+    assert kartu["a-botol.jpg"] == "Perbaiki"
+    assert kartu["c-dua.jpg"] == "Perbaiki"
     assert kartu["d-kosong.jpg"] == "Labeli", "kartu latar tidak punya label"
     # tautannya tetap ke kanvas yang sama, hanya katanya yang berubah
     assert html.count("/label?path=") == len(kartu)

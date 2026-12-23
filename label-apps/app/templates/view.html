@@ -50,7 +50,7 @@
 
     <a class="lh-btn lh-utama" href="/label?path={{ p }}{{ ctx_nav }}">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3.6 12.4 6.5"/><path d="M3 13l.9-3.1 6.6-6.6 2.2 2.2-6.6 6.6z"/></svg>
-      <span>{{ 'Edit label' if it.shapes else 'Labeli' }}</span></a>
+      <span>{{ _("Perbaiki") if it.shapes else _("Labeli") }}</span></a>
 
     {%- if sev == 'bg' %}
     <button class="lh-btn lh-ghost" type="button" onclick="markbg('{{ p }}',false)">
@@ -109,9 +109,9 @@
       {#- Tanpa <b> di dalam kalimat: .lh-vonis b dipasang display:block,
           jadi satu kata tebal di tengah kalimat memotongnya jadi tiga baris.
           Nama tombolnya juga disebut persis seperti yang tertulis di layar
-          ("Edit label" selama gambarnya punya objek, dan hasil AI selalu
+          ("Perbaiki" selama gambarnya punya objek, dan hasil AI selalu
           punya), bukan nama lain yang tak bisa dicari mata. -#}
-      <p class="lh-sepi">{{ _("Anotasinya ditulis AI, belum ada manusia yang memeriksanya. Tekan Edit label di atas untuk meninjau tiap objek. Menyimpan menandainya terverifikasi.") }}</p>
+      <p class="lh-sepi">{{ _("Anotasinya ditulis AI, belum ada manusia yang memeriksanya. Tekan Perbaiki di atas untuk meninjau tiap objek. Menyimpan menandainya terverifikasi.") }}</p>
       {%- else %}
       <b>{{ vonis[sev] }}</b>
       {%- endif %}

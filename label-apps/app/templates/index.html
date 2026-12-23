@@ -685,7 +685,7 @@
       {#- Titik keadaan DIBUANG 17 Desember 2026 atas permintaan pemakai:
           sebuah titik berwarna tanpa keterangan di sebelahnya lebih sering
           membingungkan daripada memberi tahu. Keadaannya tetap terbaca dari
-          chip kelas dan tombolnya ("Labeli" vs "Edit label"), dan `sev`
+          chip kelas dan tombolnya ("Labeli" vs "Perbaiki"), dan `sev`
           sendiri masih dipakai untuk data-s di kartu. -#}
       {#- Lencana "AI" terbaca mata, bukan cuma tersimpan di title: saat
           memverifikasi 150 gambar, yang dibutuhkan adalah tahu mana yang sudah
@@ -750,15 +750,18 @@
       {%- endif %}
     </div>
     <div class="acts">
-      {#- Gambar yang sudah punya bentuk memakai kata "Edit label": dari deretan
+      {#- Gambar yang sudah punya bentuk memakai kata "Perbaiki": dari deretan
           kartu, tombolnya sendiri yang memberi tahu ini pekerjaan baru atau
           perbaikan, tanpa harus membaca chip kelas di atasnya dulu.
-          Yang ditandai latar tetap "Labeli" — tidak ada label untuk disunting
-          di sana, dan ke situlah kamu masuk kalau tanda latarnya ternyata salah. -#}
+          Yang ditandai latar tetap "Labeli": tidak ada label untuk diperbaiki
+          di sana, dan ke situlah kamu masuk kalau tanda latarnya ternyata salah.
+          Katanya DISAMAKAN dengan kartu klip, yang sejak awal memakai
+          Perbaiki/Labeli. Satu pekerjaan tak boleh punya dua nama tergantung
+          projeknya berisi gambar atau klip. -#}
       <a class="btn pri" href="/label?path={{ p }}{{ ctx() }}"
          title="{% if it.shapes %}{{ _("Perbaiki %(a1)s objek yang sudah ada",
            a1=it.shapes | length) }}{% else %}{{ _("Buka kanvas dan mulai melabeli") }}{% endif %}"
-         >{{ _("Edit label") if it.shapes else _("Labeli") }}</a>
+         >{{ _("Perbaiki") if it.shapes else _("Labeli") }}</a>
       <a class="btn" href="/view?path={{ p }}{{ ctx() }}">{{ _("Lihat") }}</a>
       {%- if local %}
       {#- Ikon, bukan teks. Empat tombol berteks tidak muat di kartu selebar

@@ -2340,7 +2340,7 @@ def jalankan_grid(d):
         "n=%s" % n_kartu())
 
     # ------------------------------------------------------------ kartu & aksi
-    cek("tiap kartu punya tautan Edit label dan Lihat",
+    cek("tiap kartu punya tautan Perbaiki dan Lihat",
         bool(d.js("!!document.querySelector('.card a[href^=\"/label?path=\"]')"))
         and bool(d.js("!!document.querySelector('.card a[href^=\"/view?path=\"]')")))
     buka("/?f=unlab")
