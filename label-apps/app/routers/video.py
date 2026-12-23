@@ -698,11 +698,16 @@ async def halaman_aksi_labeli(request: Request, ds: str = "", klip: str = "",
     if ket["fokus_i"] < 0:
         return RedirectResponse(_kisi_url(pr["ds"], job, saring, dsf, kelas,
                                           batch, q, urut), status_code=303)
+    # Membuang media itu pengelolaan, bukan pelabelan: syaratnya sama dengan
+    # tong sampah di labeler gambar (pemilik atau Editor), dan tombolnya tidak
+    # dirender sama sekali untuk yang lain -- bukan dirender lalu ditolak.
+    boleh_buang = tugas.boleh_unggah(tdata, sess.user)
     return templates.TemplateResponse(request, "aksi_labeli.html", {
-        "sess": sess, "pr": pr, "awal": {"ds": pr["ds"], "klip": klip,
-                                         "job": job, "kembali": _kisi_url(
-                                             pr["ds"], job, saring, dsf,
-                                             kelas, batch, q, urut), **ket},
+        "sess": sess, "pr": pr, "boleh_buang": boleh_buang,
+        "awal": {"ds": pr["ds"], "klip": klip,
+                 "job": job, "boleh_buang": boleh_buang,
+                 "kembali": _kisi_url(pr["ds"], job, saring, dsf,
+                                      kelas, batch, q, urut), **ket},
     })
 
 
@@ -1256,6 +1261,48 @@ async def crop_terapkan(ds: str = "", klip: str = "",
         return {"ok": False, "error": str(e)}
     await asyncio.to_thread(klip_tag.set_crop, d, rel, None)
     return {"ok": True, "klip": rel, **hasil}
+
+
+@router.post("/api/aksi/hapus-klip")
+async def aksi_hapus_klip(ds: str = "", klip: str = "",
+                          sess: Session = Depends(current_session_api),
+                          settings: Settings = Depends(get_settings)):
+    """Buang SATU klip ke keranjang sampah klip, dari halaman labeler.
+
+    Padanan tong sampah di labeler gambar, dan ada karena alasan yang sama:
+    pelabel menemukan klip yang jelas tak terpakai (gelap, salah potong) dan
+    satu-satunya jalan membuangnya adalah keluar ke kisi, mencarinya lagi di
+    antara ratusan kartu, mencentangnya, lalu menekan Hapus.
+
+    Yang dilindungi sama dengan hapus-batch: klip yang sudah masuk dataset dan
+    klip yang sedang ditugaskan ke orang lain tidak boleh hilang dari bawah
+    kaki mereka. Berkasnya dipindah, tak pernah dihapus.
+    """
+    d, tdata, err = _projek_aksi(sess, settings, ds)
+    if err:
+        return {"ok": False, "error": err}
+    if not tugas.boleh_unggah(tdata, sess.user):
+        return {"ok": False, "error": i18n.T(
+            "hanya pemilik atau Editor yang bisa membuang klip")}
+    target, err = _resolve_klip(d, klip)
+    if err:
+        return {"ok": False, "error": err}
+    rel = klip_tag.kunci_klip(d, target)
+    if tugas.sudah_dimasukkan(tdata, rel):
+        return {"ok": False, "error": i18n.T(
+            "klip ini sudah masuk dataset, keluarkan dulu dari dataset")}
+    pel = tugas.pelabel_gambar(tdata, rel)
+    if pel and pel != tdata["pemilik"] and pel != sess.user:
+        return {"ok": False, "error": i18n.T(
+            "klip ini sedang ditugaskan ke %(a1)s", a1=pel)}
+    await asyncio.to_thread(tugas.lepas_dari_job_pemilik, d,
+                            tdata["pemilik"], [rel])
+    n = await asyncio.to_thread(_buang_klip_ke_sampah, d, [rel])
+    if not n:
+        return {"ok": False, "error": i18n.T("berkas klipnya tak bisa dipindah")}
+    pindai = await asyncio.to_thread(klip_scan.pindai, d)
+    await asyncio.to_thread(klip_tag.rapikan, d, pindai["semua"])
+    return {"ok": True, "klip": rel, "dibuang": n}
 
 
 @router.post("/api/aksi/dataset")

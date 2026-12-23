@@ -275,17 +275,36 @@ vid.addEventListener('error', () => {
 });
 
 // -- menulis label ----------------------------------------------------------
+/**
+ * Tulis label satu klip TANPA mencatat riwayat.
+ *
+ * Dipisahkan dari setLabel supaya urungkan/ulangi bisa memakai jalan yang
+ * sama persis: kalau keduanya menulis sendiri-sendiri, cepat atau lambat yang
+ * satu memperbarui hitungan "sekian dari sekian" dan yang lain lupa.
+ * Mengembalikan jawaban server, atau null kalau gagal.
+ */
+async function terapkanLabel(rel, nilai) {
+  const r = await send(
+    `/api/aksi/label?ds=${EDS}&klip=${enc(rel)}&label=${enc(nilai || '')}`,
+    { method: 'POST' });
+  if (!r || !r.ok) { toast((r && r.error) || T('gagal menyimpan label')); return null; }
+  const c = page.find(k => k.rel === rel);
+  if (c) {
+    const adaDulu = !!c.label;
+    if (r.label && !adaDulu) meta.n_label++;
+    else if (!r.label && adaDulu) meta.n_label--;
+    c.label = r.label;
+  }
+  return r;
+}
+
 async function setLabel(cls) {
   const c = page[vpos];
   if (!c) return;
-  const r = await send(
-    `/api/aksi/label?ds=${EDS}&klip=${enc(c.rel)}&label=${enc(cls)}`,
-    { method: 'POST' });
-  if (!r || !r.ok) { toast((r && r.error) || T('gagal menyimpan label')); return; }
-  const adaDulu = !!c.label;
-  if (r.label && !adaDulu) meta.n_label++;
-  else if (!r.label && adaDulu) meta.n_label--;
-  c.label = r.label;
+  const lama = c.label || '';
+  const r = await terapkanLabel(c.rel, cls);
+  if (!r) return;
+  if ((r.label || '') !== lama) catatLangkah('label', c.rel, lama, r.label || '');
   render();
   // Sesudah MEMBERI label (bukan menghapus), maju sendiri ke klip berikut:
   // inilah yang membuat melabeli 172 klip jadi 172 ketukan, bukan 344.
@@ -412,17 +431,29 @@ function ketCrop() {
   gambarKotak();
 }
 
-/** Simpan kotak ke server. null = hapus catatannya. */
-async function simpanCrop(kotak) {
-  const c = page[vpos];
-  if (!c) return;
-  let u = `/api/aksi/crop?ds=${EDS}&klip=${enc(c.rel)}`;
+/** Tulis kotak satu klip TANPA mencatat riwayat. null = hapus catatannya. */
+async function terapkanCrop(rel, kotak) {
+  let u = `/api/aksi/crop?ds=${EDS}&klip=${enc(rel)}`;
   u += kotak ? `&x=${kotak[0]}&y=${kotak[1]}&w=${kotak[2]}&h=${kotak[3]}`
              : '&hapus=1';
   const r = await send(u, { method: 'POST' });
-  if (!r || !r.ok) { toast((r && r.error) || T('gagal menyimpan kotak potong')); return; }
+  if (!r || !r.ok) { toast((r && r.error) || T('gagal menyimpan kotak potong')); return null; }
+  const c = page.find(k => k.rel === rel);
+  if (c) c.crop = r.crop || null;
+  return r;
+}
+
+/** Simpan kotak klip yang sedang terbuka, dan catat langkahnya. */
+async function simpanCrop(kotak) {
+  const c = page[vpos];
+  if (!c) return;
+  const lama = c.crop ? c.crop.slice() : null;
+  const r = await terapkanCrop(c.rel, kotak);
+  if (!r) { crop = lama; ketCrop(); return; }
   crop = r.crop || null;
-  c.crop = crop;
+  if (JSON.stringify(lama) !== JSON.stringify(crop)) {
+    catatLangkah('crop', c.rel, lama, crop ? crop.slice() : null);
+  }
   ketCrop();
 }
 
@@ -456,7 +487,7 @@ function pasangCropMode(on) {
   // Kontrol pemutar dimatikan selama menggambar: keduanya memperebutkan
   // area yang sama, dan tarikan yang mendarat di bilah waktu tak akan pernah
   // jadi kotak.
-  if (cropOn) vid.removeAttribute('controls');
+  if (cropOn || !view.kontrol) vid.removeAttribute('controls');
   else vid.setAttribute('controls', '');
   el('akl-crop-on').checked = cropOn;
 }
@@ -553,6 +584,209 @@ const KUNCI_LIPAT = 'labelapp_klip_lipat';
   });
 })();
 
+// -- urungkan / ulangi ------------------------------------------------------
+/*
+ * Riwayat langkah halaman ini: label DAN kotak potong.
+ *
+ * Halaman ini menyimpan seketika dan tak punya tombol Simpan, jadi tanpa
+ * riwayat satu tekan angka yang salah tidak punya jalan pulang selain
+ * mengingat sendiri label lamanya. Hidup selama halaman terbuka saja; ia
+ * catatan NIAT orang yang sedang bekerja, bukan riwayat projek (yang memang
+ * tempatnya di server, bukan di tab peramban).
+ */
+const riwayat = { tumpuk: [], pos: 0 };
+
+function tombolRiwayat() {
+  el('akl-undo').disabled = riwayat.pos <= 0;
+  el('akl-redo').disabled = riwayat.pos >= riwayat.tumpuk.length;
+}
+
+function catatLangkah(jenis, rel, lama, baru) {
+  // Melangkah baru sesudah mengurungkan membuang cabang yang di depan, persis
+  // perilaku yang diharapkan orang dari Ctrl+Z di mana pun.
+  riwayat.tumpuk.length = riwayat.pos;
+  riwayat.tumpuk.push({ jenis, rel, lama, baru });
+  riwayat.pos = riwayat.tumpuk.length;
+  tombolRiwayat();
+}
+
+async function pakaiLangkah(e, arah) {
+  const nilai = e[arah];
+  // Perubahannya diperlihatkan, bukan cuma dilakukan: pindah dulu ke klip yang
+  // berubah, supaya orang melihat APA yang barusan diurungkan.
+  const i = page.findIndex(k => k.rel === e.rel);
+  if (i >= 0 && i !== vpos) { vpos = i; render(); }
+  const r = e.jenis === 'label'
+    ? await terapkanLabel(e.rel, nilai || '')
+    : await terapkanCrop(e.rel, nilai);
+  if (!r) return false;
+  if (i >= 0) render();
+  else toast(T('Klip itu di halaman lain, perubahannya tetap tersimpan.'));
+  return true;
+}
+
+async function urungkan() {
+  if (riwayat.pos <= 0) return;
+  if (await pakaiLangkah(riwayat.tumpuk[riwayat.pos - 1], 'lama')) {
+    riwayat.pos--;
+    tombolRiwayat();
+  }
+}
+
+async function ulangi() {
+  if (riwayat.pos >= riwayat.tumpuk.length) return;
+  if (await pakaiLangkah(riwayat.tumpuk[riwayat.pos], 'baru')) {
+    riwayat.pos++;
+    tombolRiwayat();
+  }
+}
+
+el('akl-undo').addEventListener('click', urungkan);
+el('akl-redo').addEventListener('click', ulangi);
+tombolRiwayat();
+
+// -- buang klip ini ---------------------------------------------------------
+/*
+ * Tong sampah: membuang KLIPNYA. Berkasnya pindah ke keranjang sampah klip,
+ * tak pernah dihapus, jadi klip yang terlanjur dibuang masih bisa dipulihkan.
+ * Tombolnya cuma dirender untuk pemilik/Editor (lihat template).
+ */
+const tBuang = el('akl-buang');
+if (tBuang) tBuang.addEventListener('click', async () => {
+  const c = page[vpos];
+  if (!c) return;
+  if (!confirm(T('Buang klip "%(a1)s" dari projek?\n\n', { a1: namaBerkas(c.rel) })
+    + T('Berkasnya pindah ke keranjang sampah klip dan hilang dari kisi, papan, dan dataset. Masih bisa dipulihkan dari sana.'))) return;
+  tBuang.disabled = true;
+  const r = await send(`/api/aksi/hapus-klip?ds=${EDS}&klip=${enc(c.rel)}`,
+                       { method: 'POST' });
+  tBuang.disabled = false;
+  if (!r || !r.ok) { toast((r && r.error) || T('gagal membuang klip')); return; }
+  // Klipnya sudah tak ada: daftar halaman ini diambil ulang, lalu pandangannya
+  // jatuh ke klip di posisi yang sama (yang kini klip berikutnya).
+  const bekas = vpos;
+  riwayat.tumpuk.length = 0; riwayat.pos = 0; tombolRiwayat();
+  const ok = await muat(meta.hal);
+  if (!ok || !page.length) { location.href = D.kembali; return; }
+  vpos = Math.min(bekas, page.length - 1);
+  render();
+  toast(T('Klip dibuang ke keranjang sampah'));
+});
+
+// -- menu View --------------------------------------------------------------
+/*
+ * Panel mana yang ada di rel, dan apa yang digambar di atas klip. Sepola menu
+ * yang sama di kanvas gambar, dengan isi yang memang punya arti bagi video.
+ * Pilihannya diingat per peramban: orang yang mematikan sesuatu tidak ingin
+ * menemukannya hidup lagi besok pagi.
+ */
+const KUNCI_VIEW = 'labelapp_klip_view';
+const view = { silang: true, kotak: true, kontrol: true, panel: {} };
+try {
+  const t = JSON.parse(localStorage.getItem(KUNCI_VIEW) || '{}');
+  if (t && typeof t === 'object') Object.assign(view, t);
+} catch (e) { /* mode privat atau isi rusak */ }
+const simpanView = () => {
+  try { localStorage.setItem(KUNCI_VIEW, JSON.stringify(view)); }
+  catch (e) { /* mode privat */ }
+};
+
+function pakaiView() {
+  // Panel yang dimatikan hilang beserta tombol relnya; kalau yang dimatikan
+  // kebetulan sedang tampil, pilihannya pindah ke tombol pertama yang hidup.
+  let perluPindah = false;
+  document.querySelectorAll('.lab-rel .rel').forEach(b => {
+    const on = view.panel[b.dataset.pan] !== false;
+    b.hidden = !on;
+    if (!on && b.hasAttribute('data-on')) perluPindah = true;
+  });
+  if (perluPindah) {
+    const hidup = [...document.querySelectorAll('.lab-rel .rel')].find(b => !b.hidden);
+    if (hidup) pilihPanel(hidup.dataset.pan);
+  }
+  kotakEl.classList.toggle('akl-sembunyi', !view.kotak);
+  if (!view.silang) silang.hidden = true;
+  // Kontrol pemutar tak pernah dipasang selama menggambar kotak: keduanya
+  // memperebutkan area yang sama.
+  if (view.kontrol && !cropOn) vid.setAttribute('controls', '');
+  else vid.removeAttribute('controls');
+}
+
+document.querySelectorAll('#view-isi input[data-panel]').forEach(cb => {
+  cb.checked = view.panel[cb.dataset.panel] !== false;
+  cb.addEventListener('change', () => {
+    view.panel[cb.dataset.panel] = cb.checked;
+    simpanView(); pakaiView();
+  });
+});
+[['v-silang', 'silang'], ['v-kotak', 'kotak'], ['v-kontrol', 'kontrol']]
+  .forEach(([id, kunci]) => {
+    const cb = el(id);
+    cb.checked = view[kunci] !== false;
+    cb.addEventListener('change', () => {
+      view[kunci] = cb.checked; simpanView(); pakaiView();
+    });
+  });
+
+const menuView = el('menu-view');
+el('view-tombol').addEventListener('click', ev => {
+  ev.stopPropagation();
+  menuView.toggleAttribute('data-buka');
+});
+document.addEventListener('click', ev => {
+  if (!menuView.contains(ev.target)) menuView.removeAttribute('data-buka');
+});
+
+// -- zoom, koordinat, garis silang -----------------------------------------
+/*
+ * Zoom panggung (bukan zoom data): klip latihan aksi sering 224x224, dan
+ * kotak potong yang rapat tak bisa digambar teliti pada ukuran segitu.
+ * Koordinatnya selalu PIKSEL VIDEO ASLI, angka yang sama dengan yang tersimpan
+ * sebagai kotak potong -- bukan piksel layar, yang berubah tiap kali jendela
+ * diubah ukurannya.
+ */
+const bingkai = el('akl-bingkai');
+const silang = el('akl-silang');
+const ZMIN = 0.5, ZMAKS = 4;
+let zoom = 1;
+
+function pakaiZoom(z) {
+  zoom = Math.max(ZMIN, Math.min(ZMAKS, Math.round(z * 100) / 100));
+  bingkai.style.setProperty('--zoom', zoom);
+  el('akl-zoom').textContent = Math.round(zoom * 100) + '%';
+  el('akl-zout').disabled = zoom <= ZMIN;
+  el('akl-zin').disabled = zoom >= ZMAKS;
+}
+
+el('akl-zin').addEventListener('click', () => pakaiZoom(zoom * 1.25));
+el('akl-zout').addEventListener('click', () => pakaiZoom(zoom / 1.25));
+el('akl-fit').addEventListener('click', () => pakaiZoom(1));
+
+lapis.parentElement.addEventListener('pointermove', ev => {
+  const v = vidUkuran();
+  const r = bingkai.getBoundingClientRect();
+  if (!r.width || !r.height || !v.w) return;
+  const fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height;
+  el('akl-koord').textContent =
+    `${Math.round(fx * v.w)}, ${Math.round(fy * v.h)}`;
+  if (!view.silang) return;
+  silang.hidden = false;
+  el('akl-silang-x').style.top = (fy * 100) + '%';
+  el('akl-silang-y').style.left = (fx * 100) + '%';
+});
+lapis.parentElement.addEventListener('pointerleave', () => {
+  silang.hidden = true;
+  el('akl-koord').textContent = '-';
+});
+
+// Keadaan pemutar, di dok yang sama: satu kata yang menjawab "ini jalan atau
+// tidak" tanpa harus menatap gambarnya.
+const keadaan = (teks) => { el('akl-keadaan').textContent = teks; };
+vid.addEventListener('playing', () => keadaan(T('Berputar')));
+vid.addEventListener('pause', () => keadaan(T('Jeda')));
+vid.addEventListener('waiting', () => keadaan(T('Memuat…')));
+vid.addEventListener('error', () => keadaan(T('Gagal')));
+
 // -- papan tik --------------------------------------------------------------
 /** Fokus sedang berada di tempat yang menelan huruf?
  *
@@ -573,6 +807,16 @@ function sedangMengetik(t) {
 
 document.addEventListener('keydown', e => {
   if (sedangMengetik(e.target)) return;
+  // Pintasan ber-Ctrl, huruf yang sama dengan kanvas gambar supaya tangan
+  // tidak perlu belajar dua peta.
+  if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+    const k = e.key.toLowerCase();
+    if (k === 'z') { e.shiftKey ? ulangi() : urungkan(); e.preventDefault(); return; }
+    if (k === 'y') { ulangi(); e.preventDefault(); return; }
+    if (k === '+' || k === '=') { pakaiZoom(zoom * 1.25); e.preventDefault(); return; }
+    if (k === '-') { pakaiZoom(zoom / 1.25); e.preventDefault(); return; }
+    if (k === 'f') { pakaiZoom(1); e.preventDefault(); return; }
+  }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Escape') { location.href = D.kembali; e.preventDefault(); return; }
   if (e.key === 'ArrowLeft') { geser(-1); e.preventDefault(); return; }
@@ -591,5 +835,7 @@ document.addEventListener('keydown', e => {
 });
 
 pasangSetelan();
+pakaiView();
+pakaiZoom(1);
 gambarKelas();
 render();

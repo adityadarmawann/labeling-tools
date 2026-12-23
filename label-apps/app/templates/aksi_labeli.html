@@ -48,6 +48,57 @@
     <button class="lab-nav" type="button" id="akl-next"
             title="{{ _("Klip berikutnya (→)") }}">{{ ikon('kanan', 18) }}</button>
   </span>
+
+  <span class="spacer"></span>
+  <span class="lab-pesan" id="akl-pesan"></span>
+
+  {#- Tong sampah membuang KLIPNYA, arti yang sama dengan ikon ini di labeler
+      gambar (dan di CVAT maupun Roboflow): media dibuang di sini, label
+      dihapus dengan Backspace. Tanpa ini, pelabel yang menemukan klip gelap
+      atau salah potong harus keluar ke kisi, mencarinya lagi di antara ratusan
+      kartu, mencentangnya, lalu menekan Hapus. Hanya pemilik/Editor. -#}
+  {% if boleh_buang %}
+  <button class="tbl tbl-ikon tbl-bahaya" type="button" id="akl-buang"
+          title="{{ _("Buang klip ini ke tempat sampah projek") }}">
+    {{ ikon('hapus', 18) }}</button>
+  {% endif %}
+  {#- Urungkan/ulangi berlaku untuk LABEL dan KOTAK POTONG. Keduanya tersimpan
+      seketika tanpa tombol Simpan, jadi tanpa ini satu tekan angka yang salah
+      tak punya jalan pulang selain mengingat label lamanya sendiri. -#}
+  <button class="tbl tbl-ikon" type="button" id="akl-undo" disabled
+          title="{{ _("Urungkan (Ctrl+Z)") }}">{{ ikon('urungkan', 18) }}</button>
+  <button class="tbl tbl-ikon" type="button" id="akl-redo" disabled
+          title="{{ _("Ulangi (Ctrl+Y)") }}">{{ ikon('ulangi', 18) }}</button>
+  <span class="tool-sep tegak"></span>
+
+  {#- Menu View: panel mana yang ada di rel, dan apa yang digambar di atas
+      klip. Isinya cuma yang punya arti bagi video; tak ada poligon untuk
+      ditampilkan atau disembunyikan di sini. -#}
+  <div class="menu" id="menu-view">
+    <button class="tbl" type="button" id="view-tombol"
+            title="{{ _("Tampilan & perilaku") }}">{{ ikon('mata', 18) }}<span>View</span></button>
+    <div class="menu-isi" id="view-isi">
+      <div class="menu-judul">{{ _("Panel") }}</div>
+      <label><input type="checkbox" data-panel="pan-kelas" checked> {{ _("Kelas") }}</label>
+      <label><input type="checkbox" data-panel="pan-klip" checked> {{ _("Klip") }}</label>
+      <label><input type="checkbox" data-panel="pan-crop" checked> {{ _("Potong") }}</label>
+      <label><input type="checkbox" data-panel="pan-setelan" checked> {{ _("Setelan") }}</label>
+      <div class="menu-pisah"></div>
+      <div class="menu-judul">{{ _("Tampilan") }}</div>
+      <label title="{{ _("Garis mendatar dan tegak mengikuti kursor, supaya tepi kotak potong bisa disejajarkan dengan sesuatu di dalam frame.") }}">
+        <input type="checkbox" id="v-silang" checked> {{ _("Garis bantu silang") }}</label>
+      <label><input type="checkbox" id="v-kotak" checked> {{ _("Tampilkan kotak potong") }}</label>
+      <label title="{{ _("Kontrol putar bawaan peramban di bawah klip.") }}">
+        <input type="checkbox" id="v-kontrol" checked> {{ _("Tampilkan kontrol pemutar") }}</label>
+    </div>
+  </div>
+
+  {#- Akun: satu tombol beravatar + menu yang sama persis dengan kepala biasa,
+      dibawa dari _akun.html supaya ketiganya (kepala, kanvas gambar, kanvas
+      klip) tak pernah lepas sinkron. ada_panduan menaruh "Panduan" di menu
+      itu; dialognya disetel di bawah. -#}
+  {% set ada_panduan = true %}
+  {% include "_akun.html" %}
 </div>
 
 <div class="lab-wrap">
@@ -167,6 +218,10 @@
      dinilai orang adalah isinya, dan isi yang direntang sampai tepi layar
      justru lebih sulit dibaca, bukan lebih mudah. #}
   <div class="lab-tengah akl-tengah">
+    {#- Panggung dan dok dibungkus satu lapisan supaya dok mengambang di sudut
+        PANGGUNG, bukan di sudut kolom tengah: tanpa pembungkus ini ia duduk
+        tepat di atas baris keadaan di bawahnya dan menutupi label klipnya. -#}
+    <div class="akl-area">
     <div class="akl-panggung">
       <div class="akl-bingkai" id="akl-bingkai">
         <video class="akl-video" id="akl-video" loop muted playsinline
@@ -181,7 +236,36 @@
         <div class="akl-crop-lapis" id="akl-crop-lapis">
           <div class="akl-crop-kotak" id="akl-crop-kotak"></div>
         </div>
+        {#- Garis bantu silang, dibawa dari kanvas gambar. Di sini gunanya
+            bahkan lebih jelas: menyejajarkan tepi kotak potong dengan sesuatu
+            di dalam frame (garis lapangan, tepi meja) tanpa menebak. Ia
+            tembus tarikan, jadi tak pernah menghalangi apa pun. -#}
+        <div class="akl-silang" id="akl-silang" hidden aria-hidden="true">
+          <i class="akl-silang-x" id="akl-silang-x"></i>
+          <i class="akl-silang-y" id="akl-silang-y"></i>
+        </div>
       </div>
+    </div>
+
+    {# ------------------------------------------------------------- dok bawah
+       Zoom, koordinat kursor dalam PIKSEL VIDEO, dan keadaan pemutar. Bentuk
+       dan tempatnya sama persis dengan dok di kanvas gambar: keterangan yang
+       dibaca sesekali, jadi ia pil kecil di sudut, bukan bar selebar layar.
+       Zoomnya nyata, bukan hiasan: kotak potong yang rapat di klip 224 piksel
+       tak bisa digambar teliti pada ukuran aslinya. #}
+    <div class="lab-dok">
+      <button class="tool kecil" type="button" id="akl-zout"
+              title="{{ _("Perkecil (Ctrl+−)") }}">{{ ikon('perkecil', 18) }}</button>
+      <span class="mono lab-zoom" id="akl-zoom">100%</span>
+      <button class="tool kecil" type="button" id="akl-zin"
+              title="{{ _("Perbesar (Ctrl++)") }}">{{ ikon('perbesar', 18) }}</button>
+      <button class="tool kecil" type="button" id="akl-fit"
+              title="{{ _("Muat ke jendela (Ctrl+F)") }}">{{ ikon('muat', 18) }}</button>
+      <span class="tool-sep tegak"></span>
+      <span class="mono" id="akl-koord">-</span>
+      <span class="tool-sep tegak"></span>
+      <span id="akl-keadaan">{{ _("Siap") }}</span>
+    </div>
     </div>
 
     {# Baris keadaan di bawah panggung: label klip ini sekarang, dan kemajuan
@@ -198,6 +282,13 @@
 </div>
 
 <div class="toast" id="t"></div>
+
+{#- Panduan halaman ini, dibuka dari menu akun atau dengan ? / F1. Prosanya
+    hidup di partial sendiri, sepola panduan kisi klip. -#}
+{% set panduan_isi = "_panduan_klip_labeli.html" %}
+{% set panduan_judul = _("Panduan labeler klip") %}
+{% set panduan_cari = _("cari… mis. potong, pintasan, tong sampah") %}
+{% include "_panduan.html" %}
 
 <script id="akl-awal" type="application/json">{{ awal | tojson }}</script>
 {#- app.js dipakai untuk toast() dan send(), sama seperti labeler gambar yang

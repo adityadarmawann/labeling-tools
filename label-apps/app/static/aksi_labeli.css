@@ -15,9 +15,19 @@
    untuk tidak bergetar di sebelah video yang sedang berputar. */
 .akl-tengah { display: flex; flex-direction: column; min-width: 0; }
 
+/* Jangkar dok bawah: ruang panggung saja, tanpa baris keadaan di bawahnya.
+   Tanpa pembungkus ini dok mengambang di sudut kolom tengah dan duduk tepat
+   di atas label klipnya. */
+.akl-area { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+
 .akl-panggung {
   flex: 1 1 auto; min-height: 0;
-  display: grid; place-items: center;
+  /* Flex, bukan grid: begitu zoom membuat bingkainya lebih besar daripada
+     ruang yang ada, panggungnya harus bisa digulir ke bagian yang tak terlihat.
+     place-items pada grid memusatkan dengan cara yang MEMOTONG sisi kiri dan
+     atas saat isinya meluap, dan bagian itu tak bisa dicapai lagi. */
+  display: flex; align-items: center; justify-content: center;
+  overflow: auto; overscroll-behavior: contain;
   padding: 18px;
   background-color: var(--ground);
   background-image:
@@ -38,9 +48,14 @@
    melebihi panggung, max-width yang menang dan tingginya menyusut sendiri. */
 .akl-bingkai {
   position: relative;
-  height: min(62vh, 560px);
+  /* --zoom dikalikan, bukan menggantikan: ukuran dasarnya tetap mengikuti
+     tinggi jendela, dan zoom cuma melipatgandakannya. Dengan begitu 100%
+     selalu berarti "sebesar yang muat", sama seperti tombol muat di kanvas
+     gambar. */
+  height: calc(min(62vh, 560px) * var(--zoom, 1));
   aspect-ratio: var(--ar, 16 / 9);
-  max-width: min(880px, 100%);
+  max-width: none;
+  flex: 0 0 auto;
 }
 /* Dua hal yang gagal kalau diurus dengan lebar/tinggi saja:
    klip latihan aksi sering kecil sekali (224x224) sehingga ukuran aslinya jadi
@@ -244,3 +259,24 @@
 .akl-bahaya { color: var(--stop); border-color: var(--stop); }
 .akl-bahaya:hover { background: var(--bahaya-lembut); }
 .akl-bahaya[disabled] { opacity: .45; pointer-events: none; }
+
+
+/* ============================================================ garis silang
+   Dibawa dari kanvas gambar. Di sini gunanya menyejajarkan tepi kotak potong
+   dengan sesuatu di dalam frame. Tembus tarikan, jadi tak pernah menghalangi
+   kontrol pemutar maupun penggambaran kotak. */
+/* "Tampilkan kotak potong" dimatikan di menu View: kotaknya tak digambar,
+   tetapi tetap tercatat. Disembunyikan dengan kelas, bukan dengan [hidden],
+   supaya gambarKotak() tetap boleh mengurus posisinya. */
+.akl-crop-kotak.akl-sembunyi { display: none; }
+
+.akl-silang { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.akl-silang i { position: absolute; display: block; background: var(--ok); opacity: .55; }
+.akl-silang-x { left: 0; right: 0; height: 1px; top: 0; }
+.akl-silang-y { top: 0; bottom: 0; width: 1px; left: 0; }
+
+/* Dok bawah memakai bentuk yang sama dengan kanvas gambar (label.css), jadi
+   di sini cuma yang khas klip: angka koordinat tak boleh melompat lebarnya
+   setiap kursor bergerak. */
+.lab-dok #akl-koord { min-width: 74px; }
+.lab-dok #akl-keadaan { white-space: nowrap; }

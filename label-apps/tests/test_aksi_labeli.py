@@ -1,0 +1,162 @@
+"""
+Uji PERKAKAS halaman labeler klip (/aksi/labeli) -- yang dibawa dari kanvas
+gambar supaya orang yang berpindah projek tidak belajar dua alat.
+
+Yang dijaga di sini bukan pelabelannya (itu test_aksi_label), melainkan
+kelengkapan halamannya: akun + panduan, tong sampah dengan haknya sendiri,
+urungkan/ulangi, menu View, dok zoom, dan garis bantu silang.
+
+Satu alasan kenapa ini diuji sama sekali: tiga potong ini (akun, panduan,
+tong sampah) pernah cuma ada di kanvas gambar, dan halaman klip terasa
+setengah jadi justru karena perkakas kecil inilah yang hilang.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from urllib.parse import quote
+
+from app.services import klip_scan, klip_tag, tugas
+from tests.conftest import PW_ANGGI, PW_PAUL, klien_baru, masuk
+from tests.test_aksi_label import _buat_video_aksi, _klip
+
+REL = "klip/b1/shoot_a_0001.mp4"
+
+
+def _halaman(klien, ds: str, rel: str = REL) -> str:
+    r = klien.get(f"/aksi/labeli?ds={quote(ds)}&klip={quote(rel)}")
+    assert r.status_code == 200, r.status_code
+    return r.text
+
+
+# ======================================================== perkakas kepala
+def test_kepala_punya_akun_panduan_dan_riwayat(klien, lingkungan):
+    """Akun, panduan, urungkan/ulangi, View: paritas dengan kanvas gambar."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "akl-kepala", kelas=("shoot",))
+    _klip(lingkungan["ruang"] / "akl-kepala", REL)
+    html = _halaman(klien, "akl-kepala")
+
+    # Akun dibawa dari _akun.html yang sama dengan kepala biasa, bukan disalin:
+    # kalau disalin, avatar/tema/Kelola akun cepat atau lambat lepas sinkron.
+    assert 'id="akun-tombol"' in html and 'id="akun-menu"' in html
+    # Panduan duduk DI DALAM menu akun, sama seperti halaman lain.
+    assert 'id="btn-panduan"' in html, "Panduan tak ada di menu akun"
+    assert 'id="panduan"' in html, "dialog panduannya tak ikut dirender"
+    assert "_panduan_klip_labeli" not in html, "nama berkas partial bocor ke halaman"
+    assert "Memotong frame" in html, "isi panduannya tak ikut dirender"
+
+    assert 'id="akl-undo"' in html and 'id="akl-redo"' in html
+    assert 'id="menu-view"' in html and 'id="v-silang"' in html
+
+
+def test_dok_bawah_dan_garis_silang_ada(klien, lingkungan):
+    """Zoom, koordinat, keadaan, dan garis bantu -- dok yang sama dengan kanvas.
+
+    Dok memakai kelas .lab-dok milik label.css: satu bentuk, satu tempat, jadi
+    memperbaiki yang satu memperbaiki keduanya."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "akl-dok", kelas=("shoot",))
+    _klip(lingkungan["ruang"] / "akl-dok", REL)
+    html = _halaman(klien, "akl-dok")
+
+    assert 'class="lab-dok"' in html
+    for id_ in ("akl-zout", "akl-zin", "akl-fit", "akl-zoom", "akl-koord",
+                "akl-keadaan", "akl-silang"):
+        assert f'id="{id_}"' in html, f"{id_} tak ada di dok"
+    # Dok harus berada DI DALAM pembungkus panggung, bukan di kolom tengah:
+    # di kolom tengah ia mengambang tepat di atas baris label klipnya.
+    assert html.index('class="akl-area"') < html.index('class="lab-dok"')
+    assert html.index('class="lab-dok"') < html.index('class="akl-kaki"')
+
+
+def test_garis_silang_tak_menghalangi_apa_pun():
+    """Lapisan di atas video wajib tembus tarikan.
+
+    Kalau tidak, ia menelan klik yang dimaksudkan untuk kontrol pemutar dan
+    untuk menggambar kotak potong -- dan gejalanya ("tombol putar tak bisa
+    ditekan") tak pernah menunjuk ke garis bantu."""
+    css = (Path(__file__).resolve().parents[1] / "app" / "static"
+           / "aksi_labeli.css").read_text()
+    blok = css.split(".akl-silang {", 1)[1].split("}", 1)[0]
+    assert "pointer-events: none" in blok
+
+
+# =========================================================== tong sampah
+def test_tong_sampah_cuma_untuk_pemilik_atau_editor(klien, aplikasi, lingkungan):
+    """Pelabel tidak melihat tombolnya, dan rutenya menolaknya juga.
+
+    Dua-duanya diuji: tombol yang disembunyikan tanpa rute yang menolak cuma
+    menyembunyikan pintu yang masih terbuka."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "akl-buang-hak", kelas=("shoot",))
+    proj = lingkungan["ruang"] / "akl-buang-hak"
+    _klip(proj, REL)
+    tugas.undang(proj, "paul", "anggi", peran="pelabel", akses="semua")
+
+    assert 'id="akl-buang"' in _halaman(klien, "akl-buang-hak")
+
+    anggi = klien_baru(aplikasi, "anggi", PW_ANGGI)
+    assert 'id="akl-buang"' not in _halaman(anggi, "paul/akl-buang-hak")
+    r = anggi.post("/api/aksi/hapus-klip",
+                   params={"ds": "paul/akl-buang-hak", "klip": REL}).json()
+    assert not r["ok"], r
+    assert (proj / REL).is_file(), "klipnya ikut hilang padahal ditolak"
+
+
+def test_buang_klip_pindah_ke_keranjang_bukan_dihapus(klien, lingkungan):
+    """Berkasnya dipindah, tak pernah dihapus: klip yang terlanjur dibuang
+    masih bisa dipulihkan, sama seperti gambar di _sampah-gambar."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "akl-buang", kelas=("shoot",))
+    proj = lingkungan["ruang"] / "akl-buang"
+    _klip(proj, REL)
+    klip_tag.set_label(proj, REL, "shoot", batch="b1")
+
+    r = klien.post("/api/aksi/hapus-klip",
+                   params={"ds": "akl-buang", "klip": REL}).json()
+    assert r["ok"] and r["dibuang"] == 1, r
+    assert not (proj / REL).exists(), "berkasnya masih di tempat lama"
+    sampah = list((proj / "klip" / ".sampah").rglob("*.mp4"))
+    assert len(sampah) == 1, sampah
+
+    # Keranjangnya berawalan titik, jadi klip itu hilang dari kisi seketika.
+    assert REL not in klip_scan.pindai(proj)["semua"]
+    # Catatan sidecar-nya ikut dirapikan, tak menunjuk klip yang sudah pindah.
+    assert REL not in klip_tag.baca(proj)["klip"]
+
+
+def test_buang_klip_yang_sudah_di_dataset_ditolak(klien, lingkungan):
+    """Klip yang sudah masuk dataset tak boleh lenyap dari bawah kaki versi
+    yang sedang dibangun; ia harus dikeluarkan dari dataset lebih dulu."""
+    masuk(klien, "paul", PW_PAUL)
+    _buat_video_aksi(klien, "akl-buang-ds", kelas=("shoot",))
+    proj = lingkungan["ruang"] / "akl-buang-ds"
+    _klip(proj, REL)
+    klip_tag.set_label(proj, REL, "shoot", batch="b1")
+    masuk_r = klien.post("/api/aksi/dataset", params={"ds": "akl-buang-ds"},
+                         json={"klip": [REL]}).json()
+    assert masuk_r["ok"], masuk_r
+
+    r = klien.post("/api/aksi/hapus-klip",
+                   params={"ds": "akl-buang-ds", "klip": REL}).json()
+    assert not r["ok"], r
+    assert "dataset" in r["error"]
+    assert (proj / REL).is_file()
+
+
+# ======================================================= urungkan/ulangi
+def test_riwayat_memakai_jalan_tulis_yang_sama():
+    """Urungkan menulis lewat terapkanLabel/terapkanCrop, bukan jalannya
+    sendiri.
+
+    Kalau ia menulis sendiri, cepat atau lambat yang satu memperbarui hitungan
+    "sekian dari sekian klip berlabel" dan yang lain lupa -- dan angka di kaki
+    halaman diam-diam melenceng dari kenyataan."""
+    js = (Path(__file__).resolve().parents[1] / "app" / "static"
+          / "aksi_labeli.js").read_text()
+    blok = js.split("async function pakaiLangkah", 1)[1].split("\n}", 1)[0]
+    assert "terapkanLabel" in blok and "terapkanCrop" in blok
+    assert "catatLangkah" not in blok, "urungkan mencatat dirinya sendiri"
+    # Melangkah baru sesudah mengurungkan membuang cabang yang di depan.
+    assert "riwayat.tumpuk.length = riwayat.pos;" in js
