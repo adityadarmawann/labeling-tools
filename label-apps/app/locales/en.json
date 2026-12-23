@@ -905,6 +905,7 @@
  "Dinomori otomatis mengikuti versi terakhir": "Numbered automatically after the last version",
  "Dipakai apa adanya, termasuk kebocorannya kalau ada. Ekspor ": "Used as it is, leaks and all. Roboflow ",
  "Dipakai untuk login Google. Kosongkan untuk menghapusnya.": "Used for Google sign-in. Leave it empty to remove it.",
+ "Dipotong jadi %(a1)s×%(a2)s": "Cropped to %(a1)s×%(a2)s",
  "Disimpan ulang dengan mutu rendah, meniru gambar yang sudah berkali-kali dikompresi.": "Saved again at low quality, imitating an image compressed many times over.",
  "Disk sistem tersedia sekarang:": "System disk available now:",
  "Ditambahkan ke antrean": "Added to the queue",

@@ -210,3 +210,48 @@ def test_kepala_punya_ukuran_lompat_dan_samakan(klien, lingkungan):
         assert f'id="{id_}"' in html, f"{id_} tak ada di kepala"
     # Nomornya harus bisa dicapai papan ketik, bukan cuma tetikus.
     assert 'id="akl-pos" role="button" tabindex="0"' in html
+
+
+# ============================================== layar sempit & keadaan View
+def _css() -> str:
+    return (Path(__file__).resolve().parents[1] / "app" / "static"
+            / "aksi_labeli.css").read_text()
+
+
+def test_panggung_dibatasi_lebar_bukan_cuma_tinggi():
+    """Bingkai klip harus muat di KOLOMNYA, bukan cuma di tinggi jendela.
+
+    Dengan batas tinggi saja, klip 1:1 jadi 558 piksel lebar di kolom 390
+    piksel: sisi kanannya terpotong dan orang harus menggeser panggung untuk
+    melihat bagian klip yang sedang ia labeli."""
+    blok = _css().split(".akl-bingkai {", 1)[1].split("}", 1)[0]
+    assert "min(100%" in blok, blok
+    # --zoom tetap mengalikan hasilnya, jadi zoom masih bisa melewati kolom
+    # (lalu digulir) alih-alih mentok di 100%.
+    assert "var(--zoom" in blok
+
+
+def test_layar_sempit_memangkas_kepala():
+    """Di 390 piksel kepala halaman harus dua baris, bukan tiga.
+
+    Semua yang dilepas punya jalan lain: nama projek di panah kembali, kata
+    "View" di ikon matanya, nama akun di dalam menunya."""
+    sempit = _css().split("@media (max-width: 620px)", 1)[1]
+    for aturan in (".lab-projek", "#view-tombol span", ".whoami-nama",
+                   ".lab-jejak"):
+        assert aturan in sempit, f"{aturan} tak dilepas di layar sempit"
+
+
+def test_semua_panel_mati_tak_meninggalkan_kolom_kosong():
+    """Mematikan panel terakhir harus ikut menutup kolom sisinya.
+
+    Kalau tidak, tinggal satu kolom kosong selebar 280 piksel yang tak bisa
+    ditutup dari mana pun, dan panel terakhir yang aktif tetap terlihat
+    padahal tombol relnya sudah tak ada."""
+    js = (Path(__file__).resolve().parents[1] / "app" / "static"
+          / "aksi_labeli.js").read_text()
+    blok = js.split("function pakaiView()", 1)[1].split("\n}", 1)[0]
+    assert "sisi.hidden = !hidup.length" in blok
+    assert "removeAttribute('data-aktif')" in blok
+    # Kotak potong tetap terlihat selama menggambar, walau penandanya dimatikan.
+    assert "!view.kotak && !cropOn" in blok

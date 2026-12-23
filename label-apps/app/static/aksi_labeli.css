@@ -48,13 +48,17 @@
    melebihi panggung, max-width yang menang dan tingginya menyusut sendiri. */
 .akl-bingkai {
   position: relative;
-  /* --zoom dikalikan, bukan menggantikan: ukuran dasarnya tetap mengikuti
-     tinggi jendela, dan zoom cuma melipatgandakannya. Dengan begitu 100%
-     selalu berarti "sebesar yang muat", sama seperti tombol muat di kanvas
-     gambar. */
-  height: calc(min(62vh, 560px) * var(--zoom, 1));
   aspect-ratio: var(--ar, 16 / 9);
-  max-width: none;
+  /* Ukurannya dibatasi DUA-DUANYA: tinggi jendela (lewat rasio klip, --ar-n)
+     dan lebar ruang yang tersedia. Dulu cuma tinggi, dan di layar sempit klip
+     1:1 jadi 558 piksel lebar di kolom 390 piksel -- sisi kanannya terpotong
+     dan orang harus menggeser panggung untuk melihat bagian klipnya sendiri.
+
+     --zoom mengalikan hasilnya, bukan menggantikannya, jadi 100% selalu
+     berarti "sebesar yang muat" (sama dengan tombol muat di kanvas gambar)
+     dan zoom di atas itu meluap lalu digulir. */
+  width: calc(min(100%, min(62vh, 560px) * var(--ar-n, 1.7778)) * var(--zoom, 1));
+  height: auto;
   flex: 0 0 auto;
 }
 /* Dua hal yang gagal kalau diurus dengan lebar/tinggi saja:
@@ -218,7 +222,20 @@
    Panggung dan panel bertumpuk; lacinya sendiri diurus label.css. */
 @media (max-width: 620px) {
   .akl-panggung { padding: 10px; }
-  .akl-video { max-height: 46vh; }
+  /* Keterangan sekunder dilepas di layar sempit: nama klipnya sendiri yang
+     harus terbaca, dan ukuran + jejak pelabel masih bisa dilihat di papan.
+     Tanpa ini kepala halaman memakan tiga baris sebelum klipnya muncul. */
+  .akl-tengah .lab-ukuran, .akl-tengah .lab-jejak,
+  .lab-top .lab-ukuran, .lab-top .lab-jejak { display: none; }
+  .lab-berkas { max-width: 44vw; }
+  /* Kepala halaman harus muat dua baris, bukan tiga: di layar 390 piksel
+     tiga baris memakan sepertiga tinggi layar sebelum klipnya muncul.
+     Yang dilepas semuanya punya jalan lain -- nama projek ada di panah
+     kembali, kata "View" ada di ikon matanya, nama akun ada di dalam menunya. */
+  .lab-top .lab-projek { display: none; }
+  .lab-top #view-tombol span { display: none; }
+  .lab-top .whoami-nama { display: none; }
+  .lab-top .akl-pos { min-width: 0; }
   .akl-kaki { flex-wrap: wrap; gap: 8px; }
   .akl-bar { width: 92px; }
 }
@@ -280,3 +297,9 @@
    setiap kursor bergerak. */
 .lab-dok #akl-koord { min-width: 74px; }
 .lab-dok #akl-keadaan { white-space: nowrap; }
+
+/* Penanda "klip ini punya kotak potong" di daftar klip. Gunting, bukan angka:
+   barisnya sudah memuat nama panjang dan chip kelas, dan satu penanda kecil
+   cukup untuk membedakan -- ukurannya ada di title-nya. */
+.akl-brs-potong { flex: 0 0 auto; color: var(--ok); font-size: 12px; }
+.akl-brs-potong:empty { display: none; }

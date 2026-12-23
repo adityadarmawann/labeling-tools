@@ -168,3 +168,55 @@ def test_build_versi_memotong_sebelum_letterbox(tmp_path, monkeypatch):
 
     assert ob._standar(src, dst, None)
     assert "crop=" not in jejak["vf"], "klip tanpa kotak ikut dipotong"
+
+
+# ============================================ poster kisi ikut terpotong
+def _poster_cmd(monkeypatch, tmp_path, crop):
+    """Jalankan klip.poster dengan ffmpeg palsu; kembalikan perintahnya."""
+    from app.services import klip
+    jejak = {}
+
+    def _run(cmd, **kw):
+        jejak["cmd"] = cmd
+        Path(cmd[-1]).write_bytes(b"\xff\xd8\xff")      # JPEG tiruan
+        class R:
+            returncode = 0
+        return R()
+
+    monkeypatch.setattr(klip, "detect_ffmpeg",
+                        lambda: ("ffmpeg", "ffprobe", "libx264", []))
+    monkeypatch.setattr(klip.subprocess, "run", _run)
+    src = tmp_path / "a.mp4"
+    src.write_bytes(b"x")
+    out = klip.poster(src, tmp_path / "cache", 240, 0.0, crop)
+    return jejak["cmd"], out
+
+
+def test_poster_memotong_sebelum_mengecilkan(monkeypatch, tmp_path):
+    """Kartu kisi harus menampilkan bagian yang BENAR-BENAR masuk dataset.
+
+    Urutannya penting dengan alasan yang sama seperti di pembangun versi:
+    memotong SESUDAH diperkecil memotong gambar yang sudah bukan ukuran
+    aslinya, jadi kotak piksel-video tidak lagi menunjuk bagian yang sama."""
+    cmd, out = _poster_cmd(monkeypatch, tmp_path, [10, 20, 100, 80])
+    vf = cmd[cmd.index("-vf") + 1]
+    assert vf.startswith("crop=100:80:10:20,"), vf
+    assert "scale=240" in vf
+    assert out and out.is_file()
+
+
+def test_poster_tanpa_kotak_tak_dipotong(monkeypatch, tmp_path):
+    cmd, _ = _poster_cmd(monkeypatch, tmp_path, None)
+    assert "crop=" not in cmd[cmd.index("-vf") + 1]
+
+
+def test_poster_dua_kotak_dua_berkas_cache(monkeypatch, tmp_path):
+    """Kotaknya ikut kunci cache.
+
+    Tanpa ini, klip yang kotaknya diubah tetap memakai poster lama selamanya
+    (nama berkasnya sama), dan kisi menampilkan potongan yang sudah tak
+    berlaku -- gejala yang mustahil ditelusuri ke caching."""
+    _, a = _poster_cmd(monkeypatch, tmp_path, [0, 0, 100, 80])
+    _, b = _poster_cmd(monkeypatch, tmp_path, [0, 0, 50, 40])
+    _, c = _poster_cmd(monkeypatch, tmp_path, None)
+    assert a.name != b.name != c.name and a.name != c.name

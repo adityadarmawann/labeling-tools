@@ -833,8 +833,13 @@ async def aksi_thumb(request: Request, ds: str = "", rel: str = "",
     if not clip.is_file():
         return Response(status_code=404)
     side = max(96, min(int(s or 320), 640))
+    # Kartu kisi menampilkan bagian yang BENAR-BENAR dipakai: klip yang sudah
+    # diberi kotak potong tampil terpotong di posternya juga. Tanpa ini,
+    # memotong tak mengubah apa pun yang bisa dilihat sampai versinya dibangun.
+    kotak = (klip_tag.untuk(d, safe) or {}).get("crop")
     pos = await asyncio.to_thread(klip.poster, clip,
-                                  settings.thumb_root / "klip", side)
+                                  settings.thumb_root / "klip", side,
+                                  0.0, kotak)
     if pos is None or not pos.is_file():
         return Response(status_code=404)
     # ETag dari (waktu-ubah, ukuran) berkas posternya.

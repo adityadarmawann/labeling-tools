@@ -177,8 +177,14 @@ function gambarDaftar() {
     b.className = 'akl-brs';
     if (i === vpos) b.setAttribute('data-on', '');
     b.innerHTML = '<span class="akl-brs-nama"></span>'
+      + '<span class="akl-brs-potong"></span>'
       + '<span class="akl-brs-lab"></span>';
     b.querySelector('.akl-brs-nama').textContent = nama;
+    if (Array.isArray(c.crop) && c.crop.length === 4) {
+      const pt = b.querySelector('.akl-brs-potong');
+      pt.textContent = '\u2702';
+      pt.title = T('Dipotong jadi %(a1)s×%(a2)s', {a1: c.crop[2], a2: c.crop[3]});
+    }
     const lab = b.querySelector('.akl-brs-lab');
     if (c.label) {
       lab.textContent = c.label;
@@ -265,7 +271,12 @@ vid.addEventListener('loadeddata', () => { elMemuat.hidden = true; });
 vid.addEventListener('loadedmetadata', () => {
   const w = vid.videoWidth, h = vid.videoHeight;
   if (w > 0 && h > 0) {
-    el('akl-bingkai').style.setProperty('--ar', `${w} / ${h}`);
+    const b = el('akl-bingkai');
+    b.style.setProperty('--ar', `${w} / ${h}`);
+    // Rasio yang sama sebagai ANGKA: CSS memakainya untuk menghitung lebar
+    // maksimum dari tinggi jendela, dan aspect-ratio tak bisa dipakai di
+    // dalam calc().
+    b.style.setProperty('--ar-n', String(w / h));
   }
   // Kotak crop berpatokan piksel video, yang baru diketahui sekarang.
   ketCrop();
@@ -496,6 +507,8 @@ function pasangCropMode(on) {
   if (cropOn || !view.kontrol) vid.removeAttribute('controls');
   else vid.setAttribute('controls', '');
   el('akl-crop-on').checked = cropOn;
+  // Kotaknya ikut keadaan mode ini, lihat pakaiView().
+  kotakEl.classList.toggle('akl-sembunyi', !view.kotak && !cropOn);
 }
 
 el('akl-crop-on').addEventListener('change', e => pasangCropMode(e.target.checked));
@@ -706,11 +719,21 @@ function pakaiView() {
     b.hidden = !on;
     if (!on && b.hasAttribute('data-on')) perluPindah = true;
   });
-  if (perluPindah) {
-    const hidup = [...document.querySelectorAll('.lab-rel .rel')].find(b => !b.hidden);
-    if (hidup) pilihPanel(hidup.dataset.pan);
+  const hidup = [...document.querySelectorAll('.lab-rel .rel')].filter(b => !b.hidden);
+  if (perluPindah && hidup.length) pilihPanel(hidup[0].dataset.pan);
+  // Semua panel dimatikan: panel yang terlanjur tampil harus ikut pergi, dan
+  // kolomnya sendiri lenyap. Tanpa ini tinggal satu kolom kosong selebar 280
+  // piksel yang tak bisa ditutup dari mana pun, dan panel terakhir yang aktif
+  // tetap terlihat padahal tombolnya sudah tak ada.
+  if (!hidup.length) {
+    document.querySelectorAll('.lab-side .pan').forEach(
+      pan => pan.removeAttribute('data-aktif'));
   }
-  kotakEl.classList.toggle('akl-sembunyi', !view.kotak);
+  const sisi = document.querySelector('.lab-side');
+  if (sisi) sisi.hidden = !hidup.length;
+  // Kotak potong selalu terlihat selama orang MENGGAMBAR: mematikannya di
+  // menu View lalu menarik kotak yang tak muncul adalah jebakan.
+  kotakEl.classList.toggle('akl-sembunyi', !view.kotak && !cropOn);
   if (!view.silang) silang.hidden = true;
   // Kontrol pemutar tak pernah dipasang selama menggambar kotak: keduanya
   // memperebutkan area yang sama.

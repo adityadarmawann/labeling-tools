@@ -327,6 +327,17 @@ function kartu(it) {
     const d = document.createElement('span');
     d.className = 'akg-ds'; d.textContent = T('dataset'); gbr.appendChild(d);
   }
+  // Klip yang sudah diberi kotak potong ditandai. Posternya memang sudah
+  // tampil terpotong, tetapi potongan yang rapat tak selalu kelihatan sebagai
+  // potongan -- tanpa penanda, orang tak bisa tahu kotaknya sengaja atau
+  // klipnya memang terekam begitu.
+  if (Array.isArray(it.crop) && it.crop.length === 4) {
+    const c = document.createElement('span');
+    c.className = 'akg-crop';
+    c.textContent = `${it.crop[2]}\u00d7${it.crop[3]}`;
+    c.title = T('Dipotong jadi %(a1)s×%(a2)s', {a1: it.crop[2], a2: it.crop[3]});
+    gbr.appendChild(c);
+  }
   li.appendChild(gbr);
 
   // Nama berkas dipendekkan dari DEPAN, alasan yang sama dengan kisi gambar:

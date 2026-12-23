@@ -142,7 +142,7 @@ def siap_video() -> tuple[bool, str]:
 
 
 def poster(klip_path: Path, cache_dir: Path, side: int = 320,
-           t: float = 0.0) -> Path | None:
+           t: float = 0.0, crop=None) -> Path | None:
     """Satu frame klip sebagai JPG kecil (poster grid), di-cache di `cache_dir`.
 
     Supaya grid klip DIAM (thumbnail, bukan <video> auto-play): tiap kartu grid
@@ -155,9 +155,14 @@ def poster(klip_path: Path, cache_dir: Path, side: int = 320,
         st = klip_path.stat()
     except OSError:
         return None
+    # Kotak potong ikut kunci cache: dua kotak berbeda pada klip yang sama
+    # adalah dua poster berbeda, dan klip yang kotaknya dihapus harus kembali
+    # ke poster frame penuhnya, bukan memakai potongan yang sudah tak berlaku.
+    from .klip_olah import vf_crop
+    potong = vf_crop(crop)
     kunci = hashlib.sha1(
         f"{klip_path.resolve()}|{st.st_mtime_ns}|{st.st_size}|{int(side)}|{t}"
-        .encode()).hexdigest()
+        f"|{potong}".encode()).hexdigest()
     cache_dir = Path(cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
     out = cache_dir / f"{kunci}.jpg"
@@ -173,9 +178,15 @@ def poster(klip_path: Path, cache_dir: Path, side: int = 320,
     # harfiah, jadi 'min(320,iw)' malah membuat ffmpeg gagal mem-parse -vf.
     # -f image2 dipaksa: nama sementara berakhiran .part bukan .jpg, jadi ffmpeg
     # tak bisa menebak muxer dari ekstensi dan akan gagal tanpa ini.
+    # Potong DULU, baru kecilkan: yang dilihat orang di kartu kisi harus
+    # bagian yang benar-benar masuk dataset, bukan seluruh frame yang lalu
+    # dipotong sesudah diperkecil.
+    vf = f"scale={int(side)}:-2"
+    if potong:
+        vf = potong + "," + vf
     cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
            "-ss", f"{max(0.0, float(t)):.2f}", "-i", str(klip_path),
-           "-frames:v", "1", "-vf", f"scale={int(side)}:-2",
+           "-frames:v", "1", "-vf", vf,
            "-f", "image2", str(tmp)]
     try:
         r = subprocess.run(cmd, capture_output=True, timeout=30)
