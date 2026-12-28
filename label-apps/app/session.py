@@ -1231,10 +1231,30 @@ class Session:
         self._penempat = None
         # Projek baru -> konteks navigasi labeler lama tak berlaku.
         self.nav_lupakan()
-        # Rencana lama menyebut nama berkas yang mungkin sudah tidak ada.
-        # Membiarkannya berarti ekspor berikutnya membelah memakai keadaan
-        # yang sudah lewat.
-        self.rencana_split = None
+        # Rencana split dibuang HANYA saat projeknya berganti, bukan di setiap
+        # pemindaian ulang.
+        #
+        # Dulu dibuang di sini tanpa syarat, dengan alasan "rencana lama
+        # menyebut nama berkas yang mungkin sudah tidak ada". Alasan itu tidak
+        # bertahan: export.bagi_split mencari `peta.get(nama)` per gambar yang
+        # ADA, jadi nama yang sudah lenyap tidak pernah ditanyakan, dan gambar
+        # yang belum tercakup jatuh ke aturan cadangan dengan sendirinya.
+        #
+        # Harganya nyata dan terukur. periksa_disk memanggil load() setiap kali
+        # tanda tangan folder bergerak, dan di projek yang sedang dilabeli satu
+        # tim itu terjadi berkali-kali dalam semenit. Akibatnya: splitting
+        # anti-bocor yang baru saja dijalankan hilang hanya karena halaman
+        # Versi dimuat ulang, wizard melaporkan "belum dijalankan", dan
+        # pemeriksaan isi 35 ribu gambar harus diulang dari nol untuk hasil
+        # yang sama persis. Yang hilang bukan cuma waktu: orang yang sudah dua
+        # kali mengulangnya akan memilih "Acak cepat", dan kebocoran yang
+        # ditutup splitting itu terbuka lagi.
+        #
+        # Berapa gambar yang belum tercakup dilaporkan ke wizard lewat
+        # /api/split/rencana, jadi rencana yang tertinggal di belakang
+        # datasetnya tetap kelihatan -- bukan diam-diam dipakai.
+        if str(self.src) != _src_lama:
+            self.rencana_split = None
         self.reset_thumbs()
         annotations.write_label_file(self)
         # Projek sudah dimuat -> stash tak perlu lagi. Dan kalau projeknya BEDA

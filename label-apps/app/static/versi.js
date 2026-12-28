@@ -569,6 +569,7 @@
     // Pemilih "jenis proyek" (SmartBin/Basket) kini digambar DI DALAM popup
     // "Atur formula" Preprocessing (gambarPopup), jadi tak perlu dirender di sini.
     await muatFilter();
+    await muatRencana();
     await muatSumber();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -656,21 +657,90 @@
   const belahMode = () => (document.querySelector(
     'input[name="wz-belah"]:checked') || {}).value || 'cepat';
 
-  // Rencana anti-bocor hanya ada sesudah tombolnya dijalankan di sesi ini.
+  // Rencana anti-bocor hidup di SESI SERVER, bukan di halaman ini. Tiga
+  // keadaan yang harus dibedakan, dan dulu ketiganya tampak sama:
+  //   1. belum pernah dijalankan      -> harus dijalankan
+  //   2. ada dan cocok                -> boleh lanjut
+  //   3. ada tetapi sudah tidak sah   -> harus dijalankan ulang, dan orang
+  //      berhak tahu kenapa
   let adaRencana = false;
+  let rencanaRasio = null;     // rasio yang memesan rencana itu
+  let rencanaBaru = 0;         // gambar yang belum tercakup petanya
+
+  // Dinormalkan supaya 80/10/10 dan 8/1/1 dihitung sama: yang menentukan
+  // rasionya, bukan satuan yang dipakai orang mengetiknya.
+  function rasioNorm(a) {
+    const t = a.reduce((x, y) => x + y, 0);
+    return t ? a.map((v) => Math.round((v / t) * 1e4) / 1e4) : null;
+  }
+  const rasioKini = () => rasioNorm(
+    ['wz-train', 'wz-valid', 'wz-test'].map((i) => Number(el(i).value) || 0));
+  const rasioSama = (x, y) => !!x && !!y && x.length === y.length
+    && x.every((v, i) => Math.abs(v - y[i]) < 0.002);
+
+  // Tanya server apa yang tersimpan, lalu samakan tampilan dengan jawabannya.
+  // Dipanggil saat wizard dibuka: inilah yang membuat rencana selamat dari
+  // muat ulang halaman dan dari pindah-pindah langkah.
+  async function muatRencana() {
+    const r = await fetch('/api/split/rencana').then((x) => x.json())
+      .catch(() => null);
+    adaRencana = !!(r && r.ok && r.ada);
+    rencanaRasio = adaRencana ? rasioNorm(r.rasio || []) : null;
+    rencanaBaru = adaRencana ? (r.baru || 0) : 0;
+    if (adaRencana) {
+      const b = document.querySelector('input[name="wz-belah"][value="bocor"]');
+      if (b) b.checked = true;
+      // Rasio dikembalikan ke angka yang memesan rencananya. Isian ini masih
+      // bawaan templat saat ini (wizard baru dibuka, belum disentuh siapa
+      // pun), jadi tidak ada ketikan orang yang ditimpa -- dan membiarkannya
+      // di 80/10/10 justru akan melaporkan rencana yang sah sebagai basi.
+      if (rencanaRasio) {
+        ['wz-train', 'wz-valid', 'wz-test'].forEach((id, i) => {
+          el(id).value = Math.round(rencanaRasio[i] * 100);
+        });
+      }
+      const h = el('wz-bocor-hasil');
+      if (h) {
+        h.textContent = T('Rencana anti-bocor tersimpan: %(a1)s sesi pemotretan, %(a2)s gambar.',
+          {a1: r.n_sesi || 0, a2: r.total || 0});
+      }
+    }
+    segarkanBelah();
+  }
 
   function segarkanBelah() {
     const bocor = belahMode() === 'bocor';
+    // Basi, bukan tidak ada: rencananya tersimpan, tetapi untuk rasio lain.
+    const basi = adaRencana && !rasioSama(rasioKini(), rencanaRasio);
+    const sah = adaRencana && !basi;
     const pr = el('wz-belah-pesan');
     if (pr) {
-      pr.hidden = !(bocor && !adaRencana);
-      pr.textContent = T('Anti-bocor dipilih, tetapi pemeriksaan isi gambarnya ')
-        + T('belum dijalankan. Tekan "Jalankan splitting anti-bocor" di bawah; ')
-        + T('tanpa itu pembagiannya tetap memakai nama berkas.');
+      pr.hidden = !(bocor && !sah);
+      pr.textContent = basi
+        ? T('Rasionya berubah sesudah splitting dijalankan. Rencana yang ')
+          + T('tersimpan memutuskan train/valid/test per berkas untuk rasio ')
+          + T('%(a1)s, dan angka baru tidak menggeser satu pun di antaranya. ', {
+            a1: (rencanaRasio || []).map((v) => Math.round(v * 100)).join('/')})
+          + T('Jalankan ulang splittingnya, atau kembalikan rasio lamanya.')
+        : T('Anti-bocor dipilih, tetapi pemeriksaan isi gambarnya ')
+          + T('belum dijalankan. Tekan "Jalankan splitting anti-bocor" di bawah; ')
+          + T('tanpa itu pembagiannya tetap memakai nama berkas.');
+    }
+    // Gambar yang masuk SESUDAH rencana dibuat tidak ada di petanya, jadi ia
+    // dibagi dengan hash nama berkas -- tepat yang dihindari orang dengan
+    // memilih anti-bocor. Ini tidak mengunci Lanjut: rencananya sendiri masih
+    // sah untuk yang tercakup, dan memaksa splitting ulang tiap kali satu
+    // gambar bertambah akan lebih menghalangi daripada menolong.
+    const bar = el('wz-bocor-baru');
+    if (bar) {
+      bar.hidden = !(bocor && sah && rencanaBaru > 0);
+      bar.textContent = T('%(a1)s gambar masuk sesudah rencana ini dibuat dan ', {a1: rencanaBaru})
+        + T('tidak tercakup olehnya; yang sebanyak itu dibagi memakai nama ')
+        + T('berkas. Jalankan ulang splitting supaya ikut terjaga.');
     }
     const lanjut = document.querySelector(
       '[data-langkah="3"] [data-lanjut]');
-    if (lanjut) lanjut.disabled = bocor && !adaRencana;
+    if (lanjut) lanjut.disabled = bocor && !sah;
   }
 
   document.querySelectorAll('input[name="wz-belah"]').forEach((r) => {
@@ -697,7 +767,9 @@
       .join('');
     el('wz-r2').textContent = `${a[0]}/${a[1]}/${a[2]}`;
   }
-  ['wz-train', 'wz-valid', 'wz-test'].forEach((i) => { el(i).oninput = gambarSplit; });
+  ['wz-train', 'wz-valid', 'wz-test'].forEach((i) => {
+    el(i).oninput = () => { gambarSplit(); segarkanBelah(); };
+  });
 
   el('wz-jalan-bocor').onclick = async () => {
     const jalur = el('wz-bocor-jalur');
@@ -719,6 +791,8 @@
           (r.peringatan.length ? ` · ${r.peringatan.join(' · ')}` : '');
         document.querySelector('input[name="wz-belah"][value="bocor"]').checked = true;
         adaRencana = true;
+        rencanaRasio = rasioKini();
+        rencanaBaru = 0;
         segarkanBelah();
       } else {
         pr.gagal((r && r.error) || 'gagal');
@@ -1651,7 +1725,11 @@
     }
     // Sumber kebenarannya server, bukan ingatan klien: sesi bisa saja sudah
     // punya rencana dari kunjungan sebelumnya di tab yang sama.
-    if (belahMode() === 'bocor') { adaRencana = !!r.berencana; segarkanBelah(); }
+    if (belahMode() === 'bocor') {
+      adaRencana = !!r.berencana;
+      if (!adaRencana) { rencanaRasio = null; rencanaBaru = 0; }
+      segarkanBelah();
+    }
     // Sama seperti panel ekspor: rasio yang tidak terbaca tetap dipakai
     // sebagai bawaan, tetapi dikatakan di sebelah angka yang terpengaruh.
     const keluhan = r.rasio_pesan

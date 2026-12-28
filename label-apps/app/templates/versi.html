@@ -133,6 +133,11 @@
           <p class="wz-belah-pesan" id="wz-belah-pesan" hidden></p>
             <div class="jalur-status" id="wz-bocor-jalur"></div>
           <p class="menu-catatan" id="wz-bocor-hasil"></p>
+          {#- Terpisah dari wz-belah-pesan dengan sengaja: yang itu menghalangi
+              Lanjut, yang ini tidak. Gambar yang masuk sesudah rencana dibuat
+              membuat sebagian dataset kehilangan perlindungan, tetapi tidak
+              membatalkan rencana yang sudah ada. -#}
+          <p class="wz-belah-pesan" id="wz-bocor-baru" hidden></p>
           {#- Aksi sekunder langkah ini duduk di UJUNG KANAN baris tombol,
               bukan tercecer di atasnya: satu baris tombol per langkah, dan
               posisinya sama di setiap langkah. -#}

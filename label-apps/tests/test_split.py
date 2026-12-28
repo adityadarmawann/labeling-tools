@@ -775,3 +775,111 @@ def test_kosong_tidak_meledak():
     assert split.cari_kembar(A, {}, 72) == set()
     assert len(split.jarak_terdekat({}, A)) == 0
     assert len(split.jarak_terdekat(A, {})) == 0
+
+
+def test_rencana_bisa_ditanyakan_ulang_sesudah_halaman_dimuat_ulang(
+        klien, lingkungan, tmp_path):
+    """Rencana yang masih di sesi harus bisa DITANYAKAN, bukan cuma diingat.
+
+    Penanda "sudah dijalankan" dulu hanya satu variabel JavaScript di halaman
+    Versi. Memuat ulang halaman mengembalikannya ke false, wizard melaporkan
+    "pemeriksaan isi gambarnya belum dijalankan", dan tombol Lanjut terkunci
+    -- padahal rencananya masih utuh di server. Satu-satunya jalan keluar yang
+    kelihatan adalah mengulang splitting, yang di projek 35 ribu gambar makan
+    menit-menit CPU untuk hasil yang sama persis.
+    """
+    from tests.test_data import masuk, PW_PAUL
+
+    masuk(klien, "paul", PW_PAUL)
+    d = _ds_bersesi(lingkungan["roots"], n_sesi=8, per_sesi=4)
+    klien.post(f"/setsrc?path={d}")
+
+    # Sebelum dijalankan: tidak ada, dan dikatakan apa adanya.
+    assert klien.get("/api/split/rencana").json() == {"ok": True, "ada": False}
+
+    j = klien.post("/api/split/jalankan?split=60,20,20").json()
+    assert j["ok"], j
+
+    r = klien.get("/api/split/rencana").json()
+    assert r["ada"] is True
+    # Rasio yang MEMESAN rencana itu, supaya wizard bisa mengembalikan
+    # isiannya ke angka yang benar-benar berlaku.
+    assert r["rasio"] == [0.6, 0.2, 0.2], r["rasio"]
+    assert r["n_sesi"] == j["n_sesi"]
+    assert r["baru"] == 0
+    # Petanya tetap tidak ikut: sejuta nama berkas tidak dikirim ke browser
+    # hanya untuk menjawab "ada atau tidak".
+    assert "peta" not in r
+
+    assert klien.post("/api/split/lupakan").json()["ok"]
+    assert klien.get("/api/split/rencana").json() == {"ok": True, "ada": False}
+
+
+def test_gambar_yang_masuk_sesudah_rencana_dihitung_dan_dilaporkan(
+        klien, lingkungan, tmp_path):
+    """Gambar baru TIDAK dijaga rencana lama, dan itu harus kelihatan.
+
+    export.bagi_split menjatuhkan berkas yang tidak ada di peta ke aturan
+    cadangan berbasis hash nama berkas -- persis yang dihindari orang dengan
+    memilih anti-bocor. Diam-diam, sebagian dataset kehilangan perlindungan
+    yang diminta, dan tidak ada satu pun angka di layar yang berubah.
+    """
+    import json as _json
+
+    import cv2
+
+    from tests.test_data import masuk, PW_PAUL
+
+    masuk(klien, "paul", PW_PAUL)
+    d = _ds_bersesi(lingkungan["roots"], n_sesi=8, per_sesi=4)
+    klien.post(f"/setsrc?path={d}")
+    assert klien.post("/api/split/jalankan?split=80,10,10").json()["ok"]
+    assert klien.get("/api/split/rencana").json()["baru"] == 0
+
+    rng = np.random.default_rng(77)
+    for k in range(3):
+        p = d / f"IMG_20260730_1200{k:02d}.jpg"
+        cv2.imwrite(str(p), rng.integers(0, 255, (48, 64, 3), dtype=np.uint8))
+        p.with_suffix(".json").write_text(_json.dumps({
+            "version": "0.4.36", "flags": {}, "imagePath": p.name,
+            "imageHeight": 48, "imageWidth": 64, "imageData": None,
+            "shapes": [{"label": "botol", "shape_type": "polygon",
+                        "points": [[5, 5], [30, 5], [30, 30], [5, 30]]}]}))
+    # Persis seperti orangnya: unggah gambar baru lalu muat ulang grid.
+    # Membuka ulang datasetnya (/setsrc) TIDAK dipakai di sini -- itu memang
+    # melupakan rencananya, dan yang diuji justru rencana yang masih hidup.
+    klien.get("/")
+
+    r = klien.get("/api/split/rencana").json()
+    assert r["ada"] is True
+    assert r["baru"] == 3, r["baru"]
+
+
+def test_rencana_dibuang_saat_projeknya_berganti(klien, lingkungan, tmp_path):
+    """Bertahan melewati pemindaian ulang, TIDAK melewati pindah projek.
+
+    Rencana itu peta nama berkas -> split milik satu dataset. Dibawa ke
+    dataset lain, hampir tak satu pun namanya cocok: hasilnya pembagian
+    berbasis hash nama berkas yang mengaku anti-bocor.
+    """
+    from tests.test_data import masuk, PW_PAUL
+
+    masuk(klien, "paul", PW_PAUL)
+    a = _ds_bersesi(lingkungan["roots"], n_sesi=8, per_sesi=4)
+    klien.post(f"/setsrc?path={a}")
+    assert klien.post("/api/split/jalankan?split=80,10,10").json()["ok"]
+    assert klien.get("/api/split/rencana").json()["ada"] is True
+
+    b = lingkungan["roots"] / "lain"
+    b.mkdir(parents=True, exist_ok=True)
+    (_ds_bersesi(b, n_sesi=4, per_sesi=3))
+    klien.post(f"/setsrc?path={b / 'sesi'}")
+    assert klien.get("/api/split/rencana").json() == {"ok": True, "ada": False}
+
+    # Kembali ke projek pertama MENEMUKAN rencananya lagi, dan itu benar:
+    # /setsrc memberi tiap projek sesinya sendiri, jadi rencana itu milik
+    # projek yang memesannya -- bukan milik tab yang kebetulan terbuka.
+    klien.post(f"/setsrc?path={a}")
+    r = klien.get("/api/split/rencana").json()
+    assert r["ada"] is True
+    assert r["rasio"] == [0.8, 0.1, 0.1], r["rasio"]

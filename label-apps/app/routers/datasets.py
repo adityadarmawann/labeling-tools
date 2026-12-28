@@ -1071,9 +1071,10 @@ async def split_jalankan(split_q: str = Query("", alias="split"),
     sess.split_batal = False
     split.bersihkan_maju(sess.user)
     _log.info("permintaan splitting dari %r untuk %s", sess.user, sess.src)
+    rasio = export.baca_rasio(split_q)
     try:
         r = await asyncio.to_thread(
-            split.rencanakan, items, export.baca_rasio(split_q),
+            split.rencanakan, items, rasio,
             kunci=sess.user, batal=lambda: sess.split_batal)
     except split.Dibatalkan:
         split.bersihkan_maju(sess.user)
@@ -1086,8 +1087,48 @@ async def split_jalankan(split_q: str = Query("", alias="split"),
         split.bersihkan_maju(sess.user)
         _log.exception("splitting GAGAL untuk %s", sess.src)
         raise
+    # Rasionya ikut disimpan DI DALAM rencananya. Satu rencana hanya sah
+    # untuk rasio yang memesannya: petanya sudah berisi keputusan train/valid/
+    # test per berkas, dan mengganti angka rasio sesudahnya tidak menggeser
+    # satu pun di antaranya. Tanpa catatan ini wizard tidak punya cara tahu
+    # bahwa yang terpasang sudah bukan jawaban atas pertanyaan yang sekarang.
+    r["rasio"] = [round(x, 6) for x in rasio]
     sess.rencana_split = r
     return {"ok": True, **ringkas_rencana(r)}
+
+
+@router.get("/api/split/rencana")
+async def split_rencana(sess: Session = Depends(current_session_api),
+                        settings: Settings = Depends(get_settings)):
+    """
+    Rencana anti-bocor yang SEDANG tersimpan di sesi ini, kalau ada.
+
+    Rencananya hidup di sesi server, bukan di halaman. Sebelum ada endpoint
+    ini penandanya cuma satu variabel JavaScript: memuat ulang halaman Versi
+    membuat wizard lupa, menampilkan "pemeriksaan isi gambarnya belum
+    dijalankan", dan mengunci tombol Lanjut -- padahal rencananya masih utuh
+    di server. Satu-satunya jalan keluar yang kelihatan adalah mengulang
+    splitting yang di projek besar makan menit-menit CPU untuk hasil yang
+    sama persis.
+
+    `baru` dihitung di sini dan bukan di klien, karena cuma di sini petanya
+    bisa dibaca tanpa mengirim sejuta nama berkas ke browser. Gambar yang
+    belum ada saat rencana dibuat tidak ikut dijaga rencana itu: ia jatuh ke
+    aturan cadangan berbasis hash nama berkas (export.bagi_split), jadi
+    diam-diam kehilangan perlindungan yang justru diminta.
+    """
+    r = sess.rencana_split
+    if not r:
+        return {"ok": True, "ada": False}
+    baru = 0
+    if sess.src is not None:
+        with sess.lock:
+            items = list(sess.items)
+        items, _ = await asyncio.to_thread(tugas.saring_dataset, items,
+                                           sess.src, settings.uploads_root)
+        peta = r.get("peta") or {}
+        baru = sum(1 for it in items if it["img"].name not in peta)
+    return {"ok": True, "ada": True, "baru": baru, **ringkas_rencana(r)}
 
 
 @router.get("/api/split/kemajuan")
