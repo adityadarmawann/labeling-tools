@@ -314,12 +314,26 @@ def test_ekor_log_menyatukan_log_lokal_dan_remote(tmp_path):
 
 
 def test_poll_tarik_log_remote_tiap_putaran():
-    """train.log remote ditarik di dalam loop poll, bukan hanya saat gagal."""
-    src = (latih_server.__file__)
-    isi = open(src).read()
+    """train.log remote ditarik di dalam loop poll, bukan hanya saat gagal.
+
+    Saat gagal, SSH justru yang paling mungkin mati, dan sesudahnya folder
+    remote dihapus: tanpa salinan yang sudah ditarik lebih dulu, diagnosisnya
+    hilang selamanya.
+
+    Penarikannya kini lewat _tarik_log (byte barunya saja, bukan rsync berkas
+    utuh tiap 15 detik), jadi nama berkasnya ada di dalam fungsi itu. Yang
+    diperiksa di sini TETAP properti yang sama: ada di loop poll, membaca
+    train.log remote, dan menulis ke remote.log lokal.
+    """
+    isi = open(latih_server.__file__).read()
     blok = isi[isi.index("while True:"):isi.index("# Tarik hasil final.")]
-    assert "train.log" in blok, "log remote tak ditarik selama poll"
-    assert "remote.log" in blok
+    assert "_tarik_log(key, host, rroot, dl, log_off)" in blok, \
+        "log remote tak ditarik selama poll"
+    fn = isi[isi.index("def _tarik_log("):isi.index("def _tulis_remote(")]
+    assert '"remote.log"' in fn
+    assert "train.log" in isi[isi.index("def _perintah_log("):isi.index("def _tarik_log(")]
+    # Dan offsetnya memang disimpan antar-putaran, bukan dihitung ulang dari nol.
+    assert "log_off = -1" in isi
 
 
 def test_menyerah_karena_tak_terjangkau_tak_menghapus_folder_remote():

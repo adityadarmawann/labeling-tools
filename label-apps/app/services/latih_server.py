@@ -17,6 +17,7 @@ repo. Kunci dipakai apa adanya; tak ada password yang disimpan.
 """
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import secrets
@@ -69,6 +70,10 @@ BATAS_JAM = float(env("LATIH_BATAS_JAM") or 0)
 # detik (bilah kemajuan per batch), jadi log yang diam berjam-jam adalah
 # tanda yang tegas, bukan tebakan dari lamanya run.
 BATAS_DIAM_JAM = float(env("LATIH_BATAS_DIAM_JAM") or 12)
+# Jendela log yang ditarik saat MENYAMBUNG ke run yang train.log-nya sudah
+# telanjur besar. Untuk run yang dimulai dari sini nilainya tak terpakai: log
+# remote mulai dari kosong dan disusul byte demi byte, jadi salinannya utuh.
+LOG_EKOR_AWAL = 2 * 1024 * 1024
 # Kode keluar khas wrapper remote (dipisah dari kode keluar Python 0/1).
 EXIT_LOCK = "99"   # flock habis waktu: GPU remote dipakai training lain
 EXIT_CD = "97"     # folder run remote tak bisa dibuka
@@ -127,6 +132,102 @@ def _rsync(key: str, src: str, dst: str, timeout: int = 7200) -> subprocess.Comp
     e = "ssh " + " ".join(_ssh_opts(key))
     return subprocess.run(["rsync", "-az", "--partial", "-e", e, src, dst],
                           capture_output=True, text=True, timeout=timeout)
+
+
+def _ssh_byte(key: str, host: str, cmd: str,
+              timeout: int = 180) -> tuple[bool, bytes]:
+    """SSH yang mengembalikan BYTE mentah, bukan teks. TAK PERNAH melempar.
+
+    Log ultralytics memuat kode kendali kursor dan huruf kotak; kalau ia
+    didekode jadi teks, satu urutan multi-byte yang terpotong di batas
+    pengambilan akan diganti U+FFFD dan panjangnya BERUBAH. Offset byte yang
+    dipakai penarik di bawah lalu meleset dan tak pernah pulih. Maka di sini
+    bytenya tidak disentuh sama sekali.
+    """
+    try:
+        r = subprocess.run(["ssh", *_ssh_opts(key), host, cmd],
+                           capture_output=True, timeout=timeout)
+    except Exception:                                # noqa: BLE001
+        return False, b""
+    return r.returncode == 0, r.stdout
+
+
+def _perintah_log(rroot: str, mulai: int, ekor: int = LOG_EKOR_AWAL) -> str:
+    """Perintah yang melaporkan ukuran train.log lalu mengeluarkan byte barunya.
+
+    `mulai` negatif berarti "belum tahu sampai mana": remote sendiri yang
+    memilih titik awalnya, paling banyak `ekor` byte dari ujung, dan
+    melaporkannya lewat baris AWAL supaya pemanggil bisa melanjutkan dari situ.
+    """
+    f = f"{rroot}/train.log"
+    return (f'f={f}; s=$(stat -c %s "$f" 2>/dev/null || echo 0); '
+            f'echo "UKURAN $s"; a={int(mulai)}; '
+            f'if [ "$a" -lt 0 ]; then a=$((s - {int(ekor)})); '
+            '[ "$a" -lt 0 ] && a=0; fi; '
+            'echo "AWAL $a"; '
+            'if [ "$s" -gt "$a" ]; then tail -c +$((a + 1)) "$f"; fi')
+
+
+def _tarik_log(key: str, host: str, rroot: str, dl: Path,
+               mulai: int) -> int:
+    """Tambahkan byte BARU train.log remote ke salinan lokal. Kembalikan offset
+    berikutnya (tetap `mulai` kalau tak ada yang bisa ditarik).
+
+    KENAPA BUKAN RSYNC
+
+    Dulu baris ini `rsync` atas train.log UTUH, tiap 15 detik. Algoritma delta
+    rsync membaca berkasnya PENUH di kedua sisi untuk menghitung checksum blok,
+    jadi log yang tumbuh sampai 217 MB (sirsak-general-v17, 23-27 Desember
+    2026) dibaca ulang sekitar 23.000 kali: dalam hitungan kasar 2,5 TB
+    pembacaan disk di mesin yang sedang training, dan sebanyak itu pula di
+    mesin ini. Bukan cuma boros: ia mengusir cache halaman di mesin remote,
+    dan justru major page fault itulah yang terekam memperlambat v17 sampai 13
+    kali sebelum mati.
+
+    Yang dibutuhkan sebenarnya cuma ekornya, dan log training tidak pernah
+    ditulis ulang di tengah -- ia hanya bertambah. Jadi di sini yang diminta
+    hanya byte sesudah offset yang sudah dipegang, satu perintah SSH, tanpa
+    satu pun byte lama dibaca lagi.
+
+    Salinan lokalnya tetap MENUMPUK apa adanya, sebab tiga pemakainya
+    (_sidik_log untuk batas diam, maju_remote untuk kemajuan dalam epoch, dan
+    _ekor_log_remote untuk sebab kegagalan) membacanya dari berkas itu, dan
+    sesudah folder remote dihapus salinan inilah satu-satunya yang tersisa.
+    """
+    p = dl / "remote.log"
+    ok, keluaran = _ssh_byte(key, host, _perintah_log(rroot, mulai))
+    if not ok:
+        return mulai                                 # gangguan SSH: coba lagi nanti
+    kepala = keluaran.split(b"\n", 2)
+    if len(kepala) < 3 or not kepala[0].startswith(b"UKURAN ") \
+            or not kepala[1].startswith(b"AWAL "):
+        return mulai                                 # jawaban tak dikenal: jangan rusak salinannya
+    try:
+        ukuran = int(kepala[0].split()[1])
+        awal = int(kepala[1].split()[1])
+    except (IndexError, ValueError):
+        return mulai
+    if mulai >= 0 and ukuran < mulai:
+        # Log remote MENGECIL. Satu-satunya cara itu terjadi adalah train.log
+        # yang dibuat ulang (run diluncurkan lagi di folder yang sama).
+        # Offset lama tak berlaku, dan menempelkan byte baru ke salinan lama
+        # akan menghasilkan log yang tak pernah ada.
+        with contextlib.suppress(OSError):
+            p.write_bytes(b"")
+        return -1
+    isi = kepala[2]
+    if isi:
+        try:
+            with p.open("ab") as f:
+                f.write(isi)
+        except OSError:
+            return mulai
+    elif not p.exists():
+        # Log remote belum ada isinya (giliran GPU belum datang). Berkas kosong
+        # dibuat supaya _tahap_dari_remote bisa membedakannya dari gagal tarik.
+        with contextlib.suppress(OSError):
+            p.write_bytes(b"")
+    return awal + len(isi)
 
 
 def _tulis_remote(key: str, host: str, path: str, isi: str) -> None:
@@ -760,6 +861,11 @@ def main() -> int:
         ssh_gagal = 0
         # Sidik log remote + saat terakhir ada pergerakan, untuk batas diam.
         sidik_log = None
+        # -1 = belum tahu sampai byte ke berapa log remote sudah ditarik.
+        # Untuk run baru remote menjawab 0 (log masih kosong), jadi salinannya
+        # utuh sejak baris pertama; saat MENYAMBUNG ia menjawab ujung dikurangi
+        # LOG_EKOR_AWAL.
+        log_off = -1
         ep_diam = -1
         gerak_terakhir = time.time()
         # Toleransi dihitung dalam SATUAN WAKTU, bukan jumlah poll: dulu
@@ -783,7 +889,10 @@ def main() -> int:
             # jadi diagnosisnya hilang selamanya. Dengan salinan lokal ini,
             # sebab kegagalan SELALU tersimpan (termasuk pesan flock "GPU remote
             # sedang dipakai" yang ikut masuk train.log).
-            _rsync(key, f"{host}:{rroot}/train.log", str(dl / "remote.log"))
+            #
+            # Yang ditarik hanya byte BARUNYA, bukan berkas utuh; alasan
+            # lengkapnya di _tarik_log.
+            log_off = _tarik_log(key, host, rroot, dl, log_off)
             n = int((latih.baca_hasil_csv(dl) or {}).get("epoch") or 0)
             epoch_baru = n != ep_lama
             if epoch_baru:
