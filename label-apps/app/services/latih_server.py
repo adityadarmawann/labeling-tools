@@ -27,7 +27,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import buatversi, latih
+from . import buatversi, latih, sehat
 from ..config import get_settings
 from ..log import catat
 from ..env import env
@@ -406,6 +406,23 @@ def _ekor_log_remote(dl: Path, baris: int = 25) -> str:
         return ""
 
 
+# ------------------------------------------------- rekaman kesehatan remote
+# Logikanya ada di services/sehat.py, dipakai bersama backend LOKAL dan KAGGLE
+# supaya catatan ketiganya bisa dibandingkan langsung dan tak ada tiga versi
+# yang pelan-pelan berbeda. Yang khas backend ini cuma PELARI-nya: perintah
+# potret dijalankan lewat SSH, dan `_ssh_cek` dipakai (bukan `_ssh`) karena ia
+# tak pernah melempar -- pemeriksa keadaan tak boleh menjatuhkan training yang
+# diperiksanya hanya karena jaringannya sedang berkedip.
+
+
+def _rekam_sehat(key: str, host: str, rroot: str, dl: Path, ds, nomor: int,
+                 sebab: str, eks: dict | None, kernel: bool = False) -> dict:
+    return sehat.rekam(lambda c: _ssh_cek(key, host, c, timeout=60),
+                       dl, ds, nomor, sebab, eks, akar=rroot,
+                       pid_file=f"{rroot}/run/PID", kernel=kernel,
+                       mesin=f"remote {host}")
+
+
 # --------------------------------------------------------------- main
 # Baris kemajuan ultralytics di train.log remote, mis.
 #   "      1/400      4.92G      1.001  ...  640: 6% ╸──── 1105/16543 2.0it/s 9:18<2:09:21"
@@ -636,6 +653,11 @@ def main() -> int:
     # berhenti. Kalau kita menyerah karena host tak terjangkau, training bisa
     # MASIH berjalan -- menghapus foldernya saat itu justru membunuhnya.
     bersihkan_remote = True
+    # Dipakai juga oleh `finally`, jadi harus sudah ada SEBELUM try: kegagalan
+    # di tahap pengiriman dataset pun berhak atas satu potret terakhir.
+    sehat_terakhir = 0.0
+    sehat_ekstrem: dict = {}
+    rc = 1
     # Identitas run di REMOTE ikut dicatat. Tanpa ini, begitu poller lokal
     # menyerah (jaringan putus) tak ada satu pun catatan di mana training itu
     # berada -- padahal ia bisa MASIH berjalan di sana. Dengan ini folder remote
@@ -763,7 +785,8 @@ def main() -> int:
             # sedang dipakai" yang ikut masuk train.log).
             _rsync(key, f"{host}:{rroot}/train.log", str(dl / "remote.log"))
             n = int((latih.baca_hasil_csv(dl) or {}).get("epoch") or 0)
-            if n != ep_lama:
+            epoch_baru = n != ep_lama
+            if epoch_baru:
                 ep_lama = n
                 print(f"  epoch {n}  · {int(time.time()-t0)//60}m", flush=True)
             # DENYUT, ditulis tiap poll yang berhasil. Inilah yang membedakan
@@ -771,6 +794,14 @@ def main() -> int:
             # mati": yang pertama tetap berdenyut, yang kedua berhenti. Tanpa
             # denyut, keduanya tampak sama persis di layar.
             _tahap(ds, nomor, _tahap_dari_remote(dl, n), maju_remote(dl))
+            # POTRET keadaan mesin remote: tiap epoch baru dan tiap SEHAT_MENIT.
+            # Poll pertama selalu kebagian (sehat_terakhir = 0), jadi selalu ada
+            # satu sampel AWAL untuk dibandingkan dengan sampel terakhir nanti.
+            if sehat.saatnya(time.time() - sehat_terakhir, epoch_baru):
+                sehat_terakhir = time.time()
+                sehat_ekstrem = _rekam_sehat(
+                    key, host, rroot, dl, ds, nomor,
+                    f"epoch {n}" if epoch_baru else "berkala", sehat_ekstrem)
             ok, out = _ssh_cek(key, host, _perintah_exit(rroot))
             if ok and out != "":
                 exit_s = out                      # skrip remote menulis kode selesai
@@ -865,6 +896,8 @@ def main() -> int:
                            galat=f"training remote gagal, {konteks}. {pesan}")
             print(f"  GAGAL di remote ({konteks}):\n" + (ekor or "(log kosong)"),
                   flush=True)
+            print(f"  keadaan mesin remote terekam di {dl / 'sehat.log'}",
+                  flush=True)
             rc = 1
     except Exception as e:                           # noqa: BLE001
         import traceback
@@ -872,6 +905,12 @@ def main() -> int:
         latih.perbarui(ds, nomor, keadaan="gagal", galat=str(e)[:260])
         rc = 1
     finally:
+        # POTRET TERAKHIR, sebelum folder remote disentuh. Inilah satu-satunya
+        # kesempatan yang tersisa: sesudah `rm -rf` di bawah tak ada lagi yang
+        # bisa ditanya, dan justru run yang GAGAL yang paling perlu menjawab.
+        # Log kernel ikut dibaca hanya saat gagal -- di situ OOM jadi tertuduh.
+        _rekam_sehat(key, host, rroot, dl, ds, nomor, f"berakhir rc={rc}",
+                     sehat_ekstrem, kernel=(rc != 0))
         if bersihkan_remote:
             try:
                 _ssh(key, host, f"rm -rf {rroot}", timeout=60)   # bersihkan remote

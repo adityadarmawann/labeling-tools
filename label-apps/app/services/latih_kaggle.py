@@ -41,7 +41,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import latih
+from . import latih, sehat
 from ..env import env
 
 # Batas waktu satu leg (jam). Di bawah batas keras Kaggle (~12 jam) supaya
@@ -893,7 +893,7 @@ def _salin_ke_lokal(src, sisa_detik, utas=64, cicip=2000):
 
 
 _SKRIP_TEMPLAT = '''
-import os, sys, glob, subprocess, zipfile, json, time, shutil
+import os, sys, glob, subprocess, zipfile, json, time, shutil, threading
 print("== pasang ultralytics ==", flush=True)
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "ultralytics"], check=True)
 import torch
@@ -935,6 +935,44 @@ if PROG_ID:
     except Exception:
         _TOK = ""
 
+# --- REKAMAN KEADAAN MESIN KERNEL (padanan services/sehat.py di mesin lokal).
+#     Perintahnya disuntik dari sehat.perintah() yang SAMA dengan yang dipakai
+#     backend Server dan lokal, jadi catatan ketiganya bisa dibandingkan
+#     langsung. Hasilnya menumpuk ke /kaggle/working/_sehat.log dan ikut
+#     diterbitkan oleh _terbitkan, sebab keluaran kernel yang sedang BERJALAN
+#     tak bisa dibuka dari luar -- dataset progres satu-satunya jalan keluar.
+#
+#     Yang dijawabnya di Kaggle bukan cuma OOM. Pada paragon pernah 11 jam 31
+#     menit kuota GPU terbakar tanpa menghasilkan satu bobot pun, dan tak ada
+#     satu angka pun untuk menunjukkan ke mana jam-jam itu pergi.
+_POTRET_CMD = r"""__POTRET_CMD__"""
+_SEHAT_T = [0.0]
+
+def _potret(sebab):
+    try:
+        r = subprocess.run(["/bin/sh", "-c", _POTRET_CMD], capture_output=True,
+                           text=True, errors="replace", timeout=60)
+        with open("/kaggle/working/_sehat.log", "a") as f:
+            print("===== %s · %s · kaggle =====" % (
+                time.strftime("%Y-%m-%d %H:%M:%S"), sebab), file=f)
+            print(r.stdout.strip() or "(tak terbaca)", file=f)
+            print("", file=f)
+        _SEHAT_T[0] = time.time()
+    except Exception as e:
+        print("POTRET_SKIP", str(e)[:60], flush=True)
+
+def _pantau():
+    # Tiap jam. Callback epoch saja buta terhadap babak TERPANJANG di Kaggle:
+    # menyalin dan memindai dataset dari /kaggle/input, yang pernah berjalan
+    # berjam-jam sebelum epoch pertama.
+    while True:
+        time.sleep(300)
+        if time.time() - _SEHAT_T[0] >= 3600:
+            _potret("berkala")
+
+_potret("kernel menyala")
+threading.Thread(target=_pantau, daemon=True).start()
+
 _last_terbit = [0.0]
 def _terbitkan(force=False):
     if not (PROG_ID and _TOK):
@@ -949,6 +987,11 @@ def _terbitkan(force=False):
         base = "/kaggle/working/" + RUN
         if os.path.exists(base + "/results.csv"):
             shutil.copy(base + "/results.csv", st + "/results.csv")
+        # Catatan kesehatan ikut, dan ikut SEJAK AWAL: run yang mati sebelum
+        # epoch pertama justru yang paling tak punya penjelasan, dan dulu
+        # terbitan hanya terjadi kalau results.csv sudah ada.
+        if os.path.exists("/kaggle/working/_sehat.log"):
+            shutil.copy("/kaggle/working/_sehat.log", st + "/sehat.log")
         for w in ("last.pt", "best.pt"):
             if os.path.exists(base + "/weights/" + w):
                 shutil.copy(base + "/weights/" + w, st + "/" + w)
@@ -1045,6 +1088,8 @@ def _awal_epoch(trainer):
     _ep_mulai[0] = time.time()
 
 def _tiap_epoch(trainer):
+    if time.time() - _SEHAT_T[0] >= 60:
+        _potret("epoch %d" % (int(getattr(trainer, "epoch", 0)) + 1))
     # Terbitkan progres DULU (results.csv + bobot terbaru sudah ditulis
     # Ultralytics untuk epoch ini) supaya epoch yang baru selesai langsung bisa
     # dilihat/diunduh dari ANNOTATE, lalu periksa batas waktu.
@@ -1060,8 +1105,17 @@ def _tiap_epoch(trainer):
 model = YOLO(mula)
 model.add_callback("on_train_epoch_start", _awal_epoch)
 model.add_callback("on_fit_epoch_end", _tiap_epoch)
-model.train(data=DATA_YAML, task=TUGAS, project="/kaggle/working", name=RUN,
-            exist_ok=True, device=DEV, **PAR)
+try:
+    model.train(data=DATA_YAML, task=TUGAS, project="/kaggle/working", name=RUN,
+                exist_ok=True, device=DEV, **PAR)
+    _potret("berakhir selesai")
+except BaseException:
+    # Potret DULU, baru dilempar ulang: sesudah kernel mati tak ada lagi yang
+    # bisa ditanya, dan keluaran kernel yang dibunuh Kaggle tidak selalu
+    # terbaca. BaseException supaya penghentian keras pun ikut tercatat.
+    _potret("berakhir gagal")
+    _terbitkan(force=True)
+    raise
 _terbitkan(force=True)        # terbitan terakhir: hasil final leg ini
 
 import pandas as pd
@@ -1090,7 +1144,10 @@ def skrip_latih(tugas: str, bobot: str, par: dict, *, run: str,
             .replace("__RUN__", str(run))
             .replace("__BATAS_JAM__", repr(float(batas_jam)))
             .replace("__RESUME__", "True" if resume else "False")
-            .replace("__PROG_ID__", str(prog_id or "")))
+            .replace("__PROG_ID__", str(prog_id or ""))
+            # Perintah potret disuntik dari modul yang sama dengan backend lain:
+            # satu sumber kebenaran, tak ada tiga versi yang pelan-pelan beda.
+            .replace("__POTRET_CMD__", sehat.perintah("/kaggle/working")))
 
 
 # Skrip kernel RF-DETR: pip install rfdetr sendiri (nol dampak lokal), cari
@@ -1782,6 +1839,41 @@ def _prog_id(akun: dict, nomor: int, leg: int) -> str:
     return f"{akun['user']}/{_slug(f'{AWALAN_SLUG}-prog-l{nomor}-leg{leg}')}"
 
 
+# Byte catatan kesehatan kernel yang SUDAH diserap, per dataset progres.
+_SEHAT_DISERAP: dict = {}
+
+
+def _serap_sehat(src: Path, dl: Path, kunci: str) -> None:
+    """Tambahkan bagian BARU dari catatan kesehatan kernel ke sehat.log lokal.
+
+    Berkas di kernel menumpuk dan ditarik ulang tiap menit, jadi menyalinnya
+    bulat-bulat akan menggandakan blok yang sama puluhan kali dalam satu run.
+    Yang disalin hanya byte yang belum pernah diambil. Kuncinya memuat nomor
+    leg, jadi leg berikutnya mulai dari nol lagi tanpa ikut terpotong.
+    """
+    try:
+        sudah = _SEHAT_DISERAP.get(kunci, 0)
+        ukuran = src.stat().st_size
+        if ukuran < sudah:
+            # Berkasnya MENGECIL: satu-satunya cara itu terjadi adalah kernel
+            # yang dibuat ulang (leg diulang sesudah datasetnya dihapus). Offset
+            # lama tak berlaku lagi, dan memakainya akan memotong justru bagian
+            # awal catatan baru -- bagian paling berharga pada run yang gagal
+            # sebelum epoch pertama.
+            sudah = 0
+        if ukuran <= sudah:
+            return                                    # belum ada yang baru
+        with src.open("rb") as f:
+            f.seek(sudah)
+            baru = f.read().decode("utf-8", "replace")
+        dl.mkdir(parents=True, exist_ok=True)
+        with (dl / "sehat.log").open("a", encoding="utf-8") as g:
+            g.write(baru)
+        _SEHAT_DISERAP[kunci] = ukuran
+    except OSError:
+        pass
+
+
 def _serap_progres(akun: dict, prog_id: str, dl: Path, run: str) -> int:
     """Tarik dataset progres (kalau sudah ada), simpan results.csv + bobot ke
     .latih/L<n>/ supaya tombol unduh existing menyajikan yang TERBARU. Kembalikan
@@ -1803,6 +1895,9 @@ def _serap_progres(akun: dict, prog_id: str, dl: Path, run: str) -> int:
                     ep = max(0, sum(1 for _ in rc_csv.open()) - 1)
                 except OSError:
                     ep = 0
+            sp = next(iter(t.rglob("sehat.log")), None)
+            if sp:
+                _serap_sehat(sp, dl, prog_id)
             for w in ("last.pt", "best.pt"):
                 wp = next(iter(t.rglob(w)), None)
                 if wp:
@@ -2105,6 +2200,9 @@ def main() -> int:
                     sumber.append(cred_id)
                     prog_id = _prog_id(akun, nomor, leg)
                     _hapus_dataset(akun, prog_id)        # buang sisa senama bila ada
+                    # Datasetnya baru saja dihapus, jadi catatan sehat berikutnya
+                    # mulai dari kosong: offset lama harus ikut dilupakan.
+                    _SEHAT_DISERAP.pop(prog_id, None)
                 except Exception as e:                   # noqa: BLE001
                     cred_id = prog_id = ""
                     lapor(pesan=f"progres live nonaktif (siapkan gagal): {str(e)[:80]}")

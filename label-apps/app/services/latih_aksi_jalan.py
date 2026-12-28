@@ -40,7 +40,7 @@ import traceback
 from datetime import datetime
 from pathlib import Path
 
-from . import klip_olah, latih_aksi
+from . import klip_olah, latih_aksi, sehat
 
 # Kunci BERBEDA dari jalur gambar — inilah lajur GPU tersendiri untuk aksi.
 KUNCI_GPU = Path(tempfile.gettempdir()) / "labelapp-latih-aksi.lock"
@@ -126,6 +126,39 @@ def tunggu_vram(butuh_mb: int = MIN_VRAM_BEBAS_MB) -> str:
 # ============================================================
 _KOLOM = ("epoch", "train_loss", "train_acc", "val_loss", "val_acc",
           "val_acc_ma", "detik")
+
+
+# REKAMAN KEADAAN MESIN (logikanya di services/sehat.py, dipakai bersama
+# backend Server, lokal gambar, dan Kaggle).
+#
+# Training VIDEO adalah beban terberat yang dijalankan ANNOTATE: SlowFast
+# menempuh 7.013 langkah per epoch pada batch 2, dan satu epoch bisa berjam-jam.
+# Makin lama satu run, makin besar peluangnya berakhir tanpa penjelasan -- dan
+# makin mahal harga satu run yang gagal tanpa jejak.
+#
+# Statusnya di tingkat modul dengan alasan yang sama seperti latih_jalan.py:
+# proses ini satu run, dan blok `except` harus bisa memotret walau kegagalannya
+# terjadi sebelum baris yang mendefinisikan apa pun di dalam try.
+_SEHAT = {"t": 0.0, "eks": {}}
+
+
+def _potret(ds, nomor: int, sebab: str, kernel: bool = False) -> None:
+    """Satu potret keadaan mesin INI -> .latih/L<n>/sehat.log. Tak melempar.
+
+    `perbarui` ditunjuk ke latih_aksi, bukan latih: record training video hidup
+    di berkas yang berbeda, dan menulis ke yang salah berarti catatannya
+    mendarat di run gambar yang kebetulan bernomor sama.
+    """
+    try:
+        dl = latih_aksi.dir_latih(ds, nomor)
+        _SEHAT["eks"] = sehat.rekam(sehat.sh, dl, ds, nomor, sebab,
+                                    _SEHAT["eks"], akar=str(dl),
+                                    pid=os.getpid(), kernel=kernel,
+                                    mesin="lokal (video)",
+                                    perbarui=latih_aksi.perbarui)
+        _SEHAT["t"] = time.time()
+    except Exception:                                   # noqa: BLE001
+        pass                                            # pemantauan tak boleh menggagalkan training
 
 
 def _buat_pencatat(run_dir: Path, t0: float):
@@ -221,7 +254,18 @@ def main() -> int:
     run_dir = latih_aksi.dir_latih(ds, nomor)
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "weights").mkdir(exist_ok=True)
-    catat = _buat_pencatat(run_dir, t0)
+    catat_csv = _buat_pencatat(run_dir, t0)
+
+    def catat(epoch: int, **nilai) -> None:
+        """results.csv dulu, baru potret: angka epoch harus sudah mendarat
+        sebelum apa pun yang lebih lambat dikerjakan."""
+        catat_csv(epoch, **nilai)
+        if sehat.saatnya(time.time() - _SEHAT["t"], True):
+            _potret(ds, nomor, f"epoch {epoch}")
+
+    # Potret DASAR, sebelum VRAM ditunggu dan model dimuat.
+    _potret(ds, nomor, "mulai")
+    henti_pantau = sehat.mulai_pemantau(lambda sebab: _potret(ds, nomor, sebab))
 
     try:
         # Penjaga VRAM: lindungi training lain yang mungkin sedang memakai kartu.
@@ -256,25 +300,32 @@ def main() -> int:
             # Trainer selesai tanpa melempar tetapi tak menyimpan checkpoint —
             # dataset mungkin terlalu kecil / satu kelas. Jangan tandai "selesai"
             # yang menyesatkan.
+            _potret(ds, nomor, "berakhir tanpa best.pt", kernel=True)
             latih_aksi.perbarui(ds, nomor, keadaan="gagal", selesai_pada=_sekarang(),
                                 galat="training selesai tanpa checkpoint best.pt "
                                       "— periksa jumlah klip per kelas")
             print("  GAGAL: tak ada best.pt tersimpan", file=sys.stderr)
             return 1
+        _potret(ds, nomor, "berakhir selesai")
         latih_aksi.perbarui(ds, nomor, keadaan="selesai", selesai_pada=_sekarang(),
                             detik_total=round(time.time() - t0, 1))
         print(f"\n  SELESAI dalam {int(time.time() - t0)} detik", flush=True)
         print(f"  bobot terbaik: {best}", flush=True)
         return 0
     except KeyboardInterrupt:
+        _potret(ds, nomor, "berakhir batal")
         latih_aksi.perbarui(ds, nomor, keadaan="batal", selesai_pada=_sekarang())
         return 130
     except Exception as e:                       # noqa: BLE001
+        # Log kernel ikut ditarik HANYA di sini: run yang berakhir tidak wajar
+        # adalah satu-satunya tempat OOM jadi tertuduh.
+        _potret(ds, nomor, "berakhir gagal", kernel=True)
         latih_aksi.perbarui(ds, nomor, keadaan="gagal", galat=str(e)[:300],
                             selesai_pada=_sekarang())
         traceback.print_exc()
         return 1
     finally:
+        henti_pantau()
         try:
             fcntl.flock(f, fcntl.LOCK_UN)
             f.close()

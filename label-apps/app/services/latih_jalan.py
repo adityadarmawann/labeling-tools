@@ -43,12 +43,42 @@ from pathlib import Path
 # paket tetap berlaku.
 from . import latih
 from . import gpu_sinyal
+from . import sehat
 
 KUNCI_GPU = Path(tempfile.gettempdir()) / "labelapp-latih-gpu.lock"
 
 
 def _sekarang() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M")
+
+
+# REKAMAN KEADAAN MESIN (logikanya di services/sehat.py, dipakai bersama
+# backend Server dan Kaggle).
+#
+# Training LOKAL berbagi RAM dengan ANNOTATE dan SAM. Pada 14 Desember 2026
+# kombinasi itu menghabiskan RAM server paul: kernel membunuh proses ber-RSS
+# 10,6 GB jam 09:32:31 dan SELURUH server tak bisa diakses. _jaga_ram di bawah
+# lahir dari kejadian itu dan MENCEGAH pengulangannya, tetapi ia tidak pernah
+# MENCATAT: sesudah kejadian tak ada satu angka pun yang bisa ditunjuk untuk
+# menjawab "seberapa dekat tadi". Di sini keadaannya direkam.
+#
+# Statusnya di tingkat modul, bukan di dalam main(): proses ini satu run, dan
+# blok `except` di main() harus bisa memotret walau kegagalannya terjadi
+# sebelum baris yang mendefinisikan apa pun di dalam try.
+_SEHAT = {"t": 0.0, "eks": {}}
+
+
+def _potret(ds, nomor: int, sebab: str, kernel: bool = False) -> None:
+    """Satu potret keadaan mesin INI -> .latih/L<n>/sehat.log. Tak melempar."""
+    try:
+        dl = latih.dir_latih(ds, nomor)
+        _SEHAT["eks"] = sehat.rekam(sehat.sh, dl, ds, nomor, sebab,
+                                    _SEHAT["eks"], akar=str(dl),
+                                    pid=os.getpid(), kernel=kernel,
+                                    mesin="lokal")
+        _SEHAT["t"] = time.time()
+    except Exception:                                   # noqa: BLE001
+        pass                                            # pemantauan tak boleh menggagalkan training
 
 
 def _data_yaml(ds: Path, nomor_versi: int) -> Path:
@@ -125,6 +155,9 @@ def main() -> int:
     latih.perbarui(ds, nomor, keadaan="jalan", mulai_pada=_sekarang(),
                    pid=os.getpid(), terdengar=_sekarang(),
                    tahap="memuat model dan memeriksa label dataset")
+    # Potret DASAR, diambil sebelum model dimuat. Tanpa sampel "sebelum",
+    # sampel saat gagal tak punya pembanding dan angkanya tak bisa dibaca.
+    _potret(ds, nomor, "mulai")
     try:
         os.environ.setdefault("YOLO_VERBOSE", "False")
         from ultralytics import YOLO
@@ -230,6 +263,12 @@ def main() -> int:
                 pass
             trainer.stop = True
 
+        def _potret_epoch(trainer):
+            ep = int(getattr(trainer, "epoch", 0)) + 1
+            if sehat.saatnya(time.time() - _SEHAT["t"], True):
+                _potret(ds, nomor, f"epoch {ep}")
+
+        model.add_callback("on_fit_epoch_end", _potret_epoch)
         model.add_callback("on_fit_epoch_end", _lapor_epoch)
         model.add_callback("on_fit_epoch_end", _tahap_bersih)
         model.add_callback("on_fit_epoch_end", _jaga_ram)
@@ -282,6 +321,11 @@ def main() -> int:
         except Exception:                               # noqa: BLE001
             pass                                        # ragu -> biarkan apa adanya
 
+        # Pemantau berkala: epoch coca-cola v2 memakan 2,3 jam, jadi callback
+        # epoch saja membuat jam-jam paling rawan (cache dataset, worker
+        # bercabang) tak terekam sama sekali.
+        henti_pantau = sehat.mulai_pemantau(
+            lambda sebab: _potret(ds, nomor, sebab))
         model.train(
             data=str(yaml),
             task=isi["tugas"],
@@ -293,15 +337,20 @@ def main() -> int:
             device=0,
             **par,
         )
+        _potret(ds, nomor, "berakhir selesai")
         latih.perbarui(ds, nomor, keadaan="selesai", selesai_pada=_sekarang(),
                        detik_total=round(time.time() - t0, 1))
         print(f"\n  SELESAI dalam {int(time.time() - t0)} detik")
         print(f"  bobot terbaik: {keluar / 'weights' / 'best.pt'}")
         return 0
     except KeyboardInterrupt:
+        _potret(ds, nomor, "berakhir batal")
         latih.perbarui(ds, nomor, keadaan="batal", selesai_pada=_sekarang())
         return 130
     except Exception as e:                       # noqa: BLE001
+        # Log kernel ikut ditarik HANYA di sini: run yang berakhir tidak wajar
+        # adalah satu-satunya tempat OOM jadi tertuduh.
+        _potret(ds, nomor, "berakhir gagal", kernel=True)
         # Pesannya dipendekkan untuk layar, jejak lengkapnya tetap masuk log.
         latih.perbarui(ds, nomor, keadaan="gagal", galat=str(e)[:300],
                        selesai_pada=_sekarang())
@@ -311,6 +360,10 @@ def main() -> int:
         # Hanya penanda MILIK SENDIRI yang dilepas: kalau training berikutnya
         # sudah menulis penandanya sambil menunggu flock, penanda itu bukan
         # milik kita dan tidak boleh ikut terhapus.
+        try:
+            henti_pantau()
+        except NameError:
+            pass                                  # gagal sebelum pemantau menyala
         gpu_sinyal.lepas_latih(os.getpid())   # GPU dilepas -> SAM boleh GPU lagi
         try:
             fcntl.flock(f, fcntl.LOCK_UN)

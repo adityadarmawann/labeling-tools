@@ -57,6 +57,11 @@ def _muat(batas_jam=11.0):
     ruang = {
         "time": type("T", (), {"time": staticmethod(lambda: jam["t"])}),
         "_terbitkan": lambda *a, **kw: None,
+        # Potret kesehatan dipalsukan dengan alasan yang sama seperti
+        # _terbitkan: yang diuji di berkas ini batas waktu sesi, bukan rekaman
+        # keadaan mesin (itu di test_sehat.py).
+        "_potret": lambda *a, **kw: None,
+        "_SEHAT_T": [0.0],
         "BATAS_DETIK": batas_jam * 3600.0,
         "t0": 0.0,
         "_ep_mulai": [0.0],

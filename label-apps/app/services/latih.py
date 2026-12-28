@@ -685,6 +685,26 @@ def kunci_rekam(p: Path):
             f.close()
 
 
+def _potret_mati(ds, nomor: int, d: Path) -> None:
+    """Potret keadaan mesin untuk run yang mati mendadak.
+
+    Dipanggil dari status() saat sebuah run berpindah ke "hilang". Berlaku
+    untuk SEMUA backend: yang mati bisa training lokal itu sendiri, bisa pula
+    penarik backend Server/Kaggle -- dan pada ketiganya pertanyaannya sama.
+
+    `sehat` diimpor di dalam fungsi, bukan di kepala modul: sehat mengimpor
+    latih untuk menulis record, jadi impor di tingkat modul akan saling
+    mengunci.
+    """
+    try:
+        from . import sehat
+        sehat.rekam(sehat.sh, d, ds, nomor, "mati mendadak (keadaan hilang)",
+                    (baca(ds, nomor) or {}).get("sehat_ekstrem"),
+                    akar=str(d), kernel=True, mesin="lokal")
+    except Exception:                                   # noqa: BLE001
+        pass                                            # catatan tak boleh menggagalkan status()
+
+
 def perbarui_rekam(p: Path, nilai: dict, label: str = "") -> dict:
     """Perbarui record yang SUDAH ADA. TIDAK PERNAH membuat record baru.
 
@@ -1080,6 +1100,15 @@ def status(ds, nomor: int) -> dict:
         isi = perbarui(ds, nomor, keadaan=keadaan,
                        selesai_pada=isi.get("selesai_pada")
                        or datetime.now().strftime("%Y-%m-%d %H:%M"))
+        if keadaan == "hilang":
+            # MATI MENDADAK: prosesnya tak sempat mengabari apa pun, jadi
+            # inilah satu-satunya potret keadaan mesin yang masih bisa diambil
+            # -- dan OOM-killer adalah tertuduh utamanya. Di thread latar
+            # karena dmesg/journalctl bisa makan waktu dan ini dipanggil dari
+            # permintaan web. Cabang ini hanya terlewati SEKALI: sesudahnya
+            # keadaannya "hilang" dan tak lagi masuk ke sini.
+            threading.Thread(target=_potret_mati, args=(ds, nomor, d),
+                             daemon=True).start()
         # Prosesnya mati mendadak tanpa sempat mengabari sendiri (mis. dibunuh
         # OOM-killer), jadi subprocess tak mengirim email. Kirim di sini, tapi di
         # thread latar supaya SMTP (sampai 20 dtk) tak memblok permintaan web.
