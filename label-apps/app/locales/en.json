@@ -2017,7 +2017,7 @@
  "Regang": "Stretch",
  "Rencana anti-bocor tersimpan: %(a1)s sesi pemotretan, %(a2)s gambar.": "Leak-free plan saved: %(a1)s photo sessions, %(a2)s images.",
  "Rentang": "Range",
- "Rentangnya sengaja lebar dan condong ke gelap.": "The range is deliberately wide and leans dark.",
+ "Rentangnya mengikuti ragam terang yang terukur di ruang detektor.": "The range follows the brightness variation measured in the detector chute.",
  "ResNet50-FPN (lebih ringan)": "ResNet50-FPN (lighter)",
  "ResNet50-FPN v2 (akurat, default)": "ResNet50-FPN v2 (accurate, default)",
  "Resep": "Recipe",

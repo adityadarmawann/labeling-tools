@@ -857,7 +857,7 @@ AUG_V14 = [
         limit=p.get("derajat", 25), p=p.get("p", 0.7),
         border_mode=cv2.BORDER_CONSTANT, fill=warna_latar())),
     ("terang_kontras", "cahaya_terang_kontras", lambda A, p: A.RandomBrightnessContrast(
-        brightness_limit=(p.get("terang_min", -0.45), p.get("terang_maks", 0.35)),
+        brightness_limit=(p.get("terang_min", -0.15), p.get("terang_maks", 0.35)),
         contrast_limit=(p.get("kontras_min", -0.30), p.get("kontras_maks", 0.30)),
         p=p.get("p", 0.85))),
     ("gamma",       "cahaya_gamma",          lambda A, p: A.RandomGamma(
@@ -880,7 +880,7 @@ AUG_V14 = [
     ("blur",        "kamera_blur",           lambda A, p: A.Blur(
         blur_limit=(3, p.get("maks", 5)), p=p.get("p", 0.25))),
     ("derau_gauss", "kamera_derau_gauss",    lambda A, p: A.GaussNoise(
-        std_range=(p.get("min", 0.02), p.get("maks", 0.10)), p=p.get("p", 0.35))),
+        std_range=(p.get("min", 0.02), p.get("maks", 0.04)), p=p.get("p", 0.35))),
     ("derau_iso",   "kamera_derau_iso",      lambda A, p: A.ISONoise(
         color_shift=(0.01, 0.05), intensity=(0.1, 0.5), p=p.get("p", 0.20))),
     ("crop_acak",   "geo_crop_acak",         lambda A, p: A.RandomResizedCrop(
@@ -1453,7 +1453,8 @@ _KET_AUG = {
     "flip_h": ("Flip horizontal", "Cermin kiri-kanan."),
     "flip_v": ("Flip vertikal", "Cermin atas-bawah."),
     "rotasi": ("Rotasi", "Putar acak. Tepinya diisi warna ruang detektor."),
-    "terang_kontras": ("Terang & kontras", "Rentangnya sengaja lebar dan condong ke gelap."),
+    "terang_kontras": ("Terang & kontras",
+                       "Rentangnya mengikuti ragam terang yang terukur di ruang detektor."),
     "gamma": ("Gamma", "Melengkungkan respons terang, bukan menggesernya."),
     "blackbody": ("Suhu warna", "Cahaya hangat sampai dingin, seperti pergantian lampu."),
     "iluminan": ("Lampu berwarna", "Meniru lampu berwarna ruang detektor yang ungu atau magenta."),
@@ -1510,8 +1511,38 @@ _PELUANG = {
 _PAR_AUG = {
     "rotasi": {"derajat": _p("int", 25, min=0, maks=180, langkah=1,
                              label="Sudut maksimum", satuan="\u00b0")},
+    # Sisi GELAP dipersempit dari -0,45 ke -0,15, dan ini bukan selera.
+    #
+    # Terukur pada 400 tangkapan perangkat sungguhan (sirsak-general,
+    # detection_*): terang frame produksi bergerak -11% .. +36% terhadap
+    # mediannya (persentil 1 sampai 99), dan cuma -8% .. +26% di p5..p95.
+    # Ruang detektor itu kotak tertutup berlampu tetap; ia tidak pernah
+    # menggelap 45%. Yang digelapkan 45% bukan ragam cahaya yang dipelajari
+    # model, melainkan kondisi yang tidak pernah ada.
+    #
+    # Sisi TERANG dibiarkan di +0,35: di situ produksi memang sampai (+36% di
+    # p99), jadi menyempitkannya justru membuang ragam yang nyata.
+    #
+    # Dasarnya, bukan karangan sendiri:
+    #  - Roboflow mendokumentasikan bawaan Brightness 15% dan menasihati
+    #    setelan yang sedang, karena nilai ekstrem menghasilkan gambar yang
+    #    tidak menyerupai kondisi produksi.
+    #  - Xu dkk., "A Comprehensive Survey of Image Augmentation Techniques for
+    #    Deep Learning" (arXiv 2205.01491) sec. 4.1.1: "Two factors must be
+    #    considered when using these methods: the magnitude of the operation to
+    #    preserve label identity and variations in the dataset." Pada -0,45,
+    #    label merek di crop objek 92x308 px terukur tidak terbaca lagi --
+    #    identitas labelnya justru hilang.
+    #  - Xu dkk. sec. 4.1.2: "Color image processing for augmentation assumes
+    #    that the training and testing dataset distributions fluctuate in terms
+    #    of colors, such as contrast." Asumsi itu bisa diuji, dan di ruang
+    #    detektor berlampu tetap ia terukur meleset.
+    #
+    # Projek yang domainnya BELUM diukur (lapangan, video luar ruang) tidak
+    # ikut dipersempit diam-diam: preset Basket menyetel angka lamanya secara
+    # eksplisit (app/static/versi.js).
     "terang_kontras": {
-        "terang_min": _p("float", -0.45, min=-1.0, maks=0.0, langkah=0.01,
+        "terang_min": _p("float", -0.15, min=-1.0, maks=0.0, langkah=0.01,
                          label="Paling gelap"),
         "terang_maks": _p("float", 0.35, min=0.0, maks=1.0, langkah=0.01,
                           label="Paling terang"),
@@ -1540,9 +1571,27 @@ _PAR_AUG = {
                                label="Rona")},
     "blur": {"maks": _p("int", 5, min=3, maks=15, langkah=2,
                         label="Radius maksimum", satuan=" px")},
+    # Derau terkuat diturunkan dari 0,10 ke 0,04, karena 0,10 lebih berisik
+    # daripada objeknya sendiri.
+    #
+    # Terukur pada 463 objek berlabel sirsak-general: simpangan baku isi kotak
+    # objek (sinyal yang harus dipelajari) median 24,5 aras abu. Derau std 0,10
+    # berarti 25,5 aras abu -- SNR 0,96x, deraunya MELEBIHI sinyalnya, dan 77%
+    # objek jatuh di bawah SNR 2. Pada 0,04 (10,2 aras abu) SNR mediannya 2,4x.
+    # Persis yang dilarang Xu dkk. sec. 4.1.1: magnitudo harus menjaga
+    # identitas label.
+    #
+    # Pembanding derau NYATA, dengan penaksir Immerkaer 1996: frame perangkat
+    # bermedian 0,3 aras abu dan foto katalog 0,6 (p90 2,3). Penaksir ini
+    # memang bias ke bawah pada JPEG, jadi ia dipakai sebagai pembanding kasar
+    # saja; 0,04 tetap memberi kelonggaran berlipat di atasnya.
+    #
+    # Roboflow menganjurkan derau mulai ~5% sebagai titik awal, tetapi
+    # satuannya PERSEN PIKSEL yang diubah, bukan simpangan baku Gauss. Angkanya
+    # tidak dipakai di sini -- yang dipakai pengukuran di atas.
     "derau_gauss": {"min": _p("float", 0.02, min=0.0, maks=0.5, langkah=0.01,
                               label="Derau paling lemah"),
-                    "maks": _p("float", 0.10, min=0.01, maks=1.0, langkah=0.01,
+                    "maks": _p("float", 0.04, min=0.01, maks=1.0, langkah=0.01,
                                label="Derau paling kuat")},
     "crop_acak": {"skala_min": _p("float", 0.80, min=0.1, maks=1.0, langkah=0.01,
                                   label="Sisa luas terkecil")},

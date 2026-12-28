@@ -121,7 +121,12 @@ PRESET_V14: dict = {
     # derajat di data latih.
     "hsv_h": 0.030,
     "hsv_s": 0.70,
-    "hsv_v": 0.50,
+    # hsv_v 0.40 = bawaan yang DIDOKUMENTASIKAN Ultralytics ("a solid starting
+    # point"). Sebelumnya 0.50, melampaui bawaan itu 25% tanpa alasan yang
+    # pernah dicatat -- dan terang sudah diacak sekali lagi saat versinya
+    # dibangun (olah.terang_kontras), jadi dua tahap bertumpuk. Lihat
+    # mode_warna.par_latih untuk angka produksi yang mengukurnya.
+    "hsv_v": 0.40,
     # Tukar kanal R<->B pada 10% gambar. Cara termurah memaksa model tidak
     # menyandarkan keputusan pada satu kanal warna tertentu. Diverifikasi
     # berlaku untuk segmentasi (ultralytics/data/augment.py, kelas Format).

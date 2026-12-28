@@ -481,6 +481,14 @@
            + T('Frame video 16:9 (1280×720); blur/pecah dibiarkan karena crop 1 ')
            + T('frame kadang jelek.'),
       warna: 'warna', off: ['flip_h', 'flip_v', 'bayangan'],
+      // Terang dan derau dipertahankan di angka LAMA secara eksplisit.
+      // Bawaan katalog dipersempit mengikuti ragam terang yang terukur di
+      // ruang detektor RVM (olah._PAR_AUG), dan pengukuran itu tidak berlaku
+      // untuk lapangan: cahaya siang, lampu stadion, dan frame video punya
+      // ragam sendiri yang belum pernah diukur. Mempersempitnya ikut-ikutan
+      // sama tak berdasarnya dengan melebarkannya ikut-ikutan.
+      aug: { terang_kontras: { terang_min: -0.45, terang_maks: 0.35 },
+             derau_gauss: { maks: 0.10 } },
       resize: { mode: 'regang', lebar: 1280, tinggi: 720 },
       // NON-RVM: jangan pakai pelat RVM bawaan; matikan fase yang menempel objek
       // ke pelat (crop/zoom, balans ukuran) karena itu teknik khas ruang RVM.

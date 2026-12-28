@@ -136,7 +136,7 @@ def _torch():
     return torch
 
 
-def terang_kontras(x, rng, terang_min=-0.45, terang_maks=0.35,
+def terang_kontras(x, rng, terang_min=-0.15, terang_maks=0.35,
                    kontras_min=-0.30, kontras_maks=0.30):
     """RandomBrightnessContrast. Rumus albumentations: (x*(1+a) - mean*b + mean)."""
     torch = _torch()
@@ -155,7 +155,7 @@ def gamma(x, rng, min=60, maks=150):
     return ((x / 255.0).clamp_(0, 1).pow(g) * 255.0)
 
 
-def derau_gauss(x, rng, min=0.02, maks=0.10):
+def derau_gauss(x, rng, min=0.02, maks=0.04):
     """GaussNoise. std dinyatakan sebagai pecahan dari 255, seperti di CPU."""
     torch = _torch()
     s = torch.empty(x.shape[0], 1, 1, 1, device=x.device).uniform_(min, maks) * 255.0

@@ -39,7 +39,10 @@ def test_angka_inti_v14_tidak_bergeser():
     # Inti v14: warna DIBUKA. v13 memakai hsv_h=0.0 dan hsv_s=0.20.
     assert p["hsv_h"] == 0.030, "hsv_h adalah parameter terpenting v14"
     assert p["hsv_s"] == 0.70
-    assert p["hsv_v"] == 0.50
+    # 0.40, bukan 0.50: bawaan yang didokumentasikan Ultralytics. Terang sudah
+    # diacak sekali lagi saat versinya dibangun (olah.terang_kontras), jadi
+    # melampaui bawaan di sini berarti dua pengacakan bertumpuk.
+    assert p["hsv_v"] == 0.40
     assert p["bgr"] == 0.10
     # Diturunkan dari 0.6 karena fase crop/zoom sudah mengecilkan objek
     # dengan cara yang benar.

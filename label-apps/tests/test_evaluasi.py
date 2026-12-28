@@ -458,8 +458,9 @@ def test_par_latih_berlawanan_antar_mode():
     assert b["hsv_h"] == 0.030 and b["bgr"] == 0.10      # angka v14
     assert w["hsv_h"] == 0.0 and w["bgr"] == 0.0         # rona dikunci
     # hsv_v dibuka lebar di KEDUA mode: terang harus selalu jadi petunjuk
-    # yang tidak bisa diandalkan.
-    assert b["hsv_v"] == w["hsv_v"] == 0.50
+    # yang tidak bisa diandalkan. Angkanya bawaan yang DIDOKUMENTASIKAN
+    # Ultralytics; 0,50 yang dulu melampauinya 25% tanpa alasan tercatat.
+    assert b["hsv_v"] == w["hsv_v"] == 0.40
 
 
 # ============================================================

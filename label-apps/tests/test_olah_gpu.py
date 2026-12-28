@@ -401,6 +401,42 @@ def test_par_gpu_tidak_meloloskan_kunci_asing():
         assert not asing, f"{oid} akan menerima kunci yang ditolaknya: {asing}"
 
 
+def test_bawaan_gpu_sama_dengan_bawaan_katalog():
+    """Angka bawaan jalur GPU harus sama persis dengan jalur CPU.
+
+    Operasi yang tidak disebut di resep memakai bawaan, dan bawaannya ada DUA
+    tempat: katalog (olah._PAR_AUG, dipakai jalur CPU) dan tanda tangan fungsi
+    GPU-nya. Keduanya tidak pernah diperiksa saling cocok, jadi menyetel ulang
+    satu angka di satu tempat membuat versi yang dibangun di GPU teraugmentasi
+    lebih kuat atau lebih lemah daripada yang dibangun di CPU -- untuk resep
+    yang sama persis, tanpa satu pun keterangan.
+
+    Ini bukan dugaan: saat terang_kontras dipersempit mengikuti ragam terang
+    yang terukur di ruang detektor, angkanya memang harus diubah di dua berkas.
+    """
+    import inspect
+
+    from app.services import olah
+
+    kat = olah.katalog_json()["aug"]
+    beda = []
+    for oid in olah_gpu.DIPEGANG_GPU:
+        if oid not in kat:
+            continue
+        sig = inspect.signature(olah_gpu.OPERASI[oid]).parameters
+        for k, s in (kat[oid].get("param") or {}).items():
+            if k not in sig or sig[k].default is inspect.Parameter.empty:
+                continue
+            gpu, cpu = sig[k].default, s["bawaan"]
+            sama = (abs(float(gpu) - float(cpu)) < 1e-9
+                    if isinstance(gpu, (int, float))
+                    and isinstance(cpu, (int, float)) else gpu == cpu)
+            if not sama:
+                beda.append(f"{oid}.{k}: GPU {gpu!r} vs katalog {cpu!r}")
+    assert not beda, (
+        "bawaan jalur GPU menyimpang dari katalog CPU:\n  " + "\n  ".join(beda))
+
+
 @pytest.mark.skipif(not olah_gpu.tersedia(), reason="GPU tidak tersedia")
 def test_jalankan_gpu_dengan_semua_operasi_dinyalakan_eksplisit():
     """Resep 'semua menyala' harus benar-benar berjalan, bukan melempar.

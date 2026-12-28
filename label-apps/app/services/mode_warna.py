@@ -209,8 +209,21 @@ def par_latih(mode: str) -> dict:
     bencana, tetapi untuk pengenalan produk justru yang benar: rona dikunci
     supaya model boleh memakainya.
 
-    hsv_v tetap dibuka lebar di KEDUA mode. Terang berubah di ruang detektor
-    mana pun, dan itu harus selalu jadi petunjuk yang tidak bisa diandalkan.
+    hsv_v tetap dibuka lebar di KEDUA mode, dengan alasan yang masih berlaku:
+    terang berubah di ruang detektor mana pun, dan itu harus selalu jadi
+    petunjuk yang tidak bisa diandalkan. Yang diperbaiki cuma angkanya, dari
+    0,50 ke 0,40 -- bawaan yang DIDOKUMENTASIKAN Ultralytics dan disebutnya
+    "a solid starting point". 0,50 melampauinya 25% tanpa satu pun alasan yang
+    pernah dicatat, dan di jalur ini terangnya sudah diacak sekali lagi saat
+    versinya dibangun (olah.terang_kontras, peluang 0,85), jadi yang sampai ke
+    model adalah dua pengacakan bertumpuk.
+
+    Angka 0,40 tetap LEBAR, dan itu disengaja. Terukur pada 400 tangkapan
+    perangkat sungguhan, terang frame produksi bergerak -11% .. +36% terhadap
+    mediannya; hsv_v 0,40 sendirian sudah melempar 41% sampel ke luar pita itu
+    (pada 0,50: 53%). Menurunkannya lagi mungkin benar, tetapi tidak ada
+    rujukan yang menanggung angkanya, jadi itu menunggu bukti dari training
+    sungguhan -- bukan diputuskan di sini.
 
     Mode `gerbang` memakai angka yang sama dengan `warna`: rona positif dikunci,
     gerbangnya datang dari contoh negatif yang dibuat, bukan dari training.
@@ -222,9 +235,9 @@ def par_latih(mode: str) -> dict:
     keduanya dibiarkan bawaan (flip memang dipakai -- botol tercermin tetap sah).
     """
     if sah(mode) in MODE_KUNCI_RONA:
-        return {"hsv_h": 0.0, "hsv_s": 0.20, "hsv_v": 0.50, "bgr": 0.0,
+        return {"hsv_h": 0.0, "hsv_s": 0.20, "hsv_v": 0.40, "bgr": 0.0,
                 "fliplr": 0.0, "flipud": 0.0}
-    return {"hsv_h": 0.030, "hsv_s": 0.70, "hsv_v": 0.50, "bgr": 0.10}
+    return {"hsv_h": 0.030, "hsv_s": 0.70, "hsv_v": 0.40, "bgr": 0.10}
 
 
 def par_gerbang(resep: dict) -> dict:
