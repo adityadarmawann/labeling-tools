@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+from pathlib import Path
 
 from app.services import split
 
@@ -775,6 +776,45 @@ def test_kosong_tidak_meledak():
     assert split.cari_kembar(A, {}, 72) == set()
     assert len(split.jarak_terdekat({}, A)) == 0
     assert len(split.jarak_terdekat(A, {})) == 0
+
+
+def test_peringatan_ikut_saat_rencana_dipulihkan(klien, lingkungan, tmp_path):
+    """Peringatannya bagian dari rencana, bukan hiasan sesaat.
+
+    Peringatan itulah satu-satunya yang mengatakan apakah anti-bocor
+    benar-benar melindungi projek INI: "hanya 8 sesi foto untuk 32 gambar",
+    "satu sesi memuat 60% dataset", "tidak ada nama berkas yang memuat stempel
+    waktu, jadi pengelompokan sesi tidak memberi perlindungan apa pun". Dulu
+    cuma jalur "dijalankan" yang menyebutnya, jadi memuat ulang halaman
+    memulihkan rencananya tetapi menghapus sebabnya dari layar, dan yang
+    terbaca orang tinggal "Rencana anti-bocor tersimpan".
+
+    Projek ujinya sengaja yang BURUK: 8 sesi, di bawah MIN_SESI 20. Kalau
+    peringatannya kosong, ujinya tidak menguji apa pun.
+    """
+    from tests.test_data import masuk, PW_PAUL
+
+    masuk(klien, "paul", PW_PAUL)
+    d = _ds_bersesi(lingkungan["roots"], n_sesi=8, per_sesi=4)
+    klien.post(f"/setsrc?path={d}")
+
+    j = klien.post("/api/split/jalankan?split=60,20,20").json()
+    assert j["ok"], j
+    assert j.get("peringatan"), "projek 8 sesi mestinya sudah diperingatkan"
+
+    r = klien.get("/api/split/rencana").json()
+    assert r["ada"] is True
+    assert r.get("peringatan") == j["peringatan"], (
+        "peringatan hilang saat rencananya dipulihkan")
+
+
+def test_wizard_menampilkan_peringatan_rencana_yang_dipulihkan():
+    """Peringatan yang tak pernah digambar sama saja dengan tidak ada."""
+    js = Path("app/static/versi.js").read_text(encoding="utf-8")
+    awal = js.index("async function muatRencana()")
+    badan = js[awal:js.index("function segarkanBelah()", awal)]
+    assert "peringatan" in badan, \
+        "muatRencana tidak lagi menampilkan peringatan rencananya"
 
 
 def test_rencana_bisa_ditanyakan_ulang_sesudah_halaman_dimuat_ulang(

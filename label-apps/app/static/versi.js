@@ -721,8 +721,17 @@
       }
       const h = el('wz-bocor-hasil');
       if (h) {
-        h.textContent = T('Rencana anti-bocor tersimpan: %(a1)s sesi pemotretan, %(a2)s gambar.',
+        // Peringatannya IKUT, sama seperti jalur "dijalankan". Tanpa ini,
+        // memuat ulang halaman memulihkan rencananya tetapi menyembunyikan
+        // kalimat yang menentukan apakah anti-bocor benar-benar melindungi
+        // projek ini -- misalnya "tidak ada nama berkas yang memuat stempel
+        // waktu, jadi pengelompokan sesi tidak memberi perlindungan apa pun",
+        // atau "hanya 3 sesi foto untuk 12.000 gambar". Orang lalu melihat
+        // "Rencana anti-bocor tersimpan" dan mengira sudah terlindungi.
+        const pesan = T('Rencana anti-bocor tersimpan: %(a1)s sesi pemotretan, %(a2)s gambar.',
           {a1: r.n_sesi || 0, a2: r.total || 0});
+        const ingat = (r.peringatan || []).filter(Boolean);
+        h.textContent = ingat.length ? `${pesan} · ${ingat.join(' · ')}` : pesan;
       }
     }
     segarkanBelah();
