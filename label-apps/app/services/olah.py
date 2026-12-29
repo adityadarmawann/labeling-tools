@@ -1419,6 +1419,18 @@ def p_flip_pose(resep: dict, flip_idx=None) -> float:
     return min(1.0, max(0.0, float(p.get("p", _PELUANG["flip_h"]))))
 
 
+def _di_isian(masker, x: float, y: float) -> bool:
+    """Titik (x,y) piksel mendarat di tambalan tanpa foto? False kalau tak ada
+    masker. Dibulatkan ke piksel terdekat lalu dijepit ke dalam larik: titik
+    tepat di tepi (x == lebar-1,0) tak boleh melempar IndexError."""
+    if masker is None:
+        return False
+    th, tw = masker.shape[:2]
+    xi = min(tw - 1, max(0, int(round(x))))
+    yi = min(th - 1, max(0, int(round(y))))
+    return bool(masker[yi, xi] == 0)
+
+
 def augmentasi_pose_sekali(img_bgr, instans, pipeline, flip_idx=None,
                            p_flip: float = 0.5, rng=None):
     """
@@ -1455,14 +1467,36 @@ def augmentasi_pose_sekali(img_bgr, instans, pipeline, flip_idx=None,
                 titik.append((x * w, y * h))
                 milik.append((ii, si))
 
+    # MASKER "di sini ada fotonya". Putih seukuran gambar, dibawa lewat
+    # transform GEOMETRI yang sama persis dengan gambarnya (albumentations
+    # memakai parameter acak yang sama untuk image dan mask dalam satu
+    # panggilan), tepinya diisi 0 dan interpolasinya nearest. Transform warna,
+    # blur, dan derau tak menyentuhnya: semuanya ImageOnlyTransform.
+    #
+    # KENAPA PERLU. Satu transform geometri saja TAK PERNAH bisa menaruh titik
+    # di atas isian: piksel di posisi akhir sebuah titik selalu berasal dari
+    # piksel asalnya. Tetapi DUA yang disusun bisa. remove_invisible=False
+    # menahan titik yang terdorong keluar bingkai tetap hidup, lalu transform
+    # berikutnya menariknya masuk lagi -- sementara isi gambar yang dulu
+    # bersamanya sudah terpotong batas kanvas. Titiknya kini di dalam bingkai,
+    # lolos pemeriksaan [0,1], dan v-nya tetap 2: model dilatih mencari garis
+    # lapangan di tengah tambalan abu-abu polos.
+    #
+    # Terukur: Rotate sendiri 0 dari 21.651 titik, Affine sendiri 0 dari
+    # 19.665; Rotate lalu Affine 873 dari 19.238 (4,54%). Pada versi 1
+    # court-badminton yang sudah dibangun, 103 dari 8.725 titik v>0 di berkas
+    # _aug (1,18%, 49 dari 400 gambar) mendarat di isian, sedangkan gambar
+    # aslinya 0 dari 10.048.
     if pipeline is None:
         out = rgb
         ah, aw = h, w
         pos = {milik[k]: titik[k] for k in range(len(titik))}
+        masker = None
     else:
-        hasil = pipeline(image=rgb, keypoints=titik,
-                         kp_label=list(range(len(titik))))
+        hasil = pipeline(image=rgb, mask=np.full((h, w), 255, np.uint8),
+                         keypoints=titik, kp_label=list(range(len(titik))))
         out = hasil["image"]
+        masker = hasil.get("mask")
         ah, aw = out.shape[:2]
         # remove_invisible=False -> jumlah & urutan keypoint hasil = input.
         pos = {milik[k]: hasil["keypoints"][k] for k in range(len(milik))}
@@ -1476,10 +1510,12 @@ def augmentasi_pose_sekali(img_bgr, instans, pipeline, flip_idx=None,
                 continue
             nx, ny = pos[(ii, si)]
             nxn, nyn = nx / aw, ny / ah
-            if 0.0 <= nxn <= 1.0 and 0.0 <= nyn <= 1.0:
-                kp_out.append((float(nxn), float(nyn), int(v)))
-            else:
+            if not (0.0 <= nxn <= 1.0 and 0.0 <= nyn <= 1.0):
                 kp_out.append((0.0, 0.0, 0))          # keluar frame -> absen
+            elif _di_isian(masker, nx, ny):
+                kp_out.append((0.0, 0.0, 0))          # mendarat di isian -> absen
+            else:
+                kp_out.append((float(nxn), float(nyn), int(v)))
         if any(v >= 1 for _, _, v in kp_out):
             baru.append({"kelas": inst["kelas"], "kp": kp_out})
     if not baru:

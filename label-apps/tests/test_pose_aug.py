@@ -7,6 +7,7 @@ dan penulisan label YOLO-pose dari instance ter-aug.
 """
 from __future__ import annotations
 
+import cv2
 import numpy as np
 
 from app.services import olah
@@ -78,7 +79,6 @@ def test_tulis_label_pose_format(tmp_path):
 def test_bangun_versi_pose(tmp_path):
     """Build versi projek pose: data.yaml kpt_shape/flip_idx + label pose +
     augmentasi di train (aug-balancer keypoint-aware)."""
-    import cv2
     from app.services import buatversi
 
     d = tmp_path / "proj"
@@ -201,8 +201,6 @@ def test_flip_dinilai_dari_gambarnya_bukan_titiknya():
 def _projek_pose(tmp_path, n=2):
     """Projek dua gambar, kiri dan kanannya sengaja BEDA (seperempat kiri
     putih) supaya cermin bisa dinilai dari pikselnya."""
-    import cv2
-
     d = tmp_path / "proj"
     d.mkdir()
     im = _img_asimetris()
@@ -243,8 +241,6 @@ def _resep_flip_saja(par_flip, per=2):
 
 def _tercermin(dirv, asli):
     """Berapa gambar aug di train yang isinya cermin kiri-kanan dari aslinya."""
-    import cv2
-
     n = 0
     for p in sorted((dirv / "train" / "images").glob("*_aug*.jpg")):
         out = cv2.imread(str(p)).astype(np.int16)
@@ -383,3 +379,201 @@ def test_titik_di_luar_bingkai_jadi_absen_di_kedua_jalur():
     inst, = job._item_ke_pose(it)
     assert inst["kp"][1] == (0.0, 0.0, 0), inst["kp"]
     assert inst["kp"][0][2] == 2
+
+
+# ======================== titik yang mendarat di tambalan tanpa foto
+#
+# Satu transform geometri saja TAK PERNAH bisa menaruh titik di atas isian:
+# piksel di posisi akhir sebuah titik selalu berasal dari piksel asalnya.
+# Terukur 0 dari 21.651 (Rotate sendiri) dan 0 dari 19.665 (Affine sendiri).
+#
+# DUA yang disusun bisa. remove_invisible=False menahan titik yang terdorong
+# keluar bingkai tetap hidup, lalu transform berikutnya menariknya masuk lagi,
+# sementara isi gambar yang dulu bersamanya sudah terpotong batas kanvas.
+# Terukur 873 dari 19.238 (4,54%) untuk Rotate lalu Affine, dan pada versi 1
+# court-badminton yang sudah dibangun 103 dari 8.725 titik v>0 di berkas _aug
+# (1,18%; gambar aslinya 0 dari 10.048).
+
+ISIAN_UJI = (0, 0, 0)          # hitam: gambar ujinya sengaja tak punya hitam
+
+
+def _foto_tanpa_hitam(sisi=160):
+    """Gambar 'berisi foto' yang tak memuat satu piksel hitam pun, supaya
+    'piksel hitam' = tambalan, tanpa perlu menebak warna isian projek."""
+    r = np.random.default_rng(3)
+    return r.integers(40, 256, (sisi, sisi, 3), dtype=np.uint8)
+
+
+def _susun(urut):
+    import albumentations as A
+
+    return A.Compose(urut, keypoint_params=A.KeypointParams(
+        format="xy", label_fields=["kp_label"], remove_invisible=False))
+
+
+def _pipa_bawaan():
+    """Geometri BAWAAN aplikasi (AUG_V14: rotasi 25, affine skala 0,72-1,10
+    geser 0,25), dipaksa p=1. Inilah yang benar-benar dipakai projek pose, dan
+    yang paling kuat memunculkan bugnya: 428 dari 7.750 titik (5,5%) tanpa
+    masker, di 160x160 dengan 200 gambar."""
+    import albumentations as A
+
+    return _susun([
+        A.Rotate(limit=25, p=1.0, border_mode=cv2.BORDER_CONSTANT, fill=ISIAN_UJI),
+        A.Affine(scale=(0.72, 1.10),
+                 translate_percent={"x": (-0.25, 0.25), "y": (-0.25, 0.25)},
+                 rotate=0, shear=0, p=1.0,
+                 border_mode=cv2.BORDER_CONSTANT, fill=ISIAN_UJI),
+    ])
+
+
+def _pipa_laporan(sisi):
+    """Resep yang diminta laporan: rotasi 7, geser 0,08, zoom 0,8-1,25,
+    shear 5, crop 0,7, semuanya p=1. Jauh lebih lembut daripada bawaan
+    aplikasi, dan ia hanya memunculkan bugnya pada SKALA yang disebut laporan:
+    42 dari 29.837 titik (0,14%) di 256x256 dengan 400 gambar, tetapi 0 dari
+    5.979 di 160x160 dengan 200 gambar. Karena itu ukuran dan jumlahnya tak
+    boleh dikecilkan di sini -- mengecilkannya membuat ujinya lulus tanpa
+    menguji apa pun."""
+    import albumentations as A
+
+    return _susun([
+        A.Rotate(limit=7, p=1.0, border_mode=cv2.BORDER_CONSTANT, fill=ISIAN_UJI),
+        A.Affine(scale=(0.8, 1.25),
+                 translate_percent={"x": (-0.08, 0.08), "y": (-0.08, 0.08)},
+                 rotate=0, shear=0, p=1.0,
+                 border_mode=cv2.BORDER_CONSTANT, fill=ISIAN_UJI),
+        A.Affine(shear={"x": (-5, 5), "y": (-5, 5)}, p=1.0,
+                 border_mode=cv2.BORDER_CONSTANT, fill=ISIAN_UJI),
+        A.RandomResizedCrop(size=(sisi, sisi), scale=(0.7, 0.7),
+                            ratio=(0.9, 1.1), p=1.0),
+    ])
+
+
+def _kisi(sisi=160, langkah=24):
+    return [(x / sisi, y / sisi, 2)
+            for y in range(8, sisi, langkah) for x in range(8, sisi, langkah)]
+
+
+def _hitam(img_bgr, xn, yn):
+    """Piksel di titik ternormalkan itu tambalan hitam polos?"""
+    h, w = img_bgr.shape[:2]
+    x, y = int(round(xn * (w - 1))), int(round(yn * (h - 1)))
+    pot = img_bgr[max(0, y - 1):y + 2, max(0, x - 1):x + 2]
+    return bool(pot.size and pot.max() <= 8)
+
+
+def _hitung_di_tambalan(pipa, sisi, n, pakai_masker):
+    """(titik v>0 di tambalan, titik v>0 seluruhnya) untuk n gambar.
+
+    `pakai_masker=False` memanggil albumentations LANGSUNG, tanpa masker --
+    yaitu persis perilaku sebelum perbaikan. Itu yang membuat tiap uji di
+    bawah membawa penjaganya sendiri: kalau resepnya tak lagi memunculkan
+    bugnya, assert-nya gagal alih-alih lulus diam-diam."""
+    import random
+
+    rgb = _foto_tanpa_hitam(sisi)
+    img = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+    kisi = _kisi(sisi)
+    inst = {"kelas": 0, "kp": kisi}
+    kena = hidup = 0
+    for s in range(n):
+        random.seed(s)
+        np.random.seed(s)
+        if pakai_masker:
+            hasil = olah.augmentasi_pose_sekali(img, [inst], pipa, None, 0.0,
+                                                np.random.default_rng(s))
+            if hasil is None:
+                continue
+            out, binst = hasil
+            for (x, y, v) in binst[0]["kp"]:
+                if v == 0:
+                    continue
+                hidup += 1
+                kena += int(_hitam(out, x, y))
+        else:
+            h = pipa(image=rgb,
+                     keypoints=[(x * sisi, y * sisi) for x, y, _ in kisi],
+                     kp_label=list(range(len(kisi))))
+            out = cv2.cvtColor(h["image"], cv2.COLOR_RGB2BGR)
+            ah, aw = out.shape[:2]
+            for (x, y) in h["keypoints"]:
+                if 0 <= x <= aw - 1 and 0 <= y <= ah - 1:
+                    hidup += 1
+                    kena += int(_hitam(out, x / (aw - 1), y / (ah - 1)))
+    return kena, hidup
+
+
+def test_titik_di_tambalan_jadi_absen():
+    """Geometri bawaan aplikasi, yang benar-benar dipakai projek pose."""
+    sebelum, _ = _hitung_di_tambalan(_pipa_bawaan(), 160, 200, False)
+    assert sebelum > 0, ("resep ini tak lagi memunculkan titik di tambalan; "
+                         "ujinya jadi hampa, bukan lulus")
+    kena, hidup = _hitung_di_tambalan(_pipa_bawaan(), 160, 200, True)
+    assert hidup > 1000, f"uji jadi hampa, cuma {hidup} titik bertahan"
+    assert kena == 0, f"{kena} dari {hidup} titik v>0 masih di tambalan"
+
+
+def test_titik_di_tambalan_jadi_absen_resep_laporan():
+    """Resep dan SKALA yang diminta laporan: 400 gambar 256x256, rotasi 7,
+    geser 0,08, zoom 0,8-1,25, shear 5, crop 0,7, semuanya p=1."""
+    sebelum, _ = _hitung_di_tambalan(_pipa_laporan(256), 256, 400, False)
+    assert sebelum > 0, ("resep laporan tak lagi memunculkan titik di "
+                         "tambalan pada skala ini; ujinya jadi hampa")
+    kena, hidup = _hitung_di_tambalan(_pipa_laporan(256), 256, 400, True)
+    assert hidup > 10000, f"uji jadi hampa, cuma {hidup} titik bertahan"
+    assert kena == 0, f"{kena} dari {hidup} titik v>0 masih di tambalan"
+
+
+def test_masker_tidak_menghapus_titik_yang_masih_di_atas_foto():
+    """Warna, blur, dan derau tak menyentuh masker, jadi tak satu titik pun
+    boleh hilang karenanya."""
+    import random
+    import albumentations as A
+
+    sisi = 160
+    img = cv2.cvtColor(_foto_tanpa_hitam(sisi), cv2.COLOR_RGB2BGR)
+    kp = _kisi(sisi)
+    inst = {"kelas": 0, "kp": kp}
+    pipa = A.Compose([
+        A.RandomBrightnessContrast(p=1.0),
+        A.Blur(blur_limit=(3, 5), p=1.0),
+        A.GaussNoise(std_range=(0.02, 0.04), p=1.0),
+        A.HueSaturationValue(p=1.0),
+    ], keypoint_params=A.KeypointParams(format="xy", label_fields=["kp_label"],
+                                        remove_invisible=False))
+    for s in range(20):
+        random.seed(s)
+        np.random.seed(s)
+        _, binst = olah.augmentasi_pose_sekali(img, [inst], pipa, None, 0.0,
+                                               np.random.default_rng(s))
+        absen = [i for i, (_, _, v) in enumerate(binst[0]["kp"]) if v == 0]
+        assert not absen, f"benih {s}: titik {absen} terhapus tanpa geometri"
+
+
+def test_bawaan_albumentations_mengisi_masker_dengan_nol():
+    """Perbaikan ini bersandar pada dua bawaan albumentations: tepi masker
+    diisi 0 dan interpolasinya nearest. Kalau versi barunya mengubah salah
+    satu, tambalan jadi bernilai 255 dan titiknya lolos lagi."""
+    import inspect
+    import albumentations as A
+
+    for nama in ("Rotate", "Affine"):
+        par = inspect.signature(getattr(A, nama).__init__).parameters
+        assert par["fill_mask"].default == 0, nama
+        assert par["mask_interpolation"].default == cv2.INTER_NEAREST, nama
+    par = inspect.signature(A.RandomResizedCrop.__init__).parameters
+    assert par["mask_interpolation"].default == cv2.INTER_NEAREST
+
+
+def test_kotak_dihitung_ulang_dari_titik_yang_bertahan():
+    """Instance hasil augmentasi tak membawa `box`, jadi kotaknya dihitung dari
+    hull titik v>=1 -- yaitu hanya bagian yang masih ada fotonya."""
+    inst = {"kelas": 0, "kp": [(0.10, 0.10, 2), (0.90, 0.90, 2),
+                              (0.50, 0.50, 2)]}
+    penuh = olah._baris_pose(inst, 3).split()
+    sebagian = dict(inst)
+    sebagian["kp"] = [(0.10, 0.10, 2), (0.0, 0.0, 0), (0.50, 0.50, 2)]
+    kecil = olah._baris_pose(sebagian, 3).split()
+    assert float(kecil[3]) < float(penuh[3])      # lebar menyusut
+    assert float(kecil[4]) < float(penuh[4])      # tinggi menyusut
