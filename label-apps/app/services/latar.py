@@ -56,6 +56,9 @@ ASLI = "asli"          # foto yang diunggah orang, disimpan apa adanya
 PELAT = "pelat"        # hasil olahan yang benar-benar dipakai augmentasi
 
 SISI = 640
+# Sisa terkecil yang masih masuk akal disebut "isi". Di bawah ini yang
+# terbaca bukan bantalan melainkan foto yang memang polos.
+SISA_MIN = 32
 MAKS_FOTO = 3          # batas yang disepakati untuk formulirnya
 GESERAN = ((0.5, 0.5), (0.15, 0.5), (0.85, 0.5))       # v14 f:222
 TERANG = (0.70, 0.95, 1.20)                             # v14 linspace(0.70,1.20,3)
@@ -72,11 +75,20 @@ def _rata(v: np.ndarray, toleransi: float = 6.0) -> bool:
     return bool(v.std() < toleransi and (v.mean() > 235 or v.mean() < 20))
 
 
-def buang_bantalan(im: np.ndarray, toleransi: float = 6.0):
-    """Buang pita letterbox polos di tepi. -> (gambar, dipotong?)
+def kotak_isi(im: np.ndarray, toleransi: float = 6.0):
+    """Kotak isi sebenarnya di dalam pita letterbox polos.
+
+    -> (x0, y0, x1, y1) INKLUSIF, atau None kalau tak ada yang bisa dipotong
+    dengan aman.
 
     Contoh nyata dari v14: latar-rvm.jpg berisi pita PUTIH pada y 0-77 dan
     y 554-639; isi sebenarnya cuma y 78..553.
+
+    Dipisahkan dari buang_bantalan() karena ada dua pemakai dengan kebutuhan
+    berbeda. Pelat latar cuma butuh gambarnya. Preprocessing dataset butuh
+    ANGKA batasnya, sebab label ikut dipindahkan ke ruang hasil potongan dan
+    batas potongnya masih harus dilebarkan lebih dulu supaya tidak ada piksel
+    berlabel yang ikut terbuang.
     """
     g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.float32)
     h, w = g.shape
@@ -91,9 +103,19 @@ def buang_bantalan(im: np.ndarray, toleransi: float = 6.0):
     while x1 > x0 and _rata(g[:, x1], toleransi):
         x1 -= 1
     # Kalau yang tersisa terlalu kecil, yang terbaca bukan bantalan melainkan
-    # foto yang memang polos. Dikembalikan utuh, bukan dipotong jadi seiris.
-    if y1 - y0 < 32 or x1 - x0 < 32:
+    # foto yang memang polos. Jangan dipotong jadi seiris.
+    if y1 - y0 < SISA_MIN or x1 - x0 < SISA_MIN:
+        return None
+    return x0, y0, x1, y1
+
+
+def buang_bantalan(im: np.ndarray, toleransi: float = 6.0):
+    """Buang pita letterbox polos di tepi. -> (gambar, dipotong?)"""
+    kotak = kotak_isi(im, toleransi)
+    if kotak is None:
         return im, False
+    x0, y0, x1, y1 = kotak
+    h, w = im.shape[:2]
     dipotong = (y0 > 0 or x0 > 0 or y1 < h - 1 or x1 < w - 1)
     return im[y0:y1 + 1, x0:x1 + 1], dipotong
 

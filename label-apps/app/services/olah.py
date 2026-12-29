@@ -632,6 +632,114 @@ def _pra_potong_tetap(img, label, par):
     return keluar, saring_label(baru)
 
 
+def _pra_buang_bantalan(img, label, par):
+    """
+    Buang pita polos yang sudah TERLANJUR TERPANGGANG di tepi foto sumber.
+
+    Kenapa ini ada
+    --------------
+    Foto yang pernah melewati Roboflow keluar sudah di-letterbox: isinya 4:3
+    ditempel ke tengah kanvas persegi dan sisanya diisi PUTIH POLOS. Terukur
+    pada contoh 250-300 gambar per projek, sumber apa adanya:
+
+        sirsak-general  93,7% gambar berbantalan, median 25,0% luas piksel
+        coca-cola       97,6% gambar berbantalan, median 25,0% luas piksel
+        frisian-flag    92,4% gambar berbantalan, median 25,0% luas piksel
+        paragon-kahf     0,0% (foto ponsel, tak pernah lewat Roboflow)
+        basket           4,8% pita HITAM video, cuma 0,2% luas piksel
+
+    Jadi seperempat piksel yang masuk ke model dari ketiga projek RVM adalah
+    putih aras abu 255 yang tak pernah ada di ruang detektor. latar.py sudah
+    mencatat akibatnya pada v13: memindahkan objek yang sama ke latar putih
+    menaikkan akurasi 0/7 jadi 3/7, jadi yang dipelajari model memang latarnya.
+
+    Apa yang BUKAN dikerjakan operasi ini
+    -------------------------------------
+    Ini tidak menaikkan resolusi objek. Dengan Resize mode fit, 640x640 yang
+    isinya 640x480 dipotong jadi 640x480 lalu di-letterbox lagi ke 640x640,
+    dan skalanya tepat 1,0: objeknya sama besar, piksel demi piksel. Yang
+    berubah adalah WARNA pita tepinya, dari putih jadi warna ruang detektor
+    (kanvas_polos jatuh ke warna_latar()), plus deraunya ikut sejalan karena
+    bantalan Roboflow deraunya nol sedangkan foto sensor tidak.
+
+    Resolusi objek baru bertambah kalau Resize-nya mode "isi" (isi penuh lalu
+    potong): 640x480 -> skala 1,333 -> objek 33% lebih besar, dengan harga
+    tepi kiri-kanan terpotong. Itu pilihan orangnya, bukan diputuskan di sini.
+
+    Label tidak pernah ikut terpotong
+    ---------------------------------
+    Batas potong DILEBARKAN lebih dulu sampai memuat seluruh kotak pembungkus
+    label. Terukur, ada anotasi yang memang menjorok beberapa piksel ke dalam
+    pita: 0,41% objek di sirsak-general dan 1,36% di coca-cola, paling banyak
+    10,0% luas satu kotak. Tanpa pelebaran ini, anotasi itu ikut terpangkas.
+    Dengan pelebaran, harganya cuma beberapa baris bantalan yang ikut tinggal.
+    """
+    from . import latar as svc_latar
+
+    tol = float(par.get("toleransi") or 6.0)
+    kotak = svc_latar.kotak_isi(img, tol)
+    if kotak is None:
+        return img, label
+    h, w = img.shape[:2]
+    x0, y0, x1, y1 = kotak
+
+    # Lebarkan sampai memuat seluruh label. floor/ceil, bukan round: yang
+    # dicari batas piksel yang masih DITUTUPI label, dan pembulatan ke terdekat
+    # bisa memotongnya setengah piksel.
+    if label:
+        xs = [v for _, poli in label for v in poli[0::2]]
+        ys = [v for _, poli in label for v in poli[1::2]]
+        if xs and ys:
+            x0 = min(x0, int(math.floor(min(xs) * w)))
+            y0 = min(y0, int(math.floor(min(ys) * h)))
+            x1 = max(x1, int(math.ceil(max(xs) * w)) - 1)
+            y1 = max(y1, int(math.ceil(max(ys) * h)) - 1)
+            x0, y0 = max(0, x0), max(0, y0)
+            x1, y1 = min(w - 1, x1), min(h - 1, y1)
+
+    if x0 <= 0 and y0 <= 0 and x1 >= w - 1 and y1 >= h - 1:
+        return img, label           # tak ada bantalan, atau label memenuhinya
+
+    nw, nh = x1 - x0 + 1, y1 - y0 + 1
+    # .copy(), bukan irisan telanjang. Resize, Grayscale dan Auto-Adjust
+    # Contrast masing-masing mengembalikan larik baru, jadi biasanya
+    # keterusannya sudah dipulihkan sebelum ada yang lain melihatnya -- tetapi
+    # ketiganya bisa dimatikan sekaligus, dan irisan yang tak kontigu itulah
+    # yang membuat sebagian fungsi cv2 di jalur augmentasi melempar. Satu
+    # salinan per gambar jauh lebih murah daripada versi yang gagal di menit
+    # kedua puluh.
+    keluar = img[y0:y1 + 1, x0:x1 + 1].copy()
+    # TANPA saring_label, sengaja, dan ini bukan kelalaian.
+    #
+    # Operasi potong lain memanggilnya untuk membuang bagian yang benar-benar
+    # keluar bingkai. Di sini tidak ada yang keluar bingkai: pelebaran di atas
+    # sudah menjamin setiap titik jatuh di dalam [0, 1], sebab x0 tidak pernah
+    # lebih besar daripada floor(x_min*w) dan x1+1 tidak pernah lebih kecil
+    # daripada ceil(x_maks*w). Jadi tak ada pekerjaan yang tersisa untuknya.
+    #
+    # Memanggilnya juga tidak gratis: ia melewatkan tiap poligon ke shapely
+    # make_valid, dan poligon di sini bisa 440 titik dikali puluhan ribu
+    # gambar. Lewat jalan inilah dua lubang di saring_label ketahuan. Waktu
+    # operasi ini masih memanggilnya, 19 dari 224 objek sirsak-general lenyap
+    # tanpa pesan: 12 karena cabang GeometryCollection yang ketinggalan waktu
+    # fungsi itu disalin dari v14, dan 7 karena ambang jumlah titik yang ikut
+    # menghitung titik penutup yang digandakan. Keduanya sudah ditambal di
+    # _potong_ke_bingkai, tetapi alasan untuk tidak memanggilnya dari sini
+    # tetap berlaku.
+    #
+    # Koordinatnya tetap dijepit: kalau Periksa label dimatikan, label sumber
+    # bisa saja memang melewati tepi. Dijepit per titik, bukan lewat shapely,
+    # supaya jumlah titiknya utuh dan tak ada objek yang bisa hilang.
+    baru = []
+    for c, poli in label:
+        q = []
+        for i in range(0, len(poli), 2):
+            q.append(min(max((poli[i] * w - x0) / nw, 0.0), 1.0))
+            q.append(min(max((poli[i + 1] * h - y0) / nh, 0.0), 1.0))
+        baru.append((c, q))
+    return keluar, baru
+
+
 def _pra_buang_kosong(img, label, par):
     """
     Buang gambar tanpa objek.
@@ -1462,6 +1570,22 @@ KATALOG_PRA = {
         "fn": _pra_potong_tetap,
         "ringkas": lambda p: f"{p.get('x1',0)},{p.get('y1',0)} – {p.get('x2',100)},{p.get('y2',100)}%",
     },
+    "buang_bantalan": {
+        "nama": "Buang bantalan", "kelompok": "tambahan", "bawaan_aktif": False,
+        "ket": "Potong pita polos yang sudah terpanggang di tepi foto sumber, "
+               "misalnya bantalan putih bekas Roboflow. Label ikut dipindahkan "
+               "dan tidak pernah ikut terpotong.",
+        "param": {
+            # Sebuah baris disebut bantalan kalau simpangan bakunya di bawah
+            # angka ini DAN warnanya memang terang atau gelap pekat (lihat
+            # latar._rata). Bawaannya 6 mengikuti latar.py, yang memakai ambang
+            # itu untuk pekerjaan yang sama pada foto ruang detektor.
+            "toleransi": _p("float", 6.0, min=1.0, maks=24.0, langkah=0.5,
+                            label="Batas keseragaman", satuan=" aras abu"),
+        },
+        "fn": _pra_buang_bantalan,
+        "ringkas": lambda p: f"batas {p.get('toleransi', 6.0)} aras abu",
+    },
     "buang_kosong": {
         "nama": "Filter Null", "kelompok": "tambahan", "bawaan_aktif": False,
         "ket": "Buang gambar tanpa objek. Sengaja mati: gambar berlabel kosong "
@@ -1484,8 +1608,14 @@ KATALOG_PRA = {
 
 # Urutan penerapan preprocessing. Tetap, tidak mengikuti urutan orang menambah:
 # memotong sesudah resize berarti memotong piksel yang sudah dibuang.
+# buang_bantalan duduk SESUDAH potong_tetap: persen Static Crop dibaca orang
+# dari gambar seperti yang diunggah, bantalan dan semuanya, jadi memotong
+# bantalan lebih dulu akan menggeser arti persen itu. Dan SEBELUM auto_kontras,
+# karena petak CLAHE yang menumpang di perbatasan pita putih menghitung
+# kontrasnya dari piksel yang sebentar lagi dibuang.
 URUT_PRA = ["periksa_label", "ubah_kelas", "buang_kosong", "auto_orient",
-            "potong_tetap", "auto_kontras", "grayscale", "resize"]
+            "potong_tetap", "buang_bantalan", "auto_kontras", "grayscale",
+            "resize"]
 
 _KET_AUG = {
     "flip_h": ("Flip horizontal", "Cermin kiri-kanan."),

@@ -291,7 +291,19 @@
   if (!wz) return;                       // bukan pemilik projek
 
   // ------------------------------------------------------------- keadaan
-  const resep = { pra: {}, aug: {}, fase: {}, volume: { per_gambar: 1, aug_negatif: true },
+  // buang_bantalan: bawaan KATALOGnya mati, tetapi versi BARU menyalakannya.
+  // Dua kebutuhan yang bertabrakan diselesaikan di dua tempat yang berbeda.
+  // Resep lama tidak menyimpan entri untuk operasi yang belum ada waktu itu,
+  // dan terapkan_pra membaca operasi tanpa entri sebagai "ikut bawaan
+  // katalog" -- jadi bawaan katalog yang menyala akan diam-diam mengubah
+  // hasil setiap versi lama yang dibangun ulang. Sebaliknya, 93-98% gambar
+  // projek RVM memang berbantalan putih, jadi mati untuk versi baru berarti
+  // perbaikannya tersembunyi di balik sakelar yang tak ada yang tahu harus
+  // dicari. Menyalakannya DI SINI memberi keduanya: versi lama tak tersentuh,
+  // versi baru dapat perbaikannya, dan ia tampil di daftar Langkah 4 berlabel
+  // "ditambahkan" sehingga bisa dimatikan kalau memang tak diinginkan.
+  const resep = { pra: { buang_bantalan: { aktif: true } },
+                  aug: {}, fase: {}, volume: { per_gambar: 1, aug_negatif: true },
                   warna: { mode: 'bentuk' }, format: '' };
   let katalog = null;
   let sumber = null;                     // hasil /api/versi/estimasi terakhir
@@ -940,6 +952,33 @@
         a.onclick = () => { mati.forEach((o) => delete resep[tahap][o]); gambarOperasi(); };
         q.appendChild(a);
         wadah.appendChild(q);
+      }
+
+      // Buang bantalan + Resize mode Regang. Memotong sendiri tidak pernah
+      // meregang, tetapi Regang menarik APA PUN yang diterimanya jadi persegi:
+      // sebelum bantalannya dibuang, 640x640 yang diregangkan ke 640x640
+      // kebetulan tidak mengubah apa-apa, sesudahnya 640x480 yang diregangkan
+      // ke 640x640 membuat objeknya 33% lebih tinggi. Terukur pada versi yang
+      // sudah ada, mode regang cuma dipakai 5 dari 23 versi dan semuanya
+      // projek non-RVM, jadi ini pagar untuk kombinasi yang jarang, bukan
+      // untuk jalur biasa. Diperingatkan, bukan dilarang: yang memilih regang
+      // boleh saja memang menginginkannya.
+      if (tahap === 'pra' && aktif('pra', 'buang_bantalan')
+          && aktif('pra', 'resize')
+          && nilaiPar('pra', 'resize', 'mode') === 'regang') {
+        const w = document.createElement('p');
+        w.className = 'wz-peringatan';
+        w.id = 'wz-pra-regang';
+        // Tiga kalimat, tiga T() terpisah. Pengumpul msgid cuma membaca
+        // literal yang PERSIS sesudah T(, jadi satu teks yang disambung dengan
+        // + akan terdaftar sebagai penggalan pertamanya saja lalu tak pernah
+        // ketemu terjemahannya saat dijalankan.
+        w.textContent = [
+          T('Buang bantalan menyala bersama Resize mode Regang.'),
+          T('Bantalannya dipotong lalu sisanya diregangkan jadi persegi, jadi bentuk objeknya ikut berubah.'),
+          T('Pilih mode Fit, atau matikan Buang bantalan.'),
+        ].join(' ');
+        wadah.appendChild(w);
       }
 
       el(tahap === 'pra' ? 'wz-r3' : 'wz-r4').textContent =
