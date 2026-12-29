@@ -51,6 +51,14 @@
       <a class="unduh" href="/ekspor?format=createml" title="{{ _("Apple Create ML. Koordinatnya titik tengah kotak, sedangkan AnyLabeling menulis sudut kiri-atas. Yang AnyLabeling keliru.") }}">{{ _("CreateML (Apple)") }}</a>
       <span class="menu-pisah"></span>
       <a class="unduh" href="/ekspor?format=yolo-seg&gambar=0">{{ _("YOLO-seg, label saja") }}</a>
+      {#- Projek kerangka butuh padanannya sendiri. "YOLO-seg, label saja" pada
+          projek pose MEMBUANG seluruh keypoint-nya tanpa sepatah pesan pun:
+          baris_yolo cuma mengenal rectangle dan polygon, jadi yang tertulis
+          hanya kotak instance-nya. -#}
+      {% if jenis_pose %}
+      <a class="unduh" href="/ekspor?format=yolo-pose&gambar=0"
+         title="{{ _("Label keypoint (x,y,v) + data.yaml, tanpa gambar") }}">{{ _("YOLO-pose, label saja") }}</a>
+      {% endif %}
       <span class="menu-pisah"></span>
       <span class="menu-judul">{{ _("Train / Valid / Test") }}</span>
       <span class="split-atur">

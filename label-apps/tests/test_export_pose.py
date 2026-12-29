@@ -131,3 +131,19 @@ def test_ekspor_pose_tanpa_template_ditolak(klien, lingkungan):
     klien.post(f"/setsrc?path={d}")
     r = klien.get("/ekspor?format=yolo-pose")
     assert r.status_code == 409 and "template keypoint" in r.text
+
+
+def test_menu_ekspor_punya_label_saja_untuk_projek_kerangka():
+    """Satu-satunya pilihan label-saja dulu dipatok ke yolo-seg, dan pada
+    projek kerangka itu membuang seluruh keypoint tanpa satu pesan pun:
+    baris_yolo hanya mengenal rectangle dan polygon."""
+    import pathlib
+
+    t = (pathlib.Path(__file__).resolve().parents[1]
+         / "app" / "templates" / "_ekspor.html").read_text(encoding="utf-8")
+    assert "format=yolo-pose&gambar=0" in t, \
+        "projek kerangka tak punya pilihan unduh label saja"
+    # Dan ia tetap di balik jenis_pose, bukan ditawarkan ke projek non-pose
+    # (zip_dataset menolaknya dengan 409 di sana).
+    blok = t.split("format=yolo-seg&gambar=0")[1]
+    assert blok.index("jenis_pose") < blok.index("format=yolo-pose&gambar=0")
