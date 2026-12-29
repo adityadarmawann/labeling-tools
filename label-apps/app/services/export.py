@@ -212,7 +212,12 @@ def _bbox_pose(inst: dict, kp: dict, W: int, H: int):
         ys = [p[1] for p in pts]
         xmin, xmax, ymin, ymax = min(xs), max(xs), min(ys), max(ys)
     else:
-        pts = [kp[i]["pts"].tolist()[0] for i in kp if _v_shape(kp[i]) >= 1]
+        # Aturan yang sama dengan baris_yolo_pose: titik di luar bingkai tak
+        # ikut, supaya kotaknya tidak diregangkan oleh titik yang labelnya
+        # sendiri sudah menyebut absen.
+        pts = [q for q in (kp[i]["pts"].tolist()[0] for i in kp
+                           if _v_shape(kp[i]) >= 1)
+               if 0 <= q[0] <= W and 0 <= q[1] <= H]
         if not pts:
             return None
         xs = [p[0] for p in pts]
@@ -248,10 +253,13 @@ def baris_yolo_pose(it: dict, template: dict, cls_idx: int = 0) -> list[str]:
         for i in range(K):
             s = kp.get(i)
             v = _v_shape(s) if s is not None else 0
-            if s is None or v == 0:
+            px, py = (s["pts"].tolist()[0] if s is not None else (0.0, 0.0))
+            # Di luar bingkai = absen, aturan yang sama dengan _item_ke_pose
+            # dan augmentasi_pose_sekali. Dulu koordinatnya ditulis apa adanya:
+            # label YOLO berisi angka negatif atau >1, yang bukan label sah.
+            if s is None or v == 0 or not (0 <= px <= W and 0 <= py <= H):
                 bagian += ["0.000000", "0.000000", "0"]
             else:
-                px, py = s["pts"].tolist()[0]
                 bagian += [f"{px / W:.6f}", f"{py / H:.6f}", str(v)]
         keluar.append(" ".join(bagian))
     return keluar

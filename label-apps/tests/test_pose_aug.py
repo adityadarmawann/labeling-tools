@@ -358,3 +358,28 @@ def test_readme_ekspor_pose_menyebut_pasangan_cermin():
     kosong = _readme([])
     assert "fliplr=0" in kosong, kosong
     assert "fliplr=0" not in _readme([1, 0])
+
+
+def test_titik_di_luar_bingkai_jadi_absen_di_kedua_jalur():
+    """Build versi dan ekspor ZIP harus sepakat: titik di luar foto = absen,
+    bukan ditempel ke tepi (build) dan bukan ditulis negatif (ekspor)."""
+    from pathlib import Path as _P
+    from app.services import buatversi, export
+
+    pt = lambda nm, x, y: {"label": nm, "type": "point", "group_id": 0,
+                           "flags": {"v": 2},
+                           "pts": np.array([[x, y]], np.float32)}
+    it = {"img": _P("a.jpg"), "W": 64, "H": 64,
+          "shapes": [pt("kiri", 10, 20), pt("kanan", -8, 20)]}   # kanan di LUAR
+    tpl = {"kelas": "court", "titik": ["kiri", "kanan"], "flip_idx": [1, 0]}
+
+    baris, = export.baris_yolo_pose(it, tpl)
+    bagian = baris.split()
+    assert bagian[5:8] == ["0.156250", "0.312500", "2"]
+    assert bagian[8:11] == ["0.000000", "0.000000", "0"], bagian[8:11]
+
+    job = buatversi.Pekerjaan.__new__(buatversi.Pekerjaan)
+    job.skeleton = tpl
+    inst, = job._item_ke_pose(it)
+    assert inst["kp"][1] == (0.0, 0.0, 0), inst["kp"]
+    assert inst["kp"][0][2] == 2

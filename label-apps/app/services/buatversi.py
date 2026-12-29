@@ -1610,7 +1610,18 @@ class Pekerjaan:
                 if v == 0:
                     continue
                 x, y = s["pts"].tolist()[0]
-                rec[i] = (min(1.0, max(0.0, x / W)), min(1.0, max(0.0, y / H)), v)
+                nx, ny = x / W, y / H
+                # Titik di LUAR bingkai jadi absen, bukan ditempelkan ke tepi.
+                # Dulu dijepit ke [0,1] dengan v dipertahankan, jadi titik yang
+                # tak terlihat diajarkan berada persis di pinggir gambar --
+                # posisi yang salah, diajarkan dengan yakin. Aturan ini sudah
+                # dipakai augmentasi_pose_sekali untuk titik yang keluar
+                # bingkai SESUDAH transform; ini menyamakan sumbernya.
+                # Terukur 0 dari 236.100 titik court-badminton hari ini, jadi
+                # ini pagar untuk yang akan datang, bukan perbaikan data.
+                if not (0.0 <= nx <= 1.0 and 0.0 <= ny <= 1.0):
+                    continue
+                rec[i] = (nx, ny, v)
                 ada = True
             if not ada:
                 continue
