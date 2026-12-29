@@ -284,3 +284,59 @@ def test_pose_simpan_muat_round_trip(klien, lingkungan):
     # Dibuka lagi ke kanvas: keypoint + visibilitas ikut ke data awal.
     h = klien.get(f"/label?path={g}").text
     assert '"v"' in h and '"group_id"' in h
+
+
+# ================================ pasangan cermin diturunkan dari susunan
+#
+# ANNOTATE dipakai banyak projek pose, dan tiap template sudah menyimpan
+# susunan kanoniknya. Pasangan cermin tak perlu diketik ulang per projek:
+# kalau susunannya simetri kiri-kanan, pasangannya sudah tertulis di sana.
+
+def test_flip_dari_tata_court_enam_baris():
+    """Pola court: 6 baris x 5 kolom, arah baris berselang-seling seperti
+    court-badminton sungguhan (baris 3 dan 5 ditulis kanan ke kiri)."""
+    kolom = [0.08, 0.14, 0.48, 0.82, 0.88]
+    baris = [0.04, 0.10, 0.37, 0.64, 0.90, 0.96]
+    tata = []
+    for b, y in enumerate(baris):
+        urut = kolom if b not in (2, 4) else list(reversed(kolom))
+        tata += [[x, y] for x in urut]
+    flip = tugas.flip_dari_tata(tata)
+    assert flip == [4, 3, 2, 1, 0, 9, 8, 7, 6, 5, 14, 13, 12, 11, 10,
+                    19, 18, 17, 16, 15, 24, 23, 22, 21, 20, 29, 28, 27, 26, 25]
+    assert [i for i in range(30) if flip[i] == i] == [2, 7, 12, 17, 22, 27]
+
+
+def test_flip_dari_tata_memakai_sumbu_susunan_bukan_setengah():
+    """Susunan tak harus terpusat di kanvas. Dipatok 0,5 akan meleset satu
+    kolom penuh pada susunan yang menempel ke kiri."""
+    tata = [[0.10, 0.5], [0.20, 0.5], [0.30, 0.5]]      # sumbu 0,20, bukan 0,50
+    assert tugas.flip_dari_tata(tata) == [2, 1, 0]
+
+
+def test_flip_dari_tata_menolak_susunan_tak_simetri():
+    """Lebih baik tanpa pasangan (flip mati) daripada pasangan yang salah."""
+    assert tugas.flip_dari_tata([[0.1, 0.1], [0.9, 0.1], [0.4, 0.8]]) == []
+    assert tugas.flip_dari_tata([[0.5, 0.5]]) == []          # satu titik
+    assert tugas.flip_dari_tata([[0.3, 0.1], [0.3, 0.9]]) == []   # lebar nol
+    assert tugas.flip_dari_tata([]) == []
+
+
+def test_skeleton_menurunkan_pasangan_saat_flip_idx_kosong():
+    sk = tugas._sah_skeleton({
+        "kelas": "court", "titik": ["a", "b", "c"], "edge": [],
+        "flip_idx": [], "tata": [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5]]})
+    assert sk["flip_idx"] == [2, 1, 0]
+
+
+def test_skeleton_tidak_menimpa_pasangan_yang_sudah_ada():
+    """Yang sudah disetel orang menang; turunan hanya mengisi yang kosong."""
+    sk = tugas._sah_skeleton({
+        "kelas": "x", "titik": ["a", "b", "c"], "edge": [],
+        "flip_idx": [1, 0, 2], "tata": [[0.1, 0.5], [0.5, 0.5], [0.9, 0.5]]})
+    assert sk["flip_idx"] == [1, 0, 2]
+
+
+def test_skeleton_tanpa_tata_tetap_tanpa_pasangan():
+    sk = tugas._sah_skeleton({"kelas": "x", "titik": ["a", "b"], "flip_idx": []})
+    assert sk["flip_idx"] == []

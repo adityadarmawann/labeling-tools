@@ -1173,6 +1173,65 @@ JENIS_ANOTASI = ("poligon", "kotak", "kerangka")
 MAKS_KEYPOINT = 200
 
 
+# Jarak maksimum sebuah titik boleh meleset dari posisi cerminnya supaya masih
+# disebut pasangan, sebagai pecahan LEBAR susunan. Diukur pada court-badminton:
+# pasangan sungguhannya meleset paling jauh 0,0007 dari lebar 0,80 (0,09%),
+# jadi 2% lapang tetapi tetap jauh di bawah jarak antar titik terdekat di
+# situ. Dipakai flip_dari_tata.
+TOLERANSI_CERMIN = 0.02
+
+
+def flip_dari_tata(tata: list) -> list:
+    """
+    Pasangan cermin kiri-kanan (flip_idx), DITURUNKAN dari susunan kanonik.
+
+    Tiap template pose sudah menyimpan `tata`, susunan acuan objeknya dalam
+    koordinat relatif. Kalau susunan itu simetri kiri-kanan, pasangan
+    cerminnya sudah tertulis di sana dan tak perlu diketik ulang per projek:
+    cerminkan tiap titik terhadap sumbu tengah susunannya sendiri, lalu cari
+    titik yang menempati posisi itu.
+
+    Sumbu diambil dari (min x + maks x) / 2, BUKAN dipatok 0,5. Susunan tak
+    harus terpusat di kanvas; pada court-badminton sumbunya 0,48354 sementara
+    0,5 akan meleset satu kolom penuh.
+
+    Hasilnya hanya dipakai kalau ia benar-benar pemetaan cermin: tiap titik
+    punya padanan dalam toleransi, pemetaannya permutasi (tak ada dua titik
+    berebut satu slot), DAN involusi. Kalau salah satu gagal -> [] (objeknya
+    dianggap tak simetri). Lebih baik tak ada pasangan, yang berarti flip
+    dimatikan, daripada pasangan yang salah -- pasangan yang salah melatih
+    kiri sebagai kanan tanpa satu pun tanda.
+
+    Ini tidak menghapus pilihan siapa pun: kalau template sudah punya
+    flip_idx, yang tersimpan itulah yang dipakai. Dan yang menentukan flip
+    dipakai atau tidak tetap saklar Flip horizontal di resep versi, bukan ada
+    atau tidaknya pasangan ini.
+    """
+    K = len(tata)
+    if K < 2:
+        return []
+    xs = [p[0] for p in tata]
+    lebar = max(xs) - min(xs)
+    if lebar <= 0:
+        return []
+    sumbu = (min(xs) + max(xs)) / 2
+    batas = TOLERANSI_CERMIN * lebar
+    flip = []
+    for x, y in tata:
+        mx = 2 * sumbu - x
+        j, jarak = min(
+            ((k, ((tata[k][0] - mx) ** 2 + (tata[k][1] - y) ** 2) ** 0.5)
+             for k in range(K)), key=lambda kd: kd[1])
+        if jarak > batas:
+            return []                       # satu titik tanpa padanan -> batal
+        flip.append(j)
+    if sorted(flip) != list(range(K)):      # harus permutasi
+        return []
+    if any(flip[flip[i]] != i for i in range(K)):
+        return []
+    return flip
+
+
 def _sah_skeleton(raw) -> dict:
     """Template skeleton yang rapi & aman, dari data mentah .tugas.json.
 
@@ -1237,6 +1296,15 @@ def _sah_skeleton(raw) -> dict:
             tata.append([min(1.0, max(0.0, x)), min(1.0, max(0.0, y))])
         if not ok:
             tata = []
+    # Pasangan cermin diturunkan dari susunannya kalau template belum punya.
+    # Di sinilah tempatnya, bukan hanya saat menyimpan: _sah_skeleton dilewati
+    # SETIAP pembacaan .tugas.json, jadi projek pose yang sudah ada ikut
+    # mendapatkannya tanpa harus dibuka dan disimpan ulang satu per satu.
+    # court-badminton (30 titik) mendapat pasangan yang benar dari sini;
+    # sebelumnya kosong, dan jalur build mencerminkan gambarnya tanpa menukar
+    # nomor titiknya.
+    if not flip and tata:
+        flip = flip_dari_tata(tata)
     kelas = " ".join(str(raw.get("kelas") or "").split())[:80]
     return {"kelas": kelas, "titik": titik, "edge": edge,
             "flip_idx": flip, "warna": warna, "tata": tata}

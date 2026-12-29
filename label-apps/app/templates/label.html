@@ -624,7 +624,13 @@
     <label class="form-lbl2" for="skel-flip">{{ _("Pasangan cermin kiri-kanan \"i-j\" untuk flip horizontal (opsional)") }}</label>
     <textarea id="skel-flip" rows="2" spellcheck="false"
       placeholder="{{ _("mis. kiri_mata-kanan_mata: 1-2") }}"></textarea>
-    <p class="dlg-sub2">{{ _("Kosongkan kalau objek tak simetri. Flip kiri-kanan akan memakai pemetaan apa adanya (identitas).") }}</p>
+    {#- Kalimat lama berbunyi "akan memakai pemetaan apa adanya (identitas)",
+        dan itu justru menggambarkan bugnya: mencerminkan gambar tanpa menukar
+        nomor titik melatih kiri sebagai kanan. Sekarang kosong berarti dua
+        hal: pasangannya diturunkan dari susunan (tugas.flip_dari_tata), dan
+        kalau susunannya memang tak simetri flip DIMATIKAN, di build versi
+        (olah.p_flip_pose) maupun saat training (latih_jalan fliplr=0). -#}
+    <p class="dlg-sub2">{{ _("Biarkan kosong dan pasangannya diturunkan sendiri dari susunan di kanvas, selama susunan itu simetri kiri-kanan. Kalau tak simetri, flip kiri-kanan tidak dipakai sama sekali, baik saat versi dibangun maupun saat training.") }}</p>
 
     <p class="dlg-galat" id="skel-galat"></p>
     <div class="dlg-tombol">
