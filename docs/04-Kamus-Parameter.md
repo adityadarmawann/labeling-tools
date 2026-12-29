@@ -36,7 +36,7 @@ flowchart TB
 |---|---|---|---|---|
 | **`hsv_h`** (Hue) | Menggeser **rona/corak** warna (memutar roda warna: merah↔hijau↔biru). Besar = warna berubah total. | 0.0 – 0.5 | 0.03 | **0.0** (dikunci) |
 | **`hsv_s`** (Saturation) | Mengubah **kepekatan** warna (pucat ↔ ngejreng). | 0.0 – 1.0 | 0.7 | **0.20** (ditekan) |
-| **`hsv_v`** (Value) | Mengubah **kecerahan** (gelap ↔ terang) — meniru pencahayaan. | 0.0 – 1.0 | 0.5 | 0.50 (tetap lebar) |
+| **`hsv_v`** (Value) | Mengubah **kecerahan** (gelap ↔ terang) — meniru pencahayaan. | 0.0 – 1.0 | 0.40 | 0.40 (tetap lebar) |
 | **`bgr`** | Peluang **menukar kanal merah↔biru** (membalik warna total). | 0.0 – 1.0 | 0.1 | **0.0** (mati) |
 
 > **Kenapa penting?** Kalau dua produk cuma beda warna (mis. navy vs hitam), `hsv_s` besar akan **mengaburkan** bedanya → gunakan **Mode WARNA**. Kalau botol bisa warna apa pun, `hsv` besar **bagus** karena memaksa model belajar bentuk → **Mode BENTUK**.
