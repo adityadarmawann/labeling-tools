@@ -206,8 +206,35 @@ def _potong_ke_bingkai(poli: list[float], kotak=(0.0, 0.0, 1.0, 1.0)):
         return None
     if g.is_empty:
         return None
-    if g.geom_type == "MultiPolygon":
-        g = max(g.geoms, key=lambda q: q.area)
+    # GeometryCollection ikut, bukan cuma MultiPolygon. make_valid pada
+    # poligon yang punya juluran berluas nol -- sangat lazim pada mask hasil
+    # AI labeler -- mengembalikan [Polygon, LineString], dan LineString itulah
+    # yang membuat SELURUH objek dibuang walau bagian Polygon-nya membawa 100%
+    # luas aslinya. Terukur pada 200 gambar berlabel per projek:
+    #
+    #     sirsak-general  12 dari 224 objek (5,4%), poligon 117..440 titik
+    #     coca-cola       19 dari 356 objek (5,3%), poligon  60..153 titik
+    #     frisian-flag     1 dari 255 objek (0,4%)
+    #
+    # Pecahnya datang dari bentuk poligonnya sendiri, bukan dari potongannya,
+    # jadi angka itu berlaku untuk setiap pemanggil saring_label: Static Crop
+    # dan Resize mode "isi".
+    #
+    # Untuk MultiPolygon hasilnya persis sama seperti dulu: seluruh geoms-nya
+    # memang Polygon, jadi menyaringnya lebih dulu tidak mengubah apa pun.
+    #
+    # Yang TIDAK dibongkar: GeometryCollection yang isinya MultiPolygon lagi,
+    # dari cincin yang menyilang dirinya dua kali. Sengaja berhenti di sini.
+    # Tiap contoh bentuk itu yang bisa dibuat tetap gugur di ambang jumlah
+    # titik beberapa baris di bawah, jadi menambah rekursi berarti menambah
+    # kode yang ujinya tak bisa membuktikan apa pun di jalur yang pernah
+    # menghapus data diam-diam.
+    if g.geom_type in ("MultiPolygon", "GeometryCollection"):
+        bagian = [q for q in g.geoms
+                  if q.geom_type == "Polygon" and not q.is_empty]
+        if not bagian:
+            return None
+        g = max(bagian, key=lambda q: q.area)
     if g.geom_type != "Polygon" or g.is_empty:
         return None
     if g.area / luas_awal < MIN_AREA_RATIO:
@@ -220,7 +247,18 @@ def _potong_ke_bingkai(poli: list[float], kotak=(0.0, 0.0, 1.0, 1.0)):
     # deteksi akan lenyap tanpa satu pun pesan. Ambangnya karena itu dibatasi
     # oleh jumlah titik ASLINYA: bentuk yang memang sederhana sejak awal tidak
     # pernah dibuang hanya karena kesederhanaannya.
-    batas = min(MIN_POLY_POINTS, len(titik))
+    #
+    # Titik penutup yang digandakan TIDAK ikut dihitung, dan itu bukan
+    # kerewelan. koor di atas sudah dibuang titik penutupnya ([:-1], v14 f:1069
+    # menyebutnya "buang titik penutup duplikat"), sementara len(titik) masih
+    # menghitungnya. Banyak anotasi menutup cincinnya dengan mengulang titik
+    # pertama di akhir, jadi tanpa potongan ini setiap bentuk bertutup dengan 8
+    # titik mentah atau kurang pasti jatuh di bawah ambangnya sendiri: persis
+    # bentuk sederhana yang aturan ini ditulis untuk dilindungi. Terukur, 7
+    # dari 224 objek sirsak-general dibuang begitu, dan satu gambar kehilangan
+    # 6 dari 7 objeknya.
+    asli = len(titik) - (1 if len(titik) > 1 and titik[0] == titik[-1] else 0)
+    batas = min(MIN_POLY_POINTS, asli)
     if len(koor) < batas:
         return None
     keluar = []
