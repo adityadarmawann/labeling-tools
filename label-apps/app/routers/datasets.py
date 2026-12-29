@@ -426,7 +426,13 @@ async def versi_estimasi(request: Request, split: str = "", belah: str = "",
         export.baca_rasio(rasio),
         {s: len(bagian.get(s) or []) for s in export.SPLIT}, rencana,
         disaring=dibuang_saring)
-    e = await asyncio.to_thread(buatversi.perkirakan, items, names, resep, peta)
+    # Jenis projek dibaca SEBELUM perkiraan, bukan sesudah: perkiraan projek
+    # kerangka memakai rumus lain (jalur _bangun_pose tak punya fase lanjutan).
+    _td = await asyncio.to_thread(tugas.baca_projek, sess.src,
+                                  settings.uploads_root)
+    kerangka = _td.get("jenis_anotasi") == "kerangka"
+    e = await asyncio.to_thread(buatversi.perkirakan, items, names, resep, peta,
+                                kerangka)
 
     # Daftar kelas FINAL (hasil) persis seperti yang akan ditulis ke data.yaml:
     # sesudah Modify Classes (buang -> latar, gabung, ganti nama) dan dipadatkan.
@@ -440,14 +446,17 @@ async def versi_estimasi(request: Request, split: str = "", belah: str = "",
     kelas_final = await asyncio.to_thread(_kelas_final)
 
     kosong = shutil.disk_usage(sess.src).free
-    _td = await asyncio.to_thread(tugas.baca_projek, sess.src,
-                                  settings.uploads_root)
     return {"ok": True, **e, "berencana": bool(rencana),
             "kelas_final": kelas_final,
             # Projek kerangka -> versi pose: wizard sembunyikan pemilih format
             # kotak/poligon (tak berlaku), dan build dipaksa kerangka di
             # versi_mulai. Satu sumber kebenaran: jenis_anotasi projek.
-            "kerangka": _td.get("jenis_anotasi") == "kerangka",
+            "kerangka": kerangka,
+            # Punya pasangan cermin kiri-kanan? Tanpa itu flip horizontal
+            # DIMATIKAN jalur pose (olah.p_flip_pose), dan wizard harus
+            # mengatakannya -- saklar yang menyala tapi diam adalah justru
+            # yang membuat orang mengira datanya sudah tercermin.
+            "flip_pasangan": bool((_td.get("skeleton") or {}).get("flip_idx")),
             "dibuang_saring": dibuang_saring,
             "rasio_pesan": export.periksa_rasio(rasio),
             "rasio_banding": rasio_banding,

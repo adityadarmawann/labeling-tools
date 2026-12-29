@@ -1645,9 +1645,22 @@ class Pekerjaan:
         punya. bbox tiap instance dihitung otomatis dari titik v>=1."""
         titik = self.skeleton.get("titik") or []
         K = len(titik)
-        flip_idx = list(self.skeleton.get("flip_idx") or list(range(K)))
+        # flip_idx template APA ADANYA dulu (boleh kosong), baru dijatuhkan ke
+        # identitas untuk loop penukarnya. Bedanya penting: p_flip_pose harus
+        # bisa MEMBEDAKAN "template tak punya pasangan cermin" dari "punya",
+        # dan identitas yang sudah diisi di sini menyembunyikan bedanya ->
+        # gambar tercermin tanpa nomor titiknya ikut tertukar.
+        flip_tpl = list(self.skeleton.get("flip_idx") or [])
+        flip_idx = flip_tpl or list(range(K))
+        p_flip = olah.p_flip_pose(self.resep, flip_tpl)
         pipeline = olah.bangun_pipeline_pose(self.resep) if olah.ada_aug(self.resep) else None
-        per = max(1, int((self.resep.get("volume") or {}).get("per_gambar", 1)))
+        # `per` = jumlah SALINAN TAMBAHAN per gambar, sama seperti fase_aug di
+        # jalur poligon dan sama seperti yang dihitung perkirakan(). Dulu
+        # `range(per - 1)`: 3 salinan menghasilkan 2 berkas, dan perkiraan di
+        # form menjanjikan 3. Pesan commit yang memperkenalkannya (a2118b4)
+        # sendiri berbunyi "di-augment per_gambar kali", jadi -1 itu tak pernah
+        # disengaja. 0 berarti tanpa augmentasi, sesuai min=0 di formnya.
+        per = max(0, int((self.resep.get("volume") or {}).get("per_gambar", 1)))
         total = len(self.items)
         for idx, it in enumerate(self.items):
             self.cek()
@@ -1663,11 +1676,20 @@ class Pekerjaan:
             # Original selalu ikut (termasuk gambar tanpa objek = negatif).
             self._simpan_pose(split, nama0, img, instans, K, it["img"].name, "asli")
             # Augmentasi HANYA di train, dan hanya kalau ada objeknya.
-            if split == "train" and pipeline is not None and instans:
-                for a in range(per - 1):
+            #
+            # `p_flip > 0` ikut jadi syarat, bukan cuma pipeline: flip di jalur
+            # pose dikerjakan SENDIRI (bangun_pipeline_pose melewatinya), jadi
+            # resep yang cuma menyalakan Flip horizontal menghasilkan Compose
+            # kosong -> bangun_pipeline mengembalikan None -> dulu tak ada satu
+            # pun salinan yang ditulis, padahal saklarnya menyala.
+            # augmentasi_pose_sekali memang menerima pipeline=None.
+            if split == "train" and instans and (pipeline is not None
+                                                 or p_flip > 0):
+                for a in range(per):
                     self.cek()
                     hasil = olah.augmentasi_pose_sekali(
-                        img, instans, pipeline, flip_idx, rng=self.np_rng)
+                        img, instans, pipeline, flip_idx, p_flip=p_flip,
+                        rng=self.np_rng)
                     if hasil is None:
                         continue
                     aimg, ainst = hasil
@@ -1865,9 +1887,17 @@ def _byte_per_gambar(items: list[dict], sisi_hw, sisi: int,
     return sum(ukur) / len(ukur)
 
 
-def perkirakan(items: list[dict], names: dict, resep: dict, peta: dict) -> dict:
+def perkirakan(items: list[dict], names: dict, resep: dict, peta: dict,
+               pose: bool = False) -> dict:
     """
     Perkirakan jumlah gambar, objek, dan ukuran SEBELUM apa pun ditulis.
+
+    `pose` = projek kerangka, yang dibangun lewat _bangun_pose. Jalur itu
+    TIDAK menjalankan satu pun fase lanjutan (crop/zoom, seimbangkan ukuran,
+    seimbangkan kelas, porsi negatif) dan tidak mengaugmentasi gambar tanpa
+    instance. Tanpa bendera ini perkiraannya menjumlahkan keempat fase yang
+    tak pernah jalan: pada resep bawaan itu berarti menjanjikan sekitar empat
+    kali lipat gambar dari yang benar-benar ditulis.
 
     Dihitung dengan rumus yang sama dengan fasenya, bukan faktor tetap hasil
     kalibrasi satu dataset — v14 memakai konstanta yang diturunkan dari dataset
@@ -1970,31 +2000,37 @@ def perkirakan(items: list[dict], names: dict, resep: dict, peta: dict) -> dict:
             tambah += berapa
 
     if volume.get("per_gambar", 1) and punya_aug:
-        basis = train_obj + (train_neg if aug_neg else 0)
+        # Jalur pose mensyaratkan `instans` tak kosong, jadi gambar tanpa objek
+        # tak pernah digandakan di sana -- berapa pun saklar aug_negatif-nya.
+        basis = train_obj + (0 if pose else (train_neg if aug_neg else 0))
         _tambah("aug", basis * int(volume.get("per_gambar", 1)))
-    if (fase.get("crop_zoom") or {}).get("aktif", True):
-        _tambah("crop_zoom",
-                train_obj * float((fase.get("crop_zoom") or {}).get("porsi", 0.20)))
-    if (fase.get("balans_skala") or {}).get("aktif", True):
-        p = fase.get("balans_skala") or {}
-        _tambah("balans_skala",
-                train_obj * (int(p.get("sapu_kecil", 2))
-                             + int(p.get("sapu_besar", 1))))
-    if (fase.get("balans_kelas") or {}).get("aktif", True) and len(per_kelas) > 1 \
-            and punya_aug:
-        nilai = sorted(per_kelas.values())
-        sasaran = int(np.percentile(nilai, 75))
-        # Dikalikan lipatan fase sebelumnya: kekurangan dihitung dari keadaan
-        # SESUDAH fase-fase itu, bukan dari gambar asli.
-        lipat = (n + tambah) / max(n, 1)
-        _tambah("balans_kelas",
-                sum(max(sasaran - v, 0) for v in per_kelas.values()) * lipat)
-    if (fase.get("porsi_negatif") or {}).get("aktif", True) and train_neg and punya_aug \
-            and aug_neg:
-        porsi0 = train_neg / max(train_obj + train_neg, 1)
-        pos_akhir = (train_obj / max(train_obj + train_neg, 1)) * (n + tambah)
-        _tambah("negatif",
-                int(porsi0 * pos_akhir / max(1 - porsi0, 1e-9)) - train_neg)
+    # Keempat fase lanjutan ini TIDAK dijalankan jalur pose (_bangun_pose):
+    # ia hanya menyimpan original + per_gambar salinan di train. Menjumlahkannya
+    # untuk projek kerangka berarti menjanjikan gambar yang tak pernah ditulis.
+    if not pose:
+        if (fase.get("crop_zoom") or {}).get("aktif", True):
+            _tambah("crop_zoom",
+                    train_obj * float((fase.get("crop_zoom") or {}).get("porsi", 0.20)))
+        if (fase.get("balans_skala") or {}).get("aktif", True):
+            p = fase.get("balans_skala") or {}
+            _tambah("balans_skala",
+                    train_obj * (int(p.get("sapu_kecil", 2))
+                                 + int(p.get("sapu_besar", 1))))
+        if (fase.get("balans_kelas") or {}).get("aktif", True) and len(per_kelas) > 1 \
+                and punya_aug:
+            nilai = sorted(per_kelas.values())
+            sasaran = int(np.percentile(nilai, 75))
+            # Dikalikan lipatan fase sebelumnya: kekurangan dihitung dari keadaan
+            # SESUDAH fase-fase itu, bukan dari gambar asli.
+            lipat = (n + tambah) / max(n, 1)
+            _tambah("balans_kelas",
+                    sum(max(sasaran - v, 0) for v in per_kelas.values()) * lipat)
+        if (fase.get("porsi_negatif") or {}).get("aktif", True) and train_neg \
+                and punya_aug and aug_neg:
+            porsi0 = train_neg / max(train_obj + train_neg, 1)
+            pos_akhir = (train_obj / max(train_obj + train_neg, 1)) * (n + tambah)
+            _tambah("negatif",
+                    int(porsi0 * pos_akhir / max(1 - porsi0, 1e-9)) - train_neg)
 
     total = n + tambah
     # Lewat ukuran_keluaran, bukan membaca `lebar` mentah: resize yang

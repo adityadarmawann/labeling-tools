@@ -305,11 +305,23 @@ def zip_yolo_pose(items: list[dict], nama_dataset: str, template: dict,
                 z.writestr(f"{split}/{sub}/", "")
         z.writestr("data.yaml", data_yaml_pose(template, nama_dataset))
         titik = template.get("titik") or []
+        # Pasangan cermin DISEBUT di README. data.yaml wajib memuat flip_idx
+        # sepanjang K, jadi templat tanpa pasangan terpaksa mengapalkan
+        # IDENTITAS -- dan fliplr bawaan ultralytics (0,5) lalu mencerminkan
+        # gambar tanpa menukar identitas titiknya, yaitu melatih kiri sebagai
+        # kanan. Di dalam aplikasi ini latih_jalan/latih_server memaksa
+        # fliplr=0 pada keadaan itu; siapa pun yang melatih ZIP ini di luar
+        # sini tidak punya penjaga itu, jadi di sinilah ia diberi tahu.
+        _fi = list(template.get("flip_idx") or [])
+        _cermin = ("ada, flip_idx di data.yaml" if _fi else
+                   "TIDAK ADA -> flip_idx identitas. Setel fliplr=0 saat "
+                   "training, atau isi pasangan cerminnya dulu")
         z.writestr("README.txt",
                    f"{nama_dataset}\n{'=' * len(nama_dataset)}\n\n"
                    "Diekspor dari labeling-tools (keypoint/pose).\n"
                    f"Format   : YOLO pose, kpt_shape [{len(titik)}, 3]\n"
                    f"Keypoint : {', '.join(titik)}\n"
+                   f"Cermin   : {_cermin}\n"
                    f"Gambar   : {len(items)}  (train {len(bagian['train'])}, "
                    f"valid {len(bagian['valid'])}, test {len(bagian['test'])})\n"
                    f"Instance : {n_inst}\n")

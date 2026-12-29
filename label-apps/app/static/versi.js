@@ -990,6 +990,25 @@
         wadah.appendChild(w);
       }
 
+      // Projek kerangka + Flip horizontal nyala, tetapi templatnya tak punya
+      // pasangan cermin kiri-kanan (flip_idx). Jalur pose MEMATIKAN flip di
+      // keadaan itu (olah.p_flip_pose): mencerminkan gambar tanpa menukar
+      // nomor titik melatih kiri sebagai kanan. Dikatakan di sini, karena
+      // saklar yang menyala tetapi tidak berbuat apa-apa persis itulah yang
+      // membuat orang mengira datanya sudah bervariasi kiri-kanan.
+      if (tahap === 'aug' && sumber && sumber.kerangka
+          && !sumber.flip_pasangan && aktif('aug', 'flip_h')) {
+        const w = document.createElement('p');
+        w.className = 'wz-peringatan';
+        w.id = 'wz-aug-flip-pose';
+        w.textContent = [
+          T('Flip horizontal tidak akan dipakai pada projek kerangka ini.'),
+          T('Template keypointnya belum punya pasangan cermin kiri-kanan, jadi mencerminkan gambar akan melatih titik kiri sebagai titik kanan.'),
+          T('Isi pasangan cerminnya dulu di Template keypoint projek, di halaman Anotasi.'),
+        ].join(' ');
+        wadah.appendChild(w);
+      }
+
       el(tahap === 'pra' ? 'wz-r3' : 'wz-r4').textContent =
         nyala.length ? `${nyala.length} langkah` : T('tidak ada');
       const tbl = document.querySelector(`[data-tambah="${tahap}"]`);

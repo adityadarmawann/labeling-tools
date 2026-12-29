@@ -1377,6 +1377,48 @@ def bangun_pipeline_pose(resep: dict, sisi: tuple[int, int] | None = None):
     return bangun_pipeline(resep, sisi, lewati={"flip_h", "flip_v"})
 
 
+def p_flip_pose(resep: dict, flip_idx=None) -> float:
+    """
+    Peluang flip horizontal untuk jalur pose, DIBACA DARI RESEP (0.0 = mati).
+
+    Jalur pose melewati flip_h/flip_v di albumentations (bangun_pipeline_pose)
+    dan mencerminkan sendiri memakai flip_idx. Karena itu saklar flip di resep
+    HARUS dibaca di sini: tanpa ini satu-satunya yang menentukan adalah nilai
+    bawaan parameter augmentasi_pose_sekali, dan saklarnya di form tidak
+    berpengaruh sama sekali -- mematikan flip tetap menghasilkan separuh
+    olahan tercermin. Terukur 226 dari 400 olahan (56,5%) pada projek
+    court-badminton dengan flip_h aktif:false di resepnya.
+
+    Tiga hal mematikannya, dan ketiganya aturan yang sudah berlaku di jalur
+    lain:
+
+    1. `flip_h` mati di resep -> 0,0. Peluang 0,0 yang disetel orang juga
+       dihormati apa adanya, bukan dianggap "kosong" lalu dikembalikan ke 0,5.
+    2. Mode warna kunci-rona (`warna`/`gerbang`) mematikan flip lewat
+       mode_warna.terap_ke_aug, persis seperti jalur poligon. Tanpa melewatkan
+       resep ke sana, flip manual pose akan menerobos mode warna.
+    3. flip_idx KOSONG atau IDENTITAS -> 0,0. Keduanya berarti template tak
+       punya pasangan cermin kiri-kanan, dan mencerminkan gambar tanpa menukar
+       identitas titik melatih bahu-kiri sebagai bahu-kanan. latih_jalan.py
+       (dan latih_server.py) memakai aturan yang sama persis untuk memaksa
+       fliplr=0 saat training; sebelum ini, jalur BUILD tidak memakainya,
+       jadi gambarnya sudah tercermin salah sebelum ultralytics melihatnya.
+       `flip_idx=None` berarti "jangan periksa" (pemanggil yang menanggung).
+    """
+    from . import mode_warna as _mw
+
+    aug = (_mw.terap_ke_aug(resep or {}).get("aug") or {})
+    par = aug.get("flip_h")
+    if par is not None and not par.get("aktif", True):
+        return 0.0
+    if flip_idx is not None:
+        fi = list(flip_idx)
+        if not fi or fi == list(range(len(fi))):
+            return 0.0
+    p = saring_par(KATALOG_AUG["flip_h"]["param"], par or {})
+    return min(1.0, max(0.0, float(p.get("p", _PELUANG["flip_h"]))))
+
+
 def augmentasi_pose_sekali(img_bgr, instans, pipeline, flip_idx=None,
                            p_flip: float = 0.5, rng=None):
     """
